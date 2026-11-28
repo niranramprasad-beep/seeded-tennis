@@ -115,7 +115,10 @@ interface StoredSchoolsFilters {
   query?: string;
   region?: string;
   chip?: string;
+  /** Pre-2026-11-28 field. Ignored: it was saved on every visit, so it holds
+   *  the old "default" (US News order) for nearly everyone, not a choice. */
   sort?: string;
+  sortOrder?: string;
 }
 
 interface Props {
@@ -163,7 +166,9 @@ export function SeededSchoolsBrowser({
   const { player, hydrated: sessionChecked, isAuthed } = usePlayer();
   const [region, setRegion] = useState<"all" | SchoolRegion>("all");
   const [chip, setChip] = useState<ChipFilter>("all");
-  const [sort, setSort] = useState<SeededSchoolSort>("default");
+  // Fit first by default (Niran, 2026-11-28). Without a fit, safeSort below
+  // falls back to "default".
+  const [sort, setSort] = useState<SeededSchoolSort>("fit");
   const [compareSlugs, setCompareSlugs] = useState<string[]>([]);
   const [compareOpen, setCompareOpen] = useState(false);
   const [expandedSlug, setExpandedSlug] = useState<string | null>(null);
@@ -389,8 +394,8 @@ export function SeededSchoolsBrowser({
         if (stored.chip && CHIP_VALUES.includes(stored.chip as ChipFilter)) {
           setChip(stored.chip as ChipFilter);
         }
-        if (stored.sort && stored.sort in SEEDED_SORT_LABEL) {
-          setSort(stored.sort as SeededSchoolSort);
+        if (stored.sortOrder && stored.sortOrder in SEEDED_SORT_LABEL) {
+          setSort(stored.sortOrder as SeededSchoolSort);
         }
       }
     } catch {
@@ -408,7 +413,7 @@ export function SeededSchoolsBrowser({
   useEffect(() => {
     if (!filtersHydrated) return;
     try {
-      const payload: StoredSchoolsFilters = { division, maxRank, query, region, chip, sort };
+      const payload: StoredSchoolsFilters = { division, maxRank, query, region, chip, sortOrder: sort };
       window.localStorage.setItem(SCHOOLS_FILTERS_STORAGE_KEY, JSON.stringify(payload));
     } catch {
       // ignore

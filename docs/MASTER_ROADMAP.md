@@ -46,7 +46,11 @@ Status lines are claims about live systems. Re-check the source each one names.
   the "what if" slider. /plan shows quarterly checkpoints and one realism
   note. The 1.5-a-year banners are gone from /plan and /today. Tiers are
   named Safe bet / Good match / Stretch / Long shot (Niran, 2026-11-27), and
-  "band" is gone from every screen. See DECISIONS 2026-11-27.
+  "band" is gone from every screen. See DECISIONS 2026-11-27. Since
+  2026-11-28 the Schools table opens sorted by fit (Safe bet first), not by
+  the US News "Default" order; without a fit it still falls back to Default.
+  The saved sort moved to a new localStorage field so the old auto-saved
+  "default" is ignored once (Niran, 2026-11-28).
 - **Staging** (`gnlcpnsweqbtwpaqhqqg`) has the same schema but only 3 official
   rosters, so Preview school pages mostly show no roster. Local dev and Preview
   read it.
