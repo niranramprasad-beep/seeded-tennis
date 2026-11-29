@@ -365,7 +365,7 @@ export function SeededSchoolDetail({ school, programType, allSchools, roster }: 
   return (
     <>
       <div className="mx-auto max-w-content container-px py-10">
-        <Link href="/schools" className="inline-flex min-h-11 items-center gap-1.5 text-sm text-ink hover:underline sm:min-h-6">
+        <Link href="/schools" className="inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-stone hover:text-ink sm:min-h-6">
           <ArrowLeft className="h-4 w-4" />
           Schools
         </Link>

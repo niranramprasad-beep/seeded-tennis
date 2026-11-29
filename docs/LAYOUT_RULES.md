@@ -25,7 +25,7 @@ page uses the piece instead of re-typing the classes.
 | Step | Size | Face |
 |---|---|---|
 | Display (home hero) | 56 / 36 phone | Inter Tight 700 |
-| Page title (H1) | 36 / 28 phone | Inter Tight 700 (`seededSectionHeading`) |
+| Page title (H1) — every app, legal and error page | 36 / 28 phone | Inter Tight 700 (`seededSectionHeading`) |
 | Card title (H2) | 24 / 20 phone | Inter Tight 700 (`seededCardHeading`) |
 | Card title (inside the app) | 18 | Inter 600, no icon (`seededPanelHeading`) |
 | Body | 16; 15 inside tables and dense cards | Inter 400 |
@@ -44,6 +44,9 @@ tiles) is JetBrains Mono. `<Num>` sets one number; `<NumText>` sets a phrase
 words in Inter at the same size and baseline. Both set tabular figures, so a
 column of numbers lines up. (Not on `body`: Inter's tabular set also widens
 the hyphen, so "check-in" read "check - in".)
+
+A number typed into a field (UTR, GPA, a year, a fee) is mono too
+(`app/globals.css`); its placeholder words stay Inter.
 
 This changes no number: UTR display rules stay where they are
 (`formatTeamUtr`, `formatTeamAverage`, `formatTeamEstimate`, `utrSourceLabel`).
@@ -67,6 +70,15 @@ This changes no number: UTR display rules stay where they are
 `EstimateChip` all use it. In a table column a pill takes the column's fixed
 pill width (`PILL_COLUMN_WIDTH`, 120) so every pill in the column is the same
 width and none is clipped. At most two pills in a row (Figma 03).
+
+### 5b. Choices: one look
+
+A choose-one control (team level, travel, theme, Player / Parent, grad
+year) is a row of pills, ink-filled when chosen, outlined when not, one
+height (`CHOICE_BASE` / `CHOICE_ON` / `CHOICE_OFF`, mockup 03). A two-way
+switch (Men's / Women's, Yearly / Monthly) is the track toggle. Buttons: one
+green primary per screen (the header's Sign in is a framed secondary), the
+secondary always framed, back links stone with an arrow.
 
 ## 6. School tiles: one style
 

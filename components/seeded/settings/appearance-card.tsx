@@ -1,5 +1,6 @@
 "use client";
 
+import { CHOICE_BASE, CHOICE_OFF, CHOICE_ON } from "@/components/seeded/ui/choice";
 import { useDesign } from "@/lib/context/design-context";
 import { cn } from "@/lib/utils";
 
@@ -50,10 +51,8 @@ export function AppearanceCard() {
             onClick={p.onClick}
             aria-pressed={p.active}
             className={cn(
-              "inline-flex min-h-11 items-center justify-center rounded-lg border px-4 text-[15px] font-semibold transition-colors",
-              p.active
-                ? "border-ink bg-ink text-cream"
-                : "border-input bg-card text-ink hover:bg-subtle-hover"
+              CHOICE_BASE,
+              p.active ? CHOICE_ON : CHOICE_OFF
             )}
           >
             {p.label}

@@ -207,7 +207,10 @@ describe("rule 1: one green button per screen", () => {
   const CAPS: Record<string, { max: number; why: string }> = {
     "components/seeded/schools/seeded-school-detail.tsx": { max: 1, why: "Save to targets" },
     "components/seeded/schools/seeded-schools-browser.tsx": { max: 1, why: "Compare side by side, in the bar that appears once schools are ticked" },
-    "components/seeded/layout/nav.tsx": { max: 2, why: "the green Sign in, desktop + the phone menu copy of it (23 Nov consult)" },
+    // Was 2 (the green Sign in, 23 Nov consult). Since the design run of
+    // 2026-11-29 Sign in is framed, not green: the page's own primary is
+    // its one green button.
+    "components/seeded/layout/nav.tsx": { max: 0, why: "Sign in is a framed secondary link; the page owns the green button" },
     "components/seeded/onboarding/diagnostic/diagnostic-flow.tsx": {
       max: 2,
       why: "Continue on a question; 'See my fit report' on the result, where Continue is not rendered",

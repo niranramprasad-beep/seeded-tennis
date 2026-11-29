@@ -182,7 +182,7 @@ export function PlanUtrControl({
         </SeededButton>
         {canOfferEstimate && (
           <SeededButton variant="secondary" onClick={() => void save(estimate as number)} disabled={saving}>
-            Use my estimate ({formatTargetUtr(estimate as number)})
+            Use my estimate (<span className="font-mono tabular-nums">{formatTargetUtr(estimate as number)}</span>)
           </SeededButton>
         )}
         {saved != null && (

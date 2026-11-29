@@ -37,7 +37,7 @@ export function SeededSettingsShell({
   const tabs = player.role === "parent" ? PARENT_SETTINGS_SECTIONS : SETTINGS_SECTIONS;
   return (
     <div className="mx-auto max-w-content container-px py-10">
-      <h1 className="font-seeded text-[30px] font-bold tracking-[-0.02em] text-ink">Settings</h1>
+      <h1 className="font-seeded text-[28px] font-bold leading-[1.1] tracking-[-0.02em] text-balance text-ink sm:text-4xl">Settings</h1>
       <div className="mt-6 flex flex-col gap-6 lg:flex-row lg:items-start">
         <nav aria-label="Settings sections" className="w-full shrink-0 lg:w-[208px]">
           <ul className="flex flex-col gap-1">

@@ -81,7 +81,7 @@ export async function ImportedProgramsSection() {
 
   return (
     <section aria-labelledby="imported-programs-heading" className="mt-14">
-      <h2 id="imported-programs-heading" className="text-2xl font-light tracking-tight text-ink">
+      <h2 id="imported-programs-heading" className="font-seeded text-xl font-bold leading-[1.2] tracking-[-0.01em] text-balance text-ink sm:text-2xl">
         More programs, from official roster pages
       </h2>
       <p className="mt-2 max-w-2xl text-sm leading-relaxed text-stone">

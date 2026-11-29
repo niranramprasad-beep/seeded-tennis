@@ -1,5 +1,6 @@
 "use client";
 
+import { NumText } from "@/components/seeded/ui/num";
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -171,7 +172,9 @@ export function SeededPricingView({ counts }: { counts: CatalogCounts }) {
                       </span>
                       <span className="text-sm text-stone">{price.cadence}</span>
                     </p>
-                    <p className="mt-2 text-sm text-stone">{price.note}</p>
+                    <p className="mt-2 text-sm text-stone">
+                      <NumText text={price.note} />
+                    </p>
                   </div>
 
                   <div>
