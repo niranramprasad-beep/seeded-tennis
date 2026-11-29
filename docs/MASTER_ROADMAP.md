@@ -83,6 +83,10 @@ Status lines are claims about live systems. Re-check the source each one names.
   The division/state sub-line, the player's rating and the full banded range
   moved to the bar's tooltip (which now opens without a rating too), the
   name's hover title and the school page. Nothing was deleted.
+- **Filters panel (2026-11-29, Niran):** the Schools list's Division, Region
+  and Academics dropdowns became one "Filters" button and side panel, with the
+  active choices as removable pills. Choices are remembered in this browser
+  (`seeded.schools.filters`), as before.
 - **Openings column (2026-11-29, Niran):** the Schools list shows "2 leaving"
   — players in their final season on the current season's checked roster
   (`School.leaving`, `leavingFor`), with season and read date in the hover

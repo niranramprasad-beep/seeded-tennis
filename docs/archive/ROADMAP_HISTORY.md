@@ -14,6 +14,18 @@ Never edit or delete an older entry; correct it with a newer one.
 
 *(Entries after 2026-11-22 go here, newest first, above the snapshot.)*
 
+**2026-11-29 — Schools list: a Filters panel replaces the row of dropdowns; choices are remembered (branch `claude/schools-filters-panel`; no migration).**
+Niran's run list, fix 5. The Division, Region and Academics dropdowns are
+gone from the filter bar. In their place: one "Filters" button (with a count
+of active filters) that opens a side panel (`SchoolsFiltersPanel`, the shared
+`Drawer`) where each choice is a row of buttons, a "Reset filters" link and
+a "Show N programs" button. Every active choice shows as a removable pill
+beside the button, with "Clear all" for two or more, so nothing is filtered
+silently. The gender toggle, search, fit chips and Sort are unchanged. The
+choices persist through the existing `seeded.schools.filters` localStorage
+write, checked in the browser on staging: D1 + Southeast survived a reload.
+Guard: `lib/schools-filters-panel.test.ts`.
+
 **2026-11-29 — Schools list: an Openings column, "2 leaving", from the checked roster's class counts (branch `claude/schools-list-openings`; no migration).**
 Niran's run list, fix 4. `mergeCatalog` now carries `School.leaving`
 (`leavingFor`, lib/catalog/programs.ts): the players in their final season
