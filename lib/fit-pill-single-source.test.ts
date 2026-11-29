@@ -135,9 +135,11 @@ describe("the pill's words match the rule the code applies", () => {
       expect(FIT_BAND_RULE[band]).toContain(String(PLANNING_PACE_CAP_PER_YEAR));
       expect(FIT_BAND_RULE[band]).toMatch(/summer before senior year/);
     }
-    // classifySchoolFit: fewer than three real points cannot prove a gap is
-    // unclosable, so it stays Reach — the tooltip says so.
+    // classifySchoolFit: with fewer than three real points the split runs
+    // today's rating at the planning cap (Niran, 2026-11-29) — both tooltips
+    // say so.
     expect(FIT_BAND_RULE.reach).toMatch(/fewer than three ratings/);
+    expect(FIT_BAND_RULE["out-of-range"]).toMatch(/fewer than three ratings/);
     // A flat 7.0 never reaches a 9.0 floor; a rising line capped at 1.5/yr
     // from 8.6 does by summer 2028.
     expect(classifySchoolFit(basis(7), school)).toBe("out-of-range");

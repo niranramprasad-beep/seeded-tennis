@@ -3246,6 +3246,83 @@ The nulled hometowns are not restored (by design: the importer no longer
 writes them). Rolling back re-opens the exact-UTR leak, so do it only to
 recover a broken school page.
 
+### Step 31 — the 139-program catalog import, straight to production (Niran's go, 2026-11-29)
+
+**RUN ON PRODUCTION 2026-11-29 ~02:10–02:38 UTC (Niran's written go, pasted
+in the session: "This run overrides P-000's branch and production rules …
+Apply the SQL to production yourself").** No schema change, so no ledger row:
+this step is data only, written as SQL through the Supabase MCP (`postgres`),
+in the same order and the same 23 units on both projects. Staging first
+(`gnlcpnsweqbtwpaqhqqg`, same evening, every check green), then production.
+
+What it loads. A fresh read-only snapshot of the owner's College Tennis UTR
+Database sheet, run through `scripts/import-utr-database.ts` with the 20 held
+teams filtered out (19 under 5 reliable ratings, Pittsburgh women no
+roster; `held.json` in the backup folder lists them). Never an estimated
+rating; no hometown written (the column stays null). Result on production:
+
+| table | before | after | verified |
+|---|---|---|---|
+| `programs` | 63 | 202 (139 new, 63 ACC/SEC re-upserted) | md5 `cfe2a17a…` = staging = local |
+| `program_class_counts` | 241 | 739 rows, 1,814 players | md5 `32e7411e…` |
+| `team_ranges` | 77 | 244 (202 current ranges; history kept) | md5 `3f791aa8…` over the current row per program |
+| `program_details` | 43 | 202 | md5 `389cf3d3…` |
+| `program_roster` | 587 | 1,842 (1,748 rated, 0 hometowns) | md5 `65449931…` |
+| `program_staff` | 141 | 506 (394 with a published email) | md5 `067b218d…` |
+
+Each md5 is `md5(string_agg(line, E'\n' order by line collate "C"))` over a
+fixed column list (numerics via `to_char(x,'FM9990.00')`, booleans as t/f),
+computed the same way from the local SQL file, on staging and on production.
+All six matched byte for byte on both projects before anything else ran.
+
+The three checks the go required, run on production after the load, as on
+staging: `count(hometown)` = 0; `select utr` and `select hometown` from
+`program_roster` as `anon` and as `authenticated` → 42501 (and
+`information_schema.column_privileges` lists no `utr`/`hometown` grant for
+either role); `program_roster_page()` as `anon` returned 1,842 rows across
+all 202 programs, 1,748 rated, type `integer`, range 3..15, every value
+whole. Migration 055's lockdown holds for the new rows.
+
+Backup, taken before the production load (the `vercel env pull` route was
+refused by the sandbox, so `pg_dump` was not available):
+- in-database: schema `backup_import_20261129` on production, a full copy of
+  the six tables (`revoke all … from public, anon, authenticated`). Row counts
+  63 / 241 / 77 / 43 / 587 / 141. Keep it until the catalog has been live a
+  week, then `drop schema backup_import_20261129 cascade`.
+- on disk: `~/seeded-data/backups/prod-2026-11-29/` — `catalog-tables.json`
+  (programs, class counts, ranges, details, staff), `program_roster.psv`
+  (587 rows with the exact `utr`), `import-production.sql`,
+  `import-staging.sql`, `summary-production.json`, `held.json`.
+- the applied SQL, in 23 units of ≤40 KB: the session scratchpad
+  `import/units-production/00..22.sql` (00 guard, 01–02 programs, 03–04 class
+  counts, 05 ranges, 06 guard 053, 07–08 details, 09 guard 054, 10 roster
+  delete, 11 staff delete, 12–19 roster, 20–22 staff). The staging variant
+  differs only in unit 00.
+
+Rollback (not run; the checks passed). Everything is data, so it is a
+restore from the backup schema, in one transaction:
+
+```sql
+begin;
+delete from public.program_staff;  delete from public.program_roster;
+delete from public.program_details; delete from public.team_ranges;
+delete from public.program_class_counts; delete from public.programs;
+insert into public.programs            select * from backup_import_20261129.programs;
+insert into public.program_class_counts select * from backup_import_20261129.program_class_counts;
+insert into public.team_ranges          select * from backup_import_20261129.team_ranges;
+insert into public.program_details      select * from backup_import_20261129.program_details;
+insert into public.program_roster       select * from backup_import_20261129.program_roster;
+insert into public.program_staff        select * from backup_import_20261129.program_staff;
+commit;
+```
+
+Then re-run the three checks above. The code shipped with this step (the
+Long shot rule, DECISIONS 2026-11-29) does not depend on the import, so it
+needs no revert if the data is rolled back.
+
+Helper table `public.zz_import_slugs_20261129` (the 202 slugs, used by the
+deletes and the md5 joins) was created and dropped on both projects.
+
 ### Step 4b — the family-linking code (RESOLVED 2026-11-14)
 
 The blocker recorded here on 2026-11-14 ("`lib/auth.ts` is incompatible with

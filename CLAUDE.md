@@ -4,9 +4,9 @@
 - Production is seededtennis.com. `main` auto-deploys to it with no staging gate. Old branches live on as `archive/<name>` tags.
 - **Herdy's branches (`herdy-work`, `herdy-colours`, any he creates) are his. Never touch them.** No delete, merge, rebase, push, PR close or conflict fix, and never in a "clean up branches" sweep (Niran, 2026-11-22). If your work conflicts with his, adapt your branch or tell Niran.
 - Production database: every migration through **055**. Check `list_migrations` on `tfpjssmhiptbwigarxpx`, not this line.
-- Catalog phase 1 is ON in production (`NEXT_PUBLIC_CATALOG_PHASE1_ENABLED=true`). Fed by the owner's College Tennis UTR Database sheet: 63 ACC + SEC programs with a sourced range (floor = lower quartile, middle = median), 43 Program Info rows, 587 roster players, 141 staff (counted 2026-11-24). The sheet feeds the one catalog (`lib/catalog/merge.ts`).
+- Catalog phase 1 is ON in production (`NEXT_PUBLIC_CATALOG_PHASE1_ENABLED=true`). Fed by the owner's College Tennis UTR Database sheet: 202 D1 programs in 10 conferences (ACC, SEC, Big Ten, Big 12, American, Big East, Atlantic 10, ASUN, Big Sky, Big South) with a sourced range (floor = lower quartile, middle = median), 202 Program Info rows, 1,842 roster players, 506 staff (imported 2026-11-29; HANDOFF §J Step 31). 20 sheet teams are held (19 under 5 reliable ratings, Pittsburgh women no roster). The sheet feeds the one catalog (`lib/catalog/merge.ts`).
 - `School.city/state/usNewsRanking` can be null ("Not tracked"). Render UTR numbers with `utrSourceLabel()` / `teamRangeNote()`, never the bare estimate label.
-- Staging `gnlcpnsweqbtwpaqhqqg` has the same schema. `.env.local` and Vercel Preview point at it. It has only 3 official rosters, so Preview roster sections are mostly empty.
+- Staging `gnlcpnsweqbtwpaqhqqg` has the same schema and, since 2026-11-29, the same 202 programs, rosters and staff as production. `.env.local` and Vercel Preview point at it.
 - Week of 2026-11-24: Herdy is the main developer. Niran is away.
 - Open: a real Google sign-in test and Supabase/Google OAuth settings (Niran); post-checkout sync; the `Player.currentUTR` number|null refactor; the privacy policy's adult/lawyer review. See `docs/TODO.md`.
 - Branch flow: short-lived branch from `main`, then PR, CI `verify`, Vercel Preview, merge. `v1` is retired.
@@ -62,7 +62,10 @@ pre-redesign commits that never landed — don't merge it.
   2026-11-27), per `/methodology`, in `lib/school-fit.ts`. Never say "band"
   to a player. Fit is judged on the player's stored Plan UTR
   (`planGoalUtr`) while it applies, else the estimate. Stretch-vs-Long-shot
-  uses a real UTR-trajectory projection, never a static snapshot.
+  uses a real UTR-trajectory projection, never a static snapshot; with fewer
+  than three logged ratings it carries today's rating at the 1.5-a-year
+  planning cap to the summer before senior year instead (Niran, 2026-11-29;
+  before that every below-floor school was a Stretch for such a player).
 - **College players' UTRs and every team number (floor, middle, top) show as
   whole numbers only ("12.xx")**: roster ratings are cut on the server
   (`lib/db/roster.ts`), team numbers print through `formatTeamUtr`, and no

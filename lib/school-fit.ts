@@ -40,12 +40,15 @@
 //     file or its callers — where the product needs them, it shows "Not
 //     tracked" (see DataChip usage in the Schools browser / School Profile)
 //     instead of making a number up.
-//   - When a caller can't supply >=3 real UTR history points (no account
-//     yet, e.g. the homepage calculator and onboarding's pre-auth step),
-//     classifySchoolFit falls back to the old 3-way reach/target/likely
-//     read and NEVER returns "out-of-range" — a below-floor school always
-//     reads as "reach" rather than fabricating a claim that the gap is
-//     unclosable without real pace data to back it up.
+//   - When a caller supplies no projection at all (no grad year to project
+//     to, e.g. the Schools sort fallback), classifySchoolFit falls back to
+//     the 3-way reach/target/likely read and never returns "out-of-range".
+//     With a projection but fewer than three logged ratings, the gap gets
+//     the planning-pace test instead (Niran, 2026-11-29): the rating is
+//     carried from today at the 1.5-a-year planning cap to the summer before
+//     senior year, and a floor it does not reach is a Long shot. Until then
+//     every below-floor school read "reach" for a player with no history,
+//     however far away it was.
 import type { SchoolLite, PlayerGender } from "@/lib/types";
 import type { FitBand } from "@/components/seeded/ui/fit-badge";
 import { computeUtrProjection, type UtrDataPoint } from "@/lib/utr-projection";
@@ -68,10 +71,18 @@ export type SchoolFitBand = Exclude<FitBand, "unverified">;
 export interface SchoolFitProjectionInput {
   /** Real logged UTR history, e.g. loadUtrEntries() rows mapped to
    * {date, utr}. Needs >= 3 points for a trend — see
-   * MIN_POINTS_FOR_PROJECTION in lib/utr-projection.ts. Fewer points (or
-   * omitting this field) means Reach is the honest default: there isn't
-   * enough signal yet to claim a gap is unclosable. */
+   * MIN_POINTS_FOR_PROJECTION in lib/utr-projection.ts. With fewer, the
+   * Stretch / Long shot split carries the rating forward at the planning
+   * pace instead (`paceCapPerYear`, else the 1.5-a-year cap), from
+   * `currentUtr` when given, else from the rating being judged. */
   utrHistory: UtrDataPoint[];
+  /**
+   * Today's logged rating, for that no-trend projection when the rating
+   * being judged is a Plan UTR — a future number that already holds the
+   * growth, so carrying IT forward would grow it twice. Omit when the basis
+   * is today's rating.
+   */
+  currentUtr?: number;
   /** Used to compute "the summer before senior year" (lib/time.ts). */
   graduationYear: number;
   /** Tightens the projection's realistic ceiling to the player's real
@@ -155,7 +166,6 @@ export function classifySchoolFit(
     projection.utrHistory,
     projection.gender ? { ceiling: REALISTIC_UTR_CEILING[projection.gender] } : undefined
   );
-  if (!computed) return "reach"; // <3 real points — can't prove a gap is unclosable.
 
   const now = projection.now ?? new Date();
   const milestone = summerBeforeSeniorYear(projection.graduationYear);
@@ -163,14 +173,31 @@ export function classifySchoolFit(
   // beyond), there's no future window left to project into — evaluate the
   // pace as of right now instead of extrapolating into a date that's gone.
   const evalDate = milestone.getTime() > now.getTime() ? milestone : now;
-  let projected = computed.predict(evalDate);
-  if (projection.paceCapPerYear != null) {
-    // Never faster than the planning cap from the latest logged rating.
-    let latest: UtrDataPoint | null = null;
-    for (const p of projection.utrHistory) if (!latest || p.date.getTime() >= latest.date.getTime()) latest = p;
-    if (latest) {
-      const years = Math.max(0, (evalDate.getTime() - latest.date.getTime()) / MS_PER_YEAR);
-      projected = Math.min(projected, latest.utr + projection.paceCapPerYear * years);
+  let projected: number;
+  if (!computed) {
+    // Fewer than three logged ratings: no trend to read. The gap gets the
+    // SAME test a player with history gets, with the planning pace standing
+    // in for their own (Niran, 2026-11-29): the rating carried from today at
+    // `paceCapPerYear` — the 1.5-a-year planning cap — to the summer before
+    // senior year. It starts from `currentUtr` when the basis is a Plan UTR
+    // (a future number that already holds the growth), else from the rating
+    // being judged. Reaching the floor by then is a Stretch; not reaching it
+    // is a Long shot. Until then every below-floor school read "reach" for a
+    // player with no history, however far away it was.
+    const pace = projection.paceCapPerYear ?? REALISTIC_UTR_IMPROVEMENT_PER_YEAR.max;
+    const from = projection.currentUtr ?? playerUtr;
+    const years = Math.max(0, (evalDate.getTime() - now.getTime()) / MS_PER_YEAR);
+    projected = from + pace * years;
+  } else {
+    projected = computed.predict(evalDate);
+    if (projection.paceCapPerYear != null) {
+      // Never faster than the planning cap from the latest logged rating.
+      let latest: UtrDataPoint | null = null;
+      for (const p of projection.utrHistory) if (!latest || p.date.getTime() >= latest.date.getTime()) latest = p;
+      if (latest) {
+        const years = Math.max(0, (evalDate.getTime() - latest.date.getTime()) / MS_PER_YEAR);
+        projected = Math.min(projected, latest.utr + projection.paceCapPerYear * years);
+      }
     }
   }
   return projected >= school.minCompetitiveUTR ? "reach" : "out-of-range";
