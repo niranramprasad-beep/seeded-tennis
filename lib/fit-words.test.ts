@@ -7,9 +7,9 @@ import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import ts from "typescript";
 import { SCHOOL_FIT_BAND_LABEL } from "./school-fit";
-import { fitComparisonSentence, schoolsListTeamLine, type JudgingRating } from "./fit-copy";
+import { fitComparisonSentence, schoolsListTeamLine, teamRangeCaption, type JudgingRating } from "./fit-copy";
 import type { SchoolLite } from "./types";
-import { formatTeamAverage, formatTeamEstimate, formatTeamUtr } from "./utils";
+import { formatTeamAverage, formatTeamEstimate, formatTeamUtr, formatTeamUtrRange } from "./utils";
 
 function walk(dir: string, acc: string[] = []): string[] {
   for (const e of readdirSync(dir)) {
@@ -354,7 +354,19 @@ describe("team numbers print as whole numbers only, except the average (Niran, 2
       "components/seeded/onboarding/seeded-pre-auth-onboarding.tsx",
       "app/schools/[slug]/page.tsx",
     ]) {
-      expect(readFileSync(f, "utf8"), f).toMatch(/formatTeamUtr\(|teamRangeCaption\(|rangeCaption\(/);
+      expect(readFileSync(f, "utf8"), f).toMatch(/formatTeamUtr(Range)?\(|teamRangeCaption\(|rangeCaption\(/);
+    }
+  });
+
+  it("a floor and top with the same whole number print once: 'Team 8.xx', never '8.xx–8.xx' (Niran, 2026-11-29)", () => {
+    expect(formatTeamUtrRange(8.1, 8.9)).toBe("8.xx");
+    expect(formatTeamUtrRange(9.1, 11.5)).toBe("9.xx\u201311.xx");
+    expect(teamRangeCaption({ min: 8.2, max: 8.7 })).toBe("Team 8.xx");
+    expect(teamRangeCaption({ min: 8.2, max: 8.7 }, 8.45)).toBe("Team 8.xx · average 8.45");
+    expect(teamRangeCaption({ min: 8.2, max: 9.7 })).toBe("Team 8.xx\u20139.xx");
+    // No hand-built "formatTeamUtr(min)–formatTeamUtr(max)" pair is left to repeat a number.
+    for (const f of ["lib/fit-copy.ts", "components/seeded/onboarding/seeded-pre-auth-onboarding.tsx", "components/seeded/schools/seeded-school-detail.tsx"]) {
+      expect(readFileSync(f, "utf8"), f).not.toMatch(/formatTeamUtr\([^)]*\)\}(–|\\u2013)\$\{formatTeamUtr\(/);
     }
   });
 });

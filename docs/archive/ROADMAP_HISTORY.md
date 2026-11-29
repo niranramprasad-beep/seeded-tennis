@@ -14,6 +14,14 @@ Never edit or delete an older entry; correct it with a newer one.
 
 *(Entries after 2026-11-22 go here, newest first, above the snapshot.)*
 
+**2026-11-29 — A team whose floor and top share a whole number reads "Team 8.xx", not "Team 8.xx–8.xx" (branch `claude/team-range-same-whole`; no migration).**
+Niran's run list, fix 3. The school page's range caption, `rangeCaption`,
+`fitComparisonSentence` and the pre-auth table built "floor–top" by hand
+from two `formatTeamUtr` calls, so a tight roster printed the same banded
+number twice. They all go through `formatTeamUtrRange` now, which prints
+the number once when both ends band the same. Nothing exact prints; fit is
+untouched. Guard: `lib/fit-words.test.ts`.
+
 **2026-11-29 — Schools list: an untracked Academics or Data cell is left blank (branch `claude/schools-list-blank-untracked`; no migration).**
 Niran's run list, fix 2. The Academics cell printed "Not tracked" for every
 sheet program without a U.S. News rank, and the Data cell printed "Not
