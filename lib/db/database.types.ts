@@ -989,6 +989,7 @@ export type Database = {
           high: number
           id: string
           low: number
+          mean: number | null
           middle: number
           program_id: string
           source: string
@@ -1002,6 +1003,7 @@ export type Database = {
           high: number
           id?: string
           low: number
+          mean?: number | null
           middle: number
           program_id: string
           source: string
@@ -1015,6 +1017,7 @@ export type Database = {
           high?: number
           id?: string
           low?: number
+          mean?: number | null
           middle?: number
           program_id?: string
           source?: string

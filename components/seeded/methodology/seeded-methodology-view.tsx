@@ -3,14 +3,15 @@ import { RangeBar } from "@/components/seeded/ui/range-bar";
 import { seededButtonVariants } from "@/components/seeded/ui/button";
 import { utrToPct } from "@/lib/school-fit";
 import { SUPPORT_EMAIL } from "@/lib/config/contact";
-import { cn, formatTeamUtr } from "@/lib/utils";
+import { cn, formatTeamAverage, formatTeamUtr } from "@/lib/utils";
 import { TOURNAMENT_CHECKER_TOC, TournamentCheckerMethod } from "./tournament-checker-section";
 
 // Illustrative example for the Team ranges section — not a live school, just
 // the same low/median/high numbers the mockup shows, run through the real
 // utrToPct() scale so the bar's fill/tick/dot positions are mathematically
 // consistent with every other RangeBar in the app (not hand-picked percents).
-const RANGE_EXAMPLE = { low: 8.8, median: 9.7, high: 10.6, you: 9.5 };
+// Illustrative only (no real team): an example of the bar's parts.
+const RANGE_EXAMPLE = { low: 8.8, median: 9.7, mean: 9.64, high: 10.6, you: 9.5 };
 
 // Layout from Methodology.dc.html. The COPY is not the mockup's any more.
 //
@@ -119,8 +120,8 @@ export function SeededMethodologyView() {
                 Each team has two numbers that decide how you fit: a floor and a middle. They come from one of two places.
                 For a hand-checked team, a person read the program&apos;s official roster page and each listed
                 player&apos;s public UTR profile, kept only reliable singles ratings, and recorded the date; the floor is
-                the lower quartile of those ratings, the middle their median and the top the highest. Those schools
-                say &ldquo;Roster checked&rdquo; with the date. Every other team has an estimated floor and average,
+                the lower quartile of those ratings, the middle their median, the top the highest, and the team average
+                their mean. Those schools say &ldquo;Roster checked&rdquo; with the date. Every other team has an estimated floor and average,
                 entered by hand with no published source or check date, and labelled an estimate wherever it appears.
                 We do not store individual players or coach records.
               </p>
@@ -185,9 +186,11 @@ export function SeededMethodologyView() {
                 The bar starts at the team&apos;s floor, and the tick is its middle. For a hand-checked team the top of
                 the bar is its highest reliable rating. For an estimated team the top is not a number we have: it is
                 drawn as far above the average as the floor is below it, so there is somewhere to show you landing.
-                Your yellow dot is your rating. Every team number is printed as its whole number, like
-                &ldquo;10.xx&rdquo;: a checked team&apos;s top is its best player&apos;s rating, and its middle can be
-                one player&apos;s, so the exact figure would give a college player&apos;s rating away.
+                Your yellow dot is your rating. The floor, middle and top are printed as whole numbers, like
+                &ldquo;10.xx&rdquo;: a checked team&apos;s top is its best player&apos;s rating, and its floor and middle
+                can be one player&apos;s, so the exact figure would give a college player&apos;s rating away. The team
+                average is printed exactly, to two decimals: it is the mean of all the reliable ratings, so it is no
+                one player&apos;s. Fit is still judged on the floor and the middle, not the average.
               </p>
               <div className="mt-4 rounded-card border border-line bg-card p-[22px]">
                 <RangeBar
@@ -197,13 +200,15 @@ export function SeededMethodologyView() {
                   youPct={utrToPct(RANGE_EXAMPLE.you)}
                   low={RANGE_EXAMPLE.low}
                   median={RANGE_EXAMPLE.median}
+                  mean={RANGE_EXAMPLE.mean}
                   high={RANGE_EXAMPLE.high}
                   you={RANGE_EXAMPLE.you}
+                  checked
                 />
                 <div className="mt-2 flex items-center justify-between font-mono text-[13px] tabular-nums text-stone">
-                  <span>low {formatTeamUtr(RANGE_EXAMPLE.low)}</span>
-                  <span>average {formatTeamUtr(RANGE_EXAMPLE.median)}</span>
-                  <span>high {formatTeamUtr(RANGE_EXAMPLE.high)}</span>
+                  <span>floor {formatTeamUtr(RANGE_EXAMPLE.low)}</span>
+                  <span>average {formatTeamAverage(RANGE_EXAMPLE.mean)}</span>
+                  <span>top {formatTeamUtr(RANGE_EXAMPLE.high)}</span>
                 </div>
               </div>
             </Section>

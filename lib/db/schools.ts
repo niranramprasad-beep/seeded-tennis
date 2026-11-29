@@ -216,7 +216,12 @@ export function teamRangeNote(
 /** One school's range, in a sentence. */
 export function schoolRangeNote(school: Pick<School, "utrRange">): string {
   if (!school.utrRange) return "The team range is our estimate, not a published roster.";
-  return `${school.utrRange.source}, ${formatIsoDate(school.utrRange.sourceDate)}. Floor = lower quartile, middle = median, top = highest, each shown as a whole number.`;
+  // The average is a mean, no one player's rating, so it prints exactly;
+  // floor and top equal one player's rating, so they stay whole numbers
+  // (Niran, 2026-11-29).
+  return school.utrRange.mean != null
+    ? `${school.utrRange.source}, ${formatIsoDate(school.utrRange.sourceDate)}. Average = the mean of the reliable ratings, shown exactly. Floor = lower quartile, middle = median (the Safe bet line), top = highest, each shown as a whole number.`
+    : `${school.utrRange.source}, ${formatIsoDate(school.utrRange.sourceDate)}. Floor = lower quartile, middle = median, top = highest, each shown as a whole number.`;
 }
 
 /** Short form for tight spaces (a tile label, a chart legend). */

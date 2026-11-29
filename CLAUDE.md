@@ -3,7 +3,7 @@
 ## Current state (2026-11-26)
 - Production is seededtennis.com. `main` auto-deploys to it with no staging gate. Old branches live on as `archive/<name>` tags.
 - **Herdy's branches (`herdy-work`, `herdy-colours`, any he creates) are his. Never touch them.** No delete, merge, rebase, push, PR close or conflict fix, and never in a "clean up branches" sweep (Niran, 2026-11-22). If your work conflicts with his, adapt your branch or tell Niran.
-- Production database: every migration through **055**. Check `list_migrations` on `tfpjssmhiptbwigarxpx`, not this line.
+- Production database: every migration through **055**. Check `list_migrations` on `tfpjssmhiptbwigarxpx`, not this line. **056** (`team_ranges.mean`, the exact team average) is on staging since 2026-11-29 and waits for Niran's go on production; the code that reads it (PR after #68) must not merge before it (HANDOFF §J Step 32).
 - Catalog phase 1 is ON in production (`NEXT_PUBLIC_CATALOG_PHASE1_ENABLED=true`). Fed by the owner's College Tennis UTR Database sheet: 202 D1 programs in 10 conferences (ACC, SEC, Big Ten, Big 12, American, Big East, Atlantic 10, ASUN, Big Sky, Big South) with a sourced range (floor = lower quartile, middle = median), 202 Program Info rows, 1,842 roster players, 506 staff (imported 2026-11-29; HANDOFF §J Step 31). 20 sheet teams are held (19 under 5 reliable ratings, Pittsburgh women no roster). The sheet feeds the one catalog (`lib/catalog/merge.ts`).
 - `School.city/state/usNewsRanking` can be null ("Not tracked"). Render UTR numbers with `utrSourceLabel()` / `teamRangeNote()`, never the bare estimate label.
 - Staging `gnlcpnsweqbtwpaqhqqg` has the same schema and, since 2026-11-29, the same 202 programs, rosters and staff as production. `.env.local` and Vercel Preview point at it.
@@ -66,11 +66,16 @@ pre-redesign commits that never landed — don't merge it.
   than three logged ratings it carries today's rating at the 1.5-a-year
   planning cap to the summer before senior year instead (Niran, 2026-11-29;
   before that every below-floor school was a Stretch for such a player).
-- **College players' UTRs and every team number (floor, middle, top) show as
-  whole numbers only ("12.xx")**: roster ratings are cut on the server
-  (`lib/db/roster.ts`), team numbers print through `formatTeamUtr`, and no
-  screen prints an exact distance to a team line. The player's own numbers
-  stay exact (Niran, 2026-11-27; `lib/fit-words.test.ts`).
+- **College players' UTRs and a team's floor, middle and top show as whole
+  numbers only ("12.xx"); a team's AVERAGE shows exactly ("11.42")**: roster
+  ratings are cut on the server (`lib/db/roster.ts`), floor/middle/top print
+  through `formatTeamUtr`, and no screen prints an exact distance to a team
+  line. The average is `utrRange.mean` (`team_ranges.mean`, migration 056:
+  the arithmetic mean of the reliable ratings, no one player's rating), the
+  stored "middle" is a MEDIAN and never stands in for it, and it prints only
+  through `formatTeamAverage`. The player's own numbers stay exact (Niran,
+  2026-11-27 and 2026-11-29; `lib/fit-words.test.ts`). Fit is still judged
+  on the floor and the middle, not the average.
 - **"Leaving" counts, never "open spots."** Real grad-year math only.
 - **5-item nav**: Today, Plan, Schools, Outreach, Events — the PRIMARY
   nav, unchanged. Below it, a small secondary **"Tools"** group (Results,

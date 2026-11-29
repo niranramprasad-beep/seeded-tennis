@@ -14,6 +14,21 @@ Never edit or delete an older entry; correct it with a newer one.
 
 *(Entries after 2026-11-22 go here, newest first, above the snapshot.)*
 
+**2026-11-29 — The exact team average is shown again (migration 056 `team_ranges.mean`; staging applied, production on Niran's go).**
+Niran's brief: show each team's exact UTR average, to two decimals, wherever
+a team's level appears; players, floor and top stay whole numbers. The
+stored `middle` turned out to be a median (the importer's inclusive 0.5
+quantile), not a mean, so a `mean` column was added and backfilled from the
+reliable `program_roster` ratings of each program's current range: all 202
+equal the sheet's "Team Avg UTR (reliable only)" to the cent (counts and
+medians match too; four means sit below the lower quartile, a real outlier
+effect). The average prints through `formatTeamAverage` on the Schools list
+caption and compare table, the school page tile, caption, tooltip and range
+note, Plan's target list and the pre-auth table; the importer writes the
+column from now on. Fit is unchanged (floor and median). Guard:
+`lib/fit-words.test.ts` allows a `mean` argument only and still fails an
+exact floor, top, middle or player rating. Detail: HANDOFF §J Step 32.
+
 **2026-11-29 — 139 programs imported to production, and the Long shot rule for players without a history (direct to `main`; data only, no migration).**
 On Niran's written go, which set aside the branch/PR rule for this run, the
 sheet's 139 usable programs were imported in SQL units to staging first and

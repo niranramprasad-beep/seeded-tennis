@@ -30,6 +30,7 @@ function range(over: Partial<TeamRange> = {}): TeamRange {
     low: 12.94,
     middle: 13.34,
     high: 13.86,
+    mean: 13.07,
     sourceType: "hand_curated",
     source: "College Tennis UTR Database (official 2026-27 roster checked against each player's UTR profile; reliable singles ratings only)",
     sourceUrl: "https://app.utrsports.net/college/979",

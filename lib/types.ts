@@ -204,11 +204,14 @@ export interface School {
 }
 
 /** A sourced team range (team_ranges, migration 048). low = floor (lower
- * quartile), middle = median, high = top rating. */
+ * quartile), middle = median, high = top rating; mean = the arithmetic mean
+ * of the same reliable ratings (056), the one team number printed exactly. */
 export interface SchoolUtrRange {
   low: number;
   middle: number;
   high: number;
+  /** Null when the range predates 056 or did not come from the sheet importer. */
+  mean: number | null;
   /** "Hand-curated from public sources: College Tennis UTR Database (…)" */
   source: string;
   sourceUrl: string | null;

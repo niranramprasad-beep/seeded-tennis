@@ -38,6 +38,9 @@ export interface TeamRange {
   low: number;
   middle: number;
   high: number;
+  /** Mean of the same reliable ratings (team_ranges.mean, 056); null on
+   * history rows and on ranges not written by the sheet importer. */
+  mean: number | null;
   sourceType: RangeSourceType;
   source: string;
   sourceUrl: string | null;

@@ -133,7 +133,8 @@ Specifically needs a human with legal training:
 
 ### Exact team numbers are still in the page source (2026-11-27)
 
-Team floors, middles and tops print only as whole numbers since 2026-11-27,
+Team floors, middles and tops print only as whole numbers since 2026-11-27
+(the team average, a mean, prints exactly since 2026-11-29 on purpose),
 but the exact values still ship to the browser: the school catalog is passed
 to client components for the fit math (`School.minCompetitiveUTR`,
 `avgRosterUTR`, `utrRange`), the range bar positions are exact, and

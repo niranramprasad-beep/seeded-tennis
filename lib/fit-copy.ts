@@ -2,7 +2,7 @@ import type { SchoolLite } from "@/lib/types";
 import type { BandCounts, FitReport, RecruitingTimeUtr } from "@/lib/fit";
 import { PLANNING_PACE_CAP_PER_YEAR, formatPacePerYear, isUsableUtr, projectionTargetLabel } from "@/lib/fit";
 import { SCHOOL_FIT_BAND_LABEL as SCHOOL_FIT_LABELS, schoolUtrRange } from "@/lib/school-fit";
-import { formatPlayerUtr, formatTeamUtr, formatUtrEstimate, formatUtrFor, hasRealUtr, plural, pluralNoun } from "@/lib/utils";
+import { formatPlayerUtr, formatTeamAverage, formatTeamUtr, formatUtrEstimate, formatUtrFor, hasRealUtr, plural, pluralNoun } from "@/lib/utils";
 
 // The words that sit next to the fit counts — the homepage calculator's
 // button, the zero state when nothing is in range, the fit report's headline
@@ -461,10 +461,24 @@ export function schoolPageUtrRow(
   };
 }
 
-/** "You 8.7 by summer 2027, estimate · team 9.1–11.5" — a range bar's
- *  caption. */
-export function rangeCaption(judging: JudgingRating, who: string, range: { min: number; max: number }): string {
-  return `${ratingWithBasis(judging.utr, judging.basis, who)} · team ${formatTeamUtr(range.min)}–${formatTeamUtr(range.max)}`;
+/** "Team 9.xx–11.xx", plus " · average 10.34" for a checked roster with a
+ *  mean (utrRange.mean, 056): the one team number printed exactly (Niran,
+ *  2026-11-29). Floor and top stay whole numbers. */
+export function teamRangeCaption(range: { min: number; max: number }, mean: number | null | undefined = null): string {
+  const avg = mean != null ? ` · average ${formatTeamAverage(mean)}` : "";
+  return `Team ${formatTeamUtr(range.min)}–${formatTeamUtr(range.max)}${avg}`;
+}
+
+/** "You 8.7 by summer 2027, estimate · team 9.xx–11.xx · average 10.34" —
+ *  a range bar's caption. */
+export function rangeCaption(
+  judging: JudgingRating,
+  who: string,
+  range: { min: number; max: number },
+  mean: number | null | undefined = null
+): string {
+  const avg = mean != null ? ` · average ${formatTeamAverage(mean)}` : "";
+  return `${ratingWithBasis(judging.utr, judging.basis, who)} · team ${formatTeamUtr(range.min)}–${formatTeamUtr(range.max)}${avg}`;
 }
 
 /** "your 8.5 by summer 2027, estimate" — the rating /plan's Closest schools

@@ -44,8 +44,8 @@ import { StarButton } from "@/components/seeded/ui/star-button";
 import { Toast } from "@/components/seeded/ui/toast";
 import { PlanUtrControl } from "@/components/seeded/ui/plan-utr-control";
 import { Drawer } from "@/components/ui/drawer";
-import { cn, formatTeamUtr, formatUtrEstimate, hasRealUtr, plural } from "@/lib/utils";
-import { fitComparisonSentence, judgingRatingFor, rangeCaption, ratingBasisLabel, todayRatingFor, whyBandGapLines } from "@/lib/fit-copy";
+import { cn, formatTeamAverage, formatTeamUtr, formatUtrEstimate, hasRealUtr, plural } from "@/lib/utils";
+import { fitComparisonSentence, judgingRatingFor, rangeCaption, ratingBasisLabel, teamRangeCaption, todayRatingFor, whyBandGapLines } from "@/lib/fit-copy";
 import { readSchoolsShape, rememberSchoolsShape, schoolsShapeFor } from "@/lib/layout-hints";
 
 const selectClass =
@@ -986,13 +986,14 @@ export function SeededSchoolsBrowser({
                       // The team range is real data and shows either way.
                       caption={
                         judgingUtr === null
-                          ? `Team ${formatTeamUtr(range.min)}–${formatTeamUtr(range.max)}`
+                          ? teamRangeCaption(range, s.utrRange?.mean)
                           : judging
-                            ? rangeCaption(judging, judgingWho, range)
-                            : `Team ${formatTeamUtr(range.min)}–${formatTeamUtr(range.max)}`
+                            ? rangeCaption(judging, judgingWho, range, s.utrRange?.mean)
+                            : teamRangeCaption(range, s.utrRange?.mean)
                       }
                       low={range.min}
                       median={s.avgRosterUTR}
+                      mean={s.utrRange?.mean}
                       high={range.max}
                       you={judgingUtr}
                       youIsEstimate={report?.utr.isProjected ?? false}
@@ -1147,6 +1148,15 @@ export function SeededSchoolsBrowser({
                   {[s.conference, s.division, placeLine(s)].filter(Boolean).join(" · ")}
                 </p>
                 <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
+                  {/* A checked team's exact average (a mean, 056) prints in
+                      full; the median and floor stay whole numbers (Niran,
+                      2026-11-29). */}
+                  {s.utrRange?.mean != null && (
+                    <>
+                      <dt className="text-stone-light">Team average UTR (mean)</dt>
+                      <dd className="text-right font-mono tabular-nums text-ink">{formatTeamAverage(s.utrRange.mean)}</dd>
+                    </>
+                  )}
                   <dt className="text-stone-light">{s.utrRange ? "Team middle UTR (median)" : "Avg roster UTR (est.)"}</dt>
                   <dd className="text-right font-mono tabular-nums text-ink">{formatTeamUtr(s.avgRosterUTR)}</dd>
                   <dt className="text-stone-light">{s.utrRange ? "Team floor UTR (lower quartile)" : "Min competitive UTR (est.)"}</dt>

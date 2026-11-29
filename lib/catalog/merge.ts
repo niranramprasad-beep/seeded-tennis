@@ -62,6 +62,7 @@ function utrRangeOf(range: TeamRange): NonNullable<School["utrRange"]> {
     low: range.low,
     middle: range.middle,
     high: range.high,
+    mean: range.mean,
     source: `${RANGE_SOURCE_TYPE_LABEL[range.sourceType]}: ${range.source}`,
     sourceUrl: range.sourceUrl,
     sourceDate: range.sourceDate,

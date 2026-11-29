@@ -21,6 +21,7 @@ function range(over: Partial<TeamRange> = {}): TeamRange {
     low: 6,
     middle: 7,
     high: 8,
+    mean: 7.1,
     sourceType: "hand_curated",
     source: "Test source",
     sourceUrl: null,
@@ -239,8 +240,8 @@ describe("database rows -> programs", () => {
       ],
       [{ program_id: "a", class_year: 2027, players: 2 }],
       [
-        { program_id: "a", low: 6, middle: 7, high: 8, source_type: "hand_curated", source: "Test source", source_url: null, source_date: "2026-11-01", created_at: "2026-11-01T00:00:00Z" },
-        { program_id: "a", low: 6, middle: 7, high: 8, source_type: "scraped", source: "x", source_url: null, source_date: "2026-11-01", created_at: "2026-11-01T00:00:00Z" },
+        { program_id: "a", low: 6, middle: 7, high: 8, mean: 7.1, source_type: "hand_curated", source: "Test source", source_url: null, source_date: "2026-11-01", created_at: "2026-11-01T00:00:00Z" },
+        { program_id: "a", low: 6, middle: 7, high: 8, mean: null, source_type: "scraped", source: "x", source_url: null, source_date: "2026-11-01", created_at: "2026-11-01T00:00:00Z" },
       ]
     );
     expect(out.map((p) => p.id)).toEqual(["a"]);
