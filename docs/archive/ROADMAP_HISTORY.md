@@ -14,6 +14,17 @@ Never edit or delete an older entry; correct it with a newer one.
 
 *(Entries after 2026-11-22 go here, newest first, above the snapshot.)*
 
+**2026-11-29 — Today on the layout rules (branch `claude/design-today`; no migration).**
+One card shape for the action rows, the check-in bar and the rail cards
+(radius, border, surface, padding); every card title the panel step, no
+icons (the family join card too); the date line is the eyebrow and the
+headline the H1 step; the "UTR · Update" chip is the same 24px pill as the
+one beside it (a hidden layer keeps a 44px tap on phones); the check-in bar
+has one primary, one secondary and one link; day names are labels, not mono.
+Shared: links inside data notes no longer push their line down on phones,
+the Estimate chip no longer stretches its line, and the phone footer wraps
+its links into rows. Visual only.
+
 **2026-11-29 — The school page on the layout rules (branch `claude/design-school-page`; no migration).**
 Every card has the same title style (`seededPanelHeading`, no icons) and
 padding (`seededCardPad`); the page title is the H1 step. Notes and source

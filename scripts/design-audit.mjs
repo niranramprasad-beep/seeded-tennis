@@ -131,8 +131,12 @@ async function measure(page) {
   });
 }
 
+// AUDIT_WHO=out for the live site: signed out only (personas are staging
+// accounts; never sign in on production).
+const WHO = process.env.AUDIT_WHO ? process.env.AUDIT_WHO.split(",") : null;
+
 for (const p of PAGES) {
-  for (const who of p.who) {
+  for (const who of p.who.filter((w) => !WHO || WHO.includes(w))) {
     const storageState = await storageFor(who);
     for (const mode of MODES) {
       for (const width of WIDTHS) {
@@ -152,7 +156,7 @@ for (const p of PAGES) {
         const name = `${p.slug}-${who}-${mode}-${width}`;
         try {
           await page.goto(BASE + p.path, { waitUntil: "networkidle", timeout: 90000 });
-          await page.waitForTimeout(1200);
+          await page.waitForTimeout(Number(process.env.AUDIT_WAIT ?? 1200));
           if (p.compare) {
             const boxes = page.locator('input[type="checkbox"]:not([disabled])');
             const n = Math.min(await boxes.count(), 2);

@@ -36,7 +36,9 @@ export function DataNote({
             {" "}
             <Link
               href="/methodology"
-              className="inline-flex min-h-11 items-center font-semibold text-grass underline underline-offset-2 sm:min-h-6"
+              // Inline, so the line it ends sits on the same baseline as the
+              // lines above it; an invisible layer gives phones a 44px tap.
+              className="relative font-semibold text-grass underline underline-offset-2 after:absolute after:-inset-x-1 after:-inset-y-3 after:content-[''] sm:after:hidden"
             >
               About our data
             </Link>
