@@ -14,6 +14,20 @@ Never edit or delete an older entry; correct it with a newer one.
 
 *(Entries after 2026-11-22 go here, newest first, above the snapshot.)*
 
+**2026-11-29 — Schools list: an unchecked team's estimate prints as "Team est. 10.5" (branch `claude/schools-list-team-estimate`; no migration).**
+Teams with no checked roster showed "Team 10.xx", banded like a roster
+number. Those numbers are the legacy catalog's own estimates
+(`avgRosterUTR` / `minCompetitiveUTR`, "Unverified estimate"), no player's
+rating, so the banding dressed a guess as a read figure. New
+`formatTeamEstimate` (`lib/utils.ts`) prints an estimate to one decimal;
+`schoolsListTeamLine` uses it with an "est." label for a school with no
+`utrRange`, and the compare drawer's two "(est.)" rows print the same way.
+Checked teams are unchanged: "Team avg 10.60" from `team_ranges.mean`, and a
+checked roster with no stored mean keeps its median as a whole number. Fit
+labels and fit math untouched. `lib/fit-words.test.ts` covers both lines and
+allows `formatTeamEstimate` only on the two legacy estimate fields, never a
+checked floor/middle/top/mean or a player's rating.
+
 **2026-11-29 — Schools list rows cut to name, fit label and one team line (branch `claude/schools-list-one-line`).**
 Niran: too much small text under each school. Each row now shows the name,
 the fit label and one 14px line under the bar: "Team avg 13.07" for a

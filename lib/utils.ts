@@ -61,6 +61,21 @@ export function formatTeamAverage(mean: number): string {
 }
 
 /**
+ * THE formatter for an UNCHECKED team's estimate — the legacy catalog's
+ * `avgRosterUTR` / `minCompetitiveUTR` for a school with no `utrRange`
+ * (Niran, 2026-11-29). Those numbers are Seeded's own estimates, not any
+ * player's rating, so banding them "10.xx" like a checked roster would dress
+ * a guess as a read figure. One decimal, like every other estimate
+ * (`formatUtrEstimate`), and always printed with an "est." label. Never pass
+ * a checked team's floor, middle, top or mean here: a checked team's numbers
+ * are players' ratings and go through formatTeamUtr / formatTeamAverage
+ * (lib/fit-words.test.ts checks the call sites).
+ */
+export function formatTeamEstimate(value: number): string {
+  return value.toFixed(1);
+}
+
+/**
  * THE formatter for a UTR Seeded COMPUTED as a target — a plan checkpoint on
  * the line to the goal, the "Estimate" at the player's own pace, the planning
  * value a "We plan with …" sentence names. Rounded to the nearest 0.05 and
