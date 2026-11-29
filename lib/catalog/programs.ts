@@ -15,7 +15,7 @@
 //    the date the roster was read. A 2025-26 roster says so plainly — its
 //    final-year players have already finished.
 
-import type { SchoolDetails, SchoolLite } from "@/lib/types";
+import type { SchoolDetails, SchoolLeaving, SchoolLite } from "@/lib/types";
 import { currentSeasonStartYear, finalYearClass } from "./class-year";
 import type { CatalogDivision, CatalogGender } from "./roster-import";
 
@@ -195,6 +195,39 @@ export function finalYearCountFor(program: Pick<ImportedProgram, "classCounts" |
 /** True when the roster is from an earlier season than the one under way. */
 function rosterIsFromEarlierSeason(program: Pick<ImportedProgram, "seasonStartYear">, now: Date): boolean {
   return program.seasonStartYear < currentSeasonStartYear(now);
+}
+
+/**
+ * The Schools list's Openings value: how many players are in their final
+ * season on the CURRENT season's roster. Null (a blank cell) when there is
+ * no class data: no players listed, every class label unreadable, or a
+ * roster from an earlier season, whose seniors have already finished.
+ */
+export function leavingFor(program: ImportedProgram, now: Date): SchoolLeaving | null {
+  if (program.playersListed === 0 || program.classCounts.length === 0) return null;
+  if (program.unknownClassCount >= program.playersListed) return null;
+  if (rosterIsFromEarlierSeason(program, now)) return null;
+  return {
+    count: finalYearCountFor(program),
+    season: program.seasonShown,
+    sourceDate: program.sourceDate,
+    unknownClassCount: program.unknownClassCount,
+    playersListed: program.playersListed,
+  };
+}
+
+/** "2 leaving" — the Schools list's Openings cell. */
+export function leavingLabel(leaving: SchoolLeaving): string {
+  return `${leaving.count} leaving`;
+}
+
+/** The cell's hover title: what the number counts, where and when it was read. */
+export function leavingTitle(leaving: SchoolLeaving): string {
+  const who = leaving.count === 1 ? "player" : "players";
+  const base = `${leaving.count} ${who} in their final season on the ${leaving.season} roster, checked ${formatIsoDate(leaving.sourceDate)}. A count of who is leaving, not a promise of a spot.`;
+  return leaving.unknownClassCount > 0
+    ? `${base} ${leaving.unknownClassCount} of ${leaving.playersListed} listed players had a class year we could not read, so it may be low.`
+    : base;
 }
 
 export interface FinalYearDisplay {

@@ -5,6 +5,9 @@ import {
   currentRange,
   daysSince,
   finalYearDisplay,
+  leavingFor,
+  leavingLabel,
+  leavingTitle,
   formatIsoDate,
   LEVEL_NOT_RATED,
   rangeDisplay,
@@ -266,5 +269,33 @@ describe("admin form input check", () => {
     expect(teamRangeInputError({ ...ok, sourceUrl: "ftp://x" }, "2026-11-19")).toMatch(/http/);
     expect(teamRangeInputError({ ...ok, sourceDate: "2026-11-20" }, "2026-11-19")).toMatch(/future/);
     expect(teamRangeInputError({ ...ok, middle: Number.NaN }, "2026-11-19")).toMatch(/all three/);
+  });
+});
+
+describe("the Schools list's Openings column: 'N leaving' from the checked roster (Niran, 2026-11-29)", () => {
+  it("counts the current season's final-year class", () => {
+    const l = leavingFor(program(), NOW)!;
+    expect(l.count).toBe(3);
+    expect(leavingLabel(l)).toBe("3 leaving");
+    expect(leavingTitle(l)).toContain("2026-27 roster, checked Nov 19, 2026");
+    expect(leavingTitle(l)).not.toMatch(/open spot|openings? (available|left)/i);
+  });
+
+  it("a real zero is a count, not a blank", () => {
+    const l = leavingFor(program({ classCounts: [{ classYear: 2028, players: 8 }] }), NOW)!;
+    expect(leavingLabel(l)).toBe("0 leaving");
+  });
+
+  it("no class data is a blank cell (null)", () => {
+    expect(leavingFor(program({ playersListed: 0, classCounts: [] }), NOW)).toBeNull();
+    expect(leavingFor(program({ classCounts: [] }), NOW)).toBeNull();
+    expect(leavingFor(program({ unknownClassCount: 8 }), NOW)).toBeNull();
+    // An earlier season's seniors have already finished.
+    expect(leavingFor(program({ seasonShown: "2025-26", seasonStartYear: 2025 }), NOW)).toBeNull();
+  });
+
+  it("unreadable class labels are said in the title", () => {
+    const l = leavingFor(program({ unknownClassCount: 2 }), NOW)!;
+    expect(leavingTitle(l)).toContain("2 of 8 listed players had a class year we could not read");
   });
 });

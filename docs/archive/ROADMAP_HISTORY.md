@@ -14,6 +14,19 @@ Never edit or delete an older entry; correct it with a newer one.
 
 *(Entries after 2026-11-22 go here, newest first, above the snapshot.)*
 
+**2026-11-29 — Schools list: an Openings column, "2 leaving", from the checked roster's class counts (branch `claude/schools-list-openings`; no migration).**
+Niran's run list, fix 4. `mergeCatalog` now carries `School.leaving`
+(`leavingFor`, lib/catalog/programs.ts): the players in their final season
+on the current season's checked roster, from `program_class_counts` — the
+same grad-year math as the school page's seniors line. The cell reads
+"N leaving" (a real 0 reads "0 leaving"); its hover title names the season
+and the date the roster was read, says it is a count and not a promise of a
+spot, and flags unreadable class labels. Blank where there is no class data:
+no players listed, every label unreadable, a roster from an earlier season,
+or a legacy team with no checked roster. On production all 202 imported
+programs have current-season class data. Fit is untouched. Tests:
+`lib/catalog/programs.test.ts`, `lib/catalog/merge.test.ts`.
+
 **2026-11-29 — A team whose floor and top share a whole number reads "Team 8.xx", not "Team 8.xx–8.xx" (branch `claude/team-range-same-whole`; no migration).**
 Niran's run list, fix 3. The school page's range caption, `rangeCaption`,
 `fitComparisonSentence` and the pre-auth table built "floor–top" by hand
