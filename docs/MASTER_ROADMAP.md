@@ -99,6 +99,8 @@ Status lines are claims about live systems. Re-check the source each one names.
   leaving") or, with nobody counted, a dash, never "0 leaving"; and the
   catalog loader pages its reads, so nothing past the API's 1,000-row cap is
   dropped (`selectAllRows`).
+  /methodology section 4 now describes the count (it used to say no screen
+  shows one), and its storage rows match the roster pages.
 - **One banded number when floor and top match (2026-11-29, Niran):** a
   team whose floor and top share a whole number reads "Team 8.xx", not
   "Team 8.xx–8.xx" (`formatTeamUtrRange`, every caption and sentence that

@@ -229,7 +229,11 @@ describe("explainSchoolFit — no real player UTR", () => {
 
   it("still returns the honest 'not tracked' statements and evergreen timing note", () => {
     const explanation = explainSchoolFit(null, school, { graduationYear: 2028 });
-    expect(explanation.playersLeaving).toMatch(/tracked yet/i);
+    // A leaving count exists for checked rosters since 2026-11-29, so the
+    // note no longer says "aren't tracked yet": it says the count is not
+    // open places and not part of fit.
+    expect(explanation.playersLeaving).toMatch(/isn't part of your fit/i);
+    expect(explanation.playersLeaving).not.toMatch(/tracked yet/i);
     expect(explanation.academics).toMatch(/tracked yet/i);
     expect(explanation.timing).toMatch(/D1 coaches/);
   });
