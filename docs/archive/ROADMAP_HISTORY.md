@@ -14,6 +14,15 @@ Never edit or delete an older entry; correct it with a newer one.
 
 *(Entries after 2026-11-22 go here, newest first, above the snapshot.)*
 
+**2026-11-29 — Plan on the layout rules; one card shell site-wide (branch `claude/design-plan`; no migration).**
+Site-wide: every app card is `rounded-card border border-line bg-card p-5
+sm:p-6` (57 shells had p-5, p-6, p-[22px], rounded-xl or rounded-card in
+mixed pairs) and every card h2 is the 18px panel step (8 were 16px). Plan:
+H1 step title, card-step profile name; stat tiles set digits in mono and
+words in Inter ("+0.32 a year" was all mono); "Closest schools" relation
+lines and checklist dates the same; checklist division tags are the one
+pill; fit pills one width. Visual only.
+
 **2026-11-29 — Today on the layout rules (branch `claude/design-today`; no migration).**
 One card shape for the action rows, the check-in bar and the rail cards
 (radius, border, surface, padding); every card title the panel step, no

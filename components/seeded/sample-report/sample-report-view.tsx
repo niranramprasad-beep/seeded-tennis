@@ -80,7 +80,7 @@ const SAMPLE_WEEK_CHANGE = utrChange(9.3, 9.42)!;
 
 function StatTile({ value, label }: { value: string; label: ReactNode }) {
   return (
-    <div className="rounded-card border border-line bg-card p-5">
+    <div className="rounded-card border border-line bg-card p-5 sm:p-6">
       <p className="font-mono text-2xl font-bold text-ink">{value}</p>
       <p className="mt-1.5 text-sm text-stone">{label}</p>
     </div>
@@ -126,8 +126,8 @@ export function SampleReportView() {
           <StatTile value="$1,840" label="spent so far · 2026–27 season" />
         </div>
 
-        <div className="mt-5 rounded-card border border-line bg-card p-5">
-          <h2 className="text-base font-semibold text-ink">Needs a parent decision</h2>
+        <div className="mt-5 rounded-card border border-line bg-card p-5 sm:p-6">
+          <h2 className="text-lg font-semibold text-ink">Needs a parent decision</h2>
           <div className="mt-3 rounded-[14px] border border-[rgb(var(--c-clay-tint-border))] bg-[rgb(var(--c-clay-tint-bg))] p-4">
             <p className="font-semibold text-ink">Skip L5 Bethesda Open (Nov 22)?</p>
             <p className="mt-1.5 text-sm text-stone">Field too weak. Saves about $180.</p>
@@ -138,8 +138,8 @@ export function SampleReportView() {
           </div>
         </div>
 
-        <div className="mt-5 rounded-card border border-line bg-card p-5">
-          <h2 className="text-base font-semibold text-ink">Coach activity this week</h2>
+        <div className="mt-5 rounded-card border border-line bg-card p-5 sm:p-6">
+          <h2 className="text-lg font-semibold text-ink">Coach activity this week</h2>
           <ul className="mt-3 flex flex-col divide-y divide-line">
             {ACTIVITY_ROWS.map((row) => (
               <li
@@ -153,8 +153,8 @@ export function SampleReportView() {
           </ul>
         </div>
 
-        <div className="mt-5 rounded-card border border-line bg-card p-5">
-          <h2 className="text-base font-semibold text-ink">Season budget · 2026–27 season</h2>
+        <div className="mt-5 rounded-card border border-line bg-card p-5 sm:p-6">
+          <h2 className="text-lg font-semibold text-ink">Season budget · 2026–27 season</h2>
           <p className="mt-1.5 text-sm text-stone">
             <span className="font-mono font-semibold text-ink">$1,840</span> spent of $3,000
           </p>
@@ -194,8 +194,8 @@ export function SampleReportView() {
           </p>
         </div>
 
-        <div className="mt-5 rounded-card border border-line bg-card p-5">
-          <h2 className="text-base font-semibold text-ink">Upcoming events</h2>
+        <div className="mt-5 rounded-card border border-line bg-card p-5 sm:p-6">
+          <h2 className="text-lg font-semibold text-ink">Upcoming events</h2>
           <ul className="mt-3 flex flex-col divide-y divide-line">
             {UPCOMING_ROWS.map((row) => (
               <li key={row.day + row.label} className="flex gap-3 py-3 text-sm first:pt-0 last:pb-0">

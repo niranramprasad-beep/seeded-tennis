@@ -1,5 +1,7 @@
 "use client";
 
+import { NumText } from "@/components/seeded/ui/num";
+import { PILL_BASE } from "@/components/seeded/ui/pill";
 import { useState } from "react";
 import { EyeOff, Eye, Plus, X } from "lucide-react";
 import { checklistDisabledReason, type MergedRecruitingChecklistItem } from "@/lib/recruiting-checklist";
@@ -48,9 +50,9 @@ export function RecruitingChecklistCard({
   };
 
   return (
-    <div className="rounded-card border border-line bg-card p-5">
+    <div className="rounded-card border border-line bg-card p-5 sm:p-6">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 className="text-base font-semibold text-ink">Recruiting timeline</h2>
+        <h2 className="text-lg font-semibold text-ink">Recruiting timeline</h2>
         {hiddenItems.length > 0 && (
           <button
             type="button"
@@ -173,7 +175,8 @@ function ChecklistRow({
             {item.division && (
               <span
                 className={cn(
-                  "whitespace-nowrap rounded-pill border px-1.5 py-0.5 text-[10px] font-semibold",
+                  PILL_BASE,
+                  "px-2",
                   DIVISION_CLASS[item.division]
                 )}
               >
@@ -181,13 +184,13 @@ function ChecklistRow({
               </span>
             )}
             {item.dueDate && (
-              <span className="whitespace-nowrap font-mono text-[11px] text-stone-light">
-                {formatDate(item.dueDate)}
+              <span className="whitespace-nowrap text-xs text-stone">
+                <NumText text={formatDate(item.dueDate)} />
               </span>
             )}
           </div>
           {item.note && (
-            <p id={noteId} className="mt-0.5 text-xs text-stone-light">
+            <p id={noteId} className="mt-0.5 text-[13px] text-stone">
               {item.note}
             </p>
           )}
