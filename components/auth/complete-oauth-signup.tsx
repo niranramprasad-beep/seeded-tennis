@@ -39,6 +39,7 @@ import {
   type DiagnosticAnswers,
 } from "@/lib/onboarding/diagnostic";
 import { saveDiagnosticToAccount } from "@/lib/onboarding/save-diagnostic";
+import { isResumeCheckoutPath } from "@/lib/plan-intent";
 
 // The second half of a Google signup.
 //
@@ -255,7 +256,11 @@ export function CompleteOAuthSignup() {
       return router.replace(next ?? "/today");
     }
     setSubmitting(false);
-    const destination = next ?? (isParent ? "/family" : "/onboarding");
+    // A plan picked before sign-up arrives as `next` (lib/plan-intent.ts).
+    // An under-13 account is inert until a parent consents, so it is never
+    // sent on to checkout: it gets the usual first screen instead.
+    const allowedNext = needsParentConsent && isResumeCheckoutPath(next) ? null : next;
+    const destination = allowedNext ?? (isParent ? "/family" : "/onboarding");
     if (familyFullText) return setFamilyFull({ message: familyFullText, next: destination });
     router.replace(destination);
   };
