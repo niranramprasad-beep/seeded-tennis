@@ -3323,6 +3323,77 @@ needs no revert if the data is rolled back.
 Helper table `public.zz_import_slugs_20261129` (the 202 slugs, used by the
 deletes and the md5 joins) was created and dropped on both projects.
 
+**Note after 056:** `team_ranges` gains a `mean` column (Step 32), so the
+`insert into public.team_ranges select * from backup_import_20261129.team_ranges`
+line above no longer matches column for column. After 056, restore it as
+`insert into public.team_ranges (id, program_id, low, middle, high, source_type, source, source_url, source_date, entered_by, created_at) select id, program_id, low, middle, high, source_type, source, source_url, source_date, entered_by, created_at from backup_import_20261129.team_ranges;`
+and re-run 056's backfill statement.
+
+### Step 32 — migration 056 (`team_ranges.mean`: the exact team average) + the code that prints it
+
+**Staging: applied 2026-11-29 (ledger `056_team_ranges_mean`).** Verified:
+202 of 278 ranges carry a mean (every program's current range, none of the
+history rows); md5 of `slug|mean` over the 202 current ranges =
+`40bdd65cb05c48104bdfb2f47b5f9a40`, the same as the list checked against the
+sheet's "Team Avg UTR (reliable only)" (202 of 202 equal to the cent;
+reliable counts and medians match too); `anon` and `authenticated` read
+`mean` like the other range columns (column grant added; `entered_by` still
+not granted).
+
+**RUN ON PRODUCTION 2026-11-29 14:50 UTC (Niran's go, in writing, once
+`verify` was green on PR #69).** Applied through the Supabase MCP as one
+migration (ledger `20261129145043 056_team_ranges_mean`). Pre-flight: ledger
+ended at 055, 244 ranges, no `mean` column. Verified after: 202 of 244 ranges
+carry a mean, no current range without one, md5 of `slug|mean` =
+`40bdd65cb05c48104bdfb2f47b5f9a40` (same as staging and the sheet-checked
+list), `anon` reads `mean` (column grant present, `entered_by` still not),
+and the md5 of every current range's `slug|low|middle|high` was
+`dc8529b4d620fc116209f43894cae639` both before and after, so no fit input
+moved and no school's tier could change. PR #69 merged right after.
+
+(Before the run:) The PR that reads the column
+(`lib/db/programs.ts` `TEAM_RANGE_COLUMNS`) must not merge before this runs,
+or `loadImportedProgramsResult` fails on the unknown column and /schools
+refuses to build (it will not fall back to the legacy list).
+
+1. Pre-flight, as postgres on `tfpjssmhiptbwigarxpx`:
+   ```sql
+   select version from supabase_migrations.schema_migrations order by version desc limit 1;  -- 055
+   select count(*) from public.team_ranges;                                                 -- 244
+   select count(*) from information_schema.columns
+     where table_schema = 'public' and table_name = 'team_ranges' and column_name = 'mean';  -- 0
+   ```
+2. Run the body of `supabase/migrations/056_team_ranges_mean.sql` (one
+   statement group; it is idempotent: `add column if not exists`, and the
+   backfill only sets rows that match).
+3. Verify:
+   ```sql
+   select count(*) filter (where mean is not null) as with_mean, count(*) as ranges
+     from public.team_ranges;                                                                -- 202, 244
+   select count(*) from (
+     select distinct on (program_id) mean from public.team_ranges
+     order by program_id, source_date desc, created_at desc) c where mean is null;          -- 0
+   select md5(string_agg(p.slug || '|' || t.mean::text, E'\n' order by p.slug collate "C"))
+     from (select distinct on (program_id) * from public.team_ranges
+           order by program_id, source_date desc, created_at desc) t
+     join public.programs p on p.id = t.program_id;              -- 40bdd65cb05c48104bdfb2f47b5f9a40
+   begin; set local role anon; select mean from public.team_ranges limit 1; rollback;        -- allowed
+   ```
+   **STOP and roll back** if the md5 differs (the production rosters are the
+   same rows as staging's, Step 31, so it must not) or `with_mean` ≠ 202.
+4. Then merge the PR; check `/schools` (a caption reads
+   "Team 12.xx–13.xx · average 13.07"), a school page's first tile ("Team
+   average UTR") and its range bar tooltip, and the compare panel.
+5. Record it here, in ROADMAP_HISTORY and MASTER_ROADMAP; CLAUDE.md's
+   "every migration through 055" becomes 056.
+
+Rollback (the column and its data go; nothing else changes). Code first
+(revert the PR), then:
+
+```sql
+alter table public.team_ranges drop column if exists mean;
+```
+
 ### Step 4b — the family-linking code (RESOLVED 2026-11-14)
 
 The blocker recorded here on 2026-11-14 ("`lib/auth.ts` is incompatible with

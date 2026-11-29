@@ -44,7 +44,7 @@ import { programSlug, type CatalogDivision, type CatalogGender, type ProgramDraf
 // Excel's QUARTILE.INC use, so any range can be checked in the sheet itself
 // with =QUARTILE(ratings, 1), =MEDIAN(ratings) and =MAX(ratings).
 export const RANGE_RULE =
-  "floor = lower quartile of the reliable singles UTRs on the official roster (as Sheets' QUARTILE(…, 1)); middle = their median; top = highest";
+  "floor = lower quartile of the reliable singles UTRs on the official roster (as Sheets' QUARTILE(…, 1)); middle = their median; top = highest; average = their mean (the one number shown exactly)";
 
 /** Inclusive-method quantile (Sheets QUARTILE / Excel QUARTILE.INC):
  * position (n − 1)·p in the sorted list, linear between neighbours. */
@@ -184,6 +184,10 @@ export interface RangeDraft {
   low: number;
   middle: number;
   high: number;
+  /** Arithmetic mean of the same reliable ratings (team_ranges.mean, 056):
+   * the sheet's "Team Avg UTR (reliable only)", which rule 3 has already
+   * checked against it. The one team number shown exactly. */
+  mean: number;
   ratedPlayers: number;
   sourceUrl: string | null;
   sourceDate: string;
@@ -332,6 +336,7 @@ export function parseUtrDatabase(
       low: round2(quantileInclusive(rated, 0.25)),
       middle: round2(quantileInclusive(rated, 0.5)),
       high: Math.max(...rated),
+      mean,
       ratedPlayers: rated.length,
       sourceUrl: /^https?:\/\//.test(t["Team UTR Link"]) ? t["Team UTR Link"] : rosterUrl,
       sourceDate: verified,
@@ -467,17 +472,17 @@ export function buildUtrDatabaseSql(
   }
   if (data.ranges.length) {
     out.push(
-      "insert into public.team_ranges (program_id, low, middle, high, source_type, source, source_url, source_date, entered_by)\n" +
-        "select p.id, v.low, v.middle, v.high, 'hand_curated', " +
+      "insert into public.team_ranges (program_id, low, middle, high, mean, source_type, source, source_url, source_date, entered_by)\n" +
+        "select p.id, v.low, v.middle, v.high, v.mean, 'hand_curated', " +
         lit(rangeSource(data.programs[0].seasonShown)) +
         ", v.url, v.d::date, null from (values\n" +
         data.ranges
           .map(
             (r) =>
-              `(${lit(r.slug)},${lit(r.low)}::numeric,${lit(r.middle)}::numeric,${lit(r.high)}::numeric,${lit(r.sourceUrl)}::text,${lit(r.sourceDate)})`
+              `(${lit(r.slug)},${lit(r.low)}::numeric,${lit(r.middle)}::numeric,${lit(r.high)}::numeric,${lit(r.mean)}::numeric,${lit(r.sourceUrl)}::text,${lit(r.sourceDate)})`
           )
           .join(",\n") +
-        "\n) as v(slug, low, middle, high, url, d) join public.programs p on p.slug = v.slug\n" +
+        "\n) as v(slug, low, middle, high, mean, url, d) join public.programs p on p.slug = v.slug\n" +
         "where not exists (select 1 from public.team_ranges t where t.program_id = p.id and t.low = v.low " +
         "and t.middle = v.middle and t.high = v.high and t.source_date = v.d::date);"
     );

@@ -111,7 +111,7 @@ describe("A1: 'today' is only ever the real rating", () => {
     expect(browser).toMatch(/const todayUtr: number \| null = todayRatingFor\(effectiveUtr\);/);
     expect(browser).toMatch(/const judging = judgingRatingFor\(\{ report \}\);/);
     expect(browser).toMatch(/whyBandGapLines\(judging, todayUtr, s, judgingWho\)/);
-    expect(browser).toMatch(/rangeCaption\(judging, judgingWho, range\)/);
+    expect(browser).toMatch(/rangeCaption\(judging, judgingWho, range, s\.utrRange\?\.mean\)/);
     expect(browser).toMatch(/youBasis=\{judging \? ratingBasisLabel\(judging\.basis\) : null\}/);
 
     const layout = codeOnly("components/seeded/roadmap/seeded-roadmap-layout.tsx");
@@ -132,7 +132,7 @@ describe("A1: 'today' is only ever the real rating", () => {
     expect(detail).toMatch(/const judgingRating = judgingRatingFor\(\{ report \}\);/);
     expect(detail).toMatch(/schoolPageUtrRow\(judgingRating, todayRatingFor\(subjectUtr\), school, subjectWho\)/);
     expect(detail).toMatch(/description=\{utrRow\?\.description \?\? ""\}/);
-    expect(detail).toMatch(/rangeCaption\(judgingRating, subjectWho, range\)/);
+    expect(detail).toMatch(/rangeCaption\(judgingRating, subjectWho, range, school\.utrRange\?\.mean\)/);
     expect(detail).toMatch(/youBasis=\{judgingBasis \? ratingBasisLabel\(judgingBasis\) : null\}/);
     expect(detail).toMatch(/const judgingBasis = judgingRating\?\.basis \?\? null;/);
 
@@ -192,6 +192,10 @@ describe("verifier M1: the pure helpers every fit screen consumes", () => {
     expect(ratingWithBasis(8.7, estimate, "your player")).toBe("Your player 8.7 by summer 2027, estimate");
     expect(rangeCaption({ utr: 8.7, basis: estimate }, "your player", { min: 9.1, max: 11.5 })).toBe(
       "Your player 8.7 by summer 2027, estimate · team 9.xx–11.xx"
+    );
+    // A checked roster's exact average follows the banded range (Niran, 2026-11-29).
+    expect(rangeCaption({ utr: 8.7, basis: estimate }, "your player", { min: 9.1, max: 11.5 }, 10.34)).toBe(
+      "Your player 8.7 by summer 2027, estimate · team 9.xx–11.xx · average 10.34"
     );
   });
 

@@ -9,7 +9,7 @@ import ts from "typescript";
 import { SCHOOL_FIT_BAND_LABEL } from "./school-fit";
 import { fitComparisonSentence, type JudgingRating } from "./fit-copy";
 import type { SchoolLite } from "./types";
-import { formatTeamUtr } from "./utils";
+import { formatTeamAverage, formatTeamUtr } from "./utils";
 
 function walk(dir: string, acc: string[] = []): string[] {
   for (const e of readdirSync(dir)) {
@@ -177,34 +177,110 @@ describe("the school page: college players as whole numbers, nothing 'Not tracke
   });
 });
 
-describe("team numbers print as whole numbers only (Niran, 2026-11-27)", () => {
+// The team numbers a visitor may read exactly, and the ones they may not
+// (Niran, 2026-11-27 and 2026-11-29). A team's AVERAGE (`utrRange.mean`,
+// the mean of the reliable ratings, team_ranges.mean/056) prints to two
+// decimals through formatTeamAverage: a mean is no one player's rating. The
+// floor, middle and top each equal one player's rating, as does every roster
+// rating, so they print as whole numbers only.
+//
+// A player formatter given a team value.
+const TEAM_ARG = /(range\.(min|max)|minCompetitiveUTR|avgRosterUTR|utrRange|targetFloor|\b(low|high|median)!|utrNeeded|\bfloor\b)/;
+const PLAYER_FORMATTER_CALL = /(formatUtrEstimate|formatPlayerUtr|formatTargetUtr)\(([^()]*)\)/g;
+// A floor/middle/top formatted to decimals.
+const TEAM_LINE_TO_FIXED = /(minCompetitiveUTR|avgRosterUTR|range\.(min|max)|utrRange\??\.(low|middle|high)|\b(low|high|median)!?|targetFloor)\)?\.toFixed\(/g;
+// A raw floor/middle/top dropped straight into text.
+// (`low={range.min}` is a prop for the range bar, which bands it itself.)
+const TEAM_LINE_RAW = /(?<![=])\$?\{\s*(range\.(min|max)|(school|s)\.(minCompetitiveUTR|avgRosterUTR)|(school|s)\.utrRange\??\.(low|middle|high)|(low|high|median)!?)\s*\}/g;
+// The exact formatter, and the only argument it may take: a mean.
+const TEAM_AVERAGE_CALL = /formatTeamAverage\(([^()]*)\)/g;
+const MEAN_ARG = /\bmean\b/;
+const NOT_A_MEAN = /(low|high|middle|median|min|max|minCompetitiveUTR|avgRosterUTR|targetFloor|utrWhole|\butr\b|currentUTR|currentUtr|\byou\b|judging)/;
+
+/** The checks above over one source text (comments stripped). */
+function teamNumberHits(src: string, file = "<snippet>"): string[] {
+  const hits: string[] = [];
+  const code = src.replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, "");
+  for (const m of code.matchAll(PLAYER_FORMATTER_CALL)) {
+    if (TEAM_ARG.test(m[2])) hits.push(`${file}: ${m[0]}`);
+  }
+  for (const m of code.matchAll(TEAM_LINE_TO_FIXED)) hits.push(`${file}: ${m[0]}`);
+  for (const m of code.matchAll(TEAM_LINE_RAW)) hits.push(`${file}: ${m[0]}`);
+  for (const m of code.matchAll(TEAM_AVERAGE_CALL)) {
+    if (!MEAN_ARG.test(m[1]) || NOT_A_MEAN.test(m[1])) hits.push(`${file}: ${m[0]}`);
+  }
+  return hits;
+}
+
+describe("team numbers print as whole numbers only, except the average (Niran, 2026-11-27 / 2026-11-29)", () => {
   it("formatTeamUtr: 12.37 → '12.xx'", () => {
     expect(formatTeamUtr(12.37)).toBe("12.xx");
     expect(formatTeamUtr(12)).toBe("12.xx");
     expect(formatTeamUtr(9.999)).toBe("9.xx");
   });
 
-  it("no file formats a team's floor, middle, top or a gap to one any other way", () => {
-    const TEAM_ARG = /(range\.(min|max)|minCompetitiveUTR|avgRosterUTR|utrRange|targetFloor|\b(low|high|median)!|utrNeeded|\bfloor\b)/;
+  it("formatTeamAverage: the mean prints exactly, to two decimals", () => {
+    expect(formatTeamAverage(11.4249)).toBe("11.42");
+    expect(formatTeamAverage(13.39)).toBe("13.39");
+    expect(formatTeamAverage(9)).toBe("9.00");
+  });
+
+  it("the guard allows the exact team average and still fails an exact floor, top, middle or player rating", () => {
+    expect(teamNumberHits("formatTeamAverage(s.utrRange.mean)")).toEqual([]);
+    expect(teamNumberHits("formatTeamAverage(school.utrRange.mean)")).toEqual([]);
+    expect(teamNumberHits("formatTeamAverage(RANGE_EXAMPLE.mean)")).toEqual([]);
+    expect(teamNumberHits("formatTeamAverage(mean)")).toEqual([]);
+    for (const bad of [
+      "formatTeamAverage(range.min)", // the floor
+      "formatTeamAverage(range.max)", // the top
+      "formatTeamAverage(s.utrRange.high)",
+      "formatTeamAverage(school.minCompetitiveUTR)",
+      "formatTeamAverage(s.avgRosterUTR)", // the median
+      "formatTeamAverage(low!)",
+      "formatTeamAverage(p.utr)", // a player's rating
+      "formatTeamAverage(player.currentUTR)",
+      "`${school.utrRange.high}`",
+      "school.utrRange.low.toFixed(2)",
+      "formatPlayerUtr(school.minCompetitiveUTR)",
+    ]) {
+      expect(teamNumberHits(bad), bad).toHaveLength(1);
+    }
+  });
+
+  it("no file formats a team's floor, middle, top or a gap to one any other way, and formatTeamAverage only ever takes a mean", () => {
     const hits: string[] = [];
     // The owner-only admin page and the catalog import tooling work with the
     // exact figures on purpose; no visitor reads them.
     for (const f of FILES.filter((x) => !x.startsWith("components/admin/") && !x.startsWith("lib/catalog/"))) {
-      const src = readFileSync(f, "utf8").replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, "");
-      for (const m of src.matchAll(/(formatUtrEstimate|formatPlayerUtr|formatTargetUtr)\(([^()]*)\)/g)) {
-        if (TEAM_ARG.test(m[2])) hits.push(`${f}: ${m[0]}`);
-      }
-      for (const m of src.matchAll(/(minCompetitiveUTR|avgRosterUTR|range\.(min|max)|utrRange\??\.(low|middle|high)|\b(low|high|median)!?|targetFloor)\)?\.toFixed\(/g)) hits.push(`${f}: ${m[0]}`);
-      // A raw team value dropped straight into text.
-      // (`low={range.min}` is a prop for the range bar, which bands it itself.)
-      for (const m of src.matchAll(/(?<![=])\$?\{\s*(range\.(min|max)|(school|s)\.(minCompetitiveUTR|avgRosterUTR)|(school|s)\.utrRange\??\.(low|middle|high)|(low|high|median)!?)\s*\}/g)) {
-        hits.push(`${f}: ${m[0]}`);
-      }
+      hits.push(...teamNumberHits(readFileSync(f, "utf8"), f));
     }
     expect(hits).toEqual([]);
   });
 
-  it("the team-number screens use formatTeamUtr", () => {
+  it("the team-average screens print it with formatTeamAverage (Schools list and compare, school page, roster tile, range bar)", () => {
+    for (const f of [
+      "components/seeded/ui/range-bar.tsx",
+      "components/seeded/schools/seeded-schools-browser.tsx",
+      "components/seeded/onboarding/seeded-pre-auth-onboarding.tsx",
+      "components/seeded/methodology/seeded-methodology-view.tsx",
+      "app/schools/[slug]/page.tsx",
+      "lib/fit-copy.ts",
+    ]) {
+      expect(readFileSync(f, "utf8"), f).toMatch(/formatTeamAverage\(/);
+    }
+    // The school page, Plan's target list and the pre-auth table hand the
+    // range bar the mean so its tooltip prints it.
+    for (const f of [
+      "components/seeded/schools/seeded-school-detail.tsx",
+      "components/seeded/schools/seeded-schools-browser.tsx",
+      "components/seeded/roadmap/target-schools-list.tsx",
+      "components/seeded/onboarding/seeded-pre-auth-onboarding.tsx",
+    ]) {
+      expect(readFileSync(f, "utf8"), f).toMatch(/mean=\{(s|school)\.utrRange\?\.mean\}/);
+    }
+  });
+
+  it("the team-number screens band the floor and top (formatTeamUtr, or the captions built on it)", () => {
     for (const f of [
       "lib/fit-copy.ts",
       "lib/school-fit.ts",
@@ -215,7 +291,7 @@ describe("team numbers print as whole numbers only (Niran, 2026-11-27)", () => {
       "components/seeded/onboarding/seeded-pre-auth-onboarding.tsx",
       "app/schools/[slug]/page.tsx",
     ]) {
-      expect(readFileSync(f, "utf8"), f).toMatch(/formatTeamUtr\(/);
+      expect(readFileSync(f, "utf8"), f).toMatch(/formatTeamUtr\(|teamRangeCaption\(|rangeCaption\(/);
     }
   });
 });

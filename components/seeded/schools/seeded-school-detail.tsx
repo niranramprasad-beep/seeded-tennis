@@ -20,7 +20,7 @@ import {
 import { loadFamilyPlanStatus, type FamilyPlanStatus } from "@/lib/db/family-plan";
 import { useFitReport } from "@/lib/hooks/use-fit-report";
 import { formatPacePerYear, projectionTargetLabel } from "@/lib/fit";
-import { fitComparisonSentence, judgingRatingFor, rangeCaption, ratingBasisLabel, schoolPageUtrRow, todayRatingFor } from "@/lib/fit-copy";
+import { fitComparisonSentence, judgingRatingFor, rangeCaption, ratingBasisLabel, schoolPageUtrRow, teamRangeCaption, todayRatingFor } from "@/lib/fit-copy";
 import { ProjectionNote } from "@/components/seeded/ui/projection-note";
 import { DataNote, EstimateChip } from "@/components/seeded/ui/data-note";
 import { formatDate, parseLocalDate } from "@/lib/time";
@@ -32,7 +32,7 @@ import { SUPPORT_EMAIL } from "@/lib/config/contact";
 import { SchoolMark } from "@/components/seeded/ui/school-mark";
 import { seniorSummerPhase, seniorSummerVerb } from "@/lib/senior-summer";
 import { useStarSchools, STAR_TOAST_DURATION_MS } from "@/lib/hooks/use-star-schools";
-import { cn, formatPlayerUtr, formatTeamUtr, formatUtrEstimate, hasRealUtr } from "@/lib/utils";
+import { cn, formatPlayerUtr, formatUtrEstimate, hasRealUtr } from "@/lib/utils";
 import { formatIsoDate } from "@/lib/catalog/programs";
 import { schoolRangeNote } from "@/lib/db/schools";
 import type { SchoolDetails } from "@/lib/types";
@@ -285,14 +285,15 @@ export function SeededSchoolDetail({ school, programType, allSchools, roster }: 
           caption={
             judgingValue != null
               ? judgingRating
-                ? rangeCaption(judgingRating, subjectWho, range)
-                : `Team ${formatTeamUtr(range.min)}–${formatTeamUtr(range.max)}`
+                ? rangeCaption(judgingRating, subjectWho, range, school.utrRange?.mean)
+                : teamRangeCaption(range, school.utrRange?.mean)
               : subjectFirst
-                ? `Team ${formatTeamUtr(range.min)}–${formatTeamUtr(range.max)} · ${missingPlayerUtrPhrase(subjectFirst, statsLocked)}`
-                : `Team ${formatTeamUtr(range.min)}–${formatTeamUtr(range.max)} · add your UTR to compare`
+                ? `${teamRangeCaption(range, school.utrRange?.mean)} · ${missingPlayerUtrPhrase(subjectFirst, statsLocked)}`
+                : `${teamRangeCaption(range, school.utrRange?.mean)} · add your UTR to compare`
           }
           low={range.min}
           median={school.avgRosterUTR}
+          mean={school.utrRange?.mean}
           high={range.max}
           you={judgingValue}
           youIsEstimate={judging?.isProjected ?? false}

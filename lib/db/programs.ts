@@ -18,8 +18,10 @@ const DIVISIONS = ["D1", "D2", "D3", "NAIA", "JUCO"] as const;
 
 /** Named, never `*`: entered_by is not readable by clients (048's column
  * grant), and `select *` would fail on it. */
+// `mean` is migration 056: production must have it before this ships, or
+// the read fails and the catalog refuses to build (loadImportedProgramsResult).
 export const TEAM_RANGE_COLUMNS =
-  "program_id, low, middle, high, source_type, source, source_url, source_date, created_at";
+  "program_id, low, middle, high, mean, source_type, source, source_url, source_date, created_at";
 
 const PROGRAM_COLUMNS =
   "id, slug, school, gender, division, conference, roster_url, season_shown, season_start_year, players_listed, unknown_class_count, source_date, source_url";
@@ -109,6 +111,7 @@ export function toTeamRange(row: RangeRow): TeamRange | null {
     low: Number(row.low),
     middle: Number(row.middle),
     high: Number(row.high),
+    mean: row.mean === null || row.mean === undefined ? null : Number(row.mean),
     sourceType,
     source: row.source,
     sourceUrl: row.source_url,

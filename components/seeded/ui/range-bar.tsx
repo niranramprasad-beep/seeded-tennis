@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useReducedMotion } from "framer-motion";
-import { cn, formatPlayerUtr, formatTeamUtr, formatUtrEstimate, formatUtrFor } from "@/lib/utils";
+import { cn, formatPlayerUtr, formatTeamAverage, formatTeamUtr, formatUtrEstimate, formatUtrFor } from "@/lib/utils";
 import { rangeBarYouLine } from "@/lib/fit-copy";
 
 interface RangeBarProps {
@@ -48,6 +48,10 @@ interface RangeBarProps {
   /** The team range is a checked roster's (lib/catalog/merge.ts): the
    *  tooltip says floor / middle / top, not "average". */
   checked?: boolean;
+  /** A checked roster's exact team average (utrRange.mean, 056). Printed to
+   *  two decimals in the tooltip; the tick stays at the median, the Safe bet
+   *  line. Omit or pass null when there is none. */
+  mean?: number | null;
   /** Which rating the dot is, in lib/fit-copy.ts ratingBasisLabel's words —
    *  "today", "by summer 2027, estimate", "by summer 2027, what-if". Printed
    *  after the number in the tooltip so a gap is never read as the wrong
@@ -79,6 +83,7 @@ export function RangeBar({
   youIsEstimate = false,
   youBasis = null,
   checked = false,
+  mean = null,
 }: RangeBarProps) {
   const reduceMotion = useReducedMotion();
   const [tapOpen, setTapOpen] = useState(false);
@@ -179,7 +184,11 @@ export function RangeBar({
             )}
           >
             <p className="font-mono tabular-nums">
-              Floor {formatTeamUtr(low!)} · {checked ? "Middle" : "Average"} {formatTeamUtr(median!)} · Top of range {formatTeamUtr(high!)}
+              {/* A checked team's exact average (a mean, no one player's
+                  rating) prints in full; floor, middle and top stay whole
+                  numbers (Niran, 2026-11-29). */}
+              Floor {formatTeamUtr(low!)} · {checked ? "Middle" : "Average"} {formatTeamUtr(median!)}
+              {checked && mean != null ? ` · Average ${formatTeamAverage(mean)}` : ""} · Top of range {formatTeamUtr(high!)}
             </p>
             <p className="mt-0.5 font-mono tabular-nums">
               {/* "0.3 below the team average", never a signed "gap" a

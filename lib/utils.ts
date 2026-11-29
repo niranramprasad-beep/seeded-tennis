@@ -49,6 +49,18 @@ export function formatTeamUtr(value: number): string {
 }
 
 /**
+ * THE formatter for a team's AVERAGE — `utrRange.mean`, the arithmetic mean
+ * of the reliable ratings on the checked roster (team_ranges.mean, 056). It
+ * is the one team number printed exactly, to two decimals (Niran,
+ * 2026-11-29): a mean is no single player's rating, so it gives none away.
+ * Floor, middle and top still go through formatTeamUtr. Pass nothing but a
+ * mean here (lib/fit-words.test.ts checks the call sites).
+ */
+export function formatTeamAverage(mean: number): string {
+  return mean.toFixed(2);
+}
+
+/**
  * THE formatter for a UTR Seeded COMPUTED as a target — a plan checkpoint on
  * the line to the goal, the "Estimate" at the player's own pace, the planning
  * value a "We plan with …" sentence names. Rounded to the nearest 0.05 and

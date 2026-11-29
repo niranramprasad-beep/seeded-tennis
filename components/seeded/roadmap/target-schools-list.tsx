@@ -193,6 +193,7 @@ export function TargetSchoolsList({
                 youPct={judging ? utrToPct(judging.utr) : null}
                 low={range.min}
                 median={s.avgRosterUTR}
+                mean={s.utrRange?.mean}
                 high={range.max}
                 you={judging?.utr ?? null}
                 youIsEstimate={judging?.basis.kind === "estimate"}

@@ -131,6 +131,7 @@ describe("parseUtrDatabase", () => {
         low: 11,
         middle: 12,
         high: 14,
+        mean: 12,
         ratedPlayers: 5,
         sourceUrl: "https://example.com/team/15",
         sourceDate: "2026-11-02",

@@ -7,6 +7,44 @@ Newest first.
 
 ---
 
+## 2026-11-29 — The exact team average returns; floor, middle, top and players stay whole numbers (Niran's brief)
+
+Niran's brief, 2026-11-29: "show each team's exact UTR average again",
+individual players, the team floor and the top banded, the true mean of the
+reliable players to two decimals, everywhere a team's level appears. Calls
+made inside it:
+
+- **The stored "middle" is a median, not a mean, so a column was added.**
+  `lib/catalog/utr-database.ts` builds `middle` as the inclusive 0.5
+  quantile (RANGE_RULE); the mean it computes for the sheet's read check was
+  thrown away. Migration 056 adds `team_ranges.mean numeric(4,2) null`,
+  backfilled for each program's current sheet range from its reliable
+  `program_roster` ratings, and the importer writes it for new ranges.
+  Checked on staging against the sheet: 202 of 202 equal "Team Avg UTR
+  (reliable only)" to the cent. No CHECK ties it inside low..high: four real
+  teams have a mean under the lower quartile (one low outlier each).
+- **Fit is not re-judged on the mean.** The brief is about what prints. The
+  Safe bet line stays the median and the Good match line the floor
+  (`/methodology`, `classifySchoolFit`); the range bar's tick stays at the
+  median. If Niran wants fit judged on the mean, that is a separate change
+  to `lib/school-fit.ts` and the methodology copy.
+- **Where it prints:** the Schools list caption ("Team 12.xx–13.xx · average
+  13.07") and compare table (a "Team average UTR (mean)" row above the
+  median row), the school page (first tile, range bar caption and tooltip,
+  the range note), Plan's target list and the pre-auth table (the range bar
+  tooltip; the pre-auth caption too), through `formatTeamAverage` only. A
+  parent sees the same screens with the child's rating; the family
+  dashboard's "target schools start at" line is the floor and stays banded.
+- **The guard** (`lib/fit-words.test.ts`) allows `formatTeamAverage(...)`
+  with a `mean` argument only and still fails an exact floor, top, middle or
+  player rating; a snippet test proves both sides.
+- **Order of shipping:** 056 goes to production before the PR merges, or
+  the catalog read (`TEAM_RANGE_COLUMNS` now selects `mean`) fails and
+  /schools refuses to build. Undo: revert the PR, then
+  `alter table public.team_ranges drop column mean`.
+
+---
+
 ## 2026-11-29 — Long shot without a history; 139 programs imported straight to production (Niran's go)
 
 Niran's brief, 2026-11-29: import the usable sheet programs, work on `main`

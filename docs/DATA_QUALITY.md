@@ -55,7 +55,9 @@ Pittsburgh women not started) and 2 SEC men. `scripts/import-utr-database.ts`
 turns it into `programs` + class counts + one `hand_curated` team range per
 team, by a written rule (`RANGE_RULE` in `lib/catalog/utr-database.ts`):
 **floor = lower quartile of the reliable singles UTRs on the official
-roster, middle = their median, top = highest** — the owner's choice on
+roster, middle = their median, top = highest, and (since 2026-11-29)
+average = their arithmetic mean**, stored in `team_ranges.mean` (migration
+056) and the one team number printed exactly — the owner's choice on
 2026-11-21, over "lowest player" (one walk-on set the floor: on average 0.9
 below the team mean, up to 2.1) and "singles lineup" (6th-best / top-6
 average). Quartiles use the inclusive method, as Google Sheets' `QUARTILE()`,
@@ -105,6 +107,15 @@ Since migration 055 (staging 2026-11-27; production on Niran's go) a visitor
 cannot read `program_roster.utr` or `hometown` at all; the school page reads
 `program_roster_page()`, which returns the whole number only, and `hometown`
 is null. Niran's rule, DECISIONS 2026-11-27.
+
+Since 2026-11-29 (Niran's brief) a checked team's **average** prints exactly,
+to two decimals, everywhere its level appears (Schools list and compare, the
+school page, Plan's target list, the pre-auth table, the range bar tooltip):
+it is the mean of all the reliable ratings, so it is no one player's. The
+stored `middle` is a median, not a mean, so it is never shown as the average.
+Floor, middle and top stay whole numbers: each equals one player's rating.
+Fit is still judged on the floor and the middle (DECISIONS 2026-11-29;
+`lib/fit-words.test.ts` guards which number may print exactly).
 
 ## Reliability classes
 

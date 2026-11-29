@@ -20,7 +20,8 @@ Status lines are claims about live systems. Re-check the source each one names.
 - **Week of 2026-11-24:** Herdy is the main developer. Niran is away.
 - **Production** is seededtennis.com, deployed from `main`. Everything through
   PR #61 is live. Gate was green on 2026-11-24 (170 test files, 2,744 tests).
-- **Database:** every migration through 055 is on production. Check
+- **Database:** every migration through 056 is on production (056,
+  `team_ranges.mean`, applied 2026-11-29 on Niran's go, §J Step 32). Check
   `list_migrations` on `tfpjssmhiptbwigarxpx`, not this line. Runbook:
   [`HANDOFF.md`](HANDOFF.md) §J.
 - **Catalog:** phase 1 is on in production, fed by the owner's College Tennis
@@ -52,6 +53,15 @@ Status lines are claims about live systems. Re-check the source each one names.
   `program_roster_page()`, which returns whole numbers only. Team floors, middles and tops are
   whole numbers on screen too, but exact in the page source (TODO §2). Still open: the privacy policy's
   wording for these names, and a takedown path (TODO §5).
+- **The exact team average is back (2026-11-29, Niran):** a checked team's
+  average — the mean of its reliable ratings, `team_ranges.mean` (056),
+  checked against the sheet's "Team Avg UTR (reliable only)" for all 202 —
+  prints to two decimals on the Schools list caption and compare table, the
+  school page (tile, range bar caption and tooltip, range note), Plan's
+  target list and the pre-auth table. The stored middle is a median, so it
+  was never the average. Floor, middle and top stay whole numbers; fit is
+  still judged on the floor and the middle. DECISIONS 2026-11-29;
+  `lib/fit-words.test.ts` says which number may print exactly.
 - **Plan UTR and fit wording (PR #64, merged 2026-11-27):** one stored Plan UTR (`planGoalUtr`, no migration) judges fit on
   Schools, Plan, Today, school pages and the tournament checker. It replaced
   the "what if" slider. /plan shows quarterly checkpoints and one realism

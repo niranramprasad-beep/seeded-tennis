@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { formatTeamUtr } from "@/lib/utils";
+import { formatTeamAverage, formatTeamUtr } from "@/lib/utils";
 import { notFound } from "next/navigation";
 import {
   combinedScore,
@@ -92,10 +92,18 @@ export default async function SchoolDetailPage({
   // "unverified estimate".
   const score = combinedScore(school);
   const stats = [
-    {
-      label: school.utrRange ? `Team middle UTR (${utrSourceShortLabel(school)})` : `Avg roster UTR (${utrSourceShortLabel(school)})`,
-      value: formatTeamUtr(school.avgRosterUTR),
-    },
+    // A checked team's exact average (a mean, no one player's rating, 056)
+    // prints in full; the floor stays a whole number (Niran, 2026-11-29).
+    // Without a mean (a range from before 056) the median tile stands in.
+    school.utrRange?.mean != null
+      ? {
+          label: `Team average UTR (${utrSourceShortLabel(school)})`,
+          value: formatTeamAverage(school.utrRange.mean),
+        }
+      : {
+          label: school.utrRange ? `Team middle UTR (${utrSourceShortLabel(school)})` : `Avg roster UTR (${utrSourceShortLabel(school)})`,
+          value: formatTeamUtr(school.avgRosterUTR),
+        },
     {
       label: school.utrRange ? `Team floor UTR (${utrSourceShortLabel(school)})` : `Min competitive (${utrSourceShortLabel(school)})`,
       value: formatTeamUtr(school.minCompetitiveUTR),
