@@ -192,7 +192,7 @@ export function SeededMethodologyView() {
                 average is printed exactly, to two decimals: it is the mean of all the reliable ratings, so it is no
                 one player&apos;s. Fit is still judged on the floor and the middle, not the average.
               </p>
-              <div className="mt-4 rounded-card border border-line bg-card p-[22px]">
+              <div className="mt-4 rounded-card border border-line bg-card p-5 sm:p-6">
                 <RangeBar
                   rangeStartPct={utrToPct(RANGE_EXAMPLE.low)}
                   rangeEndPct={utrToPct(RANGE_EXAMPLE.high)}

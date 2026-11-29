@@ -6,9 +6,11 @@ import { motion } from "framer-motion";
 import type { ReactNode } from "react";
 import { formatTierPrice, type SubscriptionTier } from "@/lib/types";
 import { useTier } from "@/lib/context/tier-context";
-import { Card } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { buttonVariants } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
+import { Pill } from "@/components/seeded/ui/pill";
+import { NumText } from "@/components/seeded/ui/num";
+import { seededLinkButtonClass } from "@/components/seeded/ui/button";
+import { seededCardPad, seededSectionHeading } from "@/components/seeded/ui/heading";
 
 const TIER_LABEL: Record<SubscriptionTier, string> = {
   free: "Free",
@@ -57,48 +59,40 @@ export function PaidGate({
   if (canAccess(required)) return <>{children}</>;
 
   return (
+    // Built from the Seeded pieces (docs/LAYOUT_RULES.md): the H1 step in
+    // Inter Tight, the standard pill, a standard card, the standard buttons.
+    // It used a light Inter title with a Cormorant italic word, a lime-on-
+    // terracotta badge and 52px pill buttons, unlike every other screen.
     <div className="relative overflow-hidden">
-      <div className="relative mx-auto flex max-w-xl flex-col items-center px-5 py-20 text-center">
-        <span className="flex h-14 w-14 items-center justify-center rounded-full bg-grass text-on-primary shadow-soft">
-          <Lock className="h-6 w-6" />
+      <div className="relative mx-auto flex max-w-xl flex-col items-center px-5 py-16 text-center sm:py-20">
+        <span className="flex h-12 w-12 items-center justify-center rounded-full bg-grass-50 text-grass">
+          <Lock className="h-5 w-5" aria-hidden />
         </span>
-        <Badge variant="leaf" size="md" className="mt-5">
-          {TIER_LABEL[required]} tier · {tierPriceLabel(required)}
-        </Badge>
-        <h1 className="mt-4 text-balance text-3xl font-light tracking-tight text-ink sm:text-4xl">
-          {feature} is a{" "}
-          <span className="serif-accent text-grass">
-            {TIER_LABEL[required]}
-          </span>{" "}
-          feature
+        <Pill tone="green" className="mt-5">
+          <NumText text={`${TIER_LABEL[required]} tier · ${tierPriceLabel(required)}`} />
+        </Pill>
+        <h1 className={cn(seededSectionHeading, "mt-4")}>
+          {feature} is a {TIER_LABEL[required]} feature
         </h1>
         <p className="mt-3 text-pretty leading-relaxed text-stone">{blurb}</p>
 
-        <Card className="mt-7 w-full p-6 text-left">
-          <p className="text-xs font-medium uppercase tracking-[0.12em] text-stone-light">
-            What you'll unlock
-          </p>
-          <ul className="mt-3 space-y-2.5">
+        <div className={cn("mt-8 w-full rounded-card border border-line bg-card text-left", seededCardPad)}>
+          <p className="seeded-eyebrow">What you&apos;ll unlock</p>
+          <ul className="space-y-2.5">
             {perks.map((p) => (
-              <li key={p} className="flex items-start gap-2.5 text-sm text-ink">
-                <Check aria-hidden className="mt-0.5 h-4 w-4 shrink-0 text-leaf-accent" strokeWidth={2.5} />
+              <li key={p} className="flex items-start gap-2.5 text-[15px] text-ink">
+                <Check aria-hidden className="mt-1 h-4 w-4 shrink-0 text-grass" strokeWidth={2.5} />
                 {p}
               </li>
             ))}
           </ul>
-        </Card>
+        </div>
 
-        <div className="mt-7 flex flex-col items-center gap-3 sm:flex-row">
-          <Link
-            href="/pricing"
-            className={buttonVariants({ variant: "primary", size: "lg" })}
-          >
+        <div className="mt-8 flex flex-col items-center gap-3 sm:flex-row">
+          <Link href="/pricing" className={seededLinkButtonClass("primary")}>
             See plans
           </Link>
-          <Link
-            href={dashboardHref}
-            className={buttonVariants({ variant: "outline", size: "lg" })}
-          >
+          <Link href={dashboardHref} className={seededLinkButtonClass("secondary")}>
             {dashboardLabel}
           </Link>
         </div>

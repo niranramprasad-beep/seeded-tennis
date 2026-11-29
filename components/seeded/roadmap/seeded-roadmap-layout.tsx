@@ -1,5 +1,7 @@
 "use client";
 
+import { NumText, Num } from "@/components/seeded/ui/num";
+import { seededCardHeading, seededSectionHeading } from "@/components/seeded/ui/heading";
 import Link from "next/link";
 import useSWR from "swr";
 import { useMemo, useState } from "react";
@@ -224,15 +226,15 @@ export function SeededRoadmapLayout({ player, targetSchools, pickerSchools, plan
   return (
     <div className="mx-auto max-w-content container-px py-10">
       {/* C24: the page had no title — the player's name was the H1. */}
-      <h1 className="mb-5 font-seeded text-[32px] font-bold leading-tight tracking-tight text-ink">Plan</h1>
-      <div className="flex flex-wrap items-center gap-6 rounded-xl border border-line bg-card p-6">
+      <h1 className={cn(seededSectionHeading, "mb-6")}>Plan</h1>
+      <div className="flex flex-wrap items-center gap-6 rounded-card border border-line bg-card p-5 sm:p-6">
         <div className="flex h-[72px] w-[72px] shrink-0 items-center justify-center rounded-full bg-grass-50 font-seeded text-[26px] font-bold text-grass">
           {initialOf(player.name)}
         </div>
         <div className="min-w-0 flex-1">
-          <h2 className="font-seeded text-[28px] font-bold text-ink">{player.name || "Your profile"}</h2>
+          <h2 className={seededCardHeading}>{player.name || "Your profile"}</h2>
           <p className="mt-1 text-stone">
-            Class of {player.graduationYear} · {player.gender === "female" ? "Women's" : "Men's"}
+            Class of <Num>{player.graduationYear}</Num> · {player.gender === "female" ? "Women's" : "Men's"}
             {player.utrProfileLink && (
               <>
                 {" · "}
@@ -271,7 +273,7 @@ export function SeededRoadmapLayout({ player, targetSchools, pickerSchools, plan
         </div>
       </div>
 
-      <div className="mt-5 rounded-xl border border-line bg-card p-6">
+      <div className="mt-5 rounded-card border border-line bg-card p-5 sm:p-6">
         <h2 className="text-lg font-semibold text-ink">Your plan to senior summer</h2>
         {/* The one stored Plan UTR (2026-11-27) — the same control as
             /schools; saving it here re-judges every screen. No default
@@ -328,9 +330,9 @@ export function SeededRoadmapLayout({ player, targetSchools, pickerSchools, plan
           box; on a phone it fell below the whole timeline. Its rows now flow
           into two columns from md up, and the timeline below it is its own
           card (it used to be a card nested in a second card). */}
-      <section aria-labelledby="recent-results-heading" className="mt-5 rounded-xl border border-line bg-card p-5">
+      <section aria-labelledby="recent-results-heading" className="mt-5 rounded-card border border-line bg-card p-5 sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 id="recent-results-heading" className="text-base font-semibold text-ink">
+          <h2 id="recent-results-heading" className="text-lg font-semibold text-ink">
             Recent results
           </h2>
           <Link href="/matches" className={seededLinkButtonClass("secondary")}>
@@ -351,8 +353,9 @@ export function SeededRoadmapLayout({ player, targetSchools, pickerSchools, plan
                 {/* Wraps instead of truncating: at 375 the ellipsis hid the
                     opponent's UTR and the event (final-check B17). */}
                 <span className="min-w-0 text-ink [overflow-wrap:anywhere]">
-                  {m.result === "win" ? "W" : m.result === "loss" ? "L" : "—"} {opponentLine(m) ?? "vs —"}
-                  {m.tournamentName ? ` · ${m.tournamentName}` : ""}
+                  <NumText
+                    text={`${m.result === "win" ? "W" : m.result === "loss" ? "L" : "—"} ${opponentLine(m) ?? "vs —"}${m.tournamentName ? ` · ${m.tournamentName}` : ""}`}
+                  />
                 </span>
                 <span className="shrink-0 font-mono text-stone">{m.score || "—"}</span>
               </li>
@@ -371,9 +374,9 @@ export function SeededRoadmapLayout({ player, targetSchools, pickerSchools, plan
         />
       </div>
 
-      <div className="mt-5 rounded-xl border border-line bg-card p-5">
+      <div className="mt-5 rounded-card border border-line bg-card p-5 sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-base font-semibold text-ink">Your target schools</h2>
+          <h2 className="text-lg font-semibold text-ink">Your target schools</h2>
           {canFilterRealistic && (
             <button
               type="button"
@@ -433,8 +436,14 @@ export function SeededRoadmapLayout({ player, targetSchools, pickerSchools, plan
 function StatTile({ value, label }: { value: string; label: string }) {
   return (
     <div className="flex flex-col gap-0.5">
-      <span className="font-mono text-[26px] font-semibold text-ink">{value}</span>
-      <span className="text-[13px] text-stone">{label}</span>
+      {/* Digits in mono, words ("a year", "Not tracked") in Inter, at one
+          size (docs/LAYOUT_RULES.md §3). */}
+      <span className="text-2xl font-semibold leading-tight text-ink">
+        <NumText text={value} />
+      </span>
+      <span className="text-[13px] text-stone">
+        <NumText text={label} />
+      </span>
     </div>
   );
 }

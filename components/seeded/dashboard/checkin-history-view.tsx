@@ -55,7 +55,7 @@ function CheckinHistoryInner() {
         </SeededButton>
       </div>
 
-      <section aria-labelledby="heatmap-heading" className="mt-6 rounded-card border border-line bg-card p-5">
+      <section aria-labelledby="heatmap-heading" className="mt-6 rounded-card border border-line bg-card p-5 sm:p-6">
         <h2 id="heatmap-heading" className="text-lg font-semibold text-ink">
           Last 12 weeks
         </h2>

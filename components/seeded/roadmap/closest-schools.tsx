@@ -1,5 +1,7 @@
 "use client";
 
+import { NumText } from "@/components/seeded/ui/num";
+import { PILL_COLUMN_WIDTH } from "@/components/seeded/ui/pill";
 import Link from "next/link";
 import type { ClosestSchoolResult } from "@/lib/school-fit";
 import { FitBadge } from "@/components/seeded/ui/fit-badge";
@@ -29,8 +31,8 @@ export function ClosestSchoolsCard({ results, isStarred, onToggleStar, judging }
   if (results.length === 0 || !judging || !measuredFrom) return null;
 
   return (
-    <div className="mt-5 rounded-card border border-line bg-card p-5">
-      <h2 className="text-base font-semibold text-ink">Closest schools to you</h2>
+    <div className="mt-5 rounded-card border border-line bg-card p-5 sm:p-6">
+      <h2 className="text-lg font-semibold text-ink">Closest schools to you</h2>
       <p className="mt-1 text-[15px] text-stone">
         The schools in our catalog whose team middle (a checked roster&apos;s median, or our estimated average)
         is nearest {measuredFrom} —
@@ -53,10 +55,10 @@ export function ClosestSchoolsCard({ results, isStarred, onToggleStar, judging }
               </Link>
             </div>
             <div className="flex shrink-0 items-center gap-2">
-              <span className="font-mono text-xs text-stone">
-                {teamLineRelation(judging.utr, school.avgRosterUTR, school.utrRange ? "middle" : "average")}
+              <span className="text-[13px] text-stone">
+                <NumText text={teamLineRelation(judging.utr, school.avgRosterUTR, school.utrRange ? "middle" : "average")} />
               </span>
-              <FitBadge band={band} />
+              <FitBadge band={band} className={PILL_COLUMN_WIDTH} />
             </div>
           </li>
         ))}

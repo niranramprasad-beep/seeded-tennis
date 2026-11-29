@@ -119,7 +119,7 @@ function MatchHistoryInner() {
       </p>
 
       <div className="mt-6 grid items-start gap-5 lg:grid-cols-[400px_minmax(0,1fr)]">
-        <section aria-labelledby="log-heading" className="rounded-card border border-line bg-card p-5">
+        <section aria-labelledby="log-heading" className="rounded-card border border-line bg-card p-5 sm:p-6">
           <h2 id="log-heading" className="text-lg font-semibold text-ink">
             Log a result
           </h2>
