@@ -14,6 +14,25 @@ Never edit or delete an older entry; correct it with a newer one.
 
 *(Entries after 2026-11-22 go here, newest first, above the snapshot.)*
 
+**2026-11-29 — /methodology says what the product does about players leaving, rosters and coaches (branch `claude/methodology-players-leaving`; no migration).**
+Second pass on Niran's run list, fix 4, found by reading /methodology against
+the live Schools list. Section 4 still read "Not tracked yet … no Seeded
+screen shows a players-leaving number" while the Openings column shows "5
+leaving" on that list. It now says what the number is (final-season players
+on this season's checked roster, with the read date), when it is a floor
+("3+ leaving") or a dash, that it is never places available, and that none of
+it feeds fit. The copy-honesty entry that banned "count who's graduating"
+because no count existed is deleted, as CLAUDE.md asks when a claim becomes
+true, and a test pins the new wording. In the same section-1 table, three
+statements had been untrue since the roster pages (migration 054,
+2026-11-22): "Individual players aren't stored", coaches "Not stored … we
+have none on file", and "We do not store individual players or coach
+records". They now say what is kept for a hand-checked team (the roster as
+published, staff with an email only where the school publishes one) and that
+nothing is kept for any other team. The privacy policy is untouched: its
+wording for published roster names is still the open owner/lawyer item
+(TODO §5). No number, label or fit rule changed.
+
 **2026-11-29 — A picked plan on sign-up: honest words, a price, and the Google button carries it (branch `claude/plan-signup-clarity`; no migration).**
 Second pass on Niran's run list, fix 7 (PR #78), read as the visitor would.
 (1) With a paid plan picked, the sign-up card still said "Create your free

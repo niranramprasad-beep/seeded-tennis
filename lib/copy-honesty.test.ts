@@ -279,10 +279,10 @@ const BANNED: { pattern: RegExp; why: string; allow?: string[] }[] = [
     pattern: /\bdated rosters?\b|real,? dated roster/i,
     why: "no roster is stored and no date exists on any team range",
   },
-  {
-    pattern: /count(?:s|ing)? (?:who'?s|seniors who|players who) (?:graduat|leav|finish)/i,
-    why: "no players-leaving count exists: Seeded stores no per-player rosters",
-  },
+  // (The "count who's graduating" entry was deleted 2026-11-29: a leaving
+  // count now exists for checked rosters and the Schools list shows it.
+  // What it may and may not say is pinned in lib/catalog/programs.test.ts
+  // and the "players leaving" test at the bottom of this file.)
   {
     pattern: /(?:with|and|gives? you) a confidence (?:level|score)|bands and confidence/i,
     why: "no confidence level is computed or shown for any band",
@@ -505,5 +505,34 @@ describe("the tournament fit checker is not a paid perk", () => {
       )
     );
     expect(offenders).toEqual([]);
+  });
+});
+
+describe("players leaving: the methodology says what the Schools list shows (2026-11-29)", () => {
+  // The Openings column ("5 leaving") shipped on 2026-11-29 while section 4
+  // of /methodology still read "no Seeded screen shows a players-leaving
+  // number". This pins the page to the product in both directions.
+  const page = readFileSync("components/seeded/methodology/seeded-methodology-view.tsx", "utf8");
+
+  it("no longer says a leaving count is untracked or unseen", () => {
+    expect(page.includes("no Seeded screen")).toBe(false);
+    expect(page.includes("Not tracked yet. Counting who graduates")).toBe(false);
+  });
+
+  it("says it is a count from the checked roster, a floor when labels are unread, and never places or fit", () => {
+    expect(page).toContain("Openings column shows how many players are in");
+    expect(page).toContain("3+ leaving");
+    expect(page).toContain("the cell shows a dash, not a zero");
+    expect(page).toContain("It is a count of who is leaving, never places available");
+    expect(page).toContain("None of it feeds your");
+  });
+
+  it("the storage rows match the roster pages: kept for hand-checked teams, nothing for the rest", () => {
+    expect(page.includes("Individual players aren't stored")).toBe(false);
+    expect(page.includes("we have none on file")).toBe(false);
+    expect(page.includes("We do not store individual players")).toBe(false);
+    expect(page).toContain("an email address only where the school publishes one");
+    expect(page).toContain("Seeded never guesses or builds an address");
+    expect(page).toContain("for every other team no player or coach is stored");
   });
 });
