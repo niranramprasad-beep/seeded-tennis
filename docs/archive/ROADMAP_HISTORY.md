@@ -33,6 +33,26 @@ nothing is kept for any other team. The privacy policy is untouched: its
 wording for published roster names is still the open owner/lawyer item
 (TODO §5). No number, label or fit rule changed.
 
+**2026-11-29 — A picked plan on sign-up: honest words, a price, and the Google button carries it (branch `claude/plan-signup-clarity`; no migration).**
+Second pass on Niran's run list, fix 7 (PR #78), read as the visitor would.
+(1) With a paid plan picked, the sign-up card still said "Create your free
+account. Free. No card." directly above "You picked the Family plan". It now
+says "Create your account" and, as the card's subtitle above BOTH sign-up
+routes, "Then checkout for the Family plan, $19 a month. Nothing is charged
+until you confirm there. Change plan" (price from `TIER_PRICE_USD` via
+`planIntentPrice`; step 3's button reads "Create account"). (2) "Continue
+with Google" dropped the plan: the button now passes the checkout path as
+`next`, which `/auth/callback` and `/auth/complete` already carry, so a new
+Google account lands on the same "Continue to checkout" banner. An under-13
+Google sign-up is not sent on to checkout (`isResumeCheckoutPath`). (3) The
+/pricing resume banner was an ink button beside the green "Choose Player":
+it is now the page's one green button and says the price, and the plan
+cards step back to framed while it shows. Checked on localhost against
+staging in light and dark at 1440 and 375. NOT proven end to end: a real
+Google sign-in (the open owner item); the Google path is covered by unit
+tests over the real `landAfterOAuth` / `completePathFor`. Guard:
+`lib/plan-intent-second-pass.test.ts`.
+
 **2026-11-29 — Filters panel onto the layout rules; search does what its box says (branch `claude/filters-panel-layout-rules`; no migration).**
 Second pass on Niran's run list, fix 5 (the panel from PR #77), judged
 against `docs/LAYOUT_RULES.md`, which was written after it. (1) The panel's

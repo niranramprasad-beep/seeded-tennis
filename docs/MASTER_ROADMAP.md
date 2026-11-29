@@ -112,7 +112,10 @@ Status lines are claims about live systems. Re-check the source each one names.
 - **A paid plan survives sign-up (2026-11-29, Niran):** a signed-out "Choose
   Family" (or Player) now carries the plan and interval through /signup (and
   /login?next=) back to /pricing's "Continue to checkout" (`lib/plan-intent.ts`).
-  The Google sign-up path does not carry it yet.
+  Second pass the same day: sign-up names the plan and its price above both
+  sign-up routes instead of "free account", and the Google button carries
+  the plan too (unit-tested; a real Google sign-in is still the owner's
+  open test).
 - **Whop "canceling" keeps access (2026-11-29, Niran):** a membership set to
   cancel at period end keeps its paid tier until Whop says it has ended
   (`ACCESS_GRANTING_STATUSES`, lib/whop-sync.ts). Unit-proven; not run against
