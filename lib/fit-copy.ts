@@ -546,7 +546,8 @@ function judgingSubject(judging: JudgingRating, who = "You"): string {
  *
  * Only a hand-checked team has a real range top; for every other team the
  * sentence names the estimated floor and middle it has, never the drawn top
- * (verifier MEDIUM 6). Stretch makes no promise about pace: with fewer than
+ * (verifier MEDIUM 6), each to one decimal and labelled "est." because they
+ * are Seeded's estimates, not players' ratings (Niran, 2026-11-29). Stretch makes no promise about pace: with fewer than
  * three ratings logged, classifySchoolFit decides it on the planning cap,
  * not on a pace of the player's own (verifier HIGH 2; Niran, 2026-11-29).
  */
@@ -560,7 +561,7 @@ export function fitComparisonSentence(
   const range = schoolUtrRange(school);
   const rangeText = school.utrRange
     ? `${school.shortName}'s UTR range (${formatTeamUtr(range.min)}–${formatTeamUtr(range.max)})`
-    : `${school.shortName}'s estimated range (floor ${formatTeamUtr(school.minCompetitiveUTR)}, middle ${formatTeamUtr(school.avgRosterUTR)})`;
+    : `${school.shortName}'s estimated range (floor est. ${formatTeamEstimate(school.minCompetitiveUTR)}, middle est. ${formatTeamEstimate(school.avgRosterUTR)})`;
   const subject = judgingSubject(judging, who);
   switch (band) {
     case "likely":

@@ -121,7 +121,10 @@ An **unchecked** team (no `utrRange`) has none of those numbers: its
 `avgRosterUTR` / `minCompetitiveUTR` are Seeded's own legacy estimates, no
 player's rating. Since 2026-11-29 the Schools list prints that estimate to
 one decimal with an "est." label, "Team est. 10.5" (`formatTeamEstimate`,
-`schoolsListTeamLine`), and the compare drawer's "(est.)" rows do the same.
+`schoolsListTeamLine`), the compare drawer's "(est.)" rows do the same, and
+so do the range bar's hover tooltip ("Floor est. 9.5 · Average est. 10.5 ·
+Top of range est. 11.5") and the school page's comparison sentence
+("estimated range (floor est. 9.0, middle est. 10.2)").
 Banding an estimate "10.xx" would present a guess as a read roster figure.
 The guard allows `formatTeamEstimate` only on those two fields.
 

@@ -77,9 +77,12 @@ pre-redesign commits that never landed — don't merge it.
   2026-11-27 and 2026-11-29; `lib/fit-words.test.ts`). Fit is still judged
   on the floor and the middle, not the average. An UNCHECKED team (no
   `utrRange`) has no roster numbers, only Seeded's legacy estimate: the
-  Schools list prints it to one decimal and labelled, "Team est. 10.5"
-  (`formatTeamEstimate`, only ever on `avgRosterUTR` / `minCompetitiveUTR`),
-  never banded like a roster number (Niran, 2026-11-29).
+  Schools list, the range bar tooltip and the school page's comparison
+  sentence print it to one decimal and labelled, "Team est. 10.5" / "floor
+  est. 9.0" (`formatTeamEstimate`, only ever on `avgRosterUTR` /
+  `minCompetitiveUTR` or the range bar's unchecked-only
+  `estimatedFloor/Middle/Top`), never banded like a roster number (Niran,
+  2026-11-29).
 - **"Leaving" counts, never "open spots."** Real grad-year math only.
 - **5-item nav**: Today, Plan, Schools, Outreach, Events — the PRIMARY
   nav, unchanged. Below it, a small secondary **"Tools"** group (Results,
