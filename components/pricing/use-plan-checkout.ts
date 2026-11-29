@@ -10,6 +10,7 @@ import { getSupabase } from "@/lib/supabase/client";
 import { CHECKOUT_FAILED, CHECKOUT_FAMILY_ALREADY, checkoutFailureMessage } from "@/lib/checkout-messages";
 import { FAMILY_PLAN_STATUS_KEY, loadFamilyPlanStatus, type FamilyPlanStatus } from "@/lib/db/family-plan";
 import { planButtonState, type PlanButtonState } from "@/lib/plan-entry";
+import { signupHrefFor } from "@/lib/plan-intent";
 
 // The /pricing checkout wiring: plan choice, sign-in hand-off and the
 // billing-portal link, kept out of the view so it can be read on its own.
@@ -51,8 +52,10 @@ export function usePlanCheckout(interval: BillingInterval) {
   const choose = async (t: SubscriptionTier) => {
     // Signed-out visitors need an account first — nothing to bill yet. Except
     // on Free, where the free thing is the fit report: take them to it.
+    // A paid pick travels with them, so sign-up can bring them back to its
+    // checkout (lib/plan-intent.ts; Niran, 2026-11-29).
     if (!signedIn) {
-      router.push(t === "free" ? "/onboarding" : "/signup");
+      router.push(t === "free" ? "/onboarding" : signupHrefFor({ tier: t, interval }));
       return;
     }
 

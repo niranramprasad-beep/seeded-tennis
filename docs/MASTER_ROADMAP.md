@@ -99,6 +99,10 @@ Status lines are claims about live systems. Re-check the source each one names.
   column would say "Not tracked", the cell is empty (`schoolsListAcademicsCell`;
   the Data chip shows only for a checked roster). School pages already left
   untracked fields out.
+- **A paid plan survives sign-up (2026-11-29, Niran):** a signed-out "Choose
+  Family" (or Player) now carries the plan and interval through /signup (and
+  /login?next=) back to /pricing's "Continue to checkout" (`lib/plan-intent.ts`).
+  The Google sign-up path does not carry it yet.
 - **Plan UTR and fit wording (PR #64, merged 2026-11-27):** one stored Plan UTR (`planGoalUtr`, no migration) judges fit on
   Schools, Plan, Today, school pages and the tournament checker. It replaced
   the "what if" slider. /plan shows quarterly checkpoints and one realism

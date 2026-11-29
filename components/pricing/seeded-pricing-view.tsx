@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { Check, ChevronDown } from "lucide-react";
 import {
   FAMILY_PLAN_SCOPE_LABEL,
@@ -14,6 +15,7 @@ import { SeededButton } from "@/components/seeded/ui/button";
 import { Pill } from "@/components/seeded/ui/pill";
 import { cn } from "@/lib/utils";
 import { usePlanCheckout } from "./use-plan-checkout";
+import { parsePlanIntent, planIntentName } from "@/lib/plan-intent";
 import { planCards, priceBlockFor, yearlyToggleLabel } from "./pricing-data";
 import { CompareTable } from "./compare-table";
 
@@ -27,9 +29,17 @@ const sectionTitle =
 
 export function SeededPricingView({ counts }: { counts: CatalogCounts }) {
   // Yearly first (Board 19).
-  const [interval, setInterval] = useState<BillingInterval>("yearly");
+  // A plan picked before sign-up comes back as ?checkout=family&interval=…
+  // (lib/plan-intent.ts): its interval is preselected and a "Continue to
+  // checkout" button runs the same checkout as that card's own button.
+  const searchParams = useSearchParams();
+  const resume = parsePlanIntent(searchParams.get("checkout"), searchParams.get("interval"));
+  const [interval, setInterval] = useState<BillingInterval>(resume?.interval ?? "yearly");
   const plans = useMemo(() => planCards(counts), [counts]);
-  const { tier, errorFor, clearError, busy, choose, manageBilling, buttonState } = usePlanCheckout(interval);
+  const { tier, signedIn, errorFor, clearError, busy, choose, manageBilling, buttonState } = usePlanCheckout(interval);
+  const resumeName = resume ? plans.find((p) => p.tier === resume.tier)?.name ?? null : null;
+  const resumeButton = resume && resumeName ? buttonState(resume.tier, resumeName) : null;
+  const showResume = Boolean(signedIn && resume && resumeButton && !resumeButton.current && !resumeButton.includedAlready);
 
   return (
     <div className="mx-auto max-w-content container-px py-16 md:py-24">
@@ -47,6 +57,31 @@ export function SeededPricingView({ counts }: { counts: CatalogCounts }) {
             <p className="mx-auto mt-4 max-w-[600px] text-pretty text-lg leading-relaxed text-stone">
               Unlimited schools, coach outreach and a parent view.
             </p>
+            {showResume && resume && resumeButton && (
+              <div
+                role="region"
+                aria-label="Continue your plan"
+                className="mx-auto mt-6 flex max-w-[560px] flex-wrap items-center justify-between gap-3 rounded-card border border-line bg-card px-[18px] py-4 text-left"
+              >
+                <p className="m-0 text-[15px] text-ink">
+                  You picked the <strong className="font-semibold">{planIntentName(resume)}</strong>, billed{" "}
+                  {resume.interval}.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => choose(resume.tier)}
+                  disabled={resumeButton.disabled || busy}
+                  className="inline-flex min-h-11 items-center justify-center rounded-lg bg-ink px-[18px] font-sans text-[15px] font-semibold text-cream disabled:opacity-60"
+                >
+                  {resumeButton.loading ? "Redirecting..." : "Continue to checkout"}
+                </button>
+                {errorFor(resume.tier) && (
+                  <p role="alert" className="m-0 w-full rounded-lg bg-error-bg px-3 py-2 text-sm text-error">
+                    {errorFor(resume.tier)}
+                  </p>
+                )}
+              </div>
+            )}
             {tier !== "free" && (
               <button
                 type="button"
