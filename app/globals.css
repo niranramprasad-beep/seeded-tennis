@@ -327,9 +327,6 @@
   body {
     @apply bg-cream text-ink font-sans antialiased;
     font-feature-settings: "ss01", "cv01";
-    /* docs/LAYOUT_RULES.md §3: tabular figures everywhere, so a column of
-       numbers lines up whatever face it is set in. */
-    font-variant-numeric: tabular-nums;
     /* Clean, flat surface — no glow. Depth comes from layered cards, not gradients. */
   }
 

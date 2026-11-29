@@ -41,8 +41,9 @@ Two text colours: ink for what you read, stone for what explains it. A third
 Every data number (UTR, team numbers, prices, dates and counts in tables and
 tiles) is JetBrains Mono. `<Num>` sets one number; `<NumText>` sets a phrase
 ("5 leaving", "Team avg 13.20", "Top 25") with its digits in mono and its
-words in Inter at the same size and baseline. Every page has tabular figures
-(`body` in `app/globals.css`), so a column of numbers lines up even in Inter.
+words in Inter at the same size and baseline. Both set tabular figures, so a
+column of numbers lines up. (Not on `body`: Inter's tabular set also widens
+the hyphen, so "check-in" read "check - in".)
 
 This changes no number: UTR display rules stay where they are
 (`formatTeamUtr`, `formatTeamAverage`, `formatTeamEstimate`, `utrSourceLabel`).
