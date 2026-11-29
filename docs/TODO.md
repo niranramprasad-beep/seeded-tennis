@@ -402,6 +402,21 @@ banner), or point Whop's return URL at `/today?checkout=success`.
   For a parent, Player buys nothing they would use. Decide whether a parent
   account should be offered Player at all.
 
+### A "canceling" membership is revoked straight away (found 2026-11-29, unproven on staging)
+
+Whop's SDK lists a `canceling` membership status (cancel at period end; the
+member keeps access until then). `ACCESS_GRANTING_STATUSES` in
+`lib/whop-sync.ts` is `active`, `trialing`, `completed` only, so a
+`membership.updated` webhook or a `/api/whop/sync` call that carries
+`canceling` for the membership on record runs the revoke branch and sets the
+account to Free before the paid period ends. `lib/billing-plan.ts`'s
+`planStatus` maps it to "ended" too. Not changed (Niran's run list item 9:
+prove on staging first): running the real function against staging needs
+the staging service-role key, which this machine does not have. Likely fix:
+add `canceling` to `ACCESS_GRANTING_STATUSES` and to `planStatus`'s
+"canceling" branch, then prove with a staging test profile. Unknown: whether
+Whop sends `canceling` in practice or `active` + `cancel_at_period_end`.
+
 ### Checkout on an HTTPS preview
 
 8. **Verify checkout on the HTTPS preview.** Locally Whop rejects an
@@ -500,10 +515,18 @@ header. Still open:
   range") are about a draw, not a school.** They don't say "band" any more on
   screen, but "Out of range" now sits beside the school tiers' "Long shot".
   Rename it if families mix the two up.
-- **The /schools list still prints "Not tracked" chips** in the optional
-  Openings and Data columns (shown only when some row has data). The
-  2026-11-27 omit-don't-print rule was applied to the school page and the
-  compare drawer.
+- ~~**The /schools list still prints "Not tracked" chips**~~ — done
+  2026-11-29 (PR #74 blanks Academics/Data; PR #76 fills Openings with "N
+  leaving", blank without class data).
+- **With a Plan UTR set, Stretch can be empty (found 2026-11-29, Niran's run
+  list item 6).** Fit is judged at the Plan UTR, but Stretch vs Long shot is
+  decided by TODAY's rating carried at most 1.5 a year to the summer before
+  senior year (`classifySchoolFit`, /methodology "Why at most 1.5 a year").
+  When the Plan UTR is at or above that carried rating, every floor above the
+  Plan UTR is also above it, so nothing can be a Stretch, and a school whose
+  floor is a hair above the Plan UTR reads Long shot. This matches the
+  written rule, so no code changed. Decide whether a set Plan UTR should also
+  drive the split (e.g. carry the Plan UTR, or measure Stretch from it).
 
 
 11. **The projection's ceiling is silent.** `cappedByCeiling` (lib/fit.ts)
