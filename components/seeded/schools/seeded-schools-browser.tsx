@@ -45,7 +45,7 @@ import { Toast } from "@/components/seeded/ui/toast";
 import { PlanUtrControl } from "@/components/seeded/ui/plan-utr-control";
 import { Drawer } from "@/components/ui/drawer";
 import { cn, formatTeamAverage, formatTeamUtr, formatUtrEstimate, hasRealUtr, plural } from "@/lib/utils";
-import { fitComparisonSentence, judgingRatingFor, rangeCaption, ratingBasisLabel, teamRangeCaption, todayRatingFor, whyBandGapLines } from "@/lib/fit-copy";
+import { fitComparisonSentence, judgingRatingFor, ratingBasisLabel, schoolsListTeamLine, todayRatingFor, whyBandGapLines } from "@/lib/fit-copy";
 import { readSchoolsShape, rememberSchoolsShape, schoolsShapeFor } from "@/lib/layout-hints";
 
 const selectClass =
@@ -968,11 +968,11 @@ export function SeededSchoolsBrowser({
                         className="flex min-h-11 min-w-0 items-center gap-3 text-ink sm:min-h-6"
                       >
                         <SchoolMark slug={s.slug} name={s.shortName} division={s.division} className="hidden sm:inline-flex" />
-                        <span className="flex min-w-0 flex-col justify-center">
-                          <span className="truncate text-[15px] font-semibold">{s.shortName}</span>
-                          <span className="truncate text-xs text-stone-light">
-                            {[s.division, s.state].filter(Boolean).join(" · ")}
-                          </span>
+                        {/* The name alone (Niran, 2026-11-29): the
+                            division and state are on the school's page and
+                            in this link's hover title, not packed under it. */}
+                        <span className="truncate text-[15px] font-semibold" title={[s.division, s.state].filter(Boolean).join(" · ")}>
+                          {s.shortName}
                         </span>
                       </Link>
                     </div>
@@ -983,14 +983,12 @@ export function SeededSchoolsBrowser({
                       rangeEndPct={utrToPct(range.max)}
                       medianPct={utrToPct(s.avgRosterUTR)}
                       youPct={judgingUtr === null ? null : utrToPct(judgingUtr)}
-                      // The team range is real data and shows either way.
-                      caption={
-                        judgingUtr === null
-                          ? teamRangeCaption(range, s.utrRange?.mean)
-                          : judging
-                            ? rangeCaption(judging, judgingWho, range, s.utrRange?.mean)
-                            : teamRangeCaption(range, s.utrRange?.mean)
-                      }
+                      // One readable line: "Team avg 13.07", or "Team
+                      // 12.xx" for an estimate (Niran, 2026-11-29). The
+                      // player's rating and the full range are in the
+                      // bar's tooltip (hover or tap) and on the school page.
+                      caption={schoolsListTeamLine(s)}
+                      captionClassName="text-sm text-ink"
                       low={range.min}
                       median={s.avgRosterUTR}
                       mean={s.utrRange?.mean}

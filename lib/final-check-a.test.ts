@@ -111,7 +111,10 @@ describe("A1: 'today' is only ever the real rating", () => {
     expect(browser).toMatch(/const todayUtr: number \| null = todayRatingFor\(effectiveUtr\);/);
     expect(browser).toMatch(/const judging = judgingRatingFor\(\{ report \}\);/);
     expect(browser).toMatch(/whyBandGapLines\(judging, todayUtr, s, judgingWho\)/);
-    expect(browser).toMatch(/rangeCaption\(judging, judgingWho, range, s\.utrRange\?\.mean\)/);
+    // The list prints one line per team (Niran, 2026-11-29); the player's
+    // rating stays in the bar's tooltip, built from the pinned youBasis below.
+    expect(browser).toMatch(/caption=\{schoolsListTeamLine\(s\)\}/);
+    expect(browser).not.toMatch(/rangeCaption\(/);
     expect(browser).toMatch(/youBasis=\{judging \? ratingBasisLabel\(judging\.basis\) : null\}/);
 
     const layout = codeOnly("components/seeded/roadmap/seeded-roadmap-layout.tsx");

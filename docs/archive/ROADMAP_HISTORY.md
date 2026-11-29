@@ -14,6 +14,17 @@ Never edit or delete an older entry; correct it with a newer one.
 
 *(Entries after 2026-11-22 go here, newest first, above the snapshot.)*
 
+**2026-11-29 — Schools list rows cut to name, fit label and one team line (branch `claude/schools-list-one-line`).**
+Niran: too much small text under each school. Each row now shows the name,
+the fit label and one 14px line under the bar: "Team avg 13.07" for a
+checked roster, "Team 12.xx" for an estimate (`lib/fit-copy.ts`
+`schoolsListTeamLine`). The "You 11.50 by summer 2027, plan · team
+12.xx–13.xx · average 13.07" caption and the "D1 · CA" sub-line are gone
+from the row; the same facts stay in the bar's tooltip (hover or tap; it now
+opens for a visitor with no rating, the "You" line only with one), the
+name's hover title and the school page. `RangeBar` gained `captionClassName`.
+Other screens' captions are unchanged.
+
 **2026-11-29 — Collapsed sidebar: centre the logo (`claude/collapsed-sidebar-align`; no migration).**
 In the 76px collapsed panel the Seeded mark sat at x=11 while the expand
 chevron, the ⌘K search, the five primary icons, the two Tools icons and the
