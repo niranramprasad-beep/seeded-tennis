@@ -194,13 +194,15 @@ Known and accepted, not blockers:
 
 Updated 2026-11-27. Previous lists are in `archive/ROADMAP_HISTORY.md`.
 
-1. **Exact team numbers in the page source (TODO §2).** The roster read is
-   closed (055 + PR #65 on production 2026-11-28 UTC), but a checked team's
-   range top and middle still reach the browser exact, and `team_ranges` /
-   `programs` are publicly readable. Fixing it means judging fit on the
-   server: plan first, Niran's call. Also: parents still see fit on the
-   estimate, because the Plan UTR lives in the player's own `user_settings`
-   (TODO §4).
+1. **Exact team numbers in the page source (TODO §2).** Measured
+   2026-11-29: every checked team's exact floor, middle and top is in the
+   page source of /schools, /, /onboarding and every school page, and
+   `team_ranges.low/middle/high` are readable with the public key. TODO §2
+   has a four-stage plan (server fit proven by a golden test, a public school
+   shape, migration 057, standing guards) and three decisions for Niran (the
+   range bar, the signed-out oracle, the staging key for local dev). Also:
+   parents still see fit on the estimate, because the Plan UTR lives in the
+   player's own `user_settings` (TODO §4).
 2. **Family follow-ups.**
    - Settings → Family shows who approved whom and each parent's home family.
      This needs a new `family_members()` column, so 038's shape test and
