@@ -419,6 +419,29 @@ not stored, so a member whose closing update never arrives AND who never
 triggers a sync keeps the tier. Closing that needs a stored period end (a
 `profiles` column, a migration) checked by `has_tier`, or a scheduled sweep.
 
+**Staging proof is still owed (2026-11-29, second pass).** PR #80 is open and
+NOT merged: a revoke that has never run against a real database is exactly
+what "never move a paying user down to Free" forbids shipping on unit tests
+alone. `scripts/staging-billing-check.ts` runs all the statuses through the
+real function on two throwaway staging profiles. It needs STAGING's
+service-role key, and `vercel env pull` cannot supply it: the variable is
+Sensitive, so Vercel returns the literal placeholder `[SENSITIVE]` (tried
+2026-11-29; the placeholder file was deleted). Owner step: Supabase dashboard
+→ staging project (`gnlcpnsweqbtwpaqhqqg`) → Settings → API keys → copy the
+service-role (secret) key into an untracked `.env.staging-admin.local` as
+`SUPABASE_SERVICE_ROLE_KEY=…`, then run the script and merge #80 if every
+case passes. The script itself has not been run either: its first run tests
+it too.
+
+**One more path that can leave a payer on Free (found by reading, not
+fixed).** A member on Family who buys Player on a NEW membership and then
+cancels Family: the Player `activated` event is refused
+(`would-downgrade-active-membership`, correctly, while Family is live); the
+Family cancel then revokes to Free; nothing re-applies the live Player
+membership until its next Whop event or a `/api/whop/sync` call. Fix shape:
+after a revoke, look up the account's other access-granting memberships (the
+sync route's finder) and apply the best one.
+
 ### Checkout on an HTTPS preview
 
 8. **Verify checkout on the HTTPS preview.** Locally Whop rejects an

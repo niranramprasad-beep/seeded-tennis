@@ -14,6 +14,18 @@ Never edit or delete an older entry; correct it with a newer one.
 
 *(Entries after 2026-11-22 go here, newest first, above the snapshot.)*
 
+**2026-11-29 — A staging-only billing check script; PR #80 held until it has run (branch `claude/whop-canceling-period-end`; no migration).**
+Second pass on Niran's run list, fix 9. `scripts/staging-billing-check.ts`
+creates two fake `@example.com` profiles on STAGING, runs every Whop status
+(active, canceling before / without / after its period end, canceled,
+expired, past_due, an old membership, an unknown plan) through the real
+`applyMembershipToProfile`, prints PASS/FAIL, and deletes the profiles. It
+can only reach staging: the URL is fixed and the key is refused if it names
+or belongs to another project (`lib/staging-billing-target.ts`, unit-tested).
+It has NOT been run: `vercel env pull` returns `[SENSITIVE]` for the
+service-role key, so there was no key (TODO §3 has the owner step). PR #80's
+period-end revoke therefore stays unmerged.
+
 **2026-11-29 — Safety net: a "canceling" membership past its known period end is treated as Free (branch `claude/whop-canceling-period-end`; no migration).**
 Niran's follow-up to PR #79. A `canceling` member dropped to Free only when
 Whop sent `canceled`/`expired`. Now `hasAccess(status, periodEnd, now)`
