@@ -161,6 +161,49 @@ export function assemblePrograms(
   return out;
 }
 
+/** One request's worth of rows. The database API returns at most 1,000 rows
+ * to an unpaged select and says nothing about the rest. */
+export const CATALOG_PAGE_SIZE = 1000;
+
+interface PagedResult<T> {
+  data: T[] | null;
+  error: { message: string } | null;
+  count: number | null;
+}
+
+/**
+ * Reads EVERY row of a catalog table, a page at a time.
+ *
+ * Why: the four catalog reads below were single unpaged selects, so anything
+ * past the API's 1,000-row cap was silently dropped. Found 2026-11-29 on
+ * staging, where program_class_counts holds 1,402 rows: 49 checked teams
+ * lost their class counts, and with them the Schools list's "leaving"
+ * number, with no error anywhere. Production (739 rows) was under the cap
+ * by about 70 programs. team_ranges keeps its history, so it grows with
+ * every re-import and would have dropped current ranges the same way.
+ *
+ * `page(from, to)` must ask for an exact count and a stable order. The loop
+ * stops when it has `count` rows (or, without a count, on a short page).
+ */
+export async function selectAllRows<T>(
+  page: (from: number, to: number) => PromiseLike<PagedResult<T>>,
+  pageSize: number = CATALOG_PAGE_SIZE
+): Promise<{ data: T[]; error: { message: string } | null }> {
+  const rows: T[] = [];
+  for (;;) {
+    // Next page starts after the rows actually received, so a server whose
+    // own cap is below `pageSize` loses nothing.
+    const from = rows.length;
+    const { data, error, count } = await page(from, from + pageSize - 1);
+    if (error) return { data: [], error };
+    const got = data ?? [];
+    rows.push(...got);
+    const done = count != null ? rows.length >= count : got.length < pageSize;
+    // An empty page always ends it: never loop on a count that cannot be met.
+    if (done || got.length === 0) return { data: rows, error: null };
+  }
+}
+
 /**
  * Every imported program with its class counts and ranges, for the
  * flag-gated /schools section and the admin form. Empty (never throws) when
@@ -178,23 +221,43 @@ export async function loadImportedProgramsResult(
   client: Client | null = publicClient()
 ): Promise<{ programs: ImportedProgram[]; error: string | null }> {
   if (!client) return { programs: [], error: "Supabase is not configured (no public URL or key)" };
+  // Every read is paged with an exact count and a stable order
+  // (selectAllRows): an unpaged select stops at 1,000 rows without an error.
+  const exact = { count: "exact" as const };
   const [programs, counts, ranges, details] = await Promise.all([
-    client.from("programs").select(PROGRAM_COLUMNS).order("school"),
-    client.from("program_class_counts").select("program_id, class_year, players"),
-    client.from("team_ranges").select(TEAM_RANGE_COLUMNS),
+    selectAllRows<ProgramRow>((from, to) =>
+      client.from("programs").select(PROGRAM_COLUMNS, exact).order("school").order("id").range(from, to)
+    ),
+    selectAllRows<CountRow>((from, to) =>
+      client
+        .from("program_class_counts")
+        .select("program_id, class_year, players", exact)
+        .order("program_id")
+        .order("class_year")
+        .range(from, to)
+    ),
+    selectAllRows<RangeRow>((from, to) =>
+      client
+        .from("team_ranges")
+        .select(TEAM_RANGE_COLUMNS, exact)
+        .order("created_at")
+        .order("program_id")
+        .range(from, to)
+    ),
     // 053. Not in database.types until it is on production; a failed read
     // (no table yet) means "no details", never "no programs".
-    (client as unknown as SupabaseClient).from("program_details").select(DETAIL_COLUMNS),
+    selectAllRows<DetailRow>((from, to) =>
+      (client as unknown as SupabaseClient)
+        .from("program_details")
+        .select(DETAIL_COLUMNS, exact)
+        .order("program_id")
+        .range(from, to)
+    ),
   ]);
   const failed = programs.error ?? counts.error ?? ranges.error;
   if (failed) return { programs: [], error: failed.message };
   return {
-    programs: assemblePrograms(
-      (programs.data ?? []) as ProgramRow[],
-      (counts.data ?? []) as CountRow[],
-      (ranges.data ?? []) as RangeRow[],
-      details.error ? [] : ((details.data ?? []) as DetailRow[])
-    ),
+    programs: assemblePrograms(programs.data, counts.data, ranges.data, details.error ? [] : details.data),
     error: null,
   };
 }
