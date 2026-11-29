@@ -1,6 +1,7 @@
 import { Check, HelpCircle, Lock, Minus, Target, TrendingUp, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { SCHOOL_FIT_BAND_LABEL } from "@/lib/school-fit";
+import { PILL_BASE } from "./pill";
 
 // THE fit pill. Every Safe bet / Good match / Stretch / Long shot on the site
 // (internally likely / target / reach / out-of-range)
@@ -97,7 +98,7 @@ export function FitBadge({
     <span
       title={FIT_BAND_RULE[band]}
       className={cn(
-        "inline-flex items-center gap-1.5 whitespace-nowrap rounded-pill border px-2.5 py-1 text-xs font-semibold",
+        PILL_BASE,
         FIT_BAND_TONE[band],
         className
       )}

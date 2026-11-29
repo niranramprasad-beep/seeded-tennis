@@ -36,10 +36,11 @@ import { useStarSchools, STAR_TOAST_DURATION_MS } from "@/lib/hooks/use-star-sch
 import { GenderToggle } from "@/components/shared/gender-toggle";
 import { SchoolsFiltersPanel, maxRankForAcademic, type AcademicChoice } from "@/components/seeded/schools/schools-filters-panel";
 import { FIT_BAND_LABEL, FIT_BAND_TONE, FitBandIcon, FitBadge, type FitBand } from "@/components/seeded/ui/fit-badge";
-import { DataChip, type DataChipStatus } from "@/components/seeded/ui/data-chip";
+import type { DataChipStatus } from "@/components/seeded/ui/data-chip";
 import { DataNote, EstimateChip } from "@/components/seeded/ui/data-note";
 import { SchoolMark } from "@/components/seeded/ui/school-mark";
-import { Pill } from "@/components/seeded/ui/pill";
+import { PILL_COLUMN_WIDTH, Pill } from "@/components/seeded/ui/pill";
+import { EmptyCell, NumText } from "@/components/seeded/ui/num";
 import { RangeBar } from "@/components/seeded/ui/range-bar";
 import { StarButton } from "@/components/seeded/ui/star-button";
 import { Toast } from "@/components/seeded/ui/toast";
@@ -545,12 +546,19 @@ export function SeededSchoolsBrowser({
     "28px",
     "28px",
     "minmax(0,2.2fr)",
-    ...(showFitCol ? ["124px"] : []),
-    "minmax(0,2fr)",
-    ...(showOpenings ? ["92px"] : []),
+    // docs/LAYOUT_RULES.md §4–5: the fit column holds the fixed-width pill;
+    // every column is at least as wide as its widest content.
+    ...(showFitCol ? ["120px"] : []),
+    "minmax(260px,2fr)",
+    ...(showOpenings ? ["96px"] : []),
     "104px",
-    ...(showDataCol ? ["110px"] : []),
+    ...(showDataCol ? ["88px"] : []),
   ].join(" ");
+  // Phones (mockup 03, phone): the program and its fit — or, with no fit
+  // to show, the team line. The bar, openings, academics and check date are
+  // on the school's page.
+  const tablePhoneTemplate = ["28px", "28px", "minmax(0,1fr)", showFitCol ? "max-content" : "112px"].join(" ");
+  const tableGridStyle = { "--cols": tableGridTemplate, "--cols-phone": tablePhoneTemplate } as React.CSSProperties;
   const genderLabel = gender === "men" ? "men's" : "women's";
   // The header counts what the table shows (C25). A remembered filter —
   // "Saved" most often — used to leave "37 men's programs." above a
@@ -706,7 +714,7 @@ export function SeededSchoolsBrowser({
         </div>
       </div>
 
-      <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
+      <div className="mt-5 flex flex-col gap-3">
         <div className="flex flex-wrap gap-2">
           <ChipButton active={chip === "all" || (!hasFit && chip !== "saved")} onClick={() => setChip("all")} variant="dark">
             All
@@ -729,7 +737,7 @@ export function SeededSchoolsBrowser({
                   tone="neutral"
                   icon={<span className="inline-block h-3.5 w-3.5" />}
                   className={cn(
-                    "invisible min-h-11 px-3 text-sm sm:min-h-6 sm:py-1.5",
+                    "invisible h-auto min-h-11 px-3 text-sm sm:min-h-6 sm:py-1.5",
                     !sessionChecked && "pre-session-only pre-session-bands"
                   )}
                 >
@@ -754,7 +762,24 @@ export function SeededSchoolsBrowser({
             Saved {savedSlugs.size}
           </ChipButton>
         </div>
-        <label className="flex items-center gap-1.5 text-xs font-medium text-stone">
+        {/* One toolbar (docs/LAYOUT_RULES.md): team, filters and sort sit on
+            the band chips' line instead of in a second boxed band of their
+            own. The Filters panel (Niran, 2026-11-29) is unchanged. */}
+        <div className="order-first flex flex-wrap items-center gap-3" aria-label="Filters" role="group">
+          <div role="group" aria-label="Gender">
+            <GenderToggle value={gender} onChange={setGender} />
+          </div>
+          <SchoolsFiltersPanel
+            division={division}
+            setDivision={setDivision}
+            divisions={divisions}
+            region={region}
+            setRegion={setRegion}
+            academic={academicValue}
+            setAcademic={(v) => setMaxRank(maxRankForAcademic(v))}
+            resultCount={visible.length}
+          />
+        <label className="flex items-center gap-1.5 text-xs font-medium text-stone sm:ml-auto">
           Sort
           {/* "Gap (closest first)" and "Fit (band order)" both order the
               list by distance from YOUR rating, so without one they fall
@@ -767,7 +792,7 @@ export function SeededSchoolsBrowser({
           <select
             value={safeSort}
             onChange={(e) => setSort(e.target.value as SeededSchoolSort)}
-            className="h-11 rounded-lg border border-input bg-card px-2 font-sans text-sm text-ink focus:outline-none focus:ring-2 focus:ring-focus sm:h-8"
+            className="h-11 rounded-lg border border-input bg-card px-2 font-sans text-sm text-ink focus:outline-none focus:ring-2 focus:ring-focus sm:h-10"
           >
             {Object.entries(SEEDED_SORT_LABEL).map(([key, label]) => {
               const needsUtr = key === "gap" || key === "fit";
@@ -780,41 +805,16 @@ export function SeededSchoolsBrowser({
             })}
           </select>
         </label>
-      </div>
-
-      {/* Full-width bar, above the table (not a sidebar beside it) — a
-          narrow sidebar here used to cut off select text (e.g. "All" as
-          "Al"); every control below gets real room for its full label. */}
-      <div
-        className="mt-5 flex flex-wrap items-center gap-4 rounded-card border border-line bg-card p-[18px]"
-        aria-label="Filters"
-      >
-        <div role="group" aria-label="Gender" className="flex flex-col gap-1.5 text-xs font-medium text-stone">
-          <GenderToggle value={gender} onChange={setGender} />
-        </div>
-        {/* The Filters panel (Niran, 2026-11-29) replaced three dropdowns
-            here: one button, the active choices as removable pills. */}
-        <div className="flex flex-wrap items-center gap-2">
-          <SchoolsFiltersPanel
-            division={division}
-            setDivision={setDivision}
-            divisions={divisions}
-            region={region}
-            setRegion={setRegion}
-            academic={academicValue}
-            setAcademic={(v) => setMaxRank(maxRankForAcademic(v))}
-            resultCount={visible.length}
-          />
         </div>
       </div>
 
       <div className="mt-5">
 
         <div className="overflow-x-auto rounded-card border border-line bg-card">
-          <div className="min-w-[760px]">
+          <div className="sm:min-w-[900px]">
             <div
-              className="grid items-center gap-3.5 border-b border-line px-[18px] py-3 text-xs font-semibold uppercase tracking-wide text-stone"
-              style={{ gridTemplateColumns: tableGridTemplate }}
+              className="grid items-end gap-2 border-b border-line px-3 py-3 sm:gap-3.5 sm:px-[18px] text-xs font-semibold uppercase tracking-wide text-stone [grid-template-columns:var(--cols-phone)] sm:[grid-template-columns:var(--cols)]"
+              style={tableGridStyle}
             >
               <span aria-hidden />
               <span aria-hidden />
@@ -823,23 +823,28 @@ export function SeededSchoolsBrowser({
               {/* The estimate label sits in the header of the column that
                   prints the team ranges — next to the numbers (CLAUDE.md), not
                   only under a 37-row table (independent review, 2026-11-16). */}
-              <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                {viewingAsParent ? `${subjectName} vs team UTR` : "You vs team UTR"}
+              <span className={cn("flex-wrap items-center gap-x-2 gap-y-1", showFitCol ? "hidden sm:flex" : "flex")}>
+                {/* Phones: the column is the team line alone; each row says
+                    "Team avg" or "Team est." and the note under the table
+                    says what an estimate is. */}
+                <span className="sm:hidden">Team UTR</span>
+                <span className="hidden sm:inline">{viewingAsParent ? `${subjectName} vs team UTR` : "You vs team UTR"}</span>
                 {judging && (
-                  <span className="normal-case tracking-normal">{ratingBasisLabel(judging.basis)}</span>
+                  <span className="hidden normal-case tracking-normal sm:inline">{ratingBasisLabel(judging.basis)}</span>
                 )}
                 {/* Worded for the rows on screen: checked rosters say so in the
                     Data column with their date; the rest are estimates. */}
                 {visible.some((s) => !s.utrRange) ? (
                   <EstimateChip
-                    className="normal-case tracking-normal"
+                    className="hidden normal-case tracking-normal sm:inline-flex"
                     label={visible.some((s) => s.utrRange) ? "Estimate unless roster checked" : "Estimate"}
                   />
                 ) : null}
               </span>
-              {showOpenings && <span>Openings</span>}
-              <span title={ACADEMIC_RANK_SOURCE_LABEL}>Academics</span>
-              {showDataCol && <span>Data</span>}
+              {showOpenings && <span className="hidden sm:block">Openings</span>}
+              <span title={ACADEMIC_RANK_SOURCE_LABEL} className="hidden sm:block">Academics</span>
+              {/* Mockup 03: the column says what its date is. */}
+              {showDataCol && <span title="When the team's official roster was checked" className="hidden sm:block">Checked</span>}
             </div>
             {visible.map((s, index) => {
               const fit = bandFor(s);
@@ -871,9 +876,9 @@ export function SeededSchoolsBrowser({
                   <div
                     data-keyboard-highlighted={safeHighlightIndex === index || undefined}
                     onClick={() => setExpandedSlug(expanded ? null : s.slug)}
-                    style={{ gridTemplateColumns: tableGridTemplate }}
+                    style={tableGridStyle}
                     className={cn(
-                      "grid cursor-pointer items-center gap-3.5 border-b border-line px-[18px] py-3.5 last:border-b-0 hover:bg-cream/40",
+                      "grid cursor-pointer items-center gap-2 px-3 sm:gap-3.5 sm:px-[18px] [grid-template-columns:var(--cols-phone)] sm:[grid-template-columns:var(--cols)] border-b border-line py-3.5 last:border-b-0 hover:bg-cream/40",
                       safeHighlightIndex === index && "bg-cream/70 ring-2 ring-inset ring-grass/40"
                     )}
                   >
@@ -933,7 +938,7 @@ export function SeededSchoolsBrowser({
                         </span>
                       </Link>
                     </div>
-                    {showFitCol && (fit ? <FitBadge band={fit} /> : <span aria-hidden />)}
+                    {showFitCol && (fit ? <FitBadge band={fit} className={PILL_COLUMN_WIDTH} /> : <EmptyCell label="No fit" />)}
                     <RangeBar
  checked={Boolean(s.utrRange)}
                       rangeStartPct={utrToPct(range.min)}
@@ -947,6 +952,8 @@ export function SeededSchoolsBrowser({
                       // (hover or tap) and on the school page.
                       caption={schoolsListTeamLine(s)}
                       captionClassName="text-sm text-ink"
+                      captionPlacement="side"
+                      className={showFitCol ? "hidden sm:flex" : undefined}
                       low={range.min}
                       median={s.avgRosterUTR}
                       mean={s.utrRange?.mean}
@@ -956,31 +963,40 @@ export function SeededSchoolsBrowser({
                       youLabel={judgingWho}
                       youBasis={judging ? ratingBasisLabel(judging.basis) : null}
                     />
-                    {showOpenings &&
+                    {showOpenings && <span className="hidden sm:block">{
                       (s.leaving ? (
                         // Plain text like Academics: a count from the roster,
                         // never "open spots". Source and date in the title.
                         <span className="whitespace-nowrap text-sm text-ink" title={leavingTitle(s.leaving)}>
-                          {leavingLabel(s.leaving)}
+                          <NumText text={leavingLabel(s.leaving)} />
                         </span>
                       ) : (
-                        // No class data: a blank cell (Niran, 2026-11-29).
-                        <span aria-hidden />
-                      ))}
+                        // No class data: the quiet dash (docs/LAYOUT_RULES.md §4).
+                        <EmptyCell />
+                      ))}</span>}
                     {/* A label, not a control: plain text, so "Top 25"
                         doesn't read as a pill you can press (C25). An
                         untracked rank leaves the cell empty, not "Not
                         tracked" (Niran, 2026-11-29). */}
-                    <span className="whitespace-nowrap text-sm text-stone">
-                      {schoolsListAcademicsCell(s.usNewsRanking)}
-                    </span>
-                    {showDataCol &&
-                      (s.utrRange ? (
-                        <DataChip status={dataVerificationChip(s).status}>{dataVerificationChip(s).label}</DataChip>
+                    <span className="hidden sm:block">
+                      {schoolsListAcademicsCell(s.usNewsRanking) ? (
+                        <NumText text={schoolsListAcademicsCell(s.usNewsRanking)} className="whitespace-nowrap text-sm text-stone" />
                       ) : (
-                        // No checked roster: an empty cell (Niran, 2026-11-29).
-                        <span aria-hidden />
-                      ))}
+                        <EmptyCell />
+                      )}
+                    </span>
+                    {showDataCol && <span className="hidden sm:block">{
+                      (s.utrRange ? (
+                        // Mockup 03: the check date as plain text, not a
+                        // pill — the pills were different widths and the
+                        // longer one was cut off at the table edge.
+                        <span className="whitespace-nowrap font-mono text-sm text-stone" title={`Roster ${dataVerificationChip(s).label.toLowerCase()}`}>
+                          {formatIsoDate(s.utrRange.sourceDate).split(",")[0]}
+                        </span>
+                      ) : (
+                        // No checked roster: the quiet dash.
+                        <EmptyCell label="Not checked" />
+                      ))}</span>}
                   </div>
                   {expanded && !hasUtr && (
                     <div className="border-b border-line bg-cream/40 px-[18px] py-4 text-sm text-stone last:border-b-0">
