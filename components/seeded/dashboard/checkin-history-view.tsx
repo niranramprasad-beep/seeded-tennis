@@ -41,7 +41,7 @@ function CheckinHistoryInner() {
       </Link>
       <div className="mt-2 flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-[30px] font-semibold tracking-tight text-ink">Check-ins</h1>
+          <h1 className="font-seeded text-[28px] font-bold leading-[1.1] tracking-[-0.02em] text-balance text-ink sm:text-4xl">Check-ins</h1>
           <p className="mt-1.5 text-stone">
             {checkins === undefined
               ? "Your daily check-ins."

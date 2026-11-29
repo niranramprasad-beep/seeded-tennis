@@ -103,7 +103,7 @@ export function SampleReportView() {
 
       <div className="mx-auto max-w-[760px] px-6 py-10">
         <p className="text-sm text-stone">Weekly parent report · example</p>
-        <h1 className="mt-1.5 font-seeded text-[32px] font-bold leading-tight tracking-tight text-ink">
+        <h1 className="mt-1.5 font-seeded text-[28px] font-bold leading-[1.1] tracking-[-0.02em] text-balance text-ink sm:text-4xl">
           Maya&rsquo;s week
         </h1>
         <p className="mt-3 text-base leading-relaxed text-stone">

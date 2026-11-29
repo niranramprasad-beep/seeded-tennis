@@ -210,7 +210,7 @@ Updated 2026-11-27. Previous lists are in `archive/ROADMAP_HISTORY.md`.
 5. **UI revamp, one screen per PR.** Since 2026-11-29 every screen follows
    [`LAYOUT_RULES.md`](LAYOUT_RULES.md) (one spacing/type scale, mono numbers,
    one pill size, one line per table row, a dash for an empty cell, one school
-   tile). Done: Schools list, school page, Today, Plan (and one card shell + card title site-wide). Open: the other screens in that run's order, the cuts in
+   tile). Done 2026-11-29: Schools list, school page, Today, Plan, and site-wide one card shell, card title, page title, choice-chip style, framed header Sign in, mono number inputs. Open: the home page's own sections, the compare drawer's tiles, tournament verdict layout, parent popover overlap (see `~/seeded-evidence/design-revamp/AUDIT.md`), the cuts in
    [`COPY_CUTS.md`](COPY_CUTS.md), signup field order, the family page, a visual
    check. The Figma file (DECISIONS 2026-11-22) beats
    [`DESIGN_MOCKUP_SPEC_V2.md`](DESIGN_MOCKUP_SPEC_V2.md) where they differ.

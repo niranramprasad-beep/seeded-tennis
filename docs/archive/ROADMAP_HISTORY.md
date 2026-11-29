@@ -14,6 +14,18 @@ Never edit or delete an older entry; correct it with a newer one.
 
 *(Entries after 2026-11-22 go here, newest first, above the snapshot.)*
 
+**2026-11-29 — The rest of the site on the layout rules (branch `claude/design-rest`; no migration).**
+Every app, legal and error page title is the H1 step (21 files had 30, 32,
+38 or 40px, light or semibold). The header's Sign in is framed, not green,
+so each public page has one green button (`design-system-v2.test.ts` now
+allows nav.tsx zero). One choice-chip look (`components/seeded/ui/choice.ts`)
+for the tournament level and travel, Settings → Appearance and sign-up's
+Player/Parent (rectangles and joined boxes before). Number fields are mono,
+placeholders Inter. Pricing: per-month notes and table values with mono
+digits, table cells vertically centred. Diagnostic: quiet dashes in "Your
+profile so far", an edge on the night card. Parent stat tiles: digits mono,
+words Inter in every state. Back links one style. Visual only.
+
 **2026-11-29 — Plan on the layout rules; one card shell site-wide (branch `claude/design-plan`; no migration).**
 Site-wide: every app card is `rounded-card border border-line bg-card p-5
 sm:p-6` (57 shells had p-5, p-6, p-[22px], rounded-xl or rounded-card in

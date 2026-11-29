@@ -82,7 +82,7 @@ export function WeeklyReportSkeleton() {
 export function NoFamilyYet() {
   return (
     <div className="mx-auto max-w-content container-px py-10">
-      <h1 className="font-seeded text-[32px] font-bold leading-tight tracking-tight text-ink">Your family</h1>
+      <h1 className="font-seeded text-[28px] font-bold leading-[1.1] tracking-[-0.02em] text-balance text-ink sm:text-4xl">Your family</h1>
       <EmptyState
         className="mt-6 max-w-xl"
         title="You're not in a family yet."

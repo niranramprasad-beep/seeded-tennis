@@ -99,7 +99,7 @@ export function SeededFamilyBudgetView({ schools }: { schools: SchoolLite[] }) {
     <div key="family-page" className="mx-auto max-w-content container-px py-10">
       <ParentScopeLine />
       <div className="h-6" aria-hidden />
-      <h1 className="font-seeded text-[32px] font-bold leading-tight tracking-tight text-ink">Season budget</h1>
+      <h1 className="font-seeded text-[28px] font-bold leading-[1.1] tracking-[-0.02em] text-balance text-ink sm:text-4xl">Season budget</h1>
       <p className="mt-1.5 max-w-2xl text-stone">
         Your family&rsquo;s spend this season &mdash; expenses you add, plus tournaments the players in
         your family have entered &mdash; and a longer-range projection from your own numbers.

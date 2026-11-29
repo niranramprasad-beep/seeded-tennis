@@ -90,7 +90,10 @@ export function SeededNav() {
   // lib/nav-active.ts: the same "current page" rule as the app sidebar.
   const activeHref = activeNavHref(pathname, MARKETING_LINKS.map((l) => l.href));
   const isActive = (href: string) => href === activeHref;
-  const greenSignIn = !PLAIN_SIGN_IN_ROUTES.includes(pathname);
+  // Design run 2026-11-29 (rule 1): a framed but NOT green Sign in, so a
+  // public page's own primary (Choose Player, Save to targets, Continue) is
+  // its one green button. Still a plain link on /onboarding.
+  const framedSignIn = !PLAIN_SIGN_IN_ROUTES.includes(pathname);
 
   if (LOGO_ONLY_ROUTES.includes(pathname)) {
     return (
@@ -131,8 +134,8 @@ export function SeededNav() {
             href="/login"
             className={cn(
               "inline-flex items-center justify-center whitespace-nowrap text-[15px]",
-              greenSignIn
-                ? "min-h-11 rounded-lg bg-grass px-[18px] font-semibold text-on-primary hover:bg-grass-600"
+              framedSignIn
+                ? "min-h-11 rounded-lg border border-input bg-card px-[18px] font-semibold text-ink hover:bg-subtle-hover"
                 : "min-h-6 text-ink hover:text-grass"
             )}
           >
@@ -167,7 +170,7 @@ export function SeededNav() {
             onClick={closeMenu}
             className={cn(
               "flex min-h-11 w-full items-center justify-center rounded-lg py-3 text-[15px] font-semibold",
-              greenSignIn ? "bg-grass text-on-primary hover:bg-grass-600" : "border border-input text-ink"
+              framedSignIn ? "border border-input bg-card text-ink hover:bg-subtle-hover" : "border border-input text-ink"
             )}
           >
             Sign in

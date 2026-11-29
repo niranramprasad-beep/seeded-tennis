@@ -175,7 +175,7 @@ export function SeededOutreachLayout({
     <div key="outreach-ready" className="flex flex-col gap-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="font-seeded text-[30px] font-semibold tracking-[-0.02em] text-ink">Outreach</h1>
+          <h1 className="font-seeded text-[28px] font-bold leading-[1.1] tracking-[-0.02em] text-balance text-ink sm:text-4xl">Outreach</h1>
           {/* No "0 emailed · 0 replied · 0 follow-ups" before a first email
               (final-check A11). */}
           <p className="mt-1.5 text-ink/70">

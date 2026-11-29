@@ -13,7 +13,7 @@ export default function NotFound() {
   return (
     <div className="mx-auto flex max-w-md flex-col items-center px-5 py-28 text-center">
       <span className="font-serif text-6xl italic text-grass">404</span>
-      <h1 className="mt-4 text-2xl font-light text-ink">
+      <h1 className="mt-4 font-seeded text-[28px] font-bold leading-[1.1] tracking-[-0.02em] text-balance text-ink sm:text-4xl">
         We couldn't find that page.
       </h1>
       <p className="mt-2 text-stone">

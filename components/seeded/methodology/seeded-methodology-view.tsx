@@ -89,7 +89,7 @@ export function SeededMethodologyView() {
         <p className="m-0 text-[13px] font-semibold uppercase tracking-[0.08em] text-grass">
           Methodology
         </p>
-        <h1 className="mt-3 max-w-[720px] font-seeded text-4xl font-bold leading-[1.1] tracking-[-0.02em] text-ink">
+        <h1 className="mt-3 max-w-[720px] font-seeded text-[28px] font-bold leading-[1.1] tracking-[-0.02em] text-balance text-ink sm:text-4xl">
           How Seeded decides which teams are realistic for you.
         </h1>
         <p className="mt-4 max-w-[720px] text-lg leading-[1.55] text-stone">
