@@ -6,7 +6,10 @@ import type { Division } from "@/lib/types";
 import { ALL_REGIONS, type SchoolRegion } from "@/lib/school-regions";
 import { ACADEMIC_TIER_LABEL, type AcademicTier } from "@/lib/school-academics";
 import { Drawer } from "@/components/ui/drawer";
-import { cn, plural } from "@/lib/utils";
+import { SeededButton } from "@/components/seeded/ui/button";
+import { CHOICE_BASE, CHOICE_OFF, CHOICE_ON } from "@/components/seeded/ui/choice";
+import { NumText } from "@/components/seeded/ui/num";
+import { cn, plural, pluralNoun } from "@/lib/utils";
 
 // The Schools list's Filters panel (Niran, 2026-11-29). It replaced the row
 // of three dropdowns (division, region, academics): one "Filters" button
@@ -15,6 +18,14 @@ import { cn, plural } from "@/lib/utils";
 // silently. The choices themselves persist through the browser's existing
 // localStorage write (seeded.schools.filters), so a player's filters are
 // still there next visit.
+//
+// Second pass (2026-11-29), onto docs/LAYOUT_RULES.md: the options are the
+// one choose-one pill (§5b, CHOICE_*), spacing sits on the scale, notes are
+// the 13px note step, and the panel's one action is the primary button like
+// every other drawer. A region or ranking filter leaves out programs with
+// no location or no rank on record: the panel says how many, so nothing is
+// hidden silently (mockup 03's rule). On phones the removable pills give
+// way to the count on the button; the panel holds the choices.
 
 export type AcademicChoice = "all" | Exclude<AcademicTier, "unranked" | "notTracked">;
 
@@ -28,6 +39,14 @@ export const ACADEMIC_CHOICES: { value: AcademicChoice; label: string }[] = [
 /** The rank ceiling the browser filters on, for an Academics choice. */
 export function maxRankForAcademic(v: AcademicChoice): number {
   return v === "all" ? 150 : v === "top25" ? 25 : v === "top50" ? 50 : 100;
+}
+
+/** "70 programs have no rank on record, so a ranking filter leaves them out."
+ *  Null when every program has the value: no note, nothing left out. */
+export function leftOutNote(count: number, missing: "rank" | "location"): string | null {
+  if (count <= 0) return null;
+  const which = missing === "rank" ? "a ranking filter" : "a region filter";
+  return `${plural(count, "program has", "programs have")} no ${missing} on record, so ${which} leaves ${pluralNoun(count, "it", "them")} out.`;
 }
 
 /** The pills beside the Filters button: one per active choice. */
@@ -55,6 +74,10 @@ interface Props {
   setAcademic: (v: AcademicChoice) => void;
   /** Rows the table shows with the current choices. */
   resultCount: number;
+  /** Programs on this team side with no U.S. News rank / no state on record:
+   *  a ranking or region filter cannot place them, so it leaves them out. */
+  unrankedCount: number;
+  noLocationCount: number;
 }
 
 export function SchoolsFiltersPanel({
@@ -66,6 +89,8 @@ export function SchoolsFiltersPanel({
   academic,
   setAcademic,
   resultCount,
+  unrankedCount,
+  noLocationCount,
 }: Props) {
   const [open, setOpen] = useState(false);
   const active = activeFilterLabels({ division, region, academic });
@@ -82,35 +107,44 @@ export function SchoolsFiltersPanel({
 
   return (
     <>
+      {/* Same height and frame as the Sort select beside it. */}
       <button
         type="button"
         onClick={() => setOpen(true)}
         aria-haspopup="dialog"
         aria-expanded={open}
-        className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-input bg-card px-3.5 font-sans text-sm font-semibold text-ink hover:bg-subtle-hover sm:min-h-10"
+        aria-label={active.length > 0 ? `Filters, ${active.length} on` : undefined}
+        className="inline-flex h-11 items-center gap-2 rounded-lg border border-input bg-card px-4 font-sans text-[15px] font-semibold text-ink hover:bg-subtle-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus sm:h-10"
       >
         <SlidersHorizontal className="h-4 w-4" aria-hidden />
         Filters
         {active.length > 0 && (
-          <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-pill bg-ink px-1.5 text-xs text-cream">
+          <span aria-hidden className="inline-flex h-5 min-w-5 items-center justify-center rounded-pill bg-ink px-1 font-mono text-xs tabular-nums text-cream">
             {active.length}
           </span>
         )}
       </button>
+      {/* One removable pill per active choice, sized like the fit chips on
+          this toolbar. Phones show the count on the button instead: three
+          44px pills pushed the table a screen down. */}
       {active.map((f) => (
         <button
           key={f.key}
           type="button"
           onClick={() => clear(f.key)}
           aria-label={`Remove filter: ${f.label}`}
-          className="inline-flex min-h-11 items-center gap-1.5 rounded-pill border border-line bg-card px-3 text-sm font-semibold text-ink hover:bg-subtle-hover sm:min-h-8"
+          className="hidden items-center gap-1.5 whitespace-nowrap rounded-pill border border-line bg-card px-3 py-1.5 text-sm font-semibold text-ink transition-colors hover:bg-subtle-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus sm:inline-flex"
         >
-          {f.label}
+          <NumText text={f.label} />
           <X className="h-3.5 w-3.5 text-stone" aria-hidden />
         </button>
       ))}
       {active.length > 1 && (
-        <button type="button" onClick={clearAll} className="min-h-11 text-xs font-semibold text-grass sm:min-h-8">
+        <button
+          type="button"
+          onClick={clearAll}
+          className="hidden text-sm font-semibold text-grass underline-offset-4 hover:underline sm:inline"
+        >
           Clear all
         </button>
       )}
@@ -121,22 +155,18 @@ export function SchoolsFiltersPanel({
         title="Filters"
         widthClass="max-w-sm"
         footer={
-          <div className="flex items-center justify-between gap-3">
+          <div className="flex items-center justify-between gap-4">
             <button
               type="button"
               onClick={clearAll}
               disabled={active.length === 0}
-              className="min-h-11 text-sm font-semibold text-grass disabled:text-stone-light"
+              className="min-h-11 text-[15px] font-semibold text-grass underline-offset-4 hover:underline disabled:text-stone-light disabled:no-underline"
             >
               Reset filters
             </button>
-            <button
-              type="button"
-              onClick={() => setOpen(false)}
-              className="inline-flex min-h-11 items-center justify-center rounded-lg bg-ink px-[18px] font-sans text-[15px] font-semibold text-cream"
-            >
-              Show {plural(resultCount, "program", "programs")}
-            </button>
+            <SeededButton type="button" onClick={() => setOpen(false)}>
+              <NumText text={`Show ${plural(resultCount, "program", "programs")}`} />
+            </SeededButton>
           </div>
         }
       >
@@ -149,6 +179,7 @@ export function SchoolsFiltersPanel({
           />
           <OptionGroup
             legend="Region"
+            note={leftOutNote(noLocationCount, "location")}
             value={region}
             onChange={(v) => setRegion(v as "all" | SchoolRegion)}
             options={[{ value: "all", label: "All regions" }, ...ALL_REGIONS.map((r) => ({ value: r, label: r }))]}
@@ -156,6 +187,7 @@ export function SchoolsFiltersPanel({
           <OptionGroup
             legend="Academics"
             hint="U.S. News academic rank, as entered in our catalogue. Not part of your fit."
+            note={leftOutNote(unrankedCount, "rank")}
             value={academic}
             onChange={(v) => setAcademic(v as AcademicChoice)}
             options={ACADEMIC_CHOICES}
@@ -169,36 +201,43 @@ export function SchoolsFiltersPanel({
 function OptionGroup({
   legend,
   hint,
+  note,
   value,
   onChange,
   options,
 }: {
   legend: string;
+  /** What the choice is, under the legend. */
   hint?: string;
+  /** What choosing one leaves out, under the options. */
+  note?: string | null;
   value: string;
   onChange: (v: string) => void;
   options: { value: string; label: string }[];
 }) {
   return (
     <fieldset>
+      {/* Label step (12, uppercase, stone), like the table's column heads. */}
       <legend className="text-xs font-semibold uppercase tracking-wide text-stone">{legend}</legend>
-      {hint && <p className="mt-1 text-xs text-stone">{hint}</p>}
-      <div className="mt-2.5 flex flex-wrap gap-2">
+      {hint && <p className="mt-1 text-[13px] leading-snug text-stone">{hint}</p>}
+      <div className="mt-3 flex flex-wrap gap-2">
         {options.map((o) => (
           <button
             key={o.value}
             type="button"
             aria-pressed={value === o.value}
             onClick={() => onChange(o.value)}
-            className={cn(
-              "inline-flex min-h-11 items-center rounded-pill border px-3.5 text-sm font-semibold transition-colors sm:min-h-9",
-              value === o.value ? "border-ink bg-ink text-cream" : "border-line bg-card text-stone hover:text-ink"
-            )}
+            className={cn(CHOICE_BASE, value === o.value ? CHOICE_ON : CHOICE_OFF)}
           >
-            {o.label}
+            <NumText text={o.label} />
           </button>
         ))}
       </div>
+      {note && (
+        <p className="mt-3 text-[13px] leading-snug text-stone">
+          <NumText text={note} />
+        </p>
+      )}
     </fieldset>
   );
 }

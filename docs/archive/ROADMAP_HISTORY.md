@@ -14,6 +14,29 @@ Never edit or delete an older entry; correct it with a newer one.
 
 *(Entries after 2026-11-22 go here, newest first, above the snapshot.)*
 
+**2026-11-29 — Filters panel onto the layout rules; search does what its box says (branch `claude/filters-panel-layout-rules`; no migration).**
+Second pass on Niran's run list, fix 5 (the panel from PR #77), judged
+against `docs/LAYOUT_RULES.md`, which was written after it. (1) The panel's
+options were a local copy of pill classes at their own size; they are now
+the one choose-one pill (§5b, `CHOICE_*`), spacing is on the scale, the
+notes are the 13px note step, and "Show N programs" is the primary button
+like every other drawer's action. (2) A ranking filter dropped every program
+with no U.S. News rank, and a region filter every program with no state,
+without saying so. The panel now says how many it leaves out ("72 programs
+have no rank on record, so a ranking filter leaves them out."), and says
+nothing when none are (`leftOutNote`; mockup 03: a filter never hides a
+school silently). (3) On phones three 44px removable pills pushed the table
+a screen down; phones now show the count on the Filters button, and the
+pills start at `sm`, sized like the fit chips beside them. (4) Found in the
+same toolbar: the search box reads "School, city or conference" but matched
+the school's name alone, so "ACC" and "Durham" found 0 programs on the live
+site. It now matches name, short name, city, state and conference, every
+word typed (`schoolMatchesQuery`, lib/school-search.ts). Checked on
+localhost against staging in light and dark at 1440 and 375: "ACC" finds 16
+men's programs, "Durham" finds Duke. Choices are still remembered in this
+browser (`seeded.schools.filters`) and cleared at sign-out with the rest of
+the account's local state. Guard: `lib/schools-filters-panel.test.ts`.
+
 **2026-11-29 — Openings: every class count is read, and an unread class label never prints as "0 leaving" (branch `claude/openings-honest-counts`; no migration).**
 Second pass on Niran's run list, fix 4. Two defects in what PR #76 shipped.
 (1) The catalog loader's four reads (`programs`, `program_class_counts`,
