@@ -14,6 +14,26 @@ Never edit or delete an older entry; correct it with a newer one.
 
 *(Entries after 2026-11-22 go here, newest first, above the snapshot.)*
 
+**2026-11-29 — A signed-out visitor who picks a paid plan keeps it through sign-up to checkout (branch `claude/family-plan-through-signup`; no migration).**
+Niran's run list, fix 7. It was broken: `usePlanCheckout().choose()` sent a
+signed-out "Choose Family" to a bare `/signup`, and every finished sign-up
+landed on `/onboarding` or `/family`, so the choice was lost. Now the pick
+travels in the URL only (`lib/plan-intent.ts`): `/signup?plan=family&interval=monthly`
+(sign-up says what was picked and that nothing is charged until checkout),
+then `/pricing?checkout=family&interval=monthly` once there is a session —
+directly, through the new-family card's "Continue to checkout", or through
+`/login?next=` when the address must be confirmed first (the sign-up's
+"Sign in" link carries it too). /pricing preselects the interval and shows
+"You picked the Family plan … Continue to checkout", which calls the same
+checkout as the card's own button. An under-13 sign-up is never sent to pay.
+Checked on localhost against staging: signed-out Monthly + Choose Family →
+/signup with the note; a disposable `fake-claude-fix7-…@example.com` user
+(seeded in SQL, because staging Auth refused the address at sign-up) signed in
+through that `next` → the resume banner → Whop's "Subscribe to Family Access,
+per month" page; nothing was paid. The test user was removed with
+`delete_my_account()`. Not covered: the Google sign-up path (`/auth/complete`).
+Guard: `lib/plan-intent.test.ts`.
+
 **2026-11-29 — Schools list: a Filters panel replaces the row of dropdowns; choices are remembered (branch `claude/schools-filters-panel`; no migration).**
 Niran's run list, fix 5. The Division, Region and Academics dropdowns are
 gone from the filter bar. In their place: one "Filters" button (with a count

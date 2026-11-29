@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { Check, Copy, Users, UserPlus } from "lucide-react";
 import { PARENT_ROW_GENDER, PARENT_ROW_GRADE, familyFullMessage, type Player, type PlayerGender, type FamilyRole } from "@/lib/types";
 import { usePlayer } from "@/lib/context/player-context";
@@ -41,6 +41,7 @@ import { SIGNUP_CONSENT_NOTE } from "@/lib/legal/policy";
 import { cn } from "@/lib/utils";
 import { birthYearGradeHint, normalizeEmail, signupFailureSendBack } from "@/lib/signup-checks";
 import { useEmailField } from "./email-field";
+import { loginHrefForIntent, parsePlanIntent, planIntentName, resumeCheckoutPath } from "@/lib/plan-intent";
 
 // Board 21, "Sign up" (docs/DESIGN_MOCKUP_SPEC_V2.md), restyled into the
 // shared AuthCard. The board draws ONE screen — role chips, email, password,
@@ -79,6 +80,11 @@ export function SignupFlow({
 }) {
   const router = useRouter();
   const { beginSession } = usePlayer();
+  // A paid plan picked on /pricing before signing up (lib/plan-intent.ts):
+  // once there is a session, sign-up continues to its checkout instead of
+  // dropping the choice (Niran, 2026-11-29).
+  const searchParams = useSearchParams();
+  const planIntent = parsePlanIntent(searchParams.get("plan"), searchParams.get("interval"));
 
   // The "I'm the" chips switch this in place. They used to be a Player
   // button plus a <Link> to /parent-signup dressed as the second radio;
@@ -205,6 +211,11 @@ export function SignupFlow({
   // because their child cannot. Default for a parent stays "join".
   const effectiveFamilyMode: "create" | "join" =
     needsParentConsent ? "join" : familyMode;
+  // Where a finished sign-up goes: back to the picked plan's checkout, else
+  // the usual first screen. An under-13 account is inert until a parent
+  // consents, so it is never sent to pay.
+  const afterSignupPath =
+    planIntent && !needsParentConsent ? resumeCheckoutPath(planIntent) : isParentSignup ? "/family" : "/onboarding";
 
   const continueFromAccount = (e: React.FormEvent) => {
     e.preventDefault();
@@ -339,10 +350,8 @@ export function SignupFlow({
       // Includes a parent who just created the family: the code IS the thing
       // they came for, since it is what their player signs up with.
       setCreatedCode(result.familyCode);
-    } else if (isParentSignup) {
-      router.replace("/family");
     } else {
-      router.replace("/onboarding");
+      router.replace(afterSignupPath);
     }
   };
 
@@ -367,7 +376,7 @@ export function SignupFlow({
           type="button"
           variant="primary"
           className="mt-6 w-full"
-          onClick={() => router.replace("/login")}
+          onClick={() => router.replace(loginHrefForIntent(needsParentConsent ? null : planIntent))}
         >
           Go to sign in
         </SeededButton>
@@ -417,9 +426,13 @@ export function SignupFlow({
           type="button"
           variant="primary"
           className="mt-6 w-full"
-          onClick={() => router.replace(isParentSignup ? "/family" : "/onboarding")}
+          onClick={() => router.replace(afterSignupPath)}
         >
-          {isParentSignup ? "Go to my family" : "Build my roadmap"}
+          {afterSignupPath.startsWith("/pricing")
+            ? "Continue to checkout"
+            : isParentSignup
+              ? "Go to my family"
+              : "Build my roadmap"}
         </SeededButton>
       </AuthCard>
     );
@@ -458,7 +471,7 @@ export function SignupFlow({
 
   const footer = (
     <p>
-      Already have an account? <AuthFooterLink href="/login">Sign in</AuthFooterLink>
+      Already have an account? <AuthFooterLink href={loginHrefForIntent(planIntent)}>Sign in</AuthFooterLink>
     </p>
   );
 
@@ -494,6 +507,13 @@ export function SignupFlow({
         footer={footer}
       >
         <form onSubmit={continueFromAccount} className="space-y-4" noValidate>
+          {planIntent && (
+            <p className="m-0 rounded-lg border border-line bg-cream/60 px-3.5 py-2.5 text-sm text-ink">
+              You picked the <strong className="font-semibold">{planIntentName(planIntent)}</strong> (
+              {planIntent.interval}). After you sign up you&apos;ll continue to checkout. Nothing is charged until
+              you confirm there.
+            </p>
+          )}
           <ChipRadioGroup<FamilyRole>
             label="I'm the"
             name="signup-role"
