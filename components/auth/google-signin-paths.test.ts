@@ -100,7 +100,9 @@ describe("(c) the sign-up page's role survives the Google round trip", () => {
 
   it("is wired: sign-up page -> GoogleButton -> callback -> /auth/complete", () => {
     const signup = read("components", "auth", "signup-flow.tsx");
-    expect(signup).toMatch(/google=\{\{\s*role:\s*accountRole\s*\}\}/);
+    // The role, plus (since 2026-11-29) a picked plan's checkout path as
+    // `next` (lib/plan-intent-second-pass.test.ts).
+    expect(signup).toMatch(/google=\{\{\s*role:\s*accountRole,\s*next:\s*planIntent \? resumeCheckoutPath\(planIntent\) : undefined\s*\}\}/);
 
     const card = read("components", "auth", "auth-card.tsx");
     expect(card).toMatch(/<GoogleButton next=\{google\.next\} label=\{google\.label\} role=\{google\.role\} \/>/);

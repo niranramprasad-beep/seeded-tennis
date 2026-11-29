@@ -10,7 +10,7 @@
 // checkout" button and the visitor presses it, which runs the same checkout
 // as the plan card's own button (components/pricing/use-plan-checkout.ts).
 
-import type { BillingInterval, SubscriptionTier } from "@/lib/types";
+import { formatTierPrice, type BillingInterval, type SubscriptionTier } from "@/lib/types";
 
 export type PaidTier = Exclude<SubscriptionTier, "free">;
 
@@ -50,4 +50,17 @@ export function loginHrefForIntent(intent: PlanIntent | null): string {
 /** "Family plan" / "Player plan" — what sign-up says was picked. */
 export function planIntentName(intent: PlanIntent): string {
   return intent.tier === "family" ? "Family plan" : "Player plan";
+}
+
+/** The price as a phrase, "<price> a month" or "<price> a year", built from
+ *  TIER_PRICE_USD. No figure is typed in this file. */
+export function planIntentPrice(intent: PlanIntent): string {
+  return `${formatTierPrice(intent.tier, intent.interval)} ${intent.interval === "monthly" ? "a month" : "a year"}`;
+}
+
+/** True for the path resumeCheckoutPath() builds. /auth/complete uses it to
+ *  keep an under-13 sign-up (inert until a parent consents) away from
+ *  checkout, the same rule as the email sign-up's afterSignupPath. */
+export function isResumeCheckoutPath(path: string | null | undefined): boolean {
+  return typeof path === "string" && path.startsWith("/pricing?checkout=");
 }
