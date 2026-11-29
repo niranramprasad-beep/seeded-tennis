@@ -49,6 +49,17 @@ export function formatTeamUtr(value: number): string {
 }
 
 /**
+ * A team's banded floor-to-top range: "9.xx–11.xx", or just "8.xx" when the
+ * floor and top share a whole number, so the page never reads "8.xx–8.xx"
+ * (Niran, 2026-11-29). Built on formatTeamUtr, so nothing exact prints.
+ */
+export function formatTeamUtrRange(min: number, max: number): string {
+  const lo = formatTeamUtr(min);
+  const hi = formatTeamUtr(max);
+  return lo === hi ? lo : `${lo}\u2013${hi}`;
+}
+
+/**
  * THE formatter for a team's AVERAGE — `utrRange.mean`, the arithmetic mean
  * of the reliable ratings on the checked roster (team_ranges.mean, 056). It
  * is the one team number printed exactly, to two decimals (Niran,

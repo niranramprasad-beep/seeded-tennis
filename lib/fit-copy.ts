@@ -2,7 +2,7 @@ import type { SchoolLite } from "@/lib/types";
 import type { BandCounts, FitReport, RecruitingTimeUtr } from "@/lib/fit";
 import { PLANNING_PACE_CAP_PER_YEAR, formatPacePerYear, isUsableUtr, projectionTargetLabel } from "@/lib/fit";
 import { SCHOOL_FIT_BAND_LABEL as SCHOOL_FIT_LABELS, schoolUtrRange } from "@/lib/school-fit";
-import { formatPlayerUtr, formatTeamAverage, formatTeamEstimate, formatTeamUtr, formatUtrEstimate, formatUtrFor, hasRealUtr, plural, pluralNoun } from "@/lib/utils";
+import { formatPlayerUtr, formatTeamAverage, formatTeamEstimate, formatTeamUtr, formatTeamUtrRange, formatUtrEstimate, formatUtrFor, hasRealUtr, plural, pluralNoun } from "@/lib/utils";
 
 // The words that sit next to the fit counts — the homepage calculator's
 // button, the zero state when nothing is in range, the fit report's headline
@@ -461,12 +461,12 @@ export function schoolPageUtrRow(
   };
 }
 
-/** "Team 9.xx–11.xx", plus " · average 10.34" for a checked roster with a
+/** "Team 9.xx–11.xx" ("Team 8.xx" when floor and top share a whole number), plus " · average 10.34" for a checked roster with a
  *  mean (utrRange.mean, 056): the one team number printed exactly (Niran,
  *  2026-11-29). Floor and top stay whole numbers. */
 export function teamRangeCaption(range: { min: number; max: number }, mean: number | null | undefined = null): string {
   const avg = mean != null ? ` · average ${formatTeamAverage(mean)}` : "";
-  return `Team ${formatTeamUtr(range.min)}–${formatTeamUtr(range.max)}${avg}`;
+  return `Team ${formatTeamUtrRange(range.min, range.max)}${avg}`;
 }
 
 /** The Schools list's one line under a team's bar (Niran, 2026-11-29): a
@@ -491,7 +491,7 @@ export function rangeCaption(
   mean: number | null | undefined = null
 ): string {
   const avg = mean != null ? ` · average ${formatTeamAverage(mean)}` : "";
-  return `${ratingWithBasis(judging.utr, judging.basis, who)} · team ${formatTeamUtr(range.min)}–${formatTeamUtr(range.max)}${avg}`;
+  return `${ratingWithBasis(judging.utr, judging.basis, who)} · team ${formatTeamUtrRange(range.min, range.max)}${avg}`;
 }
 
 /** "your 8.5 by summer 2027, estimate" — the rating /plan's Closest schools
@@ -560,7 +560,7 @@ export function fitComparisonSentence(
   if (!judging || !band || band === "unverified") return null;
   const range = schoolUtrRange(school);
   const rangeText = school.utrRange
-    ? `${school.shortName}'s UTR range (${formatTeamUtr(range.min)}–${formatTeamUtr(range.max)})`
+    ? `${school.shortName}'s UTR range (${formatTeamUtrRange(range.min, range.max)})`
     : `${school.shortName}'s estimated range (floor est. ${formatTeamEstimate(school.minCompetitiveUTR)}, middle est. ${formatTeamEstimate(school.avgRosterUTR)})`;
   const subject = judgingSubject(judging, who);
   switch (band) {

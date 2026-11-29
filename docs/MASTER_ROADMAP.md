@@ -83,6 +83,10 @@ Status lines are claims about live systems. Re-check the source each one names.
   The division/state sub-line, the player's rating and the full banded range
   moved to the bar's tooltip (which now opens without a rating too), the
   name's hover title and the school page. Nothing was deleted.
+- **One banded number when floor and top match (2026-11-29, Niran):** a
+  team whose floor and top share a whole number reads "Team 8.xx", not
+  "Team 8.xx–8.xx" (`formatTeamUtrRange`, every caption and sentence that
+  prints the banded range).
 - **Schools list blanks (2026-11-29, Niran):** where the Academics or Data
   column would say "Not tracked", the cell is empty (`schoolsListAcademicsCell`;
   the Data chip shows only for a checked roster). School pages already left
