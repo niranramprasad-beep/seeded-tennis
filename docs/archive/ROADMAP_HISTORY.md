@@ -21,7 +21,10 @@ mixed pairs) and every card h2 is the 18px panel step (8 were 16px). Plan:
 H1 step title, card-step profile name; stat tiles set digits in mono and
 words in Inter ("+0.32 a year" was all mono); "Closest schools" relation
 lines and checklist dates the same; checklist division tags are the one
-pill; fit pills one width. Visual only.
+pill; fit pills one width. The paywall Plan, Events and Outreach show a
+free player (`PaidGate`) is rebuilt from the Seeded pieces: H1-step title
+(was light Inter with a Cormorant italic word), green pill (was terracotta),
+standard card, standard buttons (were 52px pills). Visual only.
 
 **2026-11-29 — Today on the layout rules (branch `claude/design-today`; no migration).**
 One card shape for the action rows, the check-in bar and the rail cards
