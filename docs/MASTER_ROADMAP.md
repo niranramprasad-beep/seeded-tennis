@@ -88,6 +88,9 @@ Status lines are claims about live systems. Re-check the source each one names.
   logos (11 of 37 schools) and the other UI fixes from 22–23 Nov are merged.
   Three colour directions sit behind a preview-only switch. "Blue Court" is the
   pick to show Niran on 27 Nov. Making it the default waits for his OK.
+  Collapsed sidebar (2026-11-29, PR pending): the logo now sits on the same
+  x=38 centre line as the chevron, search, the five nav icons, Tools and the
+  avatar; it used to hug the left edge. The expanded sidebar is untouched.
 - **Sign-in and domain:** every `*.vercel.app` production name now redirects to
   seededtennis.com (#59).
 - **Monitoring:** sanitised server logs, `/api/health` and an hourly uptime

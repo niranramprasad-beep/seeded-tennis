@@ -14,6 +14,16 @@ Never edit or delete an older entry; correct it with a newer one.
 
 *(Entries after 2026-11-22 go here, newest first, above the snapshot.)*
 
+**2026-11-29 — Collapsed sidebar: centre the logo (`claude/collapsed-sidebar-align`; no migration).**
+In the 76px collapsed panel the Seeded mark sat at x=11 while the expand
+chevron, the ⌘K search, the five primary icons, the two Tools icons and the
+avatar were all centred at x=38: the logo link spans the panel (`flex-1`) but
+left-aligned its content. One class, `justify-center` when collapsed, puts the
+mark on the shared line; measured in the dev preview (`/dev/sidebar-preview`)
+before and after, with the nav icons already pitched evenly at 46px. The
+expanded sidebar's class list, mark (x=16) and wordmark (x=48) are unchanged.
+One file: `components/seeded/layout/sidebar.tsx`.
+
 **2026-11-29 — The exact team average is shown again (migration 056 `team_ranges.mean`; staging, then production 14:50 UTC on Niran's go; PR #69).**
 Niran's brief: show each team's exact UTR average, to two decimals, wherever
 a team's level appears; players, floor and top stay whole numbers. The

@@ -121,7 +121,13 @@ export function SeededSidebar() {
           <Link
             href={homeHref}
             aria-label={collapsed ? "Seeded" : undefined}
-            className="flex min-w-0 flex-1 items-center gap-2.5 overflow-hidden"
+            className={cn(
+              "flex min-w-0 flex-1 items-center gap-2.5 overflow-hidden",
+              // Collapsed: the link still spans the 76px panel, so centre the
+              // mark on the same x=38 line the chevron, search, nav icons and
+              // avatar already share (it used to hug the left edge).
+              collapsed && "justify-center"
+            )}
           >
             <SeededMark size={22} className="shrink-0" />
             {!collapsed && (
