@@ -18,7 +18,7 @@ import { teamRangeNote } from "@/lib/db/schools";
 import { formatIsoDate, leavingLabel, leavingTitle } from "@/lib/catalog/programs";
 import { parseLocalDate } from "@/lib/time";
 import { regionForState, ALL_REGIONS, type SchoolRegion } from "@/lib/school-regions";
-import { ACADEMIC_RANK_SOURCE_LABEL, ACADEMIC_TIER_LABEL, schoolsListAcademicsCell, type AcademicTier } from "@/lib/school-academics";
+import { ACADEMIC_RANK_SOURCE_LABEL, schoolsListAcademicsCell } from "@/lib/school-academics";
 import { sortSchoolsForSeeded, SEEDED_SORT_LABEL, type SeededSchoolSort } from "@/lib/school-sort";
 import { isEditableTarget } from "@/lib/keyboard-shortcuts";
 import { usePlanGoal } from "@/lib/hooks/use-plan-goal";
@@ -34,6 +34,7 @@ import { loadFamilyPlanStatus, type FamilyPlanStatus } from "@/lib/db/family-pla
 import { loadFamilyMembers, type FamilyMember } from "@/lib/db/family";
 import { useStarSchools, STAR_TOAST_DURATION_MS } from "@/lib/hooks/use-star-schools";
 import { GenderToggle } from "@/components/shared/gender-toggle";
+import { SchoolsFiltersPanel, maxRankForAcademic, type AcademicChoice } from "@/components/seeded/schools/schools-filters-panel";
 import { FIT_BAND_LABEL, FIT_BAND_TONE, FitBandIcon, FitBadge, type FitBand } from "@/components/seeded/ui/fit-badge";
 import { DataChip, type DataChipStatus } from "@/components/seeded/ui/data-chip";
 import { DataNote, EstimateChip } from "@/components/seeded/ui/data-note";
@@ -47,9 +48,6 @@ import { Drawer } from "@/components/ui/drawer";
 import { cn, formatTeamAverage, formatTeamEstimate, formatTeamUtr, formatUtrEstimate, hasRealUtr, plural } from "@/lib/utils";
 import { fitComparisonSentence, judgingRatingFor, ratingBasisLabel, schoolsListTeamLine, todayRatingFor, whyBandGapLines } from "@/lib/fit-copy";
 import { readSchoolsShape, rememberSchoolsShape, schoolsShapeFor } from "@/lib/layout-hints";
-
-const selectClass =
-  "h-11 w-full rounded-lg border border-input bg-card px-3 font-sans text-sm text-ink focus:outline-none focus:ring-2 focus:ring-focus sm:h-10";
 
 type ChipFilter = "all" | FitBand | "saved";
 
@@ -412,7 +410,7 @@ export function SeededSchoolsBrowser({
     }
   }, [filtersHydrated, division, maxRank, query, region, chip, sort]);
 
-  const academicValue: "all" | AcademicTier =
+  const academicValue: AcademicChoice =
     maxRank <= 25 ? "top25" : maxRank <= 50 ? "top50" : maxRank <= 100 ? "top100" : "all";
 
   // Not computed at all without a rating — a count derived from the
@@ -788,57 +786,26 @@ export function SeededSchoolsBrowser({
           narrow sidebar here used to cut off select text (e.g. "All" as
           "Al"); every control below gets real room for its full label. */}
       <div
-        className="mt-5 flex flex-wrap items-end gap-4 rounded-card border border-line bg-card p-[18px]"
+        className="mt-5 flex flex-wrap items-center gap-4 rounded-card border border-line bg-card p-[18px]"
         aria-label="Filters"
       >
         <div role="group" aria-label="Gender" className="flex flex-col gap-1.5 text-xs font-medium text-stone">
           <GenderToggle value={gender} onChange={setGender} />
         </div>
-        <label className="flex w-full flex-col gap-1.5 text-xs font-medium text-stone sm:w-auto sm:min-w-[200px] sm:flex-1">
-          <span className="sr-only">Division</span>
-          <select value={division} onChange={(e) => setDivision(e.target.value as "all" | Division)} className={selectClass}>
-            <option value="all">All divisions</option>
-            {divisions.map((d) => (
-              <option key={d} value={d}>{d}</option>
-            ))}
-          </select>
-        </label>
-        <label className="flex w-full flex-col gap-1.5 text-xs font-medium text-stone sm:w-auto sm:min-w-[200px] sm:flex-1">
-          <span className="sr-only">Region</span>
-          <select value={region} onChange={(e) => setRegion(e.target.value as "all" | SchoolRegion)} className={selectClass}>
-            <option value="all">All regions</option>
-            {ALL_REGIONS.map((r) => (
-              <option key={r} value={r}>{r}</option>
-            ))}
-          </select>
-        </label>
-        <label className="flex w-full flex-col gap-1.5 text-xs font-medium text-stone sm:w-auto sm:min-w-[200px] sm:flex-1">
-          <span className="sr-only">Academics</span>
-          <select
-            value={academicValue}
-            onChange={(e) => {
-              const v = e.target.value as "all" | AcademicTier;
-              setMaxRank(v === "all" ? 150 : v === "top25" ? 25 : v === "top50" ? 50 : 100);
-            }}
-            className={selectClass}
-          >
-            <option value="all">Any ranking</option>
-            <option value="top25">{ACADEMIC_TIER_LABEL.top25} national</option>
-            <option value="top50">{ACADEMIC_TIER_LABEL.top50} national</option>
-            <option value="top100">{ACADEMIC_TIER_LABEL.top100} national</option>
-          </select>
-        </label>
-        {(region !== "all" || division !== "all" || maxRank < 150 || query) && (
-          <button
-            onClick={() => {
-              reset();
-              setRegion("all");
-            }}
-            className="h-10 shrink-0 self-end text-xs font-semibold text-grass"
-          >
-            Reset filters
-          </button>
-        )}
+        {/* The Filters panel (Niran, 2026-11-29) replaced three dropdowns
+            here: one button, the active choices as removable pills. */}
+        <div className="flex flex-wrap items-center gap-2">
+          <SchoolsFiltersPanel
+            division={division}
+            setDivision={setDivision}
+            divisions={divisions}
+            region={region}
+            setRegion={setRegion}
+            academic={academicValue}
+            setAcademic={(v) => setMaxRank(maxRankForAcademic(v))}
+            resultCount={visible.length}
+          />
+        </div>
       </div>
 
       <div className="mt-5">
