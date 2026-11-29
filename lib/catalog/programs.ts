@@ -199,16 +199,27 @@ function rosterIsFromEarlierSeason(program: Pick<ImportedProgram, "seasonStartYe
 
 /**
  * The Schools list's Openings value: how many players are in their final
- * season on the CURRENT season's roster. Null (a blank cell) when there is
- * no class data: no players listed, every class label unreadable, or a
- * roster from an earlier season, whose seniors have already finished.
+ * season on the CURRENT season's roster. Null (the empty-cell dash) when
+ * there is no count we can stand behind:
+ *   - no players listed, or no class rows at all;
+ *   - every class label unreadable;
+ *   - a roster from an earlier season, whose seniors have already finished;
+ *   - nobody counted as leaving while some class labels were unreadable.
+ *     "0 leaving" would then be a claim: an unread label may be a senior
+ *     (6 of 202 production teams, 2026-11-29).
+ * When some players ARE counted and some labels were unreadable, the count
+ * is a floor, and the cell says so: "2+ leaving" (`atLeast`).
  */
 export function leavingFor(program: ImportedProgram, now: Date): SchoolLeaving | null {
   if (program.playersListed === 0 || program.classCounts.length === 0) return null;
   if (program.unknownClassCount >= program.playersListed) return null;
   if (rosterIsFromEarlierSeason(program, now)) return null;
+  const count = finalYearCountFor(program);
+  const atLeast = program.unknownClassCount > 0;
+  if (count === 0 && atLeast) return null;
   return {
-    count: finalYearCountFor(program),
+    count,
+    atLeast,
     season: program.seasonShown,
     sourceDate: program.sourceDate,
     unknownClassCount: program.unknownClassCount,
@@ -216,17 +227,18 @@ export function leavingFor(program: ImportedProgram, now: Date): SchoolLeaving |
   };
 }
 
-/** "2 leaving" — the Schools list's Openings cell. */
+/** "2 leaving", or "2+ leaving" when unread class labels make it a floor. */
 export function leavingLabel(leaving: SchoolLeaving): string {
-  return `${leaving.count} leaving`;
+  return `${leaving.count}${leaving.atLeast ? "+" : ""} leaving`;
 }
 
 /** The cell's hover title: what the number counts, where and when it was read. */
 export function leavingTitle(leaving: SchoolLeaving): string {
   const who = leaving.count === 1 ? "player" : "players";
-  const base = `${leaving.count} ${who} in their final season on the ${leaving.season} roster, checked ${formatIsoDate(leaving.sourceDate)}. A count of who is leaving, not a promise of a spot.`;
-  return leaving.unknownClassCount > 0
-    ? `${base} ${leaving.unknownClassCount} of ${leaving.playersListed} listed players had a class year we could not read, so it may be low.`
+  const lead = leaving.atLeast ? "At least " : "";
+  const base = `${lead}${leaving.count} ${who} in their final season on the ${leaving.season} roster, checked ${formatIsoDate(leaving.sourceDate)}. A count of who is leaving, not a promise of a spot.`;
+  return leaving.atLeast
+    ? `${base} ${leaving.unknownClassCount} of ${leaving.playersListed} listed players had a class year we could not read, so the real number may be higher.`
     : base;
 }
 
