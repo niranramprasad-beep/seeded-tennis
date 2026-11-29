@@ -14,7 +14,7 @@ Never edit or delete an older entry; correct it with a newer one.
 
 *(Entries after 2026-11-22 go here, newest first, above the snapshot.)*
 
-**2026-11-29 — The exact team average is shown again (migration 056 `team_ranges.mean`; staging applied, production on Niran's go).**
+**2026-11-29 — The exact team average is shown again (migration 056 `team_ranges.mean`; staging, then production 14:50 UTC on Niran's go; PR #69).**
 Niran's brief: show each team's exact UTR average, to two decimals, wherever
 a team's level appears; players, floor and top stay whole numbers. The
 stored `middle` turned out to be a median (the importer's inclusive 0.5

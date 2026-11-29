@@ -20,11 +20,10 @@ Status lines are claims about live systems. Re-check the source each one names.
 - **Week of 2026-11-24:** Herdy is the main developer. Niran is away.
 - **Production** is seededtennis.com, deployed from `main`. Everything through
   PR #61 is live. Gate was green on 2026-11-24 (170 test files, 2,744 tests).
-- **Database:** every migration through 055 is on production. Check
+- **Database:** every migration through 056 is on production (056,
+  `team_ranges.mean`, applied 2026-11-29 on Niran's go, §J Step 32). Check
   `list_migrations` on `tfpjssmhiptbwigarxpx`, not this line. Runbook:
-  [`HANDOFF.md`](HANDOFF.md) §J. **056** (`team_ranges.mean`) is on staging
-  since 2026-11-29 and waits for Niran's go on production (§J Step 32); the
-  code that selects it merges only after that.
+  [`HANDOFF.md`](HANDOFF.md) §J.
 - **Catalog:** phase 1 is on in production, fed by the owner's College Tennis
   UTR Database sheet.
   - 202 D1 teams in 10 conferences (ACC, SEC, Big Ten, Big 12, American, Big

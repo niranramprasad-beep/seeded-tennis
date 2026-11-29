@@ -3340,7 +3340,18 @@ reliable counts and medians match too); `anon` and `authenticated` read
 `mean` like the other range columns (column grant added; `entered_by` still
 not granted).
 
-**Production: NOT applied. Needs Niran's go.** The PR that reads the column
+**RUN ON PRODUCTION 2026-11-29 14:50 UTC (Niran's go, in writing, once
+`verify` was green on PR #69).** Applied through the Supabase MCP as one
+migration (ledger `20261129145043 056_team_ranges_mean`). Pre-flight: ledger
+ended at 055, 244 ranges, no `mean` column. Verified after: 202 of 244 ranges
+carry a mean, no current range without one, md5 of `slug|mean` =
+`40bdd65cb05c48104bdfb2f47b5f9a40` (same as staging and the sheet-checked
+list), `anon` reads `mean` (column grant present, `entered_by` still not),
+and the md5 of every current range's `slug|low|middle|high` was
+`dc8529b4d620fc116209f43894cae639` both before and after, so no fit input
+moved and no school's tier could change. PR #69 merged right after.
+
+(Before the run:) The PR that reads the column
 (`lib/db/programs.ts` `TEAM_RANGE_COLUMNS`) must not merge before this runs,
 or `loadImportedProgramsResult` fails on the unknown column and /schools
 refuses to build (it will not fall back to the legacy list).
