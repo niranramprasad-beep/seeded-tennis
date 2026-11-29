@@ -48,18 +48,22 @@ const DATA_SOURCE_ROWS: { label: string; body: string }[] = [
   // ratings, no coach record, no source, no check date. The school pages
   // have said so all along ("Individual roster data isn't tracked yet",
   // "Coaching staff: Not tracked"); only this page claimed otherwise.
+  // Both rows said "not stored" until 2026-11-29. Since the roster pages
+  // (migration 054, 2026-11-22) a hand-checked team's roster and staff ARE
+  // stored and shown on its school page, so the rows said the opposite of
+  // the product. They now say what is kept, for which teams.
   {
     label: "Rosters",
     body:
-      "Individual players aren't stored. For a hand-checked team, Seeded keeps the range worked out from its official roster (floor, middle, top), how many players are in each graduating class, the roster link and the date it was read. Every other team has a single estimated range and no check date.",
+      "For a hand-checked team, Seeded keeps the official roster as the school publishes it (each player's name, class and the link to their UTR profile), the range worked out from it (floor, middle, top and average), how many players are in each graduating class, the roster link and the date it was read. Every other team has a single estimated range, no roster and no check date.",
   },
   {
     label: "Coaches",
-    // Each team page used to link a google.com/search URL. It now shows the
-    // phrase to search for and links nowhere; saying so is still the
-    // difference between "we looked it up" and "we hand you a search".
+    // An unchecked team's page still shows the phrase to search for and
+    // links nowhere (StaffDirectoryHint): the difference between "we looked
+    // it up" and "we hand you a search".
     body:
-      "Not stored. Each team page gives you the exact phrase to search for to find that school's staff directory, rather than listing any coach or email, because we have none on file.",
+      "For a hand-checked team, the coaching staff as listed on the school's own staff page: name, title and an email address only where the school publishes one, with the date it was read. Seeded never guesses or builds an address. For every other team none is stored, and the team page gives you the exact phrase to search for to find that school's staff directory.",
   },
   // Was "...with the date we checked it." There is no check date: no
   // source field and no date field exists on `School`, every team range
@@ -123,7 +127,8 @@ export function SeededMethodologyView() {
                 the lower quartile of those ratings, the middle their median, the top the highest, and the team average
                 their mean. Those schools say &ldquo;Roster checked&rdquo; with the date. Every other team has an estimated floor and average,
                 entered by hand with no published source or check date, and labelled an estimate wherever it appears.
-                We do not store individual players or coach records.
+                For a hand-checked team we keep the roster and staff as the school publishes them (the table
+                below says exactly what); for every other team no player or coach is stored.
               </p>
               <div className="mt-4 rounded-card border border-line bg-card">
                 {DATA_SOURCE_ROWS.map((row, i) => (
@@ -215,11 +220,17 @@ export function SeededMethodologyView() {
 
             <Section id="players-leaving" number={4} title="Players leaving">
               <p className="text-stone">
-                Not tracked yet. Counting who graduates before you&apos;d arrive needs a player-by-player roster
-                with class years, and Seeded doesn&apos;t have one for any program &mdash; so no Seeded screen
-                shows a players-leaving number, and none of it feeds your fit. Even with rosters, seniors
-                leaving would not equal places available: coaches also fill them with transfers and international
-                players, and some are already promised to committed recruits.
+                For a hand-checked team, the Schools list&apos;s Openings column shows how many players are in
+                their final season on this season&apos;s roster: seniors, graduate students and fifth-years,
+                counted from the class years the roster page prints, with the date it was read. Where some class
+                years could not be read, the number is a floor and reads like &ldquo;3+ leaving&rdquo;; where
+                nobody we could read is leaving and some could not be read, the cell shows a dash, not a zero.
+                Teams without a checked roster show a dash too.
+              </p>
+              <p className="mt-3 text-stone">
+                It is a count of who is leaving, never places available: coaches also fill them with transfers and
+                international players, and some are already promised to committed recruits. None of it feeds your
+                fit.
               </p>
             </Section>
 
@@ -240,8 +251,8 @@ export function SeededMethodologyView() {
               </div>
               <p className="mt-3 text-stone">{FIT_RANGE_RULE}</p>
               <p className="mt-3 text-stone">
-                Nothing else changes your fit. Players leaving, academics and your preferences are not tracked, so they
-                don&apos;t factor in &mdash; each school page says so under &ldquo;Your chances here&rdquo;.
+                Nothing else changes your fit. Players leaving, academics and your preferences don&apos;t factor
+                in &mdash; each school page says so under &ldquo;Your chances here&rdquo;.
               </p>
             </Section>
 

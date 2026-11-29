@@ -328,8 +328,12 @@ export const SCHOOL_FIT_BAND_LABEL: Record<SchoolFitBand, string> = {
 // data for — see the file banner above and the redesign spec. Shown
 // verbatim rather than built from a template per-school, since there is
 // nothing school-specific to plug in.
+// Since 2026-11-29 the Schools list shows a leaving COUNT for checked
+// rosters (lib/catalog/programs.ts leavingFor), so "aren't tracked yet" was
+// no longer true. Openings themselves are still unknown, and none of it
+// moves fit.
 const PLAYERS_LEAVING_NOTE =
-  "Roster openings and seniors leaving aren't tracked yet — this isn't part of your fit.";
+  "Who is leaving a roster is a count where we have one, not open places, and it isn't part of your fit.";
 const ACADEMICS_NOTE =
   "There's no real per-player academic admit range tracked yet — this isn't part of your fit.";
 
