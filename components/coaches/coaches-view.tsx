@@ -283,7 +283,7 @@ function CoachesInner({ schools }: { schools: School[] }) {
         <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-grass-50 text-grass">
           <Mail className="h-6 w-6" />
         </span>
-        <h1 className="mt-5 text-2xl font-light text-ink">
+        <h1 className="mt-5 font-seeded text-[28px] font-bold leading-[1.1] tracking-[-0.02em] text-balance text-ink sm:text-4xl">
           Pick your target schools first
         </h1>
         <p className="mt-2 text-stone">

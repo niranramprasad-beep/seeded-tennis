@@ -1,5 +1,6 @@
 "use client";
 
+import { CHOICE_BASE, CHOICE_OFF, CHOICE_ON } from "@/components/seeded/ui/choice";
 import { useId } from "react";
 import { cn } from "@/lib/utils";
 
@@ -60,11 +61,10 @@ export function ChipRadioGroup<T extends string | number>({
               />
               <span
                 className={cn(
-                  "flex min-h-11 items-center justify-center rounded-pill border px-3 text-[15px] font-semibold transition-colors",
+                  CHOICE_BASE,
+                  "flex w-full px-3",
                   "peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-focus",
-                  checked
-                    ? "border-ink bg-ink text-cream"
-                    : "border-input bg-card text-ink hover:bg-subtle-hover"
+                  checked ? CHOICE_ON : CHOICE_OFF
                 )}
               >
                 {o.label}

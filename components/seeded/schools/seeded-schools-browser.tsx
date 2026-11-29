@@ -574,7 +574,7 @@ export function SeededSchoolsBrowser({
     <div>
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="font-seeded text-[30px] font-semibold tracking-tight text-ink">Schools</h1>
+          <h1 className="font-seeded text-[28px] font-bold leading-[1.1] tracking-[-0.02em] text-balance text-ink sm:text-4xl">Schools</h1>
           {/* Just the count. "Sorted by fit for you." used to be prepended
               once the report arrived, which wrapped this line on a 320px
               phone and pushed the whole page down 24px (CLS 0.13). The Sort

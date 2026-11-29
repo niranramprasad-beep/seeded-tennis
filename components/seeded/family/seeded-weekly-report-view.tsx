@@ -171,7 +171,7 @@ export function SeededWeeklyReportView({ schools }: { schools: SchoolLite[] }) {
       <div className="h-6" aria-hidden />
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="font-seeded text-[32px] font-bold leading-tight tracking-tight text-ink">
+          <h1 className="font-seeded text-[28px] font-bold leading-[1.1] tracking-[-0.02em] text-balance text-ink sm:text-4xl">
             {firstName}&rsquo;s week
           </h1>
           <p className="mt-1.5 text-stone">Real activity for {weekRange}.</p>

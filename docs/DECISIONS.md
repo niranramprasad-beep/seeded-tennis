@@ -33,6 +33,14 @@ for every school … a quiet dash for an empty cell." Calls made inside it:
   mockup 03. The "Checked Nov 22" pills were different widths and the longer
   one was cut off at the table edge. The full date and source stay on the
   school page.
+- **The header's Sign in is framed (secondary), not green** (reverses the 23
+  Nov consult's green Sign in). Rule 1, one green button per screen: on
+  home, pricing, schools, a school page and the tournament checker the header
+  was the second green. *Undo:* `framedSignIn` styles in
+  `components/seeded/layout/nav.tsx` and nav's max in
+  `lib/design-system-v2.test.ts`.
+- **Selected choices are ink pills everywhere** (mockup 03's chips), not
+  rectangles or joined boxes. Two-way switches keep the track toggle.
 - **Phones show program + fit**, or the team line when there is no fit (the
   mockup's phone table). The bar, openings, academics and check date are on
   the school page. *Undo:* `tablePhoneTemplate` in the schools browser.

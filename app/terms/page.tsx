@@ -51,7 +51,7 @@ function SeededTerms() {
     <div className="seeded-section-y mx-auto max-w-4xl px-6">
       <Reveal className="seeded-section-head">
         <p className="seeded-eyebrow">Seeded terms</p>
-        <h1 className="font-seeded text-4xl font-bold tracking-[-0.02em] text-ink">
+        <h1 className="font-seeded text-[28px] font-bold leading-[1.1] tracking-[-0.02em] text-balance text-ink sm:text-4xl">
           Terms, kept simple.
         </h1>
         <p className="mt-4 max-w-2xl text-sm leading-relaxed text-stone">

@@ -51,7 +51,7 @@ export function SeededEventsLayout({
     <div className="mx-auto max-w-content container-px py-10">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-[30px] font-semibold tracking-tight text-ink">Events</h1>
+          <h1 className="font-seeded text-[28px] font-bold leading-[1.1] tracking-[-0.02em] text-balance text-ink sm:text-4xl">Events</h1>
           <p className="mt-1.5 text-stone">Your training, tournaments and results.</p>
         </div>
         <div className="flex w-full flex-wrap gap-2 sm:w-auto">

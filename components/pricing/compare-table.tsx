@@ -1,4 +1,5 @@
 import { Check } from "lucide-react";
+import { NumText } from "@/components/seeded/ui/num";
 import { cn } from "@/lib/utils";
 import { TIERS, TIER_NAME, compareGroups, type CompareCell } from "./pricing-data";
 
@@ -66,12 +67,12 @@ export function CompareTable() {
               <tr key={row.label}>
                 <th
                   scope="row"
-                  className="border-b border-line px-3 py-3.5 text-left text-sm font-normal leading-snug text-ink sm:px-6 sm:text-[15px]"
+                  className="border-b border-line px-3 py-3.5 text-left align-middle text-sm font-normal leading-snug text-ink sm:px-6 sm:text-[15px]"
                 >
                   {row.label}
                 </th>
                 {TIERS.map((t) => (
-                  <td key={t} className="border-b border-line px-1 py-3.5 text-center sm:px-2">
+                  <td key={t} className="border-b border-line px-1 py-3.5 text-center align-middle sm:px-2">
                     <CellContent cell={row.cells[t]} />
                   </td>
                 ))}
@@ -93,7 +94,11 @@ const stickyHead =
 
 function CellContent({ cell }: { cell: CompareCell }) {
   if (cell.kind === "text") {
-    return <span className="text-xs font-medium leading-tight tabular-nums text-ink sm:text-sm">{cell.value}</span>;
+    return (
+      <span className="text-xs font-medium leading-tight text-ink sm:text-sm">
+        <NumText text={String(cell.value)} />
+      </span>
+    );
   }
   if (cell.included) {
     return (

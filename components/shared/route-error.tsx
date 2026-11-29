@@ -41,7 +41,7 @@ export function RouteError({
       <span className="flex h-14 w-14 items-center justify-center rounded-full bg-error-bg text-error">
         <AlertTriangle className="h-6 w-6" />
       </span>
-      <h1 className="mt-4 text-2xl font-light text-ink">{title}</h1>
+      <h1 className="mt-4 font-seeded text-[28px] font-bold leading-[1.1] tracking-[-0.02em] text-balance text-ink sm:text-4xl">{title}</h1>
       <p className="mt-2 text-stone">{description}</p>
       <div className="mt-7 flex gap-3">
         <Button variant="primary" size="md" onClick={reset}>

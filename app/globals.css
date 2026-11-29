@@ -646,3 +646,20 @@ html[data-session][data-schools-shape="prompt"] .pre-session-hide {
   background: rgb(var(--c-night)); color: rgb(var(--c-lime));
   font-family: var(--font-mono-active), ui-monospace, monospace; font-weight: 700; font-size: 0.875rem;
 }
+
+/* docs/LAYOUT_RULES.md §3: a number typed into a field (UTR, GPA, a year,
+   a price) is set like every other data number, in the mono face with
+   tabular figures. Settings showed "3.5" and "2031" in Inter while the home
+   page's UTR and GPA fields were mono. */
+input[inputmode="decimal"],
+input[inputmode="numeric"],
+input[type="number"] {
+  font-family: var(--font-mono-active), ui-monospace, SFMono-Regular, monospace;
+  font-variant-numeric: tabular-nums;
+}
+/* A placeholder is words, not a number: it stays in the body face. */
+input[inputmode="decimal"]::placeholder,
+input[inputmode="numeric"]::placeholder,
+input[type="number"]::placeholder {
+  font-family: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+}

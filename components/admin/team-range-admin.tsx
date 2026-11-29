@@ -221,7 +221,7 @@ export function TeamRangeAdmin() {
 
   return (
     <main className="mx-auto max-w-content container-px py-10">
-      <h1 className="text-2xl font-light tracking-tight text-ink">Team ranges</h1>
+      <h1 className="font-seeded text-[28px] font-bold leading-[1.1] tracking-[-0.02em] text-balance text-ink sm:text-4xl">Team ranges</h1>
       <p className="mt-2 max-w-2xl text-sm text-stone">
         Add a sourced team UTR range to an imported program. Until a program has one it reads
         &ldquo;Level not rated yet&rdquo; and gets no fit. Ranges are never fetched or estimated
