@@ -16,7 +16,7 @@ page uses the piece instead of re-typing the classes.
 | Page title → first content | 24 |
 | Section heading → its content | 16 inside the app, 40 on marketing pages |
 | Between cards | 20 (`gap-5`) |
-| Card padding | 24 desktop, 20 phone (`p-5 sm:p-6`) |
+| Card padding | 24 desktop, 20 phone (`seededCardPad`) |
 | Table cell | 12 vertical, 16 horizontal; row at least 56 tall |
 | Label → value | 4 |
 
@@ -27,9 +27,10 @@ page uses the piece instead of re-typing the classes.
 | Display (home hero) | 56 / 36 phone | Inter Tight 700 |
 | Page title (H1) | 36 / 28 phone | Inter Tight 700 (`seededSectionHeading`) |
 | Card title (H2) | 24 / 20 phone | Inter Tight 700 (`seededCardHeading`) |
-| Sub-head (H3) | 18 | Inter 600 |
+| Card title (inside the app) | 18 | Inter 600, no icon (`seededPanelHeading`) |
 | Body | 16; 15 inside tables and dense cards | Inter 400 |
 | Small | 14 | Inter 400 |
+| Note (data notes, sources, footnotes) | 13 | Inter 400, stone (`DataNote`) |
 | Label / column head / eyebrow | 12, uppercase, 0.08em | Inter 600, stone |
 
 Two text colours: ink for what you read, stone for what explains it. A third

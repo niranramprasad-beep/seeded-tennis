@@ -26,8 +26,9 @@ export function DataNote({
   showLink?: boolean;
 }) {
   return (
-    <p className={cn("flex items-start gap-2 text-[15px] leading-relaxed text-stone", className)}>
-      <Info className="mt-[3px] h-4 w-4 shrink-0" aria-hidden />
+    // docs/LAYOUT_RULES.md §2: every note is the 13px note step.
+    <p className={cn("flex items-start gap-2 text-[13px] leading-relaxed text-stone", className)}>
+      <Info className="mt-[3px] h-3.5 w-3.5 shrink-0" aria-hidden />
       <span>
         {children}
         {showLink && (

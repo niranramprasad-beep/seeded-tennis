@@ -250,7 +250,9 @@ export function RangeBar({
         )}
       </div>
       {caption && !side && (
-        <span className={cn("mt-2 block font-mono tabular-nums", captionClassName ?? "text-[13px] text-stone")}>{caption}</span>
+        <span className={cn("mt-2 block", captionClassName ?? "text-[13px] text-stone")}>
+          <NumText text={caption} />
+        </span>
       )}
     </div>
   );
