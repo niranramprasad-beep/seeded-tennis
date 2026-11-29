@@ -5,6 +5,7 @@ import type { Division, School } from "@/lib/types";
 import { useGender } from "@/lib/context/gender-context";
 import { combinedScore } from "@/lib/db/schools";
 import { SeededSchoolsBrowser } from "@/components/seeded/schools/seeded-schools-browser";
+import { schoolMatchesQuery } from "@/lib/school-search";
 
 interface Props {
   schools: School[];
@@ -26,8 +27,8 @@ export function SchoolsBrowser({ schools, divisions }: Props) {
     const filtered = schools.filter((s) => {
       if (s.gender !== gender) return false;
       if (division !== "all" && s.division !== division) return false;
-      if (query && !s.name.toLowerCase().includes(query.toLowerCase()))
-        return false;
+      // Name, short name, city, state or conference: what the box promises.
+      if (!schoolMatchesQuery(s, query)) return false;
       // An unranked school is hidden only once the rank filter is narrowed.
       if (s.usNewsRanking === null ? maxRank < RANK_MAX : s.usNewsRanking > maxRank) return false;
       return true;

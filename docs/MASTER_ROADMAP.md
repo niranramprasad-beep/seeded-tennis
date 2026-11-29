@@ -87,6 +87,10 @@ Status lines are claims about live systems. Re-check the source each one names.
   and Academics dropdowns became one "Filters" button and side panel, with the
   active choices as removable pills. Choices are remembered in this browser
   (`seeded.schools.filters`), as before.
+  Second pass the same day: the panel uses the shared choice pills
+  (LAYOUT_RULES §5b), says how many programs a ranking or region filter
+  leaves out, shows a count instead of pills on phones, and the search box
+  now matches city, state and conference as it says (`schoolMatchesQuery`).
 - **Openings column (2026-11-29, Niran):** the Schools list shows "2 leaving"
   — players in their final season on the current season's checked roster
   (`School.leaving`, `leavingFor`), with season and read date in the hover
