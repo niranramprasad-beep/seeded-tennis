@@ -15,7 +15,7 @@ Status lines are claims about live systems. Re-check the source each one names.
 
 ---
 
-## Status (2026-11-27)
+## Status (2026-11-29)
 
 - **Week of 2026-11-24:** Herdy is the main developer. Niran is away.
 - **Production** is seededtennis.com, deployed from `main`. Everything through
@@ -25,10 +25,21 @@ Status lines are claims about live systems. Re-check the source each one names.
   [`HANDOFF.md`](HANDOFF.md) §J.
 - **Catalog:** phase 1 is on in production, fed by the owner's College Tennis
   UTR Database sheet.
-  - 63 teams (ACC and SEC) with a sourced range: floor = lower quartile,
-    middle = median of reliable singles UTRs on the official roster.
-  - 43 Program Info rows, 587 roster players, 141 staff (counted 2026-11-24).
-  - 22 legacy schools take the sheet's range. 41 join with their own pages.
+  - 202 D1 teams in 10 conferences (ACC, SEC, Big Ten, Big 12, American, Big
+    East, Atlantic 10, ASUN, Big Sky, Big South) with a sourced range: floor =
+    lower quartile, middle = median of reliable singles UTRs on the official
+    roster. Imported to production 2026-11-29 on Niran's go (HANDOFF §J Step
+    31): 139 new programs on top of the 63 ACC/SEC ones, 1,842 roster players,
+    506 staff (394 with a published email), 202 Program Info rows.
+  - Held, not imported (2026-11-29): 19 teams with fewer than 5 reliable
+    ratings (11 CAA teams whose UTR pass has not run, Monmouth women included;
+    St. Bonaventure W, Xavier W, Northern Arizona W, Weber State M,
+    Presbyterian W one or two short) and Pittsburgh women (no roster; the
+    program was discontinued). Saint Louis and Gardner-Webb are stale
+    (2025-26 rosters) and never reached the Teams tab. The UAA's D3 rosters and
+    Carnegie Mellon are collected but have no UTR rows yet.
+  - A program without a range never reaches /schools (lib/catalog/merge.ts
+    rule 1), so the 20 held teams are invisible, not "Level not rated yet".
   - Other legacy programs still carry labelled, unsourced estimates.
   - Rules: [`DATA_QUALITY.md`](DATA_QUALITY.md).
 - **Roster pages are live:** class and singles UTR, plus staff with the emails
@@ -51,9 +62,18 @@ Status lines are claims about live systems. Re-check the source each one names.
   the US News "Default" order; without a fit it still falls back to Default.
   The saved sort moved to a new localStorage field so the old auto-saved
   "default" is ignored once (Niran, 2026-11-28).
-- **Staging** (`gnlcpnsweqbtwpaqhqqg`) has the same schema but only 3 official
-  rosters, so Preview school pages mostly show no roster. Local dev and Preview
-  read it.
+- **Long shot without a history (2026-11-29, Niran):** a player with fewer
+  than three logged ratings used to see Stretch for every school above them,
+  however big the gap. `classifySchoolFit` now gives them the same test a
+  player with history gets, with the 1.5-a-year planning cap as the pace:
+  today's rating (never the Plan UTR, which already holds the growth) carried
+  at `PLANNING_PACE_CAP_PER_YEAR` to the summer before senior year; a floor it
+  does not reach by then is a Long shot. With no projection at all (no grad
+  year, e.g. the Schools sort fallback) a below-floor school is still a
+  Stretch. DECISIONS 2026-11-29; `lib/school-fit.test.ts`.
+- **Staging** (`gnlcpnsweqbtwpaqhqqg`) has the same schema and, since
+  2026-11-29, the same 202 programs, rosters and staff as production (the
+  import ran there first). Local dev and Preview read it.
 - **UI:** design polish rounds 1 and 2, the hard-court landing page, school
   logos (11 of 37 schools) and the other UI fixes from 22–23 Nov are merged.
   Three colour directions sit behind a preview-only switch. "Blue Court" is the
@@ -109,8 +129,10 @@ Updated 2026-11-27. Previous lists are in `archive/ROADMAP_HISTORY.md`.
      downgrades.
 3. **Catalog: sourced ranges everywhere.**
    - Privacy wording for published roster names, plus a takedown path.
-   - Big Ten re-import when the sheet has it.
-   - Full rosters on staging so Previews match production.
+   - The 20 held teams (CAA UTR pass, the five one-or-two short) when the
+     sheet has 5 reliable ratings for them; the UAA/Carnegie Mellon rosters
+     once they have UTR rows. (Big Ten and the other 8 conferences landed
+     2026-11-29, HANDOFF §J Step 31; staging has the same rows.)
    - Show a stale range as stale.
    - Owner decides UTR licensing (DATA_QUALITY "Second source").
    - Close the phase-1 follow-ups (importer atomicity, weak source CHECKs).

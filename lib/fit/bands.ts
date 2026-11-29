@@ -255,15 +255,26 @@ export function buildFitReport(input: {
   // faster than PLANNING_PACE_CAP_PER_YEAR from the latest one
   // (classifySchoolFit). A hot streak shows as the upside, not as Reach.
   const splitInput: SchoolFitProjectionInput | undefined = input.projectionInput
-    ? { ...input.projectionInput, paceCapPerYear: PLANNING_PACE_CAP_PER_YEAR }
+    ? {
+        ...input.projectionInput,
+        paceCapPerYear: PLANNING_PACE_CAP_PER_YEAR,
+        // With fewer than three logged ratings the split carries TODAY'S
+        // rating at the cap (classifySchoolFit), never a Plan UTR, which
+        // already holds the growth.
+        currentUtr:
+          typeof input.currentUtr === "number" && Number.isFinite(input.currentUtr) && input.currentUtr > 0
+            ? input.currentUtr
+            : undefined,
+      }
     : undefined;
   const todayBasis = fitBasis(current, splitInput);
 
   // ONE rule for Reach vs Out of range, in every view and in the what-if:
   // the pace in the player's REAL logged ratings, evaluated at the summer
   // before senior year (classifySchoolFit), exactly as /methodology states
-  // it. Fewer than three logged ratings → Reach, because a gap cannot be
-  // shown to be too big. The rating decides Likely/Target/below-floor; the
+  // it. Fewer than three logged ratings → today's rating carried at the
+  // planning cap to that same date decides (Niran, 2026-11-29; until then
+  // it was Reach, however big the gap). The rating decides Likely/Target/below-floor; the
   // history only splits below-floor, at the same date — so nothing grows
   // twice.
   //

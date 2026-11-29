@@ -112,7 +112,7 @@ describe("fitComparisonSentence — the real comparison, said plainly", () => {
     );
   });
 
-  it("Stretch promises no pace: it is also the tier when fewer than three ratings are logged (verifier HIGH 2)", () => {
+  it("Stretch promises no pace of the player's own: with fewer than three ratings it rests on the planning cap (verifier HIGH 2)", () => {
     for (const j of [est, plan, { utr: 9, basis: { kind: "today" } } as JudgingRating]) {
       expect(fitComparisonSentence(j, checked, "reach")).not.toMatch(/\bpace\b|gets? (you|them) (there|to)/);
     }

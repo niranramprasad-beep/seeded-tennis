@@ -14,9 +14,10 @@ import { SCHOOL_FIT_BAND_LABEL } from "@/lib/school-fit";
 // classifySchoolFit), not the other way round: Likely = at or above the
 // team's avgRosterUTR; Target = at or above its minCompetitiveUTR; Reach =
 // below that floor but the planning projection (at most
-// PLANNING_PACE_CAP_PER_YEAR = 1.5 a year) reaches it by the summer before
-// senior year, or fewer than three ratings are logged; Out of range = the
-// projection does not reach it. Since 2026-11-22 (the spreadsheet sync,
+// PLANNING_PACE_CAP_PER_YEAR = 1.5 a year; with fewer than three ratings
+// logged, today's rating carried at exactly that cap) reaches it by the
+// summer before senior year; Out of range = the projection does not reach
+// it. Since 2026-11-22 (the spreadsheet sync,
 // lib/catalog/merge.ts) a team's floor and middle come from one of two
 // places: for a hand-checked official roster, the lower quartile and median
 // of its reliable singles UTRs; for every other team, our hand-entered
@@ -42,9 +43,9 @@ export const FIT_BAND_RULE: Record<FitPillState, string> = {
   likely: "Your rating is at or above the middle of the team's range.",
   target: "Your rating is inside the team's range: at or above the floor of the team's range, below its middle.",
   reach:
-    "Your rating is below the floor of the team's range, but your pace so far (planned at no more than 1.5 UTR a year) gets you there by the summer before senior year — or there are fewer than three ratings logged, so the gap can't be shown to be too big.",
+    "Your rating is below the floor of the team's range, but your pace so far (planned at no more than 1.5 UTR a year) gets you there by the summer before senior year. With fewer than three ratings logged, we plan with 1.5 UTR a year from today's rating.",
   "out-of-range":
-    "Your rating is below the floor of the team's range, and your pace so far (planned at no more than 1.5 UTR a year) doesn't get you there by the summer before senior year.",
+    "Your rating is below the floor of the team's range, and your pace so far (planned at no more than 1.5 UTR a year) doesn't get you there by the summer before senior year. With fewer than three ratings logged, we plan with 1.5 UTR a year from today's rating.",
   unverified: "No rating logged yet, so there is nothing to compare with the team's range.",
   locked: "The player has a rating; this plan hides it. The Family plan shows how they fit.",
 };

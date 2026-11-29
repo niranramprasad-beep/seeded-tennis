@@ -197,10 +197,10 @@ export function SeededSchoolDetail({ school, programType, allSchools, roster }: 
             ? `; at the pace we plan with, ${whose} logged ratings reach this team's floor.`
             : pace.loggedPaceReachesFloor === false
               ? `; at the pace we plan with, ${whose} logged ratings don't reach this team's floor.`
-              : explanation.band === "reach"
+              : explanation.band === "reach" || explanation.band === "out-of-range"
                 ? subjectFirst
-                  ? `; three logged ratings will show whether ${whose} pace reaches the floor.`
-                  : "; log 3 ratings to see whether your pace reaches the floor."
+                  ? `; with fewer than three logged ratings we plan with 1.5 UTR a year — three will show ${whose} own pace.`
+                  : "; with fewer than three logged ratings we plan with 1.5 UTR a year — log 3 to use your own pace."
                 : ".") +
           paceSentence;
 

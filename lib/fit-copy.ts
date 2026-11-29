@@ -519,9 +519,9 @@ function judgingSubject(judging: JudgingRating, who = "You"): string {
  *
  * Only a hand-checked team has a real range top; for every other team the
  * sentence names the estimated floor and middle it has, never the drawn top
- * (verifier MEDIUM 6). Stretch makes no promise about pace: classifySchoolFit
- * also returns it when fewer than three ratings are logged, with no
- * projection at all (verifier HIGH 2).
+ * (verifier MEDIUM 6). Stretch makes no promise about pace: with fewer than
+ * three ratings logged, classifySchoolFit decides it on the planning cap,
+ * not on a pace of the player's own (verifier HIGH 2; Niran, 2026-11-29).
  */
 export function fitComparisonSentence(
   judging: JudgingRating | null,

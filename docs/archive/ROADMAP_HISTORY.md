@@ -14,6 +14,22 @@ Never edit or delete an older entry; correct it with a newer one.
 
 *(Entries after 2026-11-22 go here, newest first, above the snapshot.)*
 
+**2026-11-29 — 139 programs imported to production, and the Long shot rule for players without a history (direct to `main`; data only, no migration).**
+On Niran's written go, which set aside the branch/PR rule for this run, the
+sheet's 139 usable programs were imported in SQL units to staging first and
+then production, each table verified by count and an md5 over its rows that
+matched the local file and staging byte for byte: 202 programs in 10
+conferences, 739 class-count rows, 202 current ranges, 202 Program Info rows,
+1,842 roster players (1,748 rated, 0 hometowns), 506 staff (394 emails). The
+20 held teams were skipped (19 under 5 reliable ratings, Pittsburgh women no
+roster). Production checks after the load: `utr` and `hometown` refused for
+`anon` and `authenticated`, `program_roster_page()` integers only. Backup:
+schema `backup_import_20261129` on production plus
+`~/seeded-data/backups/prod-2026-11-29/`. Same commit: `classifySchoolFit`
+gives a player with fewer than three logged ratings the Long shot test with
+the 1.5-a-year planning cap as their pace (DECISIONS 2026-11-29). Detail:
+HANDOFF §J Step 31.
+
 **2026-11-28 — Migration 055 on production, then PR #65 merged (`claude/record-055-production`; docs only).**
 Niran gave the go and ran 055 in the production SQL editor
 (ledger `20261128005638`), after a fresh backup

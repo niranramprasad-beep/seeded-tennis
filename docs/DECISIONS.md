@@ -7,6 +7,46 @@ Newest first.
 
 ---
 
+## 2026-11-29 — Long shot without a history; 139 programs imported straight to production (Niran's go)
+
+Niran's brief, 2026-11-29: import the usable sheet programs, work on `main`
+with no PR, apply the SQL to production myself, and make the Stretch / Long
+shot split honest for players with no rating history. Calls made inside it:
+
+- **The Long shot rule for fewer than three logged ratings.** The split used
+  to return Stretch for every below-floor school because no trend could be
+  read. Now `classifySchoolFit` carries the rating forward at the planning
+  pace instead — `paceCapPerYear` when the caller passes it (buildFitReport
+  always passes `PLANNING_PACE_CAP_PER_YEAR` = 1.5), else
+  `REALISTIC_UTR_IMPROVEMENT_PER_YEAR.max`, the same 1.5 — from now to the
+  summer before senior year (or no further than today once that summer has
+  begun). Floor reached → Stretch; not reached → Long shot. That is exactly
+  the test a player with history gets, with the cap standing in for their
+  pace. Undo: restore the `if (!computed) return "reach"` line in
+  `lib/school-fit.ts` and the three tests in `lib/school-fit.test.ts`.
+- **It starts from today's rating, not the Plan UTR.** The Plan UTR is
+  already a summer-before-senior-year number, so growing it again would count
+  the growth twice. `SchoolFitProjectionInput.currentUtr` (new, optional)
+  carries today's rating for that case; `buildFitReport` sets it from
+  `input.currentUtr` when that is a real rating. With no `currentUtr` the
+  rating being judged is the start, which is today's rating everywhere the
+  plan is not active.
+- **No projection at all still means Stretch.** Callers with no graduation
+  year (the Schools sort fallback in `lib/school-sort.ts`, the band-shift
+  helpers in `lib/fit/bands.ts`) have no date to project to, so the old 3-way
+  read stays. The methodology page and the fit tooltips name the new rule.
+- **The import went in through the Supabase MCP in 23 statement groups, not
+  one transaction.** The 567 KB SQL file was too large for one call, so each
+  group ran on its own; the roster delete and inserts for a program were in
+  separate calls for a few seconds. Every table was checked against the SQL
+  file by row count and an md5 over the imported rows before the next group
+  ran. Backups first: a schema copy inside production
+  (`backup_import_20261129.*`, six tables) and the same six tables on disk
+  (`~/seeded-data/backups/prod-2026-11-29/`). The 20 held teams were filtered
+  out of the CSVs before the importer ran, so none of them got a program row.
+
+---
+
 ## 2026-11-27 — One stored Plan UTR; plain fit words; college players' UTRs as whole numbers (Niran's brief)
 
 Niran asked for four things in one PR and picked the tier names and the

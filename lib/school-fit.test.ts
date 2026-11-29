@@ -77,13 +77,50 @@ describe("classifySchoolFit — below the floor, with a real projection", () => 
     { date: d("2025-11-01"), utr: 9.0 },
   ];
 
-  it("classifies as Reach when fewer than 3 real history points exist — can't prove the gap is unclosable", () => {
+  // Fewer than three logged ratings (Niran, 2026-11-29): the same test as a
+  // player with history, with the 1.5-a-year planning cap as the pace.
+  // Class of 2027 from Nov 8 2025: 0.56 years to June 1 2026, so 9.0 climbs
+  // to 9.84 — short of the 10.0 floor. Class of 2028: 1.56 years, 11.34.
+  it("with fewer than 3 points, a floor the planning pace cannot reach in time is Out-of-range", () => {
     const projection: SchoolFitProjectionInput = {
       utrHistory: flatPace.slice(0, 2),
       graduationYear: GRAD_YEAR_2027,
       now: NOW,
     };
+    expect(classifySchoolFit(fitBasis(9, projection), SCHOOL)).toBe("out-of-range");
+  });
+
+  it("with fewer than 3 points, a floor the planning pace reaches in time is Reach", () => {
+    const projection: SchoolFitProjectionInput = {
+      utrHistory: flatPace.slice(0, 2),
+      graduationYear: 2028,
+      now: NOW,
+    };
     expect(classifySchoolFit(fitBasis(9, projection), SCHOOL)).toBe("reach");
+    expect(classifySchoolFit(fitBasis(9, { utrHistory: [], graduationYear: 2028, now: NOW }), SCHOOL)).toBe("reach");
+  });
+
+  it("with fewer than 3 points, the pace is paceCapPerYear when the caller passes one", () => {
+    const projection: SchoolFitProjectionInput = {
+      utrHistory: [],
+      graduationYear: 2028,
+      now: NOW,
+      paceCapPerYear: 0.5, // 9.0 + 0.5 × 1.56 = 9.78 < 10
+    };
+    expect(classifySchoolFit(fitBasis(9, projection), SCHOOL)).toBe("out-of-range");
+  });
+
+  it("with fewer than 3 points and a Plan UTR basis, the climb starts from currentUtr, not from the plan", () => {
+    const plan = 9.9; // below the 10.0 floor, already a summer-2027 number
+    const withCurrent: SchoolFitProjectionInput = { utrHistory: [], graduationYear: 2028, now: NOW, currentUtr: 7 };
+    const withoutCurrent: SchoolFitProjectionInput = { utrHistory: [], graduationYear: 2028, now: NOW };
+    expect(classifySchoolFit(fitBasis(plan, withCurrent), SCHOOL)).toBe("out-of-range"); // 7 + 2.34 = 9.34
+    expect(classifySchoolFit(fitBasis(plan, withoutCurrent), SCHOOL)).toBe("reach"); // 9.9 + 2.34
+  });
+
+  it("with fewer than 3 points and the milestone gone, a below-floor rating is Out-of-range", () => {
+    const projection: SchoolFitProjectionInput = { utrHistory: [], graduationYear: 2025, now: NOW };
+    expect(classifySchoolFit(fitBasis(9, projection), SCHOOL)).toBe("out-of-range");
   });
 
   it("classifies as Reach when the real pace projects to close the gap by the summer before senior year", () => {
@@ -314,7 +351,9 @@ describe("explainSchoolFit — required pace vs the realistic 0.5-1.5/yr band (p
     const school = schoolLite({ slug: "reach-school", minCompetitiveUTR: 10, avgRosterUTR: 11 });
     // Class of 2027 -> ~0.56 years out; gap to floor = 2 -> ~3.6/yr, well past 1.5.
     const explanation = explainSchoolFit(8, school, { graduationYear: 2027, now: d("2025-11-08") });
-    expect(explanation.band).toBe("reach"); // no projection history -> honest fallback, never fabricated out-of-range
+    // No logged history: the planning pace decides (2026-11-29). 8.0 + 1.5 ×
+    // 0.56 years = 8.84, short of the 10.0 floor by June 2026 → Long shot.
+    expect(explanation.band).toBe("out-of-range");
     const nextBand = explanation.nextBand!;
     expect(nextBand.targetBand).toBe("target"); // Reach crosses the floor into Target
     expect(nextBand.utrNeeded).toBe(10);
