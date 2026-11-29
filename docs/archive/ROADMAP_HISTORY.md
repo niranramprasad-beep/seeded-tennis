@@ -37,6 +37,25 @@ men's programs, "Durham" finds Duke. Choices are still remembered in this
 browser (`seeded.schools.filters`) and cleared at sign-out with the rest of
 the account's local state. Guard: `lib/schools-filters-panel.test.ts`.
 
+**2026-11-29 — Openings: every class count is read, and an unread class label never prints as "0 leaving" (branch `claude/openings-honest-counts`; no migration).**
+Second pass on Niran's run list, fix 4. Two defects in what PR #76 shipped.
+(1) The catalog loader's four reads (`programs`, `program_class_counts`,
+`team_ranges`, `program_details`) were unpaged selects, and the database API
+returns at most 1,000 rows to one without an error. Staging holds 1,402
+class-count rows, so 49 of its 92 checked men's teams showed a dash under
+Openings although their counts exist. Production (739 rows) was about 70
+programs short of the same silent loss, and `team_ranges` keeps its history,
+so every re-import moved current ranges toward the cap too. All four reads
+now page with an exact count and a stable order (`selectAllRows`,
+lib/db/programs.ts). (2) A team with some unreadable class labels printed a
+plain count: Clemson men read "0 leaving" with 2 of 9 labels unread. Now a
+count with unread labels is a floor, "3+ leaving" ("At least 3 …" in the
+title), and nobody counted with unread labels is the empty-cell dash, never
+"0 leaving" (6 production teams). A real zero with every label read still
+prints "0 leaving". Checked on localhost against staging: 89 of 92 checked
+men's teams show a count (was 43), Villanova "5 leaving", Tulsa "3+ leaving",
+Clemson a dash. Tests: `lib/catalog/programs.test.ts`, `merge.test.ts`.
+
 **2026-11-29 — The rest of the site on the layout rules (branch `claude/design-rest`; no migration).**
 Every app, legal and error page title is the H1 step (21 files had 30, 32,
 38 or 40px, light or semibold). The header's Sign in is framed, not green,

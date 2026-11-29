@@ -15,7 +15,7 @@ import {
   type TeamRange,
 } from "./programs";
 import { assertSafeImportTarget, projectRefFromJwtKey, projectRefFromUrl } from "./import-target";
-import { assemblePrograms, teamRangeInputError } from "@/lib/db/programs";
+import { assemblePrograms, CATALOG_PAGE_SIZE, loadImportedProgramsResult, selectAllRows, teamRangeInputError } from "@/lib/db/programs";
 
 const NOW = new Date(2026, 10, 19, 12); // local 2026-11-19
 
@@ -294,8 +294,128 @@ describe("the Schools list's Openings column: 'N leaving' from the checked roste
     expect(leavingFor(program({ seasonShown: "2025-26", seasonStartYear: 2025 }), NOW)).toBeNull();
   });
 
-  it("unreadable class labels are said in the title", () => {
+  it("some unread class labels make the count a floor: '3+ leaving', said in the title", () => {
     const l = leavingFor(program({ unknownClassCount: 2 }), NOW)!;
-    expect(leavingTitle(l)).toContain("2 of 8 listed players had a class year we could not read");
+    expect(l.atLeast).toBe(true);
+    expect(leavingLabel(l)).toBe("3+ leaving");
+    expect(leavingTitle(l)).toMatch(/^At least 3 players in their final season/);
+    expect(leavingTitle(l)).toContain("2 of 8 listed players had a class year we could not read, so the real number may be higher");
+    // Every label read: a plain count.
+    expect(leavingFor(program(), NOW)!.atLeast).toBe(false);
+  });
+
+  it("nobody counted AND unread labels is no value: never '0 leaving' (an unread label may be a senior)", () => {
+    const p = program({ unknownClassCount: 2, classCounts: [{ classYear: 2030, players: 6 }] });
+    expect(leavingFor(p, NOW)).toBeNull();
+    // With every label read, a real zero still prints.
+    expect(leavingLabel(leavingFor(program({ classCounts: [{ classYear: 2030, players: 8 }] }), NOW)!)).toBe("0 leaving");
+  });
+});
+
+describe("catalog reads are paged: nothing past the API's 1,000-row cap is dropped (2026-11-29)", () => {
+  // A stand-in for the database API: any select returns at most `cap` rows.
+  function cappedTable<T>(all: T[], cap = 1000) {
+    const calls: [number, number][] = [];
+    const page = async (from: number, to: number) => {
+      calls.push([from, to]);
+      return { data: all.slice(from, Math.min(to + 1, from + cap)), error: null, count: all.length };
+    };
+    return { page, calls };
+  }
+
+  it("reads all 1,402 rows staging holds, in two requests", async () => {
+    const all = Array.from({ length: 1402 }, (_, i) => i);
+    const t = cappedTable(all);
+    const out = await selectAllRows(t.page);
+    expect(out.error).toBeNull();
+    expect(out.data).toEqual(all);
+    expect(t.calls).toEqual([
+      [0, CATALOG_PAGE_SIZE - 1],
+      [CATALOG_PAGE_SIZE, 2 * CATALOG_PAGE_SIZE - 1],
+    ]);
+  });
+
+  it("one request when everything fits; exact multiples and a lower server cap still finish complete", async () => {
+    const small = cappedTable([1, 2, 3]);
+    expect((await selectAllRows(small.page)).data).toEqual([1, 2, 3]);
+    expect(small.calls).toHaveLength(1);
+    const exact = Array.from({ length: 2000 }, (_, i) => i);
+    expect((await selectAllRows(cappedTable(exact).page)).data).toHaveLength(2000);
+    // A project whose cap is lower than our page size: the count keeps it going.
+    const lowCap = cappedTable(Array.from({ length: 1402 }, (_, i) => i), 500);
+    expect((await selectAllRows(lowCap.page)).data).toHaveLength(1402);
+  });
+
+  it("a failed page is an error, never a short list passed off as the catalog", async () => {
+    let n = 0;
+    const out = await selectAllRows<number>(async () =>
+      n++ === 0
+        ? { data: Array.from({ length: 1000 }, (_, i) => i), error: null, count: 1402 }
+        : { data: null, error: { message: "boom" }, count: null }
+    );
+    expect(out.error?.message).toBe("boom");
+    expect(out.data).toEqual([]);
+  });
+
+  it("an impossible count cannot loop for ever", async () => {
+    const out = await selectAllRows<number>(async (from) => ({ data: from === 0 ? [1] : [], error: null, count: 99 }));
+    expect(out.data).toEqual([1]);
+  });
+
+  it("the loader pages every catalog table with an exact count and a stable order", async () => {
+    // 381 programs with 4 class rows each = 1,524 class rows, like staging.
+    const programs = Array.from({ length: 381 }, (_, i) => ({
+      id: `p${String(i).padStart(3, "0")}`,
+      slug: `school-${i}-men`,
+      school: `School ${String(i).padStart(3, "0")}`,
+      gender: "men",
+      division: "D1",
+      conference: "Test",
+      roster_url: null,
+      season_shown: "2026-27",
+      season_start_year: 2026,
+      players_listed: 8,
+      unknown_class_count: 0,
+      source_date: "2026-11-19",
+      source_url: null,
+    }));
+    const tables: Record<string, unknown[]> = {
+      programs,
+      program_class_counts: programs.flatMap((p) => [2027, 2028, 2029, 2030].map((y) => ({ program_id: p.id, class_year: y, players: 2 }))),
+      team_ranges: [],
+      program_details: [],
+    };
+    const seen: Record<string, { count: unknown; orders: string[]; ranges: [number, number][] }> = {};
+    const client = {
+      from(table: string) {
+        const rec = (seen[table] ??= { count: null, orders: [], ranges: [] });
+        const q = {
+          select(_cols: string, opts?: { count?: string }) {
+            rec.count = opts?.count ?? null;
+            return q;
+          },
+          order(col: string) {
+            if (!rec.orders.includes(col)) rec.orders.push(col);
+            return q;
+          },
+          range(from: number, to: number) {
+            rec.ranges.push([from, to]);
+            const all = tables[table];
+            return Promise.resolve({ data: all.slice(from, Math.min(to + 1, from + 1000)), error: null, count: all.length });
+          },
+        };
+        return q;
+      },
+    };
+    const out = await loadImportedProgramsResult(client as never);
+    expect(out.error).toBeNull();
+    expect(out.programs).toHaveLength(381);
+    // The last program's class counts sit past row 1,000: they must be there.
+    expect(out.programs.every((p) => p.classCounts.length === 4)).toBe(true);
+    expect(seen.program_class_counts.ranges).toEqual([[0, 999], [1000, 1999]]);
+    for (const t of ["programs", "program_class_counts", "team_ranges", "program_details"]) {
+      expect(seen[t].count, t).toBe("exact");
+      expect(seen[t].orders.length, t).toBeGreaterThan(0);
+    }
   });
 });

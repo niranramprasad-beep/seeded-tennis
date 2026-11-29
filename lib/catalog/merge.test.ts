@@ -225,5 +225,10 @@ describe("mergeCatalog carries the roster's leaving count for the Openings colum
     const added = mergeCatalog([], [program({ classCounts: counts })], NOW).schools[0];
     expect(added.leaving?.count).toBe(2);
     expect(mergeCatalog([legacy], [program()], NOW).schools[0].leaving).toBeUndefined();
+    // Unread class labels: a floor when someone is counted, nothing when nobody is.
+    expect(mergeCatalog([legacy], [program({ classCounts: counts, unknownClassCount: 1 })], NOW).schools[0].leaving).toMatchObject({ count: 2, atLeast: true });
+    expect(
+      mergeCatalog([legacy], [program({ classCounts: [{ classYear: 2029, players: 6 }], unknownClassCount: 2 })], NOW).schools[0].leaving
+    ).toBeUndefined();
   });
 });
