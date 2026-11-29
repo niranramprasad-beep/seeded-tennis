@@ -42,6 +42,19 @@ tier. Tests in `lib/whop-sync.test.ts` and `lib/billing-plan.test.ts`; the
 "passed" tests fail without the net. Not run against staging (no staging
 service-role key on this machine).
 
+**2026-11-29 — Run notes: where exact team numbers leak (measured) with a staged plan; a parent's fit-report answers (branch `claude/run-notes-fit-server-plan`; docs only).**
+Second pass on Niran's run list, items 8 and 10, neither shipped as code.
+Item 10: measured on production signed out. The exact floor, middle and top
+of all 202 checked teams are in the page source of /schools, /, /onboarding
+and every school page (each ships the whole catalogue), and
+`team_ranges.low/middle/high` are granted to `anon`. TODO §2 now holds the
+table, a four-stage plan (server fit proven equal by a golden test, a public
+school shape, migration 057 closing the read, standing guards) and the three
+decisions that are Niran's. Item 8: re-checked end to end; a parent's answers
+are discarded at sign-up by a recorded decision, which the owner now wants
+changed; TODO §4 says why it was not changed unattended and the shape to
+build.
+
 **2026-11-29 — /methodology says what the product does about players leaving, rosters and coaches (branch `claude/methodology-players-leaving`; no migration).**
 Second pass on Niran's run list, fix 4, found by reading /methodology against
 the live Schools list. Section 4 still read "Not tracked yet … no Seeded

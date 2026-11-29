@@ -131,18 +131,61 @@ Specifically needs a human with legal training:
 
 ## 2. Security and database
 
-### Exact team numbers are still in the page source (2026-11-27)
+### Exact team numbers are still in the page source (2026-11-27; measured and planned 2026-11-29)
 
 Team floors, middles and tops print only as whole numbers since 2026-11-27
-(the team average, a mean, prints exactly since 2026-11-29 on purpose),
-but the exact values still ship to the browser: the school catalog is passed
-to client components for the fit math (`School.minCompetitiveUTR`,
-`avgRosterUTR`, `utrRange`), the range bar positions are exact, and
-`team_ranges` / `programs` are publicly readable. A checked team's top is
-its best player's exact rating, so a reader of the page source can still get
-it. Fixing it means judging fit on the server (an API that returns tiers and
-banded copy) and closing the public reads — bigger than PR #64; needs a plan
-and Niran's call.
+(the team average, a mean, prints exactly since 2026-11-29 on purpose), but
+the exact values still reach any visitor. **Measured on production,
+2026-11-29, signed out:**
+
+| where | what a visitor can read |
+|---|---|
+| page source of `/schools`, `/`, `/onboarding` | all 202 checked teams' exact `low`, `middle`, `high`, and all 233 `minCompetitiveUTR` / `avgRosterUTR` pairs |
+| page source of every `/schools/<slug>` | the same, for the WHOLE catalogue (each school page ships every school, for its "consider instead" list) |
+| database API, public key | `team_ranges.low`, `middle`, `high` are column-granted to `anon` behind a `using (true)` policy: one request returns every exact floor and top |
+| range bars | start, tick and end are drawn from the exact numbers |
+
+A checked team's top is its best player's exact rating, so this gives a
+college player's rating away. `program_roster.utr` itself is closed (055).
+
+**Not attempted in the 2026-11-29 run (Niran's list, item 10), on purpose.**
+The fit math runs in the browser in 15 non-test files (3 client components
+call `classifySchoolFit`, 4 call `explainSchoolFit`; 25 files read
+`minCompetitiveUTR`, 27 `avgRosterUTR`) with 33 test files pinning them; the
+server's own catalog read uses the same public key; and a design session was
+rebuilding the same components that day. "Fit labels must not change for any
+school" cannot be proven for a change that size in one unattended pass.
+
+**A plan, in stages that each ship alone:**
+1. *Server fit, unused.* `lib/fit/server.ts`: `judgeCatalog(basis)` returns,
+   per school, the tier and the banded copy the screens print. A golden test
+   proves it equals today's `classifySchoolFit` for every school across a
+   rating grid (1.00–16.50 in 0.05 steps) and every projection shape (no
+   history, three ratings, plan set, milestone passed). No screen changes.
+2. *A public school shape.* `SchoolPublic` carries no exact floor, middle or
+   top: banded strings (`formatTeamUtr`), the exact mean, and bar positions
+   already snapped to the band. Server components pass only that. Signed-in
+   screens get tiers from `POST /api/fit` (the player's own rows, read with
+   their session; rate-limited like every write route).
+3. *Close the database read.* Migration 057: revoke `anon` / `authenticated`
+   SELECT on `team_ranges.low`, `middle`, `high` (keep `mean`, source, dates);
+   the server loader reads them with the service role. Backup, staging,
+   nine-category fingerprint, then production, per HANDOFF §J.
+4. *Guards that stay.* A test that fetches each public route's HTML and finds
+   no `"low":`, `"middle":`, `"high":`, `minCompetitiveUTR` or `avgRosterUTR`;
+   an `anon` probe that gets 42501 for the three columns; the golden label
+   test; then the independent verifier Niran asked for.
+
+**Decisions only Niran can make first:**
+- *The range bar.* Snapped to whole-number bands it is coarser than today's.
+  Accept that, or draw the bar from the mean alone.
+- *Signed-out fit is an oracle.* Anyone can type ratings into the free
+  report and watch a team flip from Long shot to Good match, which finds its
+  floor to 0.01 in about ten tries. A server API does not remove that; only
+  rate limits, coarser input, or sign-in for fit do.
+- *Local development.* After stage 3 a machine without the staging
+  service-role key shows no ranges. Vercel will not hand that key back
+  (Sensitive variable), so it has to come from the Supabase dashboard.
 
 ### ~~College players' exact UTRs are still readable through the public API~~ — closed by migration 055 (2026-11-27)
 
@@ -592,6 +635,33 @@ Still open from the R9 QA sweep after `fix/sweep-1` (row status in
 DONE (051, on production 2026-11-21; the sign-up INSERT is still uncovered —
 TODO). Still open: M1, M2, M4, M5, M8, L2, L3, L5–L7,
 L9–L11.
+
+### A parent's fit-report answers are discarded at sign-up (re-checked 2026-11-29; owner wants them kept)
+
+Niran's 2026-11-29 run list, item 8: "a parent's diagnostic answers should
+be saved, not thrown away." Checked end to end: they are thrown away, on
+purpose (DECISIONS 2026-11-18, call 1). `ParentSave`
+(components/seeded/onboarding/diagnostic/diagnostic-save.tsx) creates the
+parent's own account from their own name and birth year only; the Google
+path clears the pending answers for a parent
+(components/auth/complete-oauth-signup.tsx); `diagnosticPlayerProfile()`
+throws for a parent. The form says so before they sign up ("What you told us
+about your player stays on this page"). So by the owner's sentence it is
+broken, and it was not fixed in that run, because every place to keep the
+answers is a new store of a child's tennis and school details:
+- the parent's own profile or settings: CLAUDE.md says a parent's profile
+  holds no player stats, and the child's birth year there would make the
+  parent's account read as under 13;
+- a "pending player profile" handed to the player when they join: a new
+  table with its own RLS, deletion and export (a migration), for data about
+  a minor that the minor never entered;
+- either way /privacy has to describe it, and the privacy policy is not
+  Claude's to write.
+Recommended shape when Niran decides: the pending-player-profile table,
+owned by the parent, shown to the parent as "your fit report" until the
+player joins, offered to the player as a prefilled form they confirm (never
+written to their profile silently), deleted with either account, and one
+plain sentence added to /privacy by the adult who reviews it.
 
 ### Smaller product items
 
