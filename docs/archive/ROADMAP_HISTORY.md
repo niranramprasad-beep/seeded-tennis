@@ -14,6 +14,19 @@ Never edit or delete an older entry; correct it with a newer one.
 
 *(Entries after 2026-11-22 go here, newest first, above the snapshot.)*
 
+**2026-11-29 — A Whop "canceling" membership keeps its paid tier until the period ends (branch `claude/whop-canceling-keeps-access`; no migration).**
+Niran's run list item 9, approved after the run ("Yes, fix it"). Whop's SDK
+has a `canceling` status (cancel at period end; paid through that date).
+`ACCESS_GRANTING_STATUSES` held only `active`, `trialing`, `completed`, so a
+`membership.updated` webhook or a `/api/whop/sync` call carrying `canceling`
+for the membership on record ran the revoke branch and moved a paying user
+to Free early. `canceling` is now access; the revoke still comes with
+`canceled`/`expired`, scoped by `whop_membership_id`. `past_due` stays
+non-access (a failed payment, tested). `/settings/billing`'s `planStatus`
+shows `canceling` as "canceling", not "ended". Proof: `lib/whop-sync.test.ts`
+fails without the change and passes with it. Not run against staging (no
+staging service-role key on this machine).
+
 **2026-11-29 — A signed-out visitor who picks a paid plan keeps it through sign-up to checkout (branch `claude/family-plan-through-signup`; no migration).**
 Niran's run list, fix 7. It was broken: `usePlanCheckout().choose()` sent a
 signed-out "Choose Family" to a bare `/signup`, and every finished sign-up

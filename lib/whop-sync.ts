@@ -15,8 +15,16 @@ import { tierForPlanId } from "@/lib/whop";
 // path. The guard below is subtle enough that having two copies of it was
 // going to produce two behaviours.
 
-/** Statuses that mean the person currently has access. */
-export const ACCESS_GRANTING_STATUSES = new Set(["active", "trialing", "completed"]);
+/** Statuses that mean the person currently has access.
+ *
+ * `canceling` is in it (Niran, 2026-11-29): Whop's status for a membership
+ * set to cancel at the end of the period. The member has paid through that
+ * date, so it must not revoke anything; the revoke comes with the status
+ * Whop sends when the period actually ends (`canceled` / `expired`), scoped
+ * to the same membership. Before this, a `canceling` update ran the revoke
+ * branch and moved a paying user to Free early. `past_due` stays out on
+ * purpose (a failed payment). */
+export const ACCESS_GRANTING_STATUSES = new Set(["active", "trialing", "completed", "canceling"]);
 
 export interface MembershipFacts {
   /** The Supabase account this membership belongs to. */
