@@ -402,20 +402,16 @@ banner), or point Whop's return URL at `/today?checkout=success`.
   For a parent, Player buys nothing they would use. Decide whether a parent
   account should be offered Player at all.
 
-### A "canceling" membership is revoked straight away (found 2026-11-29, unproven on staging)
+### ~~A "canceling" membership is revoked straight away~~ — fixed 2026-11-29 (Niran: "Yes, fix it")
 
-Whop's SDK lists a `canceling` membership status (cancel at period end; the
-member keeps access until then). `ACCESS_GRANTING_STATUSES` in
-`lib/whop-sync.ts` is `active`, `trialing`, `completed` only, so a
-`membership.updated` webhook or a `/api/whop/sync` call that carries
-`canceling` for the membership on record runs the revoke branch and sets the
-account to Free before the paid period ends. `lib/billing-plan.ts`'s
-`planStatus` maps it to "ended" too. Not changed (Niran's run list item 9:
-prove on staging first): running the real function against staging needs
-the staging service-role key, which this machine does not have. Likely fix:
-add `canceling` to `ACCESS_GRANTING_STATUSES` and to `planStatus`'s
-"canceling" branch, then prove with a staging test profile. Unknown: whether
-Whop sends `canceling` in practice or `active` + `cancel_at_period_end`.
+`canceling` (cancel at period end) is now in `ACCESS_GRANTING_STATUSES`
+(`lib/whop-sync.ts`) and `planStatus` shows it as "canceling", so a webhook or
+sync carrying it keeps the paid tier; Whop's `canceled`/`expired` at the
+period end still revokes, scoped to the membership. Proven in unit tests
+(`lib/whop-sync.test.ts` fails without the change), NOT against staging:
+running the real function there needs the staging service-role key, which
+this machine does not have. Still unknown: whether Whop sends `canceling` in
+practice or `active` + `cancel_at_period_end` (both now keep access).
 
 ### Checkout on an HTTPS preview
 

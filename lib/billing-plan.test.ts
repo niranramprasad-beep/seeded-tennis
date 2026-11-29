@@ -85,6 +85,7 @@ describe("planStatus", () => {
     expect(planStatus(ACTIVE)).toBe("active");
     expect(planStatus({ ...ACTIVE, status: "trialing" })).toBe("active");
     expect(planStatus({ ...ACTIVE, cancelAtPeriodEnd: true })).toBe("canceling");
+    expect(planStatus({ ...ACTIVE, status: "canceling" })).toBe("canceling");
     expect(planStatus({ ...ACTIVE, status: "past_due" })).toBe("past-due");
     expect(planStatus({ ...ACTIVE, status: "canceled" })).toBe("ended");
     expect(planStatus({ ...ACTIVE, status: "expired" })).toBe("ended");

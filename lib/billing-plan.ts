@@ -73,6 +73,8 @@ export function describePaidPlan(
 /** Whop's status, reduced to what the page says about it. */
 export function planStatus(m: BillingMembership): PaidPlanStatus {
   if (m.status === "past_due" || m.status === "unresolved") return "past-due";
+  // Paid through the period end, set to stop then (lib/whop-sync.ts).
+  if (m.status === "canceling") return "canceling";
   if (m.status === "active" || m.status === "trialing" || m.status === "completed") {
     return m.cancelAtPeriodEnd ? "canceling" : "active";
   }

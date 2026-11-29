@@ -168,9 +168,9 @@ describe("granting access", () => {
       expect(state[0].subscription_tier).toBe("player");
     }));
 
-  it("treats trialing and completed as access, and past_due as not", async () =>
+  it("treats trialing, completed and canceling as access, and past_due as not", async () =>
     withPlans(async () => {
-      for (const status of ["active", "trialing", "completed"]) {
+      for (const status of ["active", "trialing", "completed", "canceling"]) {
         const { client, state } = fakeAdmin([{ id: "u1", subscription_tier: "free" }]);
         await applyMembershipToProfile(client, {
           supabaseUserId: "u1",
@@ -273,6 +273,38 @@ describe("the anti-downgrade guard", () => {
 });
 
 describe("revoking access", () => {
+  it("a 'canceling' membership keeps its paid tier until the period ends (Niran, 2026-11-29)", async () =>
+    withPlans(async () => {
+      // Cancel-at-period-end: the member has paid through that date.
+      for (const tier of ["player", "family"] as const) {
+        const { client, state } = fakeAdmin([
+          { id: "u1", subscription_tier: tier, whop_membership_id: "mem_1" },
+        ]);
+        const out = await applyMembershipToProfile(client, {
+          supabaseUserId: "u1",
+          membershipId: "mem_1",
+          planId: tier === "player" ? PLAYER_MONTHLY : FAMILY_MONTHLY,
+          status: "canceling",
+        });
+        expect(out, tier).toEqual({ applied: false, reason: "already-current" });
+        expect(state[0].subscription_tier, tier).toBe(tier);
+      }
+      // ...and when the period really ends, Whop's next status revokes it.
+      const { client, state } = fakeAdmin([
+        { id: "u1", subscription_tier: "player", whop_membership_id: "mem_1" },
+      ]);
+      for (const status of ["canceled", "expired"]) {
+        state[0].subscription_tier = "player";
+        const out = await applyMembershipToProfile(client, {
+          supabaseUserId: "u1",
+          membershipId: "mem_1",
+          planId: PLAYER_MONTHLY,
+          status,
+        });
+        expect(out, status).toEqual({ applied: true, tier: "free", reason: "revoked" });
+      }
+    }));
+
   it("downgrades when the cancelled membership is the one on record", async () =>
     withPlans(async () => {
       const { client, state } = fakeAdmin([
