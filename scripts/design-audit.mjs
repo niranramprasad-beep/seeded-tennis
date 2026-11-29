@@ -31,7 +31,7 @@ const CHROME =
     "Library/Caches/ms-playwright/chromium_headless_shell-1255/chrome-headless-shell-mac-arm64/chrome-headless-shell"
   );
 
-const PLAYER = "fake-persona-a@example.com";
+const PLAYER = process.env.AUDIT_PLAYER ?? "fake-persona-a@example.com";
 const PARENT = "fake-persona-f@example.com";
 
 // who: "out" = signed out, "player", "parent"
