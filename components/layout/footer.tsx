@@ -34,11 +34,13 @@ export function Footer({ inApp = false }: { inApp?: boolean } = {}) {
     <footer className={appColumn ? "mx-auto max-w-content container-px" : "border-t border-line"}>
       <div
         className={cn(
-          "flex flex-col gap-x-6 gap-y-1 py-6 text-sm sm:flex-row sm:flex-wrap sm:items-center",
+          // Phones wrap the links into rows instead of a 300px stack of one
+          // link per line (docs/LAYOUT_RULES.md); each keeps its 44px tap.
+          "flex flex-row flex-wrap items-center gap-x-5 gap-y-0 py-6 text-sm sm:gap-x-6",
           appColumn ? "border-t border-line" : "mx-auto max-w-[1200px] px-6"
         )}
       >
-        <Link href="/" className="inline-flex min-h-11 items-center gap-2 font-seeded font-semibold text-ink sm:mr-auto sm:min-h-6">
+        <Link href="/" className="inline-flex min-h-11 w-full items-center gap-2 font-seeded font-semibold text-ink sm:mr-auto sm:min-h-6 sm:w-auto">
           <SeededMark size={18} className="shrink-0" />
           Seeded
         </Link>

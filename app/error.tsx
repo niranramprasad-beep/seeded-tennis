@@ -26,7 +26,7 @@ export default function ErrorPage({
       <span className="flex h-14 w-14 items-center justify-center rounded-full bg-error-bg text-error">
         <AlertTriangle className="h-6 w-6" />
       </span>
-      <h1 className="mt-4 text-2xl font-light text-ink">Something went wrong.</h1>
+      <h1 className="mt-4 font-seeded text-[28px] font-bold leading-[1.1] tracking-[-0.02em] text-balance text-ink sm:text-4xl">Something went wrong.</h1>
       <p className="mt-2 text-stone">
         That&rsquo;s on us — try again, or head back and pick up where you left off.
       </p>

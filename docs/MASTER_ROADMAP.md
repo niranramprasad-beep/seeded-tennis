@@ -87,10 +87,18 @@ Status lines are claims about live systems. Re-check the source each one names.
   and Academics dropdowns became one "Filters" button and side panel, with the
   active choices as removable pills. Choices are remembered in this browser
   (`seeded.schools.filters`), as before.
+  Second pass the same day: the panel uses the shared choice pills
+  (LAYOUT_RULES §5b), says how many programs a ranking or region filter
+  leaves out, shows a count instead of pills on phones, and the search box
+  now matches city, state and conference as it says (`schoolMatchesQuery`).
 - **Openings column (2026-11-29, Niran):** the Schools list shows "2 leaving"
   — players in their final season on the current season's checked roster
   (`School.leaving`, `leavingFor`), with season and read date in the hover
   title. Blank without class data. A count, never "open spots".
+  Second pass the same day: unread class labels make it a floor ("3+
+  leaving") or, with nobody counted, a dash, never "0 leaving"; and the
+  catalog loader pages its reads, so nothing past the API's 1,000-row cap is
+  dropped (`selectAllRows`).
 - **One banded number when floor and top match (2026-11-29, Niran):** a
   team whose floor and top share a whole number reads "Team 8.xx", not
   "Team 8.xx–8.xx" (`formatTeamUtrRange`, every caption and sentence that
@@ -102,7 +110,10 @@ Status lines are claims about live systems. Re-check the source each one names.
 - **A paid plan survives sign-up (2026-11-29, Niran):** a signed-out "Choose
   Family" (or Player) now carries the plan and interval through /signup (and
   /login?next=) back to /pricing's "Continue to checkout" (`lib/plan-intent.ts`).
-  The Google sign-up path does not carry it yet.
+  Second pass the same day: sign-up names the plan and its price above both
+  sign-up routes instead of "free account", and the Google button carries
+  the plan too (unit-tested; a real Google sign-in is still the owner's
+  open test).
 - **Whop "canceling" keeps access (2026-11-29, Niran):** a membership set to
   cancel at period end keeps its paid tier until Whop says it has ended
   (`ACCESS_GRANTING_STATUSES`, lib/whop-sync.ts). Safety net (same day): a
@@ -169,6 +180,16 @@ Known and accepted, not blockers:
 
 ---
 
+- **Layout rules (2026-11-29, Niran):** [`LAYOUT_RULES.md`](LAYOUT_RULES.md)
+  is the one short rulebook for spacing, type, numbers, tables, pills and
+  school tiles. The Schools list follows it first: each row is one line (the
+  team line sits beside its bar), "5 leaving" / "Team avg 13.20" / "Top 25"
+  set their digits in JetBrains Mono, fit pills are one fixed size, the
+  Checked column is a plain date (mockup 03), empty cells are a quiet dash,
+  every school has the same initials tile (logos off: 11 of 202 had one), and
+  phones show program + fit (or the team line). No number, label or fit rule
+  changed. Before/after: `~/seeded-evidence/design-revamp/`.
+
 ## NEXT 10 TASKS
 
 Updated 2026-11-27. Previous lists are in `archive/ROADMAP_HISTORY.md`.
@@ -199,7 +220,10 @@ Updated 2026-11-27. Previous lists are in `archive/ROADMAP_HISTORY.md`.
    - Then structured data on public school pages.
 4. **`Player.currentUTR: number | null`.** Removes the `0` sentinel (139 uses in
    38 non-test files, counted 2026-11-21).
-5. **UI revamp, one screen per PR.** Open: SeededCard/Pill primitives, the cuts in
+5. **UI revamp, one screen per PR.** Since 2026-11-29 every screen follows
+   [`LAYOUT_RULES.md`](LAYOUT_RULES.md) (one spacing/type scale, mono numbers,
+   one pill size, one line per table row, a dash for an empty cell, one school
+   tile). Done 2026-11-29: Schools list, school page, Today, Plan, and site-wide one card shell, card title, page title, choice-chip style, framed header Sign in, mono number inputs. Open: the home page's own sections, the compare drawer's tiles, tournament verdict layout, parent popover overlap (see `~/seeded-evidence/design-revamp/AUDIT.md`), the cuts in
    [`COPY_CUTS.md`](COPY_CUTS.md), signup field order, the family page, a visual
    check. The Figma file (DECISIONS 2026-11-22) beats
    [`DESIGN_MOCKUP_SPEC_V2.md`](DESIGN_MOCKUP_SPEC_V2.md) where they differ.

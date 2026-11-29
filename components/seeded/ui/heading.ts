@@ -30,6 +30,13 @@
 export const seededSectionHeading =
   "font-seeded text-[28px] font-bold leading-[1.1] tracking-[-0.02em] text-balance text-ink sm:text-4xl";
 
+/** Title of a card inside the app (the H3 step, 18px): every card on a
+ *  page uses this, with no icon beside it (docs/LAYOUT_RULES.md §2). */
+export const seededPanelHeading = "font-sans text-lg font-semibold leading-snug text-ink";
+
+/** Card padding inside the app (docs/LAYOUT_RULES.md §1). */
+export const seededCardPad = "p-5 sm:p-6";
+
 /** Card / sub-section title — the H2 step of the scale (24px desktop). */
 export const seededCardHeading =
   "font-seeded text-xl font-bold leading-[1.2] tracking-[-0.01em] text-balance text-ink sm:text-2xl";

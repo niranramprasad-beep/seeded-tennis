@@ -1,5 +1,6 @@
 "use client";
 
+import { CHOICE_BASE, CHOICE_OFF, CHOICE_ON } from "@/components/seeded/ui/choice";
 import { useId, useMemo, useRef, useState, Suspense } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -274,7 +275,7 @@ function TournamentFitView({ searchParams }: { searchParams: URLSearchParams }) 
       {backLink ? (
         <Link
           href={backLink.href}
-          className="mb-3 inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-grass hover:underline sm:min-h-6"
+          className="mb-3 inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-stone hover:text-ink sm:min-h-6"
         >
           <ArrowLeft className="h-4 w-4" aria-hidden />
           {backLink.label}
@@ -293,7 +294,7 @@ function TournamentFitView({ searchParams }: { searchParams: URLSearchParams }) 
         </span>
       ) : null}
 
-      <h1 className="font-seeded text-[32px] font-bold leading-tight tracking-tight text-ink sm:text-[38px]">
+      <h1 className="font-seeded text-[28px] font-bold leading-[1.1] tracking-[-0.02em] text-balance text-ink sm:text-4xl">
         Is this tournament worth it?
       </h1>
       <p className="mt-2.5 max-w-2xl text-stone">
@@ -303,7 +304,7 @@ function TournamentFitView({ searchParams }: { searchParams: URLSearchParams }) 
 
       <div className="mt-7 grid grid-cols-1 gap-5 lg:grid-cols-[440px_minmax(0,1fr)] lg:items-start">
         {/* ------------------------------------------------------- inputs */}
-        <div className="rounded-card border border-line bg-card p-6">
+        <div className="rounded-card border border-line bg-card p-5 sm:p-6">
           <label className="block">
             <span className="mb-1.5 block text-sm font-semibold text-ink">Tournament name</span>
             <input
@@ -325,10 +326,9 @@ function TournamentFitView({ searchParams }: { searchParams: URLSearchParams }) 
                     onClick={() => setLevel(l.value)}
                     aria-pressed={active}
                     className={cn(
-                      "min-h-11 rounded-lg border px-1 font-sans text-sm font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus",
-                      active
-                        ? "border-ink bg-ink text-cream"
-                        : "border-line bg-card text-ink hover:bg-subtle-hover"
+                      CHOICE_BASE,
+                      "px-1",
+                      active ? CHOICE_ON : CHOICE_OFF
                     )}
                   >
                     {l.value === "utr" ? "UTR" : l.value}
@@ -422,10 +422,9 @@ function TournamentFitView({ searchParams }: { searchParams: URLSearchParams }) 
                     onClick={() => setTravel(p.value)}
                     aria-pressed={active}
                     className={cn(
-                      "min-h-11 rounded-lg border px-2 font-sans text-sm font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus",
-                      active
-                        ? "border-ink bg-ink text-cream"
-                        : "border-line bg-card text-ink hover:bg-subtle-hover"
+                      CHOICE_BASE,
+                      "px-2",
+                      active ? CHOICE_ON : CHOICE_OFF
                     )}
                   >
                     {p.label}
@@ -479,7 +478,7 @@ function TournamentFitView({ searchParams }: { searchParams: URLSearchParams }) 
 
         {/* ------------------------------------------------- live verdict */}
         <div className="min-w-0 lg:sticky lg:top-8">
-          <div className="rounded-card border border-line bg-card p-6">
+          <div className="rounded-card border border-line bg-card p-5 sm:p-6">
             {result && meta ? (
               <>
             <div className={cn("rounded-lg border p-5", meta.card)}>

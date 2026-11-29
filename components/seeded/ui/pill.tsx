@@ -5,6 +5,14 @@ import { cn } from "@/lib/utils";
 // palette's existing tints. Rule from the Figma: at most two pills per row —
 // anything more becomes an icon or plain text.
 
+// docs/LAYOUT_RULES.md §5: ONE pill size. 24px tall, 10px side padding,
+// 12px semibold, never wraps. FitBadge, DataChip and EstimateChip share it.
+export const PILL_BASE =
+  "inline-flex h-6 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-pill border px-2.5 text-xs font-semibold leading-none";
+/** A pill inside a table column: every pill in the column the same width,
+ *  wide enough for the longest label ("Good match", "No UTR yet"). */
+export const PILL_COLUMN_WIDTH = "sm:w-[120px] sm:justify-center";
+
 export type PillTone = "neutral" | "green" | "clay" | "sage" | "gold";
 
 const TONE: Record<PillTone, string> = {
@@ -29,7 +37,7 @@ export function Pill({
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1.5 whitespace-nowrap rounded-pill border px-2.5 py-1 text-xs font-semibold",
+        PILL_BASE,
         TONE[tone],
         className
       )}

@@ -273,14 +273,14 @@ function JoinRequestsSlot() {
 function FamilyAwaitingPlayer({ familyCode }: { familyCode: string }) {
   return (
     <div className={L.PAGE}>
-      <h1 className="font-seeded text-[32px] font-bold leading-tight tracking-tight text-ink">Your family</h1>
+      <h1 className="font-seeded text-[28px] font-bold leading-[1.1] tracking-[-0.02em] text-balance text-ink sm:text-4xl">Your family</h1>
       <p className="mt-1.5 max-w-prose text-stone">
         No player data to show yet. Once a player&rsquo;s own account is linked to this family, their UTR, results,
         target schools and season budget show up here.
       </p>
 
       <div className="mt-6 grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
-        <div className="rounded-card border border-line bg-card p-5">
+        <div className="rounded-card border border-line bg-card p-5 sm:p-6">
           <p className="font-medium text-ink">Nothing to show yet</p>
           <p className="mt-1.5 text-sm text-stone">
             Seeded won&rsquo;t estimate a rating, a class year or a target list for a player it hasn&rsquo;t met. Share

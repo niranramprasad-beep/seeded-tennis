@@ -1,5 +1,6 @@
 "use client";
 
+import { CHOICE_BASE, CHOICE_OFF, CHOICE_ON } from "@/components/seeded/ui/choice";
 import { useDesign } from "@/lib/context/design-context";
 import { cn } from "@/lib/utils";
 
@@ -40,7 +41,7 @@ export function AppearanceCard() {
   ];
 
   return (
-    <div className="rounded-card border border-line bg-card p-6">
+    <div className="rounded-card border border-line bg-card p-5 sm:p-6">
       <h2 className="text-lg font-semibold text-ink">Appearance</h2>
       <div className="mt-4 flex flex-wrap gap-2.5">
         {pills.map((p) => (
@@ -50,10 +51,8 @@ export function AppearanceCard() {
             onClick={p.onClick}
             aria-pressed={p.active}
             className={cn(
-              "inline-flex min-h-11 items-center justify-center rounded-lg border px-4 text-[15px] font-semibold transition-colors",
-              p.active
-                ? "border-ink bg-ink text-cream"
-                : "border-input bg-card text-ink hover:bg-subtle-hover"
+              CHOICE_BASE,
+              p.active ? CHOICE_ON : CHOICE_OFF
             )}
           >
             {p.label}

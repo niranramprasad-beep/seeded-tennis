@@ -103,13 +103,13 @@ function MatchHistoryInner() {
       {backLink && (
         <Link
           href={backLink.href}
-          className="mb-3 inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-grass hover:underline sm:min-h-6"
+          className="mb-3 inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-stone hover:text-ink sm:min-h-6"
         >
           <ArrowLeft className="h-4 w-4" aria-hidden />
           {backLink.label}
         </Link>
       )}
-      <h1 className="text-[30px] font-semibold tracking-tight text-ink">Results</h1>
+      <h1 className="font-seeded text-[28px] font-bold leading-[1.1] tracking-[-0.02em] text-balance text-ink sm:text-4xl">Results</h1>
       <p className="mt-1.5 text-stone">
         {matches === undefined
           ? "Your logged matches."
@@ -119,7 +119,7 @@ function MatchHistoryInner() {
       </p>
 
       <div className="mt-6 grid items-start gap-5 lg:grid-cols-[400px_minmax(0,1fr)]">
-        <section aria-labelledby="log-heading" className="rounded-card border border-line bg-card p-5">
+        <section aria-labelledby="log-heading" className="rounded-card border border-line bg-card p-5 sm:p-6">
           <h2 id="log-heading" className="text-lg font-semibold text-ink">
             Log a result
           </h2>

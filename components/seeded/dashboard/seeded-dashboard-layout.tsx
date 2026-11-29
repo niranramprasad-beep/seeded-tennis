@@ -28,7 +28,14 @@ import { currentSeason, formatDate, getCurrentGrade, parseLocalDate } from "@/li
 import { gradeStandingName } from "@/lib/utr-projection";
 import { cn, formatCheckpointUtr, formatPlayerUtr, hasRealUtr } from "@/lib/utils";
 import { DataNote } from "@/components/seeded/ui/data-note";
-import { Pill } from "@/components/seeded/ui/pill";
+import { PILL_BASE, PILL_COLUMN_WIDTH, Pill } from "@/components/seeded/ui/pill";
+import { NumText } from "@/components/seeded/ui/num";
+import { seededCardPad, seededPanelHeading, seededSectionHeading } from "@/components/seeded/ui/heading";
+
+// docs/LAYOUT_RULES.md: one card shape on Today — the rows, the check-in
+// bar and the rail cards share the radius, border, surface and padding.
+const CARD = "rounded-card border border-line bg-card";
+const ROW = cn(CARD, "flex flex-wrap items-center gap-x-4 gap-y-3 px-4 py-4 sm:px-5");
 import { doneThisWeekLine, onTrackPill } from "@/lib/empty-state-copy";
 import type { DashboardLayoutProps } from "@/components/dashboard/dashboard-view";
 import { chartLegendItems } from "@/lib/chart-legend";
@@ -154,7 +161,7 @@ export function SeededDashboardLayout({
   }
 
   return (
-    <div key="today-page" className="flex flex-wrap gap-6">
+    <div key="today-page" className="flex flex-wrap gap-5">
       {/* Renders nothing unless someone is actually waiting on approval, so
           it costs no space on a normal day. Approved members only — the
           roster RPC returns nothing to anyone else (migration 026). */}
@@ -162,17 +169,23 @@ export function SeededDashboardLayout({
         <JoinRequestsCard compact />
       </div>
       <div className="w-full">
-        <p className="text-[15px] text-stone">{dateLine}</p>
-        <h1 className="mt-1.5 font-seeded text-[32px] font-bold leading-tight tracking-tight text-ink">
+        <p className="seeded-eyebrow">{dateLine}</p>
+        <h1 className={seededSectionHeading}>
           {todayHeadline(actions.length, nextSteps.length)}
         </h1>
-        <div className="mt-3.5 flex flex-wrap items-center gap-2">
+        <div className="mt-4 flex flex-wrap items-center gap-2">
+          {/* The same 24px pill as the one beside it; on phones an
+              invisible layer grows the tap area to 44px without growing
+              the pill (docs/LAYOUT_RULES.md §5). */}
           <button
             type="button"
             onClick={() => setUtrDrawerOpen(true)}
-            className="inline-flex min-h-11 items-center gap-1.5 rounded-pill border border-line bg-card px-2.5 py-1 font-mono text-xs font-semibold text-ink sm:min-h-6"
+            className={cn(
+              PILL_BASE,
+              "relative border-line bg-card text-ink hover:bg-subtle-hover after:absolute after:-inset-x-1 after:-inset-y-2.5 after:content-[''] sm:after:hidden"
+            )}
           >
-            {hasRealUtr(player.currentUTR) ? `UTR ${formatPlayerUtr(player.currentUTR)}` : "No UTR yet"} · Update
+            <NumText text={`${hasRealUtr(player.currentUTR) ? `UTR ${formatPlayerUtr(player.currentUTR)}` : "No UTR yet"} · Update`} />
           </button>
           {/* Green only for a real count: "On track for 0 of 3" in green sat
               beside "3 of your 3 targets are a Reach" (final-check A9). */}
@@ -187,7 +200,7 @@ export function SeededDashboardLayout({
       </div>
 
       <section aria-labelledby="actions-heading" className="flex min-w-0 flex-[999_1_560px] flex-col gap-3">
-        <h2 id="actions-heading" className="text-lg font-semibold text-ink">
+        <h2 id="actions-heading" className={seededPanelHeading}>
           Your actions
         </h2>
 
@@ -203,8 +216,9 @@ export function SeededDashboardLayout({
         )}
 
         <div className={cn(
-          "flex flex-wrap items-center gap-x-4 gap-y-2 rounded-[10px] border px-4 py-3 text-[15px] text-stone",
-          sundayCheckinDue ? "border-grass-100 bg-grass-50" : "border-line bg-panel"
+          ROW,
+          "text-[15px] text-stone",
+          sundayCheckinDue && "border-grass-100 bg-grass-50"
         )}>
           <div className="min-w-0 flex-1 basis-56">
             {sundayCheckinDue && (
@@ -221,12 +235,18 @@ export function SeededDashboardLayout({
               Start check-in
             </SeededButton>
           )}
-          <button type="button" onClick={() => setCheckinDrawerOpen(true)} className="inline-flex min-h-11 items-center gap-1.5 font-semibold text-grass sm:min-h-6">
-            <CalendarCheck aria-hidden className="h-3.5 w-3.5" />
+          {/* One button style beside the one green button, and one link
+              style (docs/LAYOUT_RULES.md): it was a green text button and
+              an ink underlined link side by side. */}
+          <button
+            type="button"
+            onClick={() => setCheckinDrawerOpen(true)}
+            className={cn(seededButtonVariants({ variant: "secondary" }), "min-h-11 shrink-0 sm:min-h-[38px]")}
+          >
             Log check-in
           </button>
           {/* Was "History" → /events, which shows no check-ins. */}
-          <Link href="/today/check-ins" className="inline-flex min-h-11 items-center font-semibold text-ink underline sm:min-h-6">
+          <Link href="/today/check-ins" className="inline-flex min-h-11 items-center font-semibold text-grass underline-offset-4 hover:underline sm:min-h-6">
             Check-in history
           </Link>
         </div>
@@ -237,9 +257,9 @@ export function SeededDashboardLayout({
             after this column, so the order is the same. ONE note under it
             (design system v2, rule 2): the upside sentence when the player's
             pace beats the planning cap, otherwise one short line. */}
-        <div className="mt-3 rounded-xl border border-line bg-card p-5">
-          <h2 className="text-base font-semibold text-ink">UTR vs plan</h2>
-          <div className="mt-2.5">
+        <div className={cn(CARD, seededCardPad, "mt-2")}>
+          <h2 className={seededPanelHeading}>UTR vs plan</h2>
+          <div className="mt-3">
             <UtrVsPlanChart
               actualPoints={actualPoints}
               nextCheckpoint={nextCheckpoint}
@@ -272,9 +292,9 @@ export function SeededDashboardLayout({
         </div>
       </section>
 
-      <section className="flex min-w-0 flex-1 flex-col gap-4" style={{ flexBasis: "320px" }}>
-        <div className="rounded-xl border border-line bg-card p-5">
-          <h2 className="text-base font-semibold text-ink">Your targets</h2>
+      <section className="flex min-w-0 flex-1 flex-col gap-5" style={{ flexBasis: "320px" }}>
+        <div className={cn(CARD, seededCardPad)}>
+          <h2 className={seededPanelHeading}>Your targets</h2>
           <ProjectionNote utr={fitReport?.utr} className="mt-1.5" />
           {targetSchools.length > 0 ? (
             <ul className="mt-3 flex flex-col gap-0.5 text-[15px] sm:gap-2.5">
@@ -284,7 +304,7 @@ export function SeededDashboardLayout({
                   <Link href={`/schools/${s.slug}`} className="inline-flex min-h-11 min-w-0 flex-1 items-center truncate text-ink hover:text-grass sm:min-h-6 sm:flex-none">
                     {s.shortName}
                   </Link>
-                  {fitReport?.bandBySlug.get(s.slug) && <FitBadge band={fitReport.bandBySlug.get(s.slug)!} />}
+                  {fitReport?.bandBySlug.get(s.slug) && <FitBadge band={fitReport.bandBySlug.get(s.slug)!} className={PILL_COLUMN_WIDTH} />}
                 </li>
               ))}
             </ul>
@@ -295,12 +315,13 @@ export function SeededDashboardLayout({
           )}
         </div>
 
-        <div className="rounded-xl border border-line bg-card p-5">
-          <h2 className="text-base font-semibold text-ink">This week</h2>
+        <div className={cn(CARD, seededCardPad)}>
+          <h2 className={seededPanelHeading}>This week</h2>
           <ul className="mt-3 flex flex-col gap-2.5 text-[15px]">
             {thisWeek.map((item) => (
               <li key={item.id} className="flex gap-3">
-                <span className="w-9 shrink-0 font-mono text-xs uppercase text-stone">{item.day}</span>
+                {/* A day name is a label, not a number: the label step. */}
+                <span className="w-9 shrink-0 pt-0.5 text-xs font-semibold uppercase tracking-[0.08em] text-stone">{item.day}</span>
                 <span className="text-ink">{item.label}</span>
               </li>
             ))}
@@ -314,9 +335,9 @@ export function SeededDashboardLayout({
 function NextStepRow({ step, onLogUtr }: { step: NextStep; onLogUtr: () => void }) {
   const cls = cn(seededButtonVariants({ variant: "secondary" }), "min-h-11 shrink-0 sm:min-h-[38px]");
   return (
-    <div className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-[10px] border border-line p-3.5">
+    <div className={ROW}>
       <div className="min-w-0 flex-1 basis-56">
-        <strong className="text-ink">{step.title}</strong>
+        <strong className="font-semibold text-ink">{step.title}</strong>
         <div className="text-[15px] text-stone">{step.description}</div>
       </div>
       {step.href ? (
@@ -334,9 +355,9 @@ function NextStepRow({ step, onLogUtr }: { step: NextStep; onLogUtr: () => void 
 
 function TodayActionRow({ action }: { action: TodayAction }) {
   return (
-    <div className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-[10px] border border-line p-3.5">
+    <div className={ROW}>
       <div className="min-w-0 flex-1 basis-56">
-        <strong className="text-ink">{action.title}</strong>
+        <strong className="font-semibold text-ink">{action.title}</strong>
         <div className="text-[15px] text-stone">{action.description}</div>
       </div>
       {/* A link styled as a button — it used to be a <button> nested inside

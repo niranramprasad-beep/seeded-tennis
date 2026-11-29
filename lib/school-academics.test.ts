@@ -21,7 +21,10 @@ describe("academicTier", () => {
   });
 });
 
-describe("the Schools list leaves an untracked Academics or Data cell blank (Niran, 2026-11-29)", () => {
+// Niran, 2026-11-29: an untracked cell was left blank; the same day's layout
+// rules (docs/LAYOUT_RULES.md §4) made it the one quiet dash, <EmptyCell />,
+// never "Not tracked" spelled out in the table.
+describe("the Schools list shows a quiet dash for an untracked Academics or Checked cell", () => {
   it("schoolsListAcademicsCell prints the tier, or nothing when there is no rank", () => {
     expect(schoolsListAcademicsCell(null)).toBe("");
     expect(schoolsListAcademicsCell(18)).toBe("Top 25");
@@ -32,7 +35,9 @@ describe("the Schools list leaves an untracked Academics or Data cell blank (Nir
     const src = readFileSync("components/seeded/schools/seeded-schools-browser.tsx", "utf8");
     expect(src).toContain("schoolsListAcademicsCell(s.usNewsRanking)");
     expect(src).not.toMatch(/ACADEMIC_TIER_LABEL\[academicTier\(/);
-    // The Data cell renders the chip only for a checked roster.
-    expect(src).toMatch(/s\.utrRange \? \(\s*<DataChip status=\{dataVerificationChip\(s\)\.status\}>/);
+    // The Checked cell prints a date only for a checked roster, else the dash.
+    expect(src).toMatch(/s\.utrRange \? \([\s\S]{0,400}formatIsoDate\(s\.utrRange\.sourceDate\)[\s\S]{0,200}<EmptyCell label="Not checked" \/>/);
+    // Neither cell is a blank hole any more.
+    expect(src).not.toMatch(/No checked roster: an empty cell|No class data: a blank cell/);
   });
 });

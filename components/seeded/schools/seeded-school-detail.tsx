@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useMemo } from "react";
 import useSWR from "swr";
-import { ArrowLeft, Building2, Star, User } from "lucide-react";
+import { ArrowLeft, Star } from "lucide-react";
 import type { School } from "@/lib/types";
 import { usePlayer } from "@/lib/context/player-context";
 import { explainSchoolFit, fitGaps, schoolUtrRange, utrToPct } from "@/lib/school-fit";
@@ -39,6 +39,8 @@ import type { SchoolDetails } from "@/lib/types";
 import type { ProgramRosterPage } from "@/lib/db/roster";
 import { SchoolRosterCard, SchoolStaffList } from "@/components/seeded/schools/school-roster";
 import { academicRankSentence } from "@/lib/school-academics";
+import { Num, NumText } from "@/components/seeded/ui/num";
+import { seededCardPad, seededPanelHeading, seededSectionHeading } from "@/components/seeded/ui/heading";
 
 interface Props {
   school: School;
@@ -216,18 +218,17 @@ export function SeededSchoolDetail({ school, programType, allSchools, roster }: 
   // heights). The roster card is a column whose academics block sits at its
   // foot, so the extra height is space between sections, not under them.
   <div key="fit-cards" className="mt-6 grid gap-5 lg:grid-cols-2">
-    <div className="min-w-0 rounded-card border border-line bg-card p-[22px]">
+    <div className={cn("min-w-0 rounded-card border border-line bg-card", seededCardPad)}>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-lg font-semibold text-ink">{subjectFirst ? `${subjectFirst}'s chances here` : "Your chances here"}</h2>
+        <h2 className={seededPanelHeading}>{subjectFirst ? `${subjectFirst}'s chances here` : "Your chances here"}</h2>
         <FitBadge
           band={explanationInput.ratingHidden && explanation.band === "unverified" ? "locked" : explanation.band}
-          className="text-sm"
         />
       </div>
       {/* The real comparison, said plainly as a realistic shot or not
           (2026-11-27): the rating fit was judged on against this team's
           actual range. The no-rating sentence otherwise. */}
-      <p className="mt-2 text-sm text-stone">
+      <p className="mb-3 mt-2 text-sm text-stone">
         {fitComparisonSentence(judgingRating, school, explanation.band, subjectWho) ?? explanation.summary}
       </p>
 
@@ -264,13 +265,15 @@ export function SeededSchoolDetail({ school, programType, allSchools, roster }: 
       )}
     </div>
 
-    <div className="flex min-w-0 flex-col rounded-card border border-line bg-card p-[22px]">
+    <div className={cn("flex min-w-0 flex-col rounded-card border border-line bg-card", seededCardPad)}>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-lg font-semibold text-ink">
+        <h2 className={seededPanelHeading}>
           {subjectFirst ? `${subjectFirst} vs team range` : "You vs team range"}
         </h2>
         {school.utrRange ? (
-          <span className="text-xs text-stone">Roster checked {formatIsoDate(school.utrRange.sourceDate)}</span>
+          <span className="text-[13px] text-stone">
+            <NumText text={`Roster checked ${formatIsoDate(school.utrRange.sourceDate)}`} />
+          </span>
         ) : (
           <EstimateChip />
         )}
@@ -332,10 +335,7 @@ export function SeededSchoolDetail({ school, programType, allSchools, roster }: 
           "Not tracked" (Niran, 2026-11-27); with none of them the block goes. */}
       {school.usNewsRanking !== null || school.details ? (
         <div className="mt-6 border-t border-line pt-5">
-          <div className="flex items-center gap-2">
-            <Building2 className="h-4 w-4 text-grass" aria-hidden />
-            <h3 className="text-base font-semibold text-ink">Academics and cost</h3>
-          </div>
+          <h3 className="text-base font-semibold text-ink">Academics and cost</h3>
           {/* C24: "#1 of the D1 men's programs in Seeded on our combined score"
               was jargon about a Seeded-only ranking. The rank a family can
               check is the U.S. News one. */}
@@ -365,7 +365,7 @@ export function SeededSchoolDetail({ school, programType, allSchools, roster }: 
   return (
     <>
       <div className="mx-auto max-w-content container-px py-10">
-        <Link href="/schools" className="inline-flex min-h-11 items-center gap-1.5 text-sm text-ink hover:underline sm:min-h-6">
+        <Link href="/schools" className="inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-stone hover:text-ink sm:min-h-6">
           <ArrowLeft className="h-4 w-4" />
           Schools
         </Link>
@@ -375,8 +375,12 @@ export function SeededSchoolDetail({ school, programType, allSchools, roster }: 
             <div className="flex items-center gap-1.5">
               {/* Keep the tile off narrow phones, like the /schools rows. */}
               <SchoolMark slug={school.slug} name={school.shortName} division={school.division} size="lg" className="mr-1.5 hidden sm:inline-flex" />
-              <h1 className="font-seeded text-[34px] font-semibold tracking-tight text-ink">
-                {school.name} · {programType} tennis
+              <h1 className={seededSectionHeading}>
+                {/* Phones break before the program, not after a stray "·";
+                    the separator stays for screen readers. */}
+                {school.name}
+                <span className="max-sm:sr-only"> · </span>
+                <span className="max-sm:block">{programType} tennis</span>
               </h1>
             </div>
             {/* An untracked location is left out, not printed as "Not
@@ -415,32 +419,29 @@ export function SeededSchoolDetail({ school, programType, allSchools, roster }: 
             one-sentence "Recruiting timeline" card that once sat beside it
             is gone (design system v2 rule 5): the "Why this band" card's
             Timing row already says the same thing. */}
-        <div className="mt-5 grid min-w-0 gap-5 rounded-card border border-line bg-card p-[22px] lg:grid-cols-[minmax(0,1fr)_minmax(0,320px)] lg:items-end">
-          <div className="min-w-0">
-            <div className="flex items-center gap-2">
-              <User className="h-4 w-4 text-grass" aria-hidden />
-              <h2 className="text-base font-semibold text-ink">Coaching staff</h2>
-            </div>
-            {roster && roster.staff.length > 0 ? (
-              <SchoolStaffList staff={roster.staff} />
-            ) : (
-              <StaffDirectoryHint school={school} className="mt-2.5" />
-            )}
-          </div>
-          {/* Outreach is the player's: a parent opening /outreach is
-              bounced to /family, and Seeded never writes to a coach on a
-              player's behalf. */}
-          {!isParent && (
-            <div className={cn("min-w-0", playerOnlyUntilHydrated)}>
+        {/* One header row (title left, next step right) and the list
+            under it, like the roster card below (docs/LAYOUT_RULES.md). */}
+        <section aria-labelledby="staff-heading" className={cn("mt-5 min-w-0 rounded-card border border-line bg-card", seededCardPad)}>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 id="staff-heading" className={seededPanelHeading}>Coaching staff</h2>
+            {/* Outreach is the player's: a parent opening /outreach is
+                bounced to /family, and Seeded never writes to a coach on a
+                player's behalf. */}
+            {!isParent && (
               <Link
                 href={`/outreach?school=${school.slug}`}
-                className={cn(seededButtonVariants({ variant: "secondary" }), "w-full")}
+                className={cn(seededButtonVariants({ variant: "secondary" }), playerOnlyUntilHydrated)}
               >
                 Draft a coach email
               </Link>
-            </div>
+            )}
+          </div>
+          {roster && roster.staff.length > 0 ? (
+            <SchoolStaffList staff={roster.staff} />
+          ) : (
+            <StaffDirectoryHint school={school} className="mt-2.5" />
           )}
-        </div>
+        </section>
 
         {roster ? <SchoolRosterCard page={roster} rosterUrl={school.rosterUrl} /> : null}
         <a
@@ -495,7 +496,7 @@ function ProgramFacts({ details }: { details: SchoolDetails }) {
           <>
             <dt>Cost of attendance</dt>
             <dd className="text-ink">
-              ${details.costOfAttendanceUsd.toLocaleString("en-US")} a year ({details.coaYear}) ·{" "}
+              <Num>${details.costOfAttendanceUsd.toLocaleString("en-US")}</Num> a year (<Num>{details.coaYear}</Num>) ·{" "}
               {link(details.coaSourceUrl, "source")}
             </dd>
           </>
@@ -503,17 +504,17 @@ function ProgramFacts({ details }: { details: SchoolDetails }) {
         {pct !== null ? (
           <>
             <dt>Acceptance rate</dt>
-            <dd className="text-ink">{pct}</dd>
+            <dd className="text-ink"><Num>{pct}</Num></dd>
           </>
         ) : null}
         {details.undergradEnrollment !== null ? (
           <>
             <dt>Undergraduates</dt>
-            <dd className="text-ink">{details.undergradEnrollment.toLocaleString("en-US")}</dd>
+            <dd className="text-ink"><Num>{details.undergradEnrollment.toLocaleString("en-US")}</Num></dd>
           </>
         ) : null}
       </dl>
-      <p className="mt-2 text-xs">
+      <p className="mt-2 text-[13px]">
         {details.scorecardSourceUrl ? <>Acceptance rate and enrollment: {link(details.scorecardSourceUrl, "College Scorecard")}. </> : null}
         Read {formatIsoDate(details.readDate)}. Cost of attendance is the figure on the linked source page, before
         any aid; for a public school it may be the in-state figure.

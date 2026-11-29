@@ -1,4 +1,5 @@
 import type { DiagnosticProjection } from "@/lib/fit";
+import { EmptyCell } from "@/components/seeded/ui/num";
 import type { DiagnosticAnswers } from "@/lib/onboarding/diagnostic";
 import { MONTH_NAMES } from "@/lib/time";
 import { EstimateChip } from "@/components/seeded/ui/data-note";
@@ -49,8 +50,8 @@ export function DiagnosticAside({
 
   return (
     <aside aria-label="Your answers so far" className="flex min-w-0 flex-col gap-5">
-      <section className="rounded-card border border-line bg-card p-5">
-        <h2 className="m-0 font-seeded text-base font-semibold text-ink">Your profile so far</h2>
+      <section className="rounded-card border border-line bg-card p-5 sm:p-6">
+        <h2 className="m-0 font-sans text-lg font-semibold leading-snug text-ink">Your profile so far</h2>
         <dl className="m-0 mt-3 grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
           {rows.map(([label, value, mono]) => (
             <div key={label} className="contents">
@@ -62,7 +63,8 @@ export function DiagnosticAside({
                     : "m-0 truncate text-right text-ink"
                 }
               >
-                {value}
+                {/* An unanswered row is the quiet dash (LAYOUT_RULES §4). */}
+                {value === "—" ? <EmptyCell label="Not answered yet" /> : value}
               </dd>
             </div>
           ))}
@@ -71,7 +73,8 @@ export function DiagnosticAside({
 
       <section
         aria-label="Projected UTR, summer before senior year"
-        className="rounded-xl bg-[rgb(var(--c-night))] p-5 text-[rgb(var(--c-night-text))]"
+        // A hairline edge so the night card keeps its shape on a dark page.
+        className="rounded-card border border-white/10 bg-[rgb(var(--c-night))] p-5 text-[rgb(var(--c-night-text))] sm:p-6"
       >
         <p className="m-0 text-[13px] font-semibold text-[rgb(var(--c-night-soft))]">
           Projected UTR, summer before senior year

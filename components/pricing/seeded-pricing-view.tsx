@@ -1,5 +1,6 @@
 "use client";
 
+import { NumText } from "@/components/seeded/ui/num";
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -15,7 +16,7 @@ import { SeededButton } from "@/components/seeded/ui/button";
 import { Pill } from "@/components/seeded/ui/pill";
 import { cn } from "@/lib/utils";
 import { usePlanCheckout } from "./use-plan-checkout";
-import { parsePlanIntent, planIntentName } from "@/lib/plan-intent";
+import { parsePlanIntent, planIntentName, planIntentPrice } from "@/lib/plan-intent";
 import { planCards, priceBlockFor, yearlyToggleLabel } from "./pricing-data";
 import { CompareTable } from "./compare-table";
 
@@ -64,17 +65,19 @@ export function SeededPricingView({ counts }: { counts: CatalogCounts }) {
                 className="mx-auto mt-6 flex max-w-[560px] flex-wrap items-center justify-between gap-3 rounded-card border border-line bg-card px-[18px] py-4 text-left"
               >
                 <p className="m-0 text-[15px] text-ink">
-                  You picked the <strong className="font-semibold">{planIntentName(resume)}</strong>, billed{" "}
-                  {resume.interval}.
+                  You picked the <strong className="font-semibold">{planIntentName(resume)}</strong>,{" "}
+                  <NumText text={planIntentPrice(resume)} />.
                 </p>
-                <button
+                {/* The page's one green button while it shows: the plan
+                    cards below step back to framed (LAYOUT_RULES §5b). */}
+                <SeededButton
                   type="button"
                   onClick={() => choose(resume.tier)}
                   disabled={resumeButton.disabled || busy}
-                  className="inline-flex min-h-11 items-center justify-center rounded-lg bg-ink px-[18px] font-sans text-[15px] font-semibold text-cream disabled:opacity-60"
+                  loading={resumeButton.loading}
                 >
                   {resumeButton.loading ? "Redirecting..." : "Continue to checkout"}
-                </button>
+                </SeededButton>
                 {errorFor(resume.tier) && (
                   <p role="alert" className="m-0 w-full rounded-lg bg-error-bg px-3 py-2 text-sm text-error">
                     {errorFor(resume.tier)}
@@ -171,12 +174,14 @@ export function SeededPricingView({ counts }: { counts: CatalogCounts }) {
                       </span>
                       <span className="text-sm text-stone">{price.cadence}</span>
                     </p>
-                    <p className="mt-2 text-sm text-stone">{price.note}</p>
+                    <p className="mt-2 text-sm text-stone">
+                      <NumText text={price.note} />
+                    </p>
                   </div>
 
                   <div>
                     <SeededButton
-                      variant={plan.recommended ? "primary" : "secondary"}
+                      variant={plan.recommended && !showResume ? "primary" : "secondary"}
                       className="w-full"
                       // An "Included in your family's plan" button stays
                       // focusable (aria-disabled) so its reason is read out;

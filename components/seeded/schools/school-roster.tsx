@@ -3,10 +3,12 @@
 // Every number and every address shows where it came from and when.
 // No hooks: renders inside the client school page and on the server alike.
 
-import { ExternalLink, Mail, Users } from "lucide-react";
+import { ExternalLink, Mail } from "lucide-react";
 import { formatIsoDate } from "@/lib/catalog/programs";
 import type { ProgramRosterPage, RosterPlayer, StaffMember } from "@/lib/db/roster";
 import { cn, plural } from "@/lib/utils";
+import { seededCardPad, seededPanelHeading } from "@/components/seeded/ui/heading";
+import { EmptyCell, NumText } from "@/components/seeded/ui/num";
 
 function newestDate(dates: string[]): string | null {
   return dates.length ? [...dates].sort().at(-1)! : null;
@@ -19,15 +21,16 @@ function newestDate(dates: string[]): string | null {
 // player's own UTR profile in a new tab. No rating → the cell is empty: a
 // "Not tracked" placeholder is no longer printed per row.
 function UtrCell({ p }: { p: RosterPlayer }) {
-  if (p.utrWhole === null || !p.utrProfileUrl) return null;
+  if (p.utrWhole === null || !p.utrProfileUrl) return <EmptyCell />;
   return (
     <span className="inline-flex items-center gap-1.5">
+      {/* A fixed slot for the number, so every row's profile icon sits at
+          the same x; "not reliable" follows the icon (docs/LAYOUT_RULES.md). */}
       <span
-        className={cn("font-mono tabular-nums", p.utrReliable ? "text-ink" : "text-stone")}
+        className={cn("w-[3.25rem] font-mono tabular-nums", p.utrReliable ? "text-ink" : "text-stone")}
         title={p.utrReliable ? "Reliable singles UTR, shown as its whole number" : "A rating UTR marks as not yet reliable, shown as its whole number"}
       >
         {p.utrWhole}.xx
-        {p.utrReliable ? null : <span className="ml-1 font-sans text-xs">(not reliable)</span>}
       </span>
       <a
         href={p.utrProfileUrl}
@@ -39,6 +42,7 @@ function UtrCell({ p }: { p: RosterPlayer }) {
       >
         <ExternalLink className="h-3.5 w-3.5" aria-hidden />
       </a>
+      {p.utrReliable ? null : <span className="text-xs text-stone">not reliable</span>}
     </span>
   );
 }
@@ -56,16 +60,13 @@ export function SchoolRosterCard({
   const read = newestDate(page.players.map((p) => p.readDate));
   const reliable = page.players.filter((p) => p.utrReliable).length;
   return (
-    <section aria-labelledby="roster-heading" className="mt-5 rounded-card border border-line bg-card p-[22px]">
+    <section aria-labelledby="roster-heading" className={cn("mt-5 rounded-card border border-line bg-card", seededCardPad)}>
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <div className="flex items-center gap-2">
-          <Users className="h-4 w-4 text-grass" aria-hidden />
-          <h2 id="roster-heading" className="text-base font-semibold text-ink">
-            Roster · {seasonLabel}
-          </h2>
-        </div>
+        <h2 id="roster-heading" className={seededPanelHeading}>
+          <NumText text={`Roster · ${seasonLabel}`} />
+        </h2>
         <p className="text-sm text-stone">
-          {plural(page.players.length, "player", "players")} · {reliable} with a reliable UTR
+          <NumText text={`${plural(page.players.length, "player", "players")} · ${reliable} with a reliable UTR`} />
         </p>
       </div>
 
@@ -84,7 +85,12 @@ export function SchoolRosterCard({
             {/* An untracked class is left out, not printed as "Not tracked". */}
             <span className="text-right text-stone sm:order-none sm:text-left">
               {p.classLabel}
-              {p.gradYear ? <span className="text-xs">{p.classLabel ? " · " : ""}{p.gradYear}</span> : null}
+              {p.gradYear ? (
+                <>
+                  {p.classLabel ? " · " : ""}
+                  <span className="font-mono tabular-nums">{p.gradYear}</span>
+                </>
+              ) : null}
             </span>
             <span className="col-span-2 sm:order-none sm:col-span-1">
               <UtrCell p={p} />
@@ -93,7 +99,7 @@ export function SchoolRosterCard({
         ))}
       </ul>
 
-      <p className="mt-3 text-xs text-stone">
+      <p className="mt-3 text-[13px] text-stone">
         From the program&apos;s official {seasonLabel} roster
         {rosterUrl ? (
           <>
@@ -117,22 +123,29 @@ export function SchoolStaffList({ staff }: { staff: StaffMember[] }) {
   if (staff.length === 0) return null;
   const sources = [...new Map(staff.map((s) => [s.sourceUrl, s.readDate])).entries()];
   return (
-    <div className="mt-2.5 text-sm">
-      <ul className="flex flex-col gap-2">
+    <div className="mt-3 text-sm">
+      {/* Name, title and address in three columns on desktop, like the
+          roster under it; stacked on phones. */}
+      <ul>
         {staff.map((s) => (
-          <li key={s.name} className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-            <span className={cn("text-ink", s.isHead && "font-semibold")}>{s.name}</span>
-            {s.title ? <span className="text-stone">{s.title}</span> : null}
+          <li
+            key={s.name}
+            className="grid gap-x-3 gap-y-0.5 border-b border-line py-2.5 last:border-b-0 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)_minmax(0,1.2fr)] sm:items-center"
+          >
+            <span className={cn("min-w-0 text-ink", s.isHead ? "font-semibold" : "font-medium")}>{s.name}</span>
+            {s.title ? <span className="min-w-0 text-stone">{s.title}</span> : <EmptyCell />}
             {s.email ? (
-              <a href={`mailto:${s.email}`} className="inline-flex items-center gap-1 text-grass underline-offset-2 hover:underline">
-                <Mail className="h-3.5 w-3.5" aria-hidden />
-                {s.email}
+              <a href={`mailto:${s.email}`} className="inline-flex min-w-0 items-center gap-1.5 text-grass underline-offset-2 hover:underline">
+                <Mail className="h-3.5 w-3.5 shrink-0" aria-hidden />
+                <span className="truncate">{s.email}</span>
               </a>
-            ) : null}
+            ) : (
+              <EmptyCell label="No published address" />
+            )}
           </li>
         ))}
       </ul>
-      <p className="mt-2.5 text-xs text-stone">
+      <p className="mt-3 text-[13px] text-stone">
         As listed on the school&apos;s official{" "}
         {sources.map(([url, date], i) => (
           <span key={url}>

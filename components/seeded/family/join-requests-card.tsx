@@ -1,10 +1,11 @@
 "use client";
 
 import { useState } from "react";
+import { cn } from "@/lib/utils";
 import Link from "next/link";
 import useSWR from "swr";
 import { usePlayer } from "@/lib/context/player-context";
-import { UserPlus } from "lucide-react";
+import { seededCardPad, seededPanelHeading } from "@/components/seeded/ui/heading";
 import {
   approveFamilyJoin,
   denyFamilyJoin,
@@ -105,15 +106,14 @@ export function JoinRequestsCard({ compact = false }: { compact?: boolean }) {
   };
 
   return (
-    <div className="rounded-card border border-line bg-card p-5">
+    <div className={cn("rounded-card border border-line bg-card", seededCardPad)}>
       <div className="flex items-center gap-2">
-        <UserPlus className="h-4 w-4 text-grass" aria-hidden />
         {/* NOT "Needs a parent decision" — /family already has a card with
             that exact heading (bad-fit tournaments), and the spec's
             instruction is that approvals use the same card and chip
             LANGUAGE, not the same title. Two identically-titled cards on one
             page is worse than either name. */}
-        <h2 className="text-lg font-semibold text-ink">
+        <h2 className={seededPanelHeading}>
           {pending.length === 0
             ? "Waiting on a parent"
             : pending.length === 1

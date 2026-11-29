@@ -13,6 +13,13 @@ import { SchoolMonogram } from "./school-monogram";
 //
 // Every file is opaque, so a loaded logo covers the initials, and one that
 // fails to load leaves them showing.
+// docs/LAYOUT_RULES.md §6: one tile style for every school. Only 11 of the
+// 202 schools had a logo we may use, so the list mixed white logo tiles with
+// initials tiles; every school shows its initials until most have a logo.
+// The files, their sources and lib/school-logos.ts stay: setting this to true
+// brings the logos back exactly as they were.
+const SHOW_LOGOS = false;
+
 export function SchoolMark({
   slug,
   name,
@@ -26,7 +33,7 @@ export function SchoolMark({
   size?: "sm" | "lg";
   className?: string;
 }) {
-  const file = schoolLogoFile(slug);
+  const file = SHOW_LOGOS ? schoolLogoFile(slug) : null;
   if (!file) return <SchoolMonogram name={name} division={division} size={size} className={className} />;
   return (
     <span aria-hidden className={cn("relative inline-flex shrink-0 select-none", className)}>

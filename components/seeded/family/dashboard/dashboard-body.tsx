@@ -1,5 +1,6 @@
 "use client";
 
+import { NumText } from "@/components/seeded/ui/num";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { ArrowDownRight, ArrowUpRight, CalendarDays, Eye, School, TrendingUp, Wallet, type LucideIcon } from "lucide-react";
@@ -108,13 +109,17 @@ export function DashboardBody({
 
         <KpiCard label="Target schools" icon={School} tint="sage">
           <p className="mt-2 font-mono text-[30px] leading-9 text-ink">{model.targets.value}</p>
-          <p className="mt-auto pt-3 text-sm text-stone">{model.targets.sentence}</p>
+          <p className="mt-auto pt-3 text-sm text-stone">
+            <NumText text={model.targets.sentence} />
+          </p>
         </KpiCard>
 
         <KpiCard label="Season spend" icon={Wallet} tint="gold">
           <p className="mt-2 font-mono text-[30px] leading-9 text-ink">{model.spend.value}</p>
           <p className="mt-auto flex flex-wrap items-center gap-2 pt-3 text-sm text-stone">
-            <span className={cn(model.spend.status != null && "font-mono")}>{model.spend.detail}</span>
+            {/* Digits mono, words Inter, in every state (was all mono only
+                when near or over the limit). */}
+            <NumText text={model.spend.detail} />
             {model.spend.status === "near" && <StatusChip tone="near">Near limit</StatusChip>}
             {model.spend.status === "over" && <StatusChip tone="over">Over budget</StatusChip>}
           </p>
@@ -125,7 +130,7 @@ export function DashboardBody({
             <>
               <p className="mt-2 line-clamp-2 font-seeded text-lg font-semibold leading-6 text-ink">{model.nextEvent.name}</p>
               <p className="mt-auto pt-3 text-sm text-stone">
-                <span className="font-mono">{model.nextEvent.dateLabel}</span>
+                <NumText text={model.nextEvent.dateLabel} />
                 {model.nextEvent.place && <> · {model.nextEvent.place}</>}
               </p>
             </>

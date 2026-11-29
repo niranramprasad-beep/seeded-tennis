@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { Info } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { PILL_BASE } from "./pill";
 
 /**
  * Design system v2, rule 2: ONE calm data note per card, at most — an info
@@ -25,8 +26,9 @@ export function DataNote({
   showLink?: boolean;
 }) {
   return (
-    <p className={cn("flex items-start gap-2 text-[15px] leading-relaxed text-stone", className)}>
-      <Info className="mt-[3px] h-4 w-4 shrink-0" aria-hidden />
+    // docs/LAYOUT_RULES.md §2: every note is the 13px note step.
+    <p className={cn("flex items-start gap-2 text-[13px] leading-relaxed text-stone", className)}>
+      <Info className="mt-[3px] h-3.5 w-3.5 shrink-0" aria-hidden />
       <span>
         {children}
         {showLink && (
@@ -34,7 +36,9 @@ export function DataNote({
             {" "}
             <Link
               href="/methodology"
-              className="inline-flex min-h-11 items-center font-semibold text-grass underline underline-offset-2 sm:min-h-6"
+              // Inline, so the line it ends sits on the same baseline as the
+              // lines above it; an invisible layer gives phones a 44px tap.
+              className="relative font-semibold text-grass underline underline-offset-2 after:absolute after:-inset-x-1 after:-inset-y-3 after:content-[''] sm:after:hidden"
             >
               About our data
             </Link>
@@ -53,7 +57,8 @@ export function EstimateChip({ className, label = "Estimate" }: { className?: st
   return (
     <span
       className={cn(
-        "inline-flex items-center whitespace-nowrap rounded-pill border border-dashed border-stone px-2 py-0.5 text-xs font-semibold text-stone",
+        PILL_BASE,
+        "border-dashed border-stone text-stone",
         className
       )}
     >

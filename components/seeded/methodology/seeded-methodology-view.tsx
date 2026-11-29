@@ -89,7 +89,7 @@ export function SeededMethodologyView() {
         <p className="m-0 text-[13px] font-semibold uppercase tracking-[0.08em] text-grass">
           Methodology
         </p>
-        <h1 className="mt-3 max-w-[720px] font-seeded text-4xl font-bold leading-[1.1] tracking-[-0.02em] text-ink">
+        <h1 className="mt-3 max-w-[720px] font-seeded text-[28px] font-bold leading-[1.1] tracking-[-0.02em] text-balance text-ink sm:text-4xl">
           How Seeded decides which teams are realistic for you.
         </h1>
         <p className="mt-4 max-w-[720px] text-lg leading-[1.55] text-stone">
@@ -192,7 +192,7 @@ export function SeededMethodologyView() {
                 average is printed exactly, to two decimals: it is the mean of all the reliable ratings, so it is no
                 one player&apos;s. Fit is still judged on the floor and the middle, not the average.
               </p>
-              <div className="mt-4 rounded-card border border-line bg-card p-[22px]">
+              <div className="mt-4 rounded-card border border-line bg-card p-5 sm:p-6">
                 <RangeBar
                   rangeStartPct={utrToPct(RANGE_EXAMPLE.low)}
                   rangeEndPct={utrToPct(RANGE_EXAMPLE.high)}

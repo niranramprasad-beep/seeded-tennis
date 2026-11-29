@@ -34,7 +34,8 @@ export function GenderToggle({
             key={o.value}
             onClick={() => onChange(o.value)}
             className={cn(
-              "relative flex min-h-11 items-center justify-center rounded-pill px-4 text-sm font-medium transition-colors",
+              // 44px on phones; 40 overall on desktop, the toolbar height.
+              "relative flex min-h-11 items-center justify-center rounded-pill px-4 text-sm font-medium transition-colors sm:min-h-8",
               active ? "text-grass-900" : "text-stone hover:text-ink"
             )}
           >

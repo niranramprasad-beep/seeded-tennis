@@ -7,6 +7,44 @@ Newest first.
 
 ---
 
+## 2026-11-29 — Layout rules; the Schools list first (Niran's design run)
+
+Niran, 2026-11-29: "Make it look like one designed product … one logo style
+for every school … a quiet dash for an empty cell." Calls made inside it:
+
+- **The rules live in `docs/LAYOUT_RULES.md`**, each tied to one piece of
+  code (`PILL_BASE`, `Num`/`NumText`/`EmptyCell`, `SchoolMark`), so a page
+  uses the piece rather than retyping classes.
+- **"Seeded · Final" was not reachable from the run** (not among the
+  account's artifacts, and Claude Design needs an interactive login), so the
+  rules build on the tokens and eight rules already in the repo
+  (`DESIGN_MOCKUP_SPEC_V2.md`) and the approved mockups in `~/seeded-mockups`.
+  If "Final" differs, it wins; the rules file is where to change it.
+- **School logos are off; every school shows its initials tile.** Only 11 of
+  202 schools had a logo we may use, so the list mixed white logo tiles with
+  letter tiles, and the trademark question is still open (SCHOOL_LOGOS.md).
+  The files and sources stay. *Undo:* `SHOW_LOGOS = true` in
+  `components/seeded/ui/school-mark.tsx`.
+- **One tile colour.** The division tints (green D1, sage D2, gold D3) had no
+  key on the list. *Undo:* restore `DIVISION_TINT` in `school-monogram.tsx`.
+- **An empty table cell is a dash, not a blank** (replaces the same day's
+  "left blank" call). Screen readers hear "Not tracked".
+- **The Schools list's "Data" column is "Checked" with a plain date**, as in
+  mockup 03. The "Checked Nov 22" pills were different widths and the longer
+  one was cut off at the table edge. The full date and source stay on the
+  school page.
+- **The header's Sign in is framed (secondary), not green** (reverses the 23
+  Nov consult's green Sign in). Rule 1, one green button per screen: on
+  home, pricing, schools, a school page and the tournament checker the header
+  was the second green. *Undo:* `framedSignIn` styles in
+  `components/seeded/layout/nav.tsx` and nav's max in
+  `lib/design-system-v2.test.ts`.
+- **Selected choices are ink pills everywhere** (mockup 03's chips), not
+  rectangles or joined boxes. Two-way switches keep the track toggle.
+- **Phones show program + fit**, or the team line when there is no fit (the
+  mockup's phone table). The bar, openings, academics and check date are on
+  the school page. *Undo:* `tablePhoneTemplate` in the schools browser.
+
 ## 2026-11-29 — The exact team average returns; floor, middle, top and players stay whole numbers (Niran's brief)
 
 Niran's brief, 2026-11-29: "show each team's exact UTR average again",

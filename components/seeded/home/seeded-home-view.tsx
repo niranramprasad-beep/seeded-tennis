@@ -286,7 +286,7 @@ function FitCalculatorCard({ schools, mobile = false }: { schools: SchoolLite[];
   }
 
   return (
-    <div className="mx-auto max-w-none rounded-card border border-line bg-card p-6 text-ink shadow-card-lg">
+    <div className="mx-auto max-w-none rounded-card border border-line bg-card p-5 sm:p-6 text-ink shadow-card-lg">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <strong className="text-[15px]">Your fit</strong>
         {/* P0-7: this said "Rosters verified Oct 2026". No roster has ever been

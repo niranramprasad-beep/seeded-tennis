@@ -8,6 +8,7 @@ import type { SchoolLite } from "@/lib/types";
 import { explainSchoolFit, schoolUtrRange, utrToPct, type SchoolFitBand, type SchoolFitExplanationInput } from "@/lib/school-fit";
 import { DataNote } from "@/components/seeded/ui/data-note";
 import { FitBadge } from "@/components/seeded/ui/fit-badge";
+import { PILL_COLUMN_WIDTH } from "@/components/seeded/ui/pill";
 import { RangeBar } from "@/components/seeded/ui/range-bar";
 import { StarButton } from "@/components/seeded/ui/star-button";
 import { formatDate } from "@/lib/time";
@@ -183,7 +184,7 @@ export function TargetSchoolsList({
                     {s.shortName}
                   </Link>
                 </div>
-                <FitBadge band={band} />
+                <FitBadge band={band} className={PILL_COLUMN_WIDTH} />
               </div>
               <RangeBar
  checked={Boolean(s.utrRange)}

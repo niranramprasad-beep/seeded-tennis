@@ -30,6 +30,126 @@ tier. Tests in `lib/whop-sync.test.ts` and `lib/billing-plan.test.ts`; the
 "passed" tests fail without the net. Not run against staging (no staging
 service-role key on this machine).
 
+**2026-11-29 — A picked plan on sign-up: honest words, a price, and the Google button carries it (branch `claude/plan-signup-clarity`; no migration).**
+Second pass on Niran's run list, fix 7 (PR #78), read as the visitor would.
+(1) With a paid plan picked, the sign-up card still said "Create your free
+account. Free. No card." directly above "You picked the Family plan". It now
+says "Create your account" and, as the card's subtitle above BOTH sign-up
+routes, "Then checkout for the Family plan, $19 a month. Nothing is charged
+until you confirm there. Change plan" (price from `TIER_PRICE_USD` via
+`planIntentPrice`; step 3's button reads "Create account"). (2) "Continue
+with Google" dropped the plan: the button now passes the checkout path as
+`next`, which `/auth/callback` and `/auth/complete` already carry, so a new
+Google account lands on the same "Continue to checkout" banner. An under-13
+Google sign-up is not sent on to checkout (`isResumeCheckoutPath`). (3) The
+/pricing resume banner was an ink button beside the green "Choose Player":
+it is now the page's one green button and says the price, and the plan
+cards step back to framed while it shows. Checked on localhost against
+staging in light and dark at 1440 and 375. NOT proven end to end: a real
+Google sign-in (the open owner item); the Google path is covered by unit
+tests over the real `landAfterOAuth` / `completePathFor`. Guard:
+`lib/plan-intent-second-pass.test.ts`.
+
+**2026-11-29 — Filters panel onto the layout rules; search does what its box says (branch `claude/filters-panel-layout-rules`; no migration).**
+Second pass on Niran's run list, fix 5 (the panel from PR #77), judged
+against `docs/LAYOUT_RULES.md`, which was written after it. (1) The panel's
+options were a local copy of pill classes at their own size; they are now
+the one choose-one pill (§5b, `CHOICE_*`), spacing is on the scale, the
+notes are the 13px note step, and "Show N programs" is the primary button
+like every other drawer's action. (2) A ranking filter dropped every program
+with no U.S. News rank, and a region filter every program with no state,
+without saying so. The panel now says how many it leaves out ("72 programs
+have no rank on record, so a ranking filter leaves them out."), and says
+nothing when none are (`leftOutNote`; mockup 03: a filter never hides a
+school silently). (3) On phones three 44px removable pills pushed the table
+a screen down; phones now show the count on the Filters button, and the
+pills start at `sm`, sized like the fit chips beside them. (4) Found in the
+same toolbar: the search box reads "School, city or conference" but matched
+the school's name alone, so "ACC" and "Durham" found 0 programs on the live
+site. It now matches name, short name, city, state and conference, every
+word typed (`schoolMatchesQuery`, lib/school-search.ts). Checked on
+localhost against staging in light and dark at 1440 and 375: "ACC" finds 16
+men's programs, "Durham" finds Duke. Choices are still remembered in this
+browser (`seeded.schools.filters`) and cleared at sign-out with the rest of
+the account's local state. Guard: `lib/schools-filters-panel.test.ts`.
+
+**2026-11-29 — Openings: every class count is read, and an unread class label never prints as "0 leaving" (branch `claude/openings-honest-counts`; no migration).**
+Second pass on Niran's run list, fix 4. Two defects in what PR #76 shipped.
+(1) The catalog loader's four reads (`programs`, `program_class_counts`,
+`team_ranges`, `program_details`) were unpaged selects, and the database API
+returns at most 1,000 rows to one without an error. Staging holds 1,402
+class-count rows, so 49 of its 92 checked men's teams showed a dash under
+Openings although their counts exist. Production (739 rows) was about 70
+programs short of the same silent loss, and `team_ranges` keeps its history,
+so every re-import moved current ranges toward the cap too. All four reads
+now page with an exact count and a stable order (`selectAllRows`,
+lib/db/programs.ts). (2) A team with some unreadable class labels printed a
+plain count: Clemson men read "0 leaving" with 2 of 9 labels unread. Now a
+count with unread labels is a floor, "3+ leaving" ("At least 3 …" in the
+title), and nobody counted with unread labels is the empty-cell dash, never
+"0 leaving" (6 production teams). A real zero with every label read still
+prints "0 leaving". Checked on localhost against staging: 89 of 92 checked
+men's teams show a count (was 43), Villanova "5 leaving", Tulsa "3+ leaving",
+Clemson a dash. Tests: `lib/catalog/programs.test.ts`, `merge.test.ts`.
+
+**2026-11-29 — The rest of the site on the layout rules (branch `claude/design-rest`; no migration).**
+Every app, legal and error page title is the H1 step (21 files had 30, 32,
+38 or 40px, light or semibold). The header's Sign in is framed, not green,
+so each public page has one green button (`design-system-v2.test.ts` now
+allows nav.tsx zero). One choice-chip look (`components/seeded/ui/choice.ts`)
+for the tournament level and travel, Settings → Appearance and sign-up's
+Player/Parent (rectangles and joined boxes before). Number fields are mono,
+placeholders Inter. Pricing: per-month notes and table values with mono
+digits, table cells vertically centred. Diagnostic: quiet dashes in "Your
+profile so far", an edge on the night card. Parent stat tiles: digits mono,
+words Inter in every state. Back links one style. Visual only.
+
+**2026-11-29 — Plan on the layout rules; one card shell site-wide (branch `claude/design-plan`; no migration).**
+Site-wide: every app card is `rounded-card border border-line bg-card p-5
+sm:p-6` (57 shells had p-5, p-6, p-[22px], rounded-xl or rounded-card in
+mixed pairs) and every card h2 is the 18px panel step (8 were 16px). Plan:
+H1 step title, card-step profile name; stat tiles set digits in mono and
+words in Inter ("+0.32 a year" was all mono); "Closest schools" relation
+lines and checklist dates the same; checklist division tags are the one
+pill; fit pills one width. The paywall Plan, Events and Outreach show a
+free player (`PaidGate`) is rebuilt from the Seeded pieces: H1-step title
+(was light Inter with a Cormorant italic word), green pill (was terracotta),
+standard card, standard buttons (were 52px pills). Visual only.
+
+**2026-11-29 — Today on the layout rules (branch `claude/design-today`; no migration).**
+One card shape for the action rows, the check-in bar and the rail cards
+(radius, border, surface, padding); every card title the panel step, no
+icons (the family join card too); the date line is the eyebrow and the
+headline the H1 step; the "UTR · Update" chip is the same 24px pill as the
+one beside it (a hidden layer keeps a 44px tap on phones); the check-in bar
+has one primary, one secondary and one link; day names are labels, not mono.
+Shared: links inside data notes no longer push their line down on phones,
+the Estimate chip no longer stretches its line, and the phone footer wraps
+its links into rows. Visual only.
+
+**2026-11-29 — The school page on the layout rules (branch `claude/design-school-page`; no migration).**
+Every card has the same title style (`seededPanelHeading`, no icons) and
+padding (`seededCardPad`); the page title is the H1 step. Notes and source
+lines are one 13px note step (`DataNote` and the footnotes). The range bar's
+caption sets words in Inter and digits in mono (every page's range bar). The
+coaching staff is a three-column list under one header row with "Draft a
+coach email" beside the title; the roster's UTR column has a fixed number
+slot so every profile icon lines up, "not reliable" after the icon, a dash
+for no rating. Cost, acceptance and enrollment figures in mono. Visual only.
+
+**2026-11-29 — Layout rules, and the Schools list rebuilt on them (branch `claude/design-schools-list`; no migration).**
+Niran's design run: make the site one designed product. `docs/LAYOUT_RULES.md`
+sets one spacing scale, one type scale, mono tabular numbers, one pill size
+(`PILL_BASE`, shared by Pill, FitBadge, DataChip, EstimateChip), one line per
+table row, a quiet dash for an empty cell (`EmptyCell`) and one school tile.
+The Schools list is the first screen on it: the team line moved beside its
+bar so it shares the row's line with "5 leaving"; digits in mono via
+`NumText`; fixed-width fit pills; the Data column became "Checked" with a
+plain date (mockup 03) instead of pills that clipped; dashes for blank
+cells; initials tiles for every school (SHOW_LOGOS off); team, filters and
+sort in one toolbar; a phone layout of program + fit. Visual only: no number,
+fit label, fit rule or UTR display rule changed.
+
 **2026-11-29 — A Whop "canceling" membership keeps its paid tier until the period ends (branch `claude/whop-canceling-keeps-access`; no migration).**
 Niran's run list item 9, approved after the run ("Yes, fix it"). Whop's SDK
 has a `canceling` status (cancel at period end; paid through that date).

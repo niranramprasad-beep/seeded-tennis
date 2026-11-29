@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
+import Link from "next/link";
 import { Check, Copy, Users, UserPlus } from "lucide-react";
 import { PARENT_ROW_GENDER, PARENT_ROW_GRADE, familyFullMessage, type Player, type PlayerGender, type FamilyRole } from "@/lib/types";
 import { usePlayer } from "@/lib/context/player-context";
@@ -27,6 +28,7 @@ import {
   AuthFooterLink,
   AuthLegalLine,
   authInputClass,
+  authLinkClass,
   describedBy,
 } from "./auth-card";
 import { ChipRadioGroup } from "./chip-radio-group";
@@ -41,7 +43,8 @@ import { SIGNUP_CONSENT_NOTE } from "@/lib/legal/policy";
 import { cn } from "@/lib/utils";
 import { birthYearGradeHint, normalizeEmail, signupFailureSendBack } from "@/lib/signup-checks";
 import { useEmailField } from "./email-field";
-import { loginHrefForIntent, parsePlanIntent, planIntentName, resumeCheckoutPath } from "@/lib/plan-intent";
+import { loginHrefForIntent, parsePlanIntent, planIntentName, planIntentPrice, resumeCheckoutPath } from "@/lib/plan-intent";
+import { NumText } from "@/components/seeded/ui/num";
 
 // Board 21, "Sign up" (docs/DESIGN_MOCKUP_SPEC_V2.md), restyled into the
 // shared AuthCard. The board draws ONE screen — role chips, email, password,
@@ -491,29 +494,39 @@ export function SignupFlow({
         // report (the onboarding flow has its own sign-up step that does),
         // and people reach it from /pricing, /parents and /login with
         // nothing to save (independent review, 2026-11-16).
-        title={isParentSignup ? "Create your parent account" : "Create your free account"}
+        // With a paid plan picked on /pricing the card no longer says "free
+        // account. Free. No card." above a note about the plan: it names the
+        // plan and its price once, above BOTH ways to sign up, and says when
+        // money is taken (second pass, 2026-11-29).
+        title={
+          isParentSignup ? "Create your parent account" : planIntent ? "Create your account" : "Create your free account"
+        }
         subtitle={
-          isParentSignup
-            ? "Free. No card. Join your player's family with their code, or set one up for them."
-            : "Free. No card. See where you fit, then plan your season."
+          planIntent ? (
+            <>
+              Then checkout for the <strong className="font-semibold text-ink">{planIntentName(planIntent)}</strong>,{" "}
+              <NumText text={planIntentPrice(planIntent)} />. Nothing is charged until you confirm there.{" "}
+              <Link href="/pricing" className={authLinkClass}>
+                Change plan
+              </Link>
+            </>
+          ) : isParentSignup ? (
+            "Free. No card. Join your player's family with their code, or set one up for them."
+          ) : (
+            "Free. No card. See where you fit, then plan your season."
+          )
         }
         // A Google signup still lands on /auth/complete for birth year,
         // role and family — the under-13 consent gate has no bypass.
         // The role chip travels with it, so /auth/complete opens on Parent
-        // for someone who started on the parent page.
-        google={{ role: accountRole }}
+        // for someone who started on the parent page. A picked plan travels
+        // as `next`, so Google sign-up reaches the same checkout as email.
+        google={{ role: accountRole, next: planIntent ? resumeCheckoutPath(planIntent) : undefined }}
         error={error}
         errorId={ERROR_ID}
         footer={footer}
       >
         <form onSubmit={continueFromAccount} className="space-y-4" noValidate>
-          {planIntent && (
-            <p className="m-0 rounded-lg border border-line bg-cream/60 px-3.5 py-2.5 text-sm text-ink">
-              You picked the <strong className="font-semibold">{planIntentName(planIntent)}</strong> (
-              {planIntent.interval}). After you sign up you&apos;ll continue to checkout. Nothing is charged until
-              you confirm there.
-            </p>
-          )}
           <ChipRadioGroup<FamilyRole>
             label="I'm the"
             name="signup-role"
@@ -761,7 +774,7 @@ export function SignupFlow({
             loading={submitting}
             className="flex-1 sm:flex-none"
           >
-            {submitting ? "Creating…" : "Create free account"}
+            {submitting ? "Creating…" : afterSignupPath.startsWith("/pricing") ? "Create account" : "Create free account"}
           </SeededButton>
         </div>
       </form>

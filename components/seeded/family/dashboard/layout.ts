@@ -13,7 +13,7 @@ export const PILL_ROW = "mt-3 flex min-h-8 flex-wrap items-center gap-2";
 
 /** 40px heading -> content (rule 7). */
 export const KPI_ROW = "mt-10 grid grid-cols-1 items-stretch gap-5 sm:grid-cols-2 lg:grid-cols-4";
-export const KPI_CARD = "flex min-h-[152px] flex-col rounded-card border border-line bg-card p-5";
+export const KPI_CARD = "flex min-h-[152px] flex-col rounded-card border border-line bg-card p-5 sm:p-6";
 
 export const CHART_CARD = "mt-5 rounded-card border border-line bg-card p-5 sm:p-6";
 /** Title + legend row, the 240px plot, caption and note. */

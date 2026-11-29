@@ -7,14 +7,18 @@ import { cn } from "@/lib/utils";
 // Pixel-exact to DesignSystem.dc.html's ".btn" + variant classes: inline-flex,
 // gap 8px, min-height 44px, padding 0 18px, radius 8px, 15px/600 Inter.
 export const seededButtonVariants = cva(
-  "inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-transparent px-[18px] font-sans text-[15px] font-semibold transition-colors duration-150 focus-visible:outline-none disabled:pointer-events-none disabled:border-transparent disabled:bg-line disabled:text-stone-light",
+  // The border colour lives in each variant, never in this base: cva does
+  // not merge classes, so a base "border-transparent" beat the secondary
+  // variant's "border-input" wherever the class was used without cn(), and
+  // those secondary buttons drew no border ("Compare" on the school page).
+  "inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border px-[18px] font-sans text-[15px] font-semibold transition-colors duration-150 focus-visible:outline-none disabled:pointer-events-none disabled:border-transparent disabled:bg-line disabled:text-stone-light",
   {
     variants: {
       variant: {
-        primary: "bg-grass text-on-primary hover:bg-grass-600",
+        primary: "border-transparent bg-grass text-on-primary hover:bg-grass-600",
         secondary:
           "border-input bg-card text-ink hover:bg-subtle-hover",
-        ghost: "text-grass hover:bg-grass-50",
+        ghost: "border-transparent text-grass hover:bg-grass-50",
       },
     },
     defaultVariants: { variant: "primary" },
