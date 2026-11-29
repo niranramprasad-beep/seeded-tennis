@@ -14,6 +14,22 @@ Never edit or delete an older entry; correct it with a newer one.
 
 *(Entries after 2026-11-22 go here, newest first, above the snapshot.)*
 
+**2026-11-29 — Safety net: a "canceling" membership past its known period end is treated as Free (branch `claude/whop-canceling-period-end`; no migration).**
+Niran's follow-up to PR #79. A `canceling` member dropped to Free only when
+Whop sent `canceled`/`expired`. Now `hasAccess(status, periodEnd, now)`
+(lib/whop-sync.ts) also ends access for a `canceling` membership whose
+`current_period_end` we have and which has passed, so the next webhook or
+`/api/whop/sync` call for it revokes even if the closing update never came.
+The revoke stays scoped to the membership on record. No date, or an
+unreadable one, keeps access (never cut off on a guess); other statuses are
+unchanged. The webhook (`periodEndOf`) and the sync both pass the date;
+`/settings/billing` shows such a plan as "ended". Limit: it acts when a
+webhook or sync runs for that membership; nothing runs on a timer, and the
+period end is not stored, so a member with no further Whop traffic keeps the
+tier. Tests in `lib/whop-sync.test.ts` and `lib/billing-plan.test.ts`; the
+"passed" tests fail without the net. Not run against staging (no staging
+service-role key on this machine).
+
 **2026-11-29 — A Whop "canceling" membership keeps its paid tier until the period ends (branch `claude/whop-canceling-keeps-access`; no migration).**
 Niran's run list item 9, approved after the run ("Yes, fix it"). Whop's SDK
 has a `canceling` status (cancel at period end; paid through that date).

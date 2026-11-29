@@ -412,6 +412,12 @@ period end still revokes, scoped to the membership. Proven in unit tests
 running the real function there needs the staging service-role key, which
 this machine does not have. Still unknown: whether Whop sends `canceling` in
 practice or `active` + `cancel_at_period_end` (both now keep access).
+Safety net added the same day: a `canceling` membership past its known
+`current_period_end` is treated as ended on the next webhook or sync
+(`hasAccess`). **Still open:** nothing runs on a timer and the period end is
+not stored, so a member whose closing update never arrives AND who never
+triggers a sync keeps the tier. Closing that needs a stored period end (a
+`profiles` column, a migration) checked by `has_tier`, or a scheduled sweep.
 
 ### Checkout on an HTTPS preview
 

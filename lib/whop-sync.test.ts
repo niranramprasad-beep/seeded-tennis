@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "./db/database.types";
-import { applyMembershipToProfile, escapeLikePattern, findProfileIdByEmail } from "./whop-sync";
+import { applyMembershipToProfile, escapeLikePattern, findProfileIdByEmail, hasAccess } from "./whop-sync";
+import { periodEndOf } from "./whop-payload";
 
 // A stand-in for the service-role client, holding profile rows in memory and
 // answering only the four query shapes lib/whop-sync.ts actually builds.
@@ -270,6 +271,83 @@ describe("the anti-downgrade guard", () => {
       });
       expect(state[0].subscription_tier).toBe("family");
     }));
+});
+
+describe("the period-end safety net for 'canceling' (Niran, 2026-11-29)", () => {
+  const NOW = new Date("2026-12-15T12:00:00Z");
+  const PAST = "2026-12-01T00:00:00Z";
+  const FUTURE = "2027-01-01T00:00:00Z";
+
+  it("a canceling membership whose period end has passed goes to Free, even with no canceled/expired update", async () =>
+    withPlans(async () => {
+      for (const tier of ["player", "family"] as const) {
+        const { client, state } = fakeAdmin([
+          { id: "u1", subscription_tier: tier, whop_membership_id: "mem_1" },
+        ]);
+        const out = await applyMembershipToProfile(client, {
+          supabaseUserId: "u1",
+          membershipId: "mem_1",
+          planId: tier === "player" ? PLAYER_MONTHLY : FAMILY_MONTHLY,
+          status: "canceling",
+          periodEnd: PAST,
+          now: NOW,
+        });
+        expect(out, tier).toEqual({ applied: true, tier: "free", reason: "revoked" });
+        expect(state[0].subscription_tier, tier).toBe("free");
+      }
+    }));
+
+  it("a canceling membership still inside its paid period keeps the tier", async () =>
+    withPlans(async () => {
+      const { client, state } = fakeAdmin([
+        { id: "u1", subscription_tier: "family", whop_membership_id: "mem_1" },
+      ]);
+      const out = await applyMembershipToProfile(client, {
+        supabaseUserId: "u1",
+        membershipId: "mem_1",
+        planId: FAMILY_MONTHLY,
+        status: "canceling",
+        periodEnd: FUTURE,
+        now: NOW,
+      });
+      expect(out).toEqual({ applied: false, reason: "already-current" });
+      expect(state[0].subscription_tier).toBe("family");
+    }));
+
+  it("the expired net still only touches the membership on record", async () =>
+    withPlans(async () => {
+      // An old canceling membership past its end must not revoke a newer one.
+      const { client, state } = fakeAdmin([
+        { id: "u1", subscription_tier: "player", whop_membership_id: "mem_new" },
+      ]);
+      const out = await applyMembershipToProfile(client, {
+        supabaseUserId: "u1",
+        membershipId: "mem_old",
+        planId: FAMILY_MONTHLY,
+        status: "canceling",
+        periodEnd: PAST,
+        now: NOW,
+      });
+      expect(out).toEqual({ applied: false, reason: "not-this-users-membership" });
+      expect(state[0].subscription_tier).toBe("player");
+    }));
+
+  it("hasAccess: only a known, passed date ends a canceling membership; other statuses are unchanged", () => {
+    expect(hasAccess("canceling", PAST, NOW)).toBe(false);
+    expect(hasAccess("canceling", FUTURE, NOW)).toBe(true);
+    expect(hasAccess("canceling", NOW.toISOString(), NOW)).toBe(false); // ends at that instant
+    expect(hasAccess("canceling", null, NOW)).toBe(true); // no date: never cut off on a guess
+    expect(hasAccess("canceling", "not a date", NOW)).toBe(true);
+    expect(hasAccess("active", PAST, NOW)).toBe(true); // renewal dates pass; Whop renews
+    expect(hasAccess("past_due", FUTURE, NOW)).toBe(false);
+    expect(hasAccess("canceled", FUTURE, NOW)).toBe(false);
+  });
+
+  it("the webhook payload's current_period_end reaches the rule", () => {
+    expect(periodEndOf({ current_period_end: PAST })).toBe(PAST);
+    expect(periodEndOf({ current_period_end: null })).toBeNull();
+    expect(periodEndOf({})).toBeNull();
+  });
 });
 
 describe("revoking access", () => {

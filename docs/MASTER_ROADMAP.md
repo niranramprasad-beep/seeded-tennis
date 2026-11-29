@@ -105,8 +105,10 @@ Status lines are claims about live systems. Re-check the source each one names.
   The Google sign-up path does not carry it yet.
 - **Whop "canceling" keeps access (2026-11-29, Niran):** a membership set to
   cancel at period end keeps its paid tier until Whop says it has ended
-  (`ACCESS_GRANTING_STATUSES`, lib/whop-sync.ts). Unit-proven; not run against
-  staging.
+  (`ACCESS_GRANTING_STATUSES`, lib/whop-sync.ts). Safety net (same day): a
+  `canceling` membership past its known `current_period_end` counts as ended
+  on the next webhook or sync for it (`hasAccess`). Nothing runs on a timer.
+  Unit-proven; not run against staging.
 - **Plan UTR and fit wording (PR #64, merged 2026-11-27):** one stored Plan UTR (`planGoalUtr`, no migration) judges fit on
   Schools, Plan, Today, school pages and the tournament checker. It replaced
   the "what if" slider. /plan shows quarterly checkpoints and one realism

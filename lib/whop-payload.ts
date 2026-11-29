@@ -29,6 +29,8 @@ export interface MembershipEventData {
   plan_id?: string;
   plan?: { id?: string } | null;
   metadata?: Record<string, unknown> | null;
+  /** When the current paid period ends (ISO 8601), or null. */
+  current_period_end?: string | null;
   /** The live resource has no top-level email and `member` is often null, so
    * every path here is a maybe. The email fallback is best-effort by
    * design — see findProfileIdByEmail. */
@@ -72,4 +74,10 @@ export function emailOf(data: MembershipEventData): string | null {
 export function supabaseUserIdOf(data: MembershipEventData): string | null {
   const value = data.metadata?.supabase_user_id;
   return typeof value === "string" && value.length > 0 ? value : null;
+}
+
+/** The membership's current period end, or null when the payload has none. */
+export function periodEndOf(data: MembershipEventData): string | null {
+  const v = data.current_period_end;
+  return typeof v === "string" && v ? v : null;
 }

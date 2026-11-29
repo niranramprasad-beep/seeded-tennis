@@ -26,6 +26,23 @@ import { tierForPlanId } from "@/lib/whop";
  * purpose (a failed payment). */
 export const ACCESS_GRANTING_STATUSES = new Set(["active", "trialing", "completed", "canceling"]);
 
+/**
+ * Whether a membership grants access right now.
+ *
+ * The safety net for `canceling` (Niran, 2026-11-29): access normally ends
+ * when Whop sends `canceled`/`expired`, but if that update never arrives, a
+ * `canceling` membership whose period end we know and which has passed is
+ * treated as ended. A missing or unreadable date keeps access: we only cut
+ * someone off on a date Whop gave us. Every other status is unchanged.
+ */
+export function hasAccess(status: string, periodEnd: string | null | undefined, now: Date = new Date()): boolean {
+  if (!ACCESS_GRANTING_STATUSES.has(status)) return false;
+  if (status !== "canceling" || !periodEnd) return true;
+  const end = Date.parse(periodEnd);
+  if (!Number.isFinite(end)) return true;
+  return end > now.getTime();
+}
+
 export interface MembershipFacts {
   /** The Supabase account this membership belongs to. */
   supabaseUserId: string;
@@ -35,6 +52,11 @@ export interface MembershipFacts {
   planId: string | null;
   /** Whop's lifecycle status for the membership. */
   status: string;
+  /** Whop's `current_period_end` (ISO 8601), when the payload carries it. A
+   * `canceling` membership past this date is treated as ended (hasAccess). */
+  periodEnd?: string | null;
+  /** For tests; defaults to now. */
+  now?: Date;
 }
 
 export type ApplyOutcome =
@@ -75,7 +97,7 @@ export async function applyMembershipToProfile(
   admin: SupabaseClient<Database>,
   facts: MembershipFacts
 ): Promise<ApplyOutcome> {
-  const granting = ACCESS_GRANTING_STATUSES.has(facts.status);
+  const granting = hasAccess(facts.status, facts.periodEnd, facts.now);
 
   if (granting) {
     const newTier = tierForPlanId(facts.planId);
@@ -114,7 +136,8 @@ export async function applyMembershipToProfile(
     return { applied: true, tier: newTier, reason: "granted" };
   }
 
-  // Not access-granting: a cancel, expiry or failed payment.
+  // Not access-granting: a cancel, expiry or failed payment — or a
+  // `canceling` membership whose paid period has already ended (hasAccess).
   const { data, error } = await admin
     .from("profiles")
     .update({ subscription_tier: "free" })

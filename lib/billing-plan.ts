@@ -1,3 +1,4 @@
+import { hasAccess } from "@/lib/whop-sync";
 import { TIER_PRICE_USD, type SubscriptionTier } from "@/lib/types";
 import {
   LEGACY_PLAN_PRICE_USD,
@@ -71,10 +72,11 @@ export function describePaidPlan(
 }
 
 /** Whop's status, reduced to what the page says about it. */
-export function planStatus(m: BillingMembership): PaidPlanStatus {
+export function planStatus(m: BillingMembership, now: Date = new Date()): PaidPlanStatus {
   if (m.status === "past_due" || m.status === "unresolved") return "past-due";
-  // Paid through the period end, set to stop then (lib/whop-sync.ts).
-  if (m.status === "canceling") return "canceling";
+  // Paid through the period end, set to stop then (lib/whop-sync.ts). Once a
+  // known period end has passed it has ended, the same rule as hasAccess().
+  if (m.status === "canceling") return hasAccess(m.status, m.currentPeriodEnd, now) ? "canceling" : "ended";
   if (m.status === "active" || m.status === "trialing" || m.status === "completed") {
     return m.cancelAtPeriodEnd ? "canceling" : "active";
   }

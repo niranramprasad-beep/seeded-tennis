@@ -7,6 +7,7 @@ import { applyMembershipToProfile, findProfileIdByEmail } from "@/lib/whop-sync"
 import {
   HANDLED_WEBHOOK_EVENTS,
   emailOf,
+  periodEndOf,
   planIdOf,
   supabaseUserIdOf,
   type MembershipEvent,
@@ -150,6 +151,7 @@ async function handleWebhook(req: Request) {
     membershipId,
     planId,
     status,
+    periodEnd: periodEndOf(data),
   });
 
   if (outcome.reason === "write-failed") {

@@ -3,7 +3,7 @@ import { getRequestScopedSupabase } from "@/lib/api-auth";
 import { rateLimited } from "@/lib/rate-limit";
 import { getSupabaseAdmin } from "@/lib/supabase/admin";
 import { allConfiguredPlanIds, getWhop } from "@/lib/whop";
-import { ACCESS_GRANTING_STATUSES, applyMembershipToProfile } from "@/lib/whop-sync";
+import { applyMembershipToProfile, hasAccess } from "@/lib/whop-sync";
 import { logServerError, logServerEvent } from "@/lib/server-log";
 
 const ROUTE = "/api/whop/sync";
@@ -65,7 +65,7 @@ export async function POST(req: Request) {
   // is a handful of calls on a path that runs once after a purchase, which
   // is a fine trade against the alternative: storing a Whop user id we do
   // not otherwise need.
-  let matched: { id: string; planId: string | null; status: string } | null = null;
+  let matched: { id: string; planId: string | null; status: string; periodEnd: string | null } | null = null;
   let reachedWhop = false;
 
   for (const planId of planIds) {
@@ -77,16 +77,18 @@ export async function POST(req: Request) {
         const metadata = membership.metadata as Record<string, unknown> | null;
         if (metadata?.supabase_user_id !== ctx.user.id) continue;
         const status = String(membership.status ?? "");
+        const periodEnd = membership.current_period_end ?? null;
+        const access = hasAccess(status, periodEnd);
         // Prefer an access-granting membership if the person has more than
         // one on record; otherwise take the first match so a cancellation
         // still reconciles.
-        if (!matched || ACCESS_GRANTING_STATUSES.has(status)) {
+        if (!matched || access) {
           // `variant_id` since the 2026-11-14 API version. Falls back to
           // the variant we filtered by, which is the same id by
           // construction.
-          matched = { id: membership.id, planId: membership.variant_id ?? planId, status };
+          matched = { id: membership.id, planId: membership.variant_id ?? planId, status, periodEnd };
         }
-        if (ACCESS_GRANTING_STATUSES.has(status)) break;
+        if (access) break;
       }
     } catch (err) {
       logServerError("whop.sync.list_failed", err, { route: ROUTE });
@@ -116,6 +118,7 @@ export async function POST(req: Request) {
     membershipId: matched.id,
     planId: matched.planId,
     status: matched.status,
+    periodEnd: matched.periodEnd,
   });
 
   if (outcome.reason === "write-failed") {
