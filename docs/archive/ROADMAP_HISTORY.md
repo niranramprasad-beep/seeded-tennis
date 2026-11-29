@@ -14,6 +14,14 @@ Never edit or delete an older entry; correct it with a newer one.
 
 *(Entries after 2026-11-22 go here, newest first, above the snapshot.)*
 
+**2026-11-29 — Schools list: an untracked Academics or Data cell is left blank (branch `claude/schools-list-blank-untracked`; no migration).**
+Niran's run list, fix 2. The Academics cell printed "Not tracked" for every
+sheet program without a U.S. News rank, and the Data cell printed "Not
+tracked" for every team without a checked roster. Both cells are now empty
+in that case (`schoolsListAcademicsCell`, and the Data chip renders only for
+a `utrRange`). The column headers, the Academics filter, the school page and
+fit are unchanged. Guard: `lib/school-academics.test.ts`.
+
 **2026-11-29 — Range bar tooltip and school-page sentence: an unchecked team's estimates read "est. 10.5" (branch `claude/estimate-tooltip-sentence`; no migration).**
 After PR #72 the Schools list said "Team est. 10.5", but the range bar's
 hover tooltip still said "Floor 9.xx · Average 10.xx · Top of range 11.xx"

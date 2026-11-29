@@ -39,3 +39,12 @@ export function academicRankSentence(usNewsRanking: number | null): string {
   if (usNewsRanking === null) return "U.S. News academic rank: not tracked.";
   return `U.S. News academic rank #${usNewsRanking}.`;
 }
+
+/** The Schools list's Academics cell: the tier label, or an empty string
+ *  when the catalogue has no rank. The list leaves an untracked cell blank
+ *  instead of printing "Not tracked" (Niran, 2026-11-29); the filter and
+ *  the school page are unchanged. */
+export function schoolsListAcademicsCell(usNewsRanking: number | null): string {
+  const tier = academicTier(usNewsRanking);
+  return tier === "notTracked" ? "" : ACADEMIC_TIER_LABEL[tier];
+}

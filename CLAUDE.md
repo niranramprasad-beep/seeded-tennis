@@ -39,7 +39,7 @@ pre-redesign commits that never landed — don't merge it.
 - Before modifying auth/authorization, read the live policies (`pg_policies`) and the 022 trigger. Never replace RLS with a client-side check — `AuthGate`/`PaidGate` are cosmetic.
 - Run `rm -rf .next && npx tsc --noEmit && npm run lint && npx vitest run` before saying something works.
 - Use one fit-band path: `classifySchoolFit` must always get a projection that can return "out-of-range".
-- Show "Not tracked" for missing data — except on school pages, where an untracked field is left out instead (Niran, 2026-11-27). Show the source and date next to any roster number.
+- Show "Not tracked" for missing data — except on school pages, where an untracked field is left out instead (Niran, 2026-11-27), and the Schools list's Academics/Data cells, which are left blank (Niran, 2026-11-29). Show the source and date next to any roster number.
 - Keep secrets out of code, docs, logs, screenshots, and commits. Names only.
 
 ## Never

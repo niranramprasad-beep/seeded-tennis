@@ -83,6 +83,10 @@ Status lines are claims about live systems. Re-check the source each one names.
   The division/state sub-line, the player's rating and the full banded range
   moved to the bar's tooltip (which now opens without a rating too), the
   name's hover title and the school page. Nothing was deleted.
+- **Schools list blanks (2026-11-29, Niran):** where the Academics or Data
+  column would say "Not tracked", the cell is empty (`schoolsListAcademicsCell`;
+  the Data chip shows only for a checked roster). School pages already left
+  untracked fields out.
 - **Plan UTR and fit wording (PR #64, merged 2026-11-27):** one stored Plan UTR (`planGoalUtr`, no migration) judges fit on
   Schools, Plan, Today, school pages and the tournament checker. It replaced
   the "what if" slider. /plan shows quarterly checkpoints and one realism
@@ -109,7 +113,7 @@ Status lines are claims about live systems. Re-check the source each one names.
   logos (11 of 37 schools) and the other UI fixes from 22–23 Nov are merged.
   Three colour directions sit behind a preview-only switch. "Blue Court" is the
   pick to show Niran on 27 Nov. Making it the default waits for his OK.
-  Collapsed sidebar (2026-11-29, PR pending): the logo now sits on the same
+  Collapsed sidebar (2026-11-29, PR #70, merged): the logo now sits on the same
   x=38 centre line as the chevron, search, the five nav icons, Tools and the
   avatar; it used to hug the left edge. The expanded sidebar is untouched.
 - **Sign-in and domain:** every `*.vercel.app` production name now redirects to
