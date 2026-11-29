@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { Info } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { PILL_BASE } from "./pill";
 
 /**
  * Design system v2, rule 2: ONE calm data note per card, at most — an info
@@ -53,7 +54,8 @@ export function EstimateChip({ className, label = "Estimate" }: { className?: st
   return (
     <span
       className={cn(
-        "inline-flex items-center whitespace-nowrap rounded-pill border border-dashed border-stone px-2 py-0.5 text-xs font-semibold text-stone",
+        PILL_BASE,
+        "border-dashed border-stone text-stone",
         className
       )}
     >

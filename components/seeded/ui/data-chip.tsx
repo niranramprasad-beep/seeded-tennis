@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { Check } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { PILL_BASE } from "./pill";
 
 export type DataChipStatus = "verified" | "updated" | "estimated" | "missing";
 
@@ -24,7 +25,7 @@ export function DataChip({
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1.5 whitespace-nowrap rounded-pill border px-2.5 py-1 text-xs font-semibold",
+        PILL_BASE,
         STATUS_CLASS[status],
         className
       )}

@@ -1,0 +1,87 @@
+# Seeded layout rules (2026-11-29)
+
+One short rulebook for every screen. It sits on top of the design system's
+tokens and eight rules in `docs/DESIGN_MOCKUP_SPEC_V2.md` (board 23) and the
+approved mockups in `~/seeded-mockups`. Where a page differs from these rules,
+the page is wrong. Each rule names the one piece of code that carries it, so a
+page uses the piece instead of re-typing the classes.
+
+## 1. Spacing: one scale
+
+4 · 8 · 12 · 16 · 20 · 24 · 32 · 40 · 64 · 96 px. Nothing in between.
+
+| Where | Value |
+|---|---|
+| Between page sections | 96 desktop, 64 phone (`.seeded-stack`, `.seeded-section-y`) |
+| Page title → first content | 24 |
+| Section heading → its content | 16 inside the app, 40 on marketing pages |
+| Between cards | 20 (`gap-5`) |
+| Card padding | 24 desktop, 20 phone (`p-5 sm:p-6`) |
+| Table cell | 12 vertical, 16 horizontal; row at least 56 tall |
+| Label → value | 4 |
+
+## 2. Type: one scale
+
+| Step | Size | Face |
+|---|---|---|
+| Display (home hero) | 56 / 36 phone | Inter Tight 700 |
+| Page title (H1) | 36 / 28 phone | Inter Tight 700 (`seededSectionHeading`) |
+| Card title (H2) | 24 / 20 phone | Inter Tight 700 (`seededCardHeading`) |
+| Sub-head (H3) | 18 | Inter 600 |
+| Body | 16; 15 inside tables and dense cards | Inter 400 |
+| Small | 14 | Inter 400 |
+| Label / column head / eyebrow | 12, uppercase, 0.08em | Inter 600, stone |
+
+Two text colours: ink for what you read, stone for what explains it. A third
+(stone-light) only for the empty-cell dash and disabled text.
+
+## 3. Numbers: one face, digits that line up
+
+Every data number (UTR, team numbers, prices, dates and counts in tables and
+tiles) is JetBrains Mono. `<Num>` sets one number; `<NumText>` sets a phrase
+("5 leaving", "Team avg 13.20", "Top 25") with its digits in mono and its
+words in Inter at the same size and baseline. Every page has tabular figures
+(`body` in `app/globals.css`), so a column of numbers lines up even in Inter.
+
+This changes no number: UTR display rules stay where they are
+(`formatTeamUtr`, `formatTeamAverage`, `formatTeamEstimate`, `utrSourceLabel`).
+
+## 4. Tables and rows: one line per row
+
+- Every cell in a row sits on the same line: rows are `items-center`, and a
+  cell holds one line. A caption under a bar, a second line under a number:
+  move it beside, or into the cell's tooltip.
+- Column heads are the label step (12, uppercase, stone).
+- An empty cell is a quiet dash: `<EmptyCell />` (stone-light "—", read aloud
+  as "Not tracked"). Never a blank hole, never "Not tracked" spelled out in a
+  table.
+- A column is at least as wide as its widest content. Nothing is cut off at
+  the table edge; the table scrolls sideways on a phone instead.
+
+## 5. Pills: one size
+
+`PILL_BASE` (`components/seeded/ui/pill.tsx`): 24 tall, 10 side padding,
+12 semibold, 14 icon, never wraps. `Pill`, `FitBadge`, `DataChip` and
+`EstimateChip` all use it. In a table column a pill takes the column's fixed
+pill width (`PILL_COLUMN_WIDTH`, 120) so every pill in the column is the same
+width and none is clipped. At most two pills in a row (Figma 03).
+
+## 6. School tiles: one style
+
+Every school shows the same tile: its initials on the division tint, 36 in
+lists, 48 on the school page (`SchoolMark`). Three letters at 12 px; a
+four-letter name ("UCLA") at 10 px so it never crowds the edge. Logos are off
+(only 11 of 202 schools had one, so the list mixed white logo tiles with
+letter tiles). The logo files and their sources stay; turning them back on is
+one constant in `school-mark.tsx`.
+
+## 7. Colour
+
+Tokens only (`tailwind.config.ts` → `app/globals.css`), never a raw hex in a
+component. One green button per screen. Lime marks "you" only. Every page is
+checked in light and dark.
+
+## 8. Checked before a page ships
+
+Light and dark, 1440 and 375, before and after screenshots
+(`node scripts/design-audit.mjs <label> <page>`), and the full gate.

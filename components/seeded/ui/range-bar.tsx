@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { useReducedMotion } from "framer-motion";
 import { cn, formatPlayerUtr, formatTeamAverage, formatTeamEstimate, formatTeamUtr, formatUtrEstimate, formatUtrFor } from "@/lib/utils";
 import { rangeBarYouLine } from "@/lib/fit-copy";
+import { NumText } from "./num";
 
 interface RangeBarProps {
   /** Filled range, both 0–100, measured from the left edge. */
@@ -21,6 +22,10 @@ interface RangeBarProps {
    *  the Schools list prints its one line at a readable size (Niran,
    *  2026-11-29). The mono face and tabular figures stay. */
   captionClassName?: string;
+  /** "side" puts the caption to the LEFT of the bar on the same line, in a
+   *  fixed-width slot, so a table row stays one line and every row's bar
+   *  starts at the same x (docs/LAYOUT_RULES.md §4). Default "below". */
+  captionPlacement?: "below" | "side";
   className?: string;
   /** Raw UTR values behind the positions above — optional only for a
    * couple of illustrative/dev-only usages with no real numbers behind
@@ -77,6 +82,7 @@ export function RangeBar({
   youPct,
   caption,
   captionClassName,
+  captionPlacement = "below",
   className,
   low,
   median,
@@ -126,8 +132,15 @@ export function RangeBar({
 
   const transitionClass = reduceMotion ? "" : "transition-[left,right] duration-200 ease-out";
 
+  const side = captionPlacement === "side" && Boolean(caption);
+
   return (
-    <div className={className}>
+    <div className={cn(side && "flex items-center gap-3", className)}>
+      {side && (
+        <span className={cn("shrink-0 whitespace-nowrap sm:w-[120px]", captionClassName ?? "text-[13px] text-stone")}>
+          <NumText text={caption!} />
+        </span>
+      )}
       <div
         ref={trackRef}
         // Its ::after extends the hit area to 50px (see below); the harness
@@ -158,7 +171,10 @@ export function RangeBar({
             : undefined
         }
         className={cn(
-          "group relative mt-2 h-2.5 rounded-pill bg-line",
+          "group relative h-2.5 rounded-pill bg-line",
+          // Side mode is a table cell: on phones the cell is the team line
+          // alone (the bar and its tooltip are on the school page).
+          side ? "hidden min-w-[64px] flex-1 sm:block" : "mt-2",
           hasDetail &&
             "cursor-pointer after:absolute after:-inset-y-5 after:inset-x-0 after:content-[''] sm:after:hidden"
         )}
@@ -233,7 +249,7 @@ export function RangeBar({
           </div>
         )}
       </div>
-      {caption && (
+      {caption && !side && (
         <span className={cn("mt-2 block font-mono tabular-nums", captionClassName ?? "text-[13px] text-stone")}>{caption}</span>
       )}
     </div>

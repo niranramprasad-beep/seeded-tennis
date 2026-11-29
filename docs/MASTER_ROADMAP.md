@@ -167,6 +167,16 @@ Known and accepted, not blockers:
 
 ---
 
+- **Layout rules (2026-11-29, Niran):** [`LAYOUT_RULES.md`](LAYOUT_RULES.md)
+  is the one short rulebook for spacing, type, numbers, tables, pills and
+  school tiles. The Schools list follows it first: each row is one line (the
+  team line sits beside its bar), "5 leaving" / "Team avg 13.20" / "Top 25"
+  set their digits in JetBrains Mono, fit pills are one fixed size, the
+  Checked column is a plain date (mockup 03), empty cells are a quiet dash,
+  every school has the same initials tile (logos off: 11 of 202 had one), and
+  phones show program + fit (or the team line). No number, label or fit rule
+  changed. Before/after: `~/seeded-evidence/design-revamp/`.
+
 ## NEXT 10 TASKS
 
 Updated 2026-11-27. Previous lists are in `archive/ROADMAP_HISTORY.md`.
@@ -197,7 +207,10 @@ Updated 2026-11-27. Previous lists are in `archive/ROADMAP_HISTORY.md`.
    - Then structured data on public school pages.
 4. **`Player.currentUTR: number | null`.** Removes the `0` sentinel (139 uses in
    38 non-test files, counted 2026-11-21).
-5. **UI revamp, one screen per PR.** Open: SeededCard/Pill primitives, the cuts in
+5. **UI revamp, one screen per PR.** Since 2026-11-29 every screen follows
+   [`LAYOUT_RULES.md`](LAYOUT_RULES.md) (one spacing/type scale, mono numbers,
+   one pill size, one line per table row, a dash for an empty cell, one school
+   tile). Done: Schools list. Open: the other screens in that run's order, the cuts in
    [`COPY_CUTS.md`](COPY_CUTS.md), signup field order, the family page, a visual
    check. The Figma file (DECISIONS 2026-11-22) beats
    [`DESIGN_MOCKUP_SPEC_V2.md`](DESIGN_MOCKUP_SPEC_V2.md) where they differ.

@@ -14,6 +14,19 @@ Never edit or delete an older entry; correct it with a newer one.
 
 *(Entries after 2026-11-22 go here, newest first, above the snapshot.)*
 
+**2026-11-29 — Layout rules, and the Schools list rebuilt on them (branch `claude/design-schools-list`; no migration).**
+Niran's design run: make the site one designed product. `docs/LAYOUT_RULES.md`
+sets one spacing scale, one type scale, mono tabular numbers, one pill size
+(`PILL_BASE`, shared by Pill, FitBadge, DataChip, EstimateChip), one line per
+table row, a quiet dash for an empty cell (`EmptyCell`) and one school tile.
+The Schools list is the first screen on it: the team line moved beside its
+bar so it shares the row's line with "5 leaving"; digits in mono via
+`NumText`; fixed-width fit pills; the Data column became "Checked" with a
+plain date (mockup 03) instead of pills that clipped; dashes for blank
+cells; initials tiles for every school (SHOW_LOGOS off); team, filters and
+sort in one toolbar; a phone layout of program + fit. Visual only: no number,
+fit label, fit rule or UTR display rule changed.
+
 **2026-11-29 — A Whop "canceling" membership keeps its paid tier until the period ends (branch `claude/whop-canceling-keeps-access`; no migration).**
 Niran's run list item 9, approved after the run ("Yes, fix it"). Whop's SDK
 has a `canceling` status (cancel at period end; paid through that date).

@@ -3,7 +3,7 @@ import type { Division } from "@/lib/types";
 
 // Design polish round 1 (Figma "WD — NiranRamprasad — Seeded", 03/04b): a
 // small initials tile so a school row isn't all text. Initials come from the
-// school's own short name; the tint says the division. Nothing here needs a
+// school's own short name, on one tile colour for every school. Nothing here needs a
 // source, so it is what a school shows when it has no logo we may use, and
 // what stays if a logo does not load (school-mark.tsx).
 
@@ -27,34 +27,35 @@ export function schoolInitials(name: string): string {
   return (first[0] + words[1][0]).toUpperCase();
 }
 
-const DIVISION_TINT: Record<Division, string> = {
-  D1: "border-grass-100 bg-grass-50 text-grass",
-  D2: "border-[rgb(var(--c-sage-tint-border))] bg-[rgb(var(--c-sage-tint-bg))] text-[rgb(var(--c-sage-tint-text))]",
-  D3: "border-[rgb(var(--c-gold-tint-border))] bg-[rgb(var(--c-gold-tint-bg))] text-[rgb(var(--c-gold-tint-text))]",
-};
-
 export function SchoolMonogram({
   name,
-  division,
   size = "sm",
   className,
 }: {
   name: string;
-  division: Division;
+  /** Kept for callers; every school now shares one tile colour. */
+  division?: Division;
   size?: "sm" | "lg";
   className?: string;
 }) {
+  const initials = schoolInitials(name);
   return (
     <span
       aria-hidden
       className={cn(
-        "inline-flex shrink-0 items-center justify-center rounded-[10px] border font-semibold tracking-tight",
-        size === "lg" ? "h-12 w-12 text-base" : "h-9 w-9 text-xs",
-        DIVISION_TINT[division],
+        "inline-flex shrink-0 items-center justify-center rounded-[10px] border font-seeded font-bold leading-none tracking-[-0.01em]",
+        // Four letters ("UCLA") step down so they never crowd the tile's
+        // edge (docs/LAYOUT_RULES.md §6).
+        size === "lg"
+          ? cn("h-12 w-12", initials.length > 3 ? "text-[13px]" : "text-base")
+          : cn("h-9 w-9", initials.length > 3 ? "text-[10px]" : "text-xs"),
+        // One tile colour for every school (docs/LAYOUT_RULES.md §6): the
+        // division tints made a column of three colours with no key.
+        "border-line bg-panel text-ink",
         className
       )}
     >
-      {schoolInitials(name)}
+      {initials}
     </span>
   );
 }
