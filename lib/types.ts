@@ -211,6 +211,9 @@ export interface School {
 /** "2 leaving": real grad-year math from the checked roster, with its source. */
 export interface SchoolLeaving {
   count: number;
+  /** True when some class labels were unreadable, so `count` is a floor
+   *  ("2+ leaving"). Never true with a count of 0 (that is no value at all). */
+  atLeast: boolean;
   /** "2026-27" */
   season: string;
   /** yyyy-mm-dd the roster was read. */

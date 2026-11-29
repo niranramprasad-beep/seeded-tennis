@@ -564,7 +564,12 @@ export function SeededSchoolsBrowser({
   // "Saved" most often — used to leave "37 men's programs." above a
   // one-row table. Filters still persist (a family that narrowed the list
   // expects it narrowed next visit); the line now says so.
-  const catalogCount = allSchools.filter((s) => s.gender === gender).length;
+  const sideSchools = useMemo(() => allSchools.filter((s) => s.gender === gender), [allSchools, gender]);
+  const catalogCount = sideSchools.length;
+  // What a ranking or region filter cannot place, so the panel can say it
+  // leaves them out (no silent hiding).
+  const unrankedCount = sideSchools.filter((s) => s.usNewsRanking === null).length;
+  const noLocationCount = sideSchools.filter((s) => regionForState(s.state) === null).length;
   const countLine =
     visible.length === catalogCount
       ? `${plural(catalogCount, `${genderLabel} program`, `${genderLabel} programs`)}.`
@@ -778,6 +783,8 @@ export function SeededSchoolsBrowser({
             academic={academicValue}
             setAcademic={(v) => setMaxRank(maxRankForAcademic(v))}
             resultCount={visible.length}
+            unrankedCount={unrankedCount}
+            noLocationCount={noLocationCount}
           />
         <label className="flex items-center gap-1.5 text-xs font-medium text-stone sm:ml-auto">
           Sort

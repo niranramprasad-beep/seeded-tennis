@@ -87,10 +87,18 @@ Status lines are claims about live systems. Re-check the source each one names.
   and Academics dropdowns became one "Filters" button and side panel, with the
   active choices as removable pills. Choices are remembered in this browser
   (`seeded.schools.filters`), as before.
+  Second pass the same day: the panel uses the shared choice pills
+  (LAYOUT_RULES §5b), says how many programs a ranking or region filter
+  leaves out, shows a count instead of pills on phones, and the search box
+  now matches city, state and conference as it says (`schoolMatchesQuery`).
 - **Openings column (2026-11-29, Niran):** the Schools list shows "2 leaving"
   — players in their final season on the current season's checked roster
   (`School.leaving`, `leavingFor`), with season and read date in the hover
   title. Blank without class data. A count, never "open spots".
+  Second pass the same day: unread class labels make it a floor ("3+
+  leaving") or, with nobody counted, a dash, never "0 leaving"; and the
+  catalog loader pages its reads, so nothing past the API's 1,000-row cap is
+  dropped (`selectAllRows`).
 - **One banded number when floor and top match (2026-11-29, Niran):** a
   team whose floor and top share a whole number reads "Team 8.xx", not
   "Team 8.xx–8.xx" (`formatTeamUtrRange`, every caption and sentence that
