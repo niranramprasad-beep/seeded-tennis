@@ -201,6 +201,23 @@ export interface School {
   rosterUrl?: string | null;
   /** The imported program (048) this school is, for its roster page (054). */
   programSlug?: string;
+  /** Players in their final season on the current season's checked roster
+   *  (program_class_counts, 048), for the Schools list's Openings column.
+   *  Absent when there is no class data, the class labels were unreadable,
+   *  or the roster is from an earlier season. A count, never "open spots". */
+  leaving?: SchoolLeaving;
+}
+
+/** "2 leaving": real grad-year math from the checked roster, with its source. */
+export interface SchoolLeaving {
+  count: number;
+  /** "2026-27" */
+  season: string;
+  /** yyyy-mm-dd the roster was read. */
+  sourceDate: string;
+  /** Listed players whose class year could not be read (count may be low). */
+  unknownClassCount: number;
+  playersListed: number;
 }
 
 /** A sourced team range (team_ranges, migration 048). low = floor (lower

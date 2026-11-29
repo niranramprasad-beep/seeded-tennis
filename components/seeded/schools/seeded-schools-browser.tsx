@@ -15,7 +15,7 @@ import {
 } from "@/lib/school-fit";
 import { loadUtrEntries } from "@/lib/db/plan";
 import { teamRangeNote } from "@/lib/db/schools";
-import { formatIsoDate } from "@/lib/catalog/programs";
+import { formatIsoDate, leavingLabel, leavingTitle } from "@/lib/catalog/programs";
 import { parseLocalDate } from "@/lib/time";
 import { regionForState, ALL_REGIONS, type SchoolRegion } from "@/lib/school-regions";
 import { ACADEMIC_RANK_SOURCE_LABEL, ACADEMIC_TIER_LABEL, schoolsListAcademicsCell, type AcademicTier } from "@/lib/school-academics";
@@ -53,14 +53,9 @@ const selectClass =
 
 type ChipFilter = "all" | FitBand | "saved";
 
-// Neither School (lib/types.ts) nor any loader has a real "openings" or
-// "data verification" field yet — every row genuinely has nothing to show
-// here today, which is why both the Openings and Data table columns always
-// render "Not tracked". These two tiny lookups are the single real source
-// each column's value comes from, so the moment either field is added to
-// the catalog, branching on it here is the only change needed — the
-// column-hiding logic below (which reads these, not a hardcoded flag) picks
-// it up automatically.
+// The Data column's chip. The Openings column reads School.leaving (the
+// checked roster's class counts) directly; both leave a row with nothing
+// to show blank, and each column hides when no visible row has a value.
 interface ColumnChip {
   status: DataChipStatus;
   label: string;
@@ -71,9 +66,6 @@ interface ColumnChip {
 const TODAY_UTR_HREF = "/today?utr=1";
 
 const NOT_TRACKED: ColumnChip = { status: "missing", label: "Not tracked" };
-function openingsChip(_s: School): ColumnChip {
-  return NOT_TRACKED;
-}
 // The Data column: a school whose range comes from a hand-checked official
 // roster says so, with the date. Never "Verified" (DATA_QUALITY.md: the
 // number + its source and date, not a stamp).
@@ -507,12 +499,10 @@ export function SeededSchoolsBrowser({
   const compareSchools = ranked.filter((s) => compareSlugs.includes(s.slug));
 
   // Live against the actual rendered rows (`visible`, after every active
-  // filter), re-evaluated on every render — not a one-time decision. Hides
-  // a column only when EVERY visible row's real value for it is still
-  // "Not tracked"; the instant openingsChip()/dataVerificationChip() above
-  // have a real field to branch on for even one row, these flip back to
-  // true and the column reappears with no further changes needed here.
-  const showOpenings = visible.some((s) => openingsChip(s).label !== "Not tracked");
+  // filter): a column hides only when no visible row has a value for it.
+  // Openings: "2 leaving" from the checked roster's class counts
+  // (School.leaving); shown once any visible row has class data.
+  const showOpenings = visible.some((s) => s.leaving);
   const showDataCol = visible.some((s) => dataVerificationChip(s).label !== "Not tracked");
   // Inline style, not a Tailwind arbitrary-value class — the set of
   // columns (and therefore the template) is only known at runtime, so a
@@ -559,7 +549,7 @@ export function SeededSchoolsBrowser({
     "minmax(0,2.2fr)",
     ...(showFitCol ? ["124px"] : []),
     "minmax(0,2fr)",
-    ...(showOpenings ? ["80px"] : []),
+    ...(showOpenings ? ["92px"] : []),
     "104px",
     ...(showDataCol ? ["110px"] : []),
   ].join(" ");
@@ -999,9 +989,17 @@ export function SeededSchoolsBrowser({
                       youLabel={judgingWho}
                       youBasis={judging ? ratingBasisLabel(judging.basis) : null}
                     />
-                    {showOpenings && (
-                      <DataChip status={openingsChip(s).status}>{openingsChip(s).label}</DataChip>
-                    )}
+                    {showOpenings &&
+                      (s.leaving ? (
+                        // Plain text like Academics: a count from the roster,
+                        // never "open spots". Source and date in the title.
+                        <span className="whitespace-nowrap text-sm text-ink" title={leavingTitle(s.leaving)}>
+                          {leavingLabel(s.leaving)}
+                        </span>
+                      ) : (
+                        // No class data: a blank cell (Niran, 2026-11-29).
+                        <span aria-hidden />
+                      ))}
                     {/* A label, not a control: plain text, so "Top 25"
                         doesn't read as a pill you can press (C25). An
                         untracked rank leaves the cell empty, not "Not

@@ -30,7 +30,7 @@
 
 import type { Division, School } from "@/lib/types";
 import { legacyMatchFor, schoolNameKey } from "./legacy-match";
-import { bandableTeamRange, RANGE_SOURCE_TYPE_LABEL, type ImportedProgram, type TeamRange } from "./programs";
+import { bandableTeamRange, leavingFor, RANGE_SOURCE_TYPE_LABEL, type ImportedProgram, type TeamRange } from "./programs";
 import { UTR_DATABASE_SOURCE_PREFIX } from "./utr-database";
 
 /** Presentation only, never shown as a fact about a school: no component
@@ -106,6 +106,7 @@ export function mergeCatalog(legacy: readonly School[], imported: readonly Impor
       row.details = detailsOf(p) ?? row.details;
       row.rosterUrl = p.rosterUrl;
       row.programSlug = p.slug;
+      row.leaving = leavingFor(p, now) ?? undefined;
       merged.add(p.slug);
       continue;
     }
@@ -133,6 +134,7 @@ export function mergeCatalog(legacy: readonly School[], imported: readonly Impor
       details: detailsOf(p),
       rosterUrl: p.rosterUrl,
       programSlug: p.slug,
+      ...(leavingFor(p, now) ? { leaving: leavingFor(p, now)! } : {}),
     });
     merged.add(p.slug);
   }

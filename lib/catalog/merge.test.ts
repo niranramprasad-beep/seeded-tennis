@@ -213,3 +213,17 @@ describe("source labels follow each school", () => {
     expect(teamRangeNote([checked, legacy])).toMatch(/each school's page says which, with the date/);
   });
 });
+
+describe("mergeCatalog carries the roster's leaving count for the Openings column (Niran, 2026-11-29)", () => {
+  it("a merged legacy row and an added sheet row both get School.leaving; no class data leaves it off", () => {
+    const counts = [
+      { classYear: 2027, players: 2 },
+      { classYear: 2029, players: 6 },
+    ];
+    const merged = mergeCatalog([legacy], [program({ classCounts: counts })], NOW).schools[0];
+    expect(merged.leaving).toMatchObject({ count: 2, season: "2026-27", sourceDate: "2026-11-22" });
+    const added = mergeCatalog([], [program({ classCounts: counts })], NOW).schools[0];
+    expect(added.leaving?.count).toBe(2);
+    expect(mergeCatalog([legacy], [program()], NOW).schools[0].leaving).toBeUndefined();
+  });
+});
