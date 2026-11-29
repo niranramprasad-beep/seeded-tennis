@@ -18,7 +18,7 @@ import { teamRangeNote } from "@/lib/db/schools";
 import { formatIsoDate } from "@/lib/catalog/programs";
 import { parseLocalDate } from "@/lib/time";
 import { regionForState, ALL_REGIONS, type SchoolRegion } from "@/lib/school-regions";
-import { ACADEMIC_RANK_SOURCE_LABEL, academicTier, ACADEMIC_TIER_LABEL, type AcademicTier } from "@/lib/school-academics";
+import { ACADEMIC_RANK_SOURCE_LABEL, ACADEMIC_TIER_LABEL, schoolsListAcademicsCell, type AcademicTier } from "@/lib/school-academics";
 import { sortSchoolsForSeeded, SEEDED_SORT_LABEL, type SeededSchoolSort } from "@/lib/school-sort";
 import { isEditableTarget } from "@/lib/keyboard-shortcuts";
 import { usePlanGoal } from "@/lib/hooks/use-plan-goal";
@@ -1003,13 +1003,19 @@ export function SeededSchoolsBrowser({
                       <DataChip status={openingsChip(s).status}>{openingsChip(s).label}</DataChip>
                     )}
                     {/* A label, not a control: plain text, so "Top 25"
-                        doesn't read as a pill you can press (C25). */}
+                        doesn't read as a pill you can press (C25). An
+                        untracked rank leaves the cell empty, not "Not
+                        tracked" (Niran, 2026-11-29). */}
                     <span className="whitespace-nowrap text-sm text-stone">
-                      {ACADEMIC_TIER_LABEL[academicTier(s.usNewsRanking)]}
+                      {schoolsListAcademicsCell(s.usNewsRanking)}
                     </span>
-                    {showDataCol && (
-                      <DataChip status={dataVerificationChip(s).status}>{dataVerificationChip(s).label}</DataChip>
-                    )}
+                    {showDataCol &&
+                      (s.utrRange ? (
+                        <DataChip status={dataVerificationChip(s).status}>{dataVerificationChip(s).label}</DataChip>
+                      ) : (
+                        // No checked roster: an empty cell (Niran, 2026-11-29).
+                        <span aria-hidden />
+                      ))}
                   </div>
                   {expanded && !hasUtr && (
                     <div className="border-b border-line bg-cream/40 px-[18px] py-4 text-sm text-stone last:border-b-0">
