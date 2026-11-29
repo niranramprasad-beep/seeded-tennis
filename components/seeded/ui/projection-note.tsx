@@ -56,7 +56,8 @@ export function ProjectionNote({
   // screen.
   return (
     <DataNote className={className}>
-      <EstimateChip className="mr-1.5" />
+      {/* -my-1: the 24px pill sits in a 13px line without stretching it. */}
+      <EstimateChip className="-my-1 mr-1.5" />
       Fit uses {whose} estimated UTR for {projectionTargetLabel(utr.year)}, the summer before senior year:{" "}
       <span className="font-mono tabular-nums text-ink">{formatUtrEstimate(utr.value)}</span>.
       {withEarlyDecisionNote ? ` ${EARLY_DECISION_NOTE}` : null}

@@ -210,7 +210,7 @@ Updated 2026-11-27. Previous lists are in `archive/ROADMAP_HISTORY.md`.
 5. **UI revamp, one screen per PR.** Since 2026-11-29 every screen follows
    [`LAYOUT_RULES.md`](LAYOUT_RULES.md) (one spacing/type scale, mono numbers,
    one pill size, one line per table row, a dash for an empty cell, one school
-   tile). Done: Schools list, school page. Open: the other screens in that run's order, the cuts in
+   tile). Done: Schools list, school page, Today. Open: the other screens in that run's order, the cuts in
    [`COPY_CUTS.md`](COPY_CUTS.md), signup field order, the family page, a visual
    check. The Figma file (DECISIONS 2026-11-22) beats
    [`DESIGN_MOCKUP_SPEC_V2.md`](DESIGN_MOCKUP_SPEC_V2.md) where they differ.
