@@ -14,6 +14,18 @@ Never edit or delete an older entry; correct it with a newer one.
 
 *(Entries after 2026-11-22 go here, newest first, above the snapshot.)*
 
+**2026-11-29 — Range bar tooltip and school-page sentence: an unchecked team's estimates read "est. 10.5" (branch `claude/estimate-tooltip-sentence`; no migration).**
+After PR #72 the Schools list said "Team est. 10.5", but the range bar's
+hover tooltip still said "Floor 9.xx · Average 10.xx · Top of range 11.xx"
+and `fitComparisonSentence` on the school page still said "estimated range
+(floor 9.xx, middle 10.xx)" for a team with no checked roster. Both now use
+`formatTeamEstimate`: "Floor est. 9.5 · Average est. 10.5 · Top of range
+est. 11.5" and "estimated range (floor est. 9.0, middle est. 10.2)". The
+range bar names its unchecked lines `estimatedFloor/Middle/Top` (null for a
+checked team), which the `lib/fit-words.test.ts` guard allows and pins to
+`checked ? null : low/median/high`. A checked team's tooltip and sentence
+are unchanged; fit labels and fit math untouched.
+
 **2026-11-29 — Schools list: an unchecked team's estimate prints as "Team est. 10.5" (branch `claude/schools-list-team-estimate`; no migration).**
 Teams with no checked roster showed "Team 10.xx", banded like a roster
 number. Those numbers are the legacy catalog's own estimates

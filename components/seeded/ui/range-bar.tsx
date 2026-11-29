@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useReducedMotion } from "framer-motion";
-import { cn, formatPlayerUtr, formatTeamAverage, formatTeamUtr, formatUtrEstimate, formatUtrFor } from "@/lib/utils";
+import { cn, formatPlayerUtr, formatTeamAverage, formatTeamEstimate, formatTeamUtr, formatUtrEstimate, formatUtrFor } from "@/lib/utils";
 import { rangeBarYouLine } from "@/lib/fit-copy";
 
 interface RangeBarProps {
@@ -103,6 +103,14 @@ export function RangeBar({
   // lives here for a visitor with no rating too. The "You …" line below
   // still needs a real rating.
   const hasDetail = low != null && median != null && high != null;
+  // An unchecked team's lines are Seeded's own estimates (minCompetitiveUTR,
+  // avgRosterUTR and a top drawn from them), no player's rating, so they are
+  // named as estimates and print to one decimal, never banded "10.xx" like a
+  // checked roster's (Niran, 2026-11-29). Null for a checked team, whose
+  // lines are players' ratings and stay whole numbers.
+  const estimatedFloor = checked ? null : low;
+  const estimatedMiddle = checked ? null : median;
+  const estimatedTop = checked ? null : high;
 
   // Touch has no real :hover — tap toggles the tooltip instead, and any
   // tap outside the bar dismisses it (the "tap-elsewhere-to-dismiss"
@@ -194,10 +202,20 @@ export function RangeBar({
           >
             <p className="font-mono tabular-nums">
               {/* A checked team's exact average (a mean, no one player's
-                  rating) prints in full; floor, middle and top stay whole
-                  numbers (Niran, 2026-11-29). */}
-              Floor {formatTeamUtr(low!)} · {checked ? "Middle" : "Average"} {formatTeamUtr(median!)}
-              {checked && mean != null ? ` · Average ${formatTeamAverage(mean)}` : ""} · Top of range {formatTeamUtr(high!)}
+                  rating) prints in full; its floor, middle and top stay
+                  whole numbers. An unchecked team's estimates print to one
+                  decimal, each labelled "est." (Niran, 2026-11-29). */}
+              {checked ? (
+                <>
+                  Floor {formatTeamUtr(low!)} · Middle {formatTeamUtr(median!)}
+                  {mean != null ? ` · Average ${formatTeamAverage(mean)}` : ""} · Top of range {formatTeamUtr(high!)}
+                </>
+              ) : (
+                <>
+                  Floor est. {formatTeamEstimate(estimatedFloor!)} · Average est. {formatTeamEstimate(estimatedMiddle!)} · Top of
+                  range est. {formatTeamEstimate(estimatedTop!)}
+                </>
+              )}
             </p>
             {hasRealYou && (
               <p className="mt-0.5 font-mono tabular-nums">

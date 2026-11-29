@@ -71,7 +71,12 @@ Status lines are claims about live systems. Re-check the source each one names.
   way. Checked teams still read "Team avg 10.60" (`formatTeamAverage`,
   `team_ranges.mean`). Fit labels and fit math are untouched.
   `lib/fit-words.test.ts` allows `formatTeamEstimate` only on the two legacy
-  estimate fields. Branch `claude/schools-list-team-estimate`.
+  estimate fields. PR #72, merged 2026-11-29. Follow-up the same day
+  (`claude/estimate-tooltip-sentence`): the range bar's hover tooltip
+  ("Floor est. 9.5 · Average est. 10.5 · Top of range est. 11.5") and the
+  school page's comparison sentence ("estimated range (floor est. 9.0,
+  middle est. 10.2)") print an unchecked team's estimates the same way;
+  checked teams' tooltip and sentence are byte-identical.
 - **Schools list rows are three things (2026-11-29, Niran):** the name, the
   fit label, and one readable line under the bar, "Team avg 13.07" for a
   checked roster or "Team est. 10.5" for an estimate (`schoolsListTeamLine`).

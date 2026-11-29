@@ -125,10 +125,15 @@ describe("fitComparisonSentence — the real comparison, said plainly", () => {
     }
   });
 
-  it("an unchecked team: the estimated floor and middle, never a drawn top (verifier MEDIUM)", () => {
+  it("an unchecked team: the estimated floor and middle to one decimal, labelled, never a drawn top (verifier MEDIUM; Niran, 2026-11-29)", () => {
     const s = fitComparisonSentence(est, estimated, "target")!;
-    expect(s).toContain("Est U's estimated range (floor 9.xx, middle 10.xx)");
+    expect(s).toContain("Est U's estimated range (floor est. 9.0, middle est. 10.2)");
+    expect(s).not.toMatch(/\.xx/); // an estimate is not banded like a player's rating
     expect(s).not.toMatch(/11\.(4|xx)/); // the drawn top, avg + (avg − floor)
+  });
+
+  it("a checked team's sentence still bands the floor and top (unchanged)", () => {
+    expect(fitComparisonSentence(est, checked, "reach")).toContain("Fake U's UTR range (10.xx–12.xx)");
   });
 
   it("no rating or no tier → null (the caller shows its own prompt)", () => {
@@ -200,7 +205,9 @@ const NOT_A_MEAN = /(low|high|middle|median|min|max|minCompetitiveUTR|avgRosterU
 // arguments it may take: the legacy catalog's two estimate fields. Never a
 // checked team's floor, middle, top or mean, and never a player's rating.
 const TEAM_ESTIMATE_CALL = /(?<!function )formatTeamEstimate\(([^()]*)\)/g; // calls, not the declaration
-const ESTIMATE_ARG = /\b(avgRosterUTR|minCompetitiveUTR)\b/;
+// (The range bar's `estimatedFloor/Middle/Top` are its low/median/high
+// props only when the team is unchecked; the test below pins that.)
+const ESTIMATE_ARG = /\b(avgRosterUTR|minCompetitiveUTR|estimated(Floor|Middle|Top))\b/;
 const NOT_AN_ESTIMATE = /(utrRange|\bmean\b|\b(low|high|middle|median|min|max)\b|range\.|targetFloor|utrWhole|\butr\b|currentUTR|currentUtr|\byou\b|judging)/;
 
 /** The checks above over one source text (comments stripped). */
@@ -277,6 +284,7 @@ describe("team numbers print as whole numbers only, except the average (Niran, 2
   it("the guard allows formatTeamEstimate only on the legacy estimate fields, never a checked number or a player's rating", () => {
     expect(teamNumberHits("formatTeamEstimate(school.avgRosterUTR)")).toEqual([]);
     expect(teamNumberHits("formatTeamEstimate(s.minCompetitiveUTR)")).toEqual([]);
+    expect(teamNumberHits("formatTeamEstimate(estimatedFloor!)")).toEqual([]);
     for (const bad of [
       "formatTeamEstimate(s.utrRange.mean)", // a checked team's mean
       "formatTeamEstimate(mean)",
@@ -291,6 +299,15 @@ describe("team numbers print as whole numbers only, except the average (Niran, 2
     ]) {
       expect(teamNumberHits(bad), bad).toHaveLength(1);
     }
+  });
+
+  it("the range bar's estimated lines are its props only for an unchecked team, and the tooltip labels them 'est.' (Niran, 2026-11-29)", () => {
+    const src = readFileSync("components/seeded/ui/range-bar.tsx", "utf8");
+    expect(src).toMatch(/const estimatedFloor = checked \? null : low;/);
+    expect(src).toMatch(/const estimatedMiddle = checked \? null : median;/);
+    expect(src).toMatch(/const estimatedTop = checked \? null : high;/);
+    expect(src).toMatch(/Floor est\. \{formatTeamEstimate\(estimatedFloor!\)\} · Average est\. \{formatTeamEstimate\(estimatedMiddle!\)\}/);
+    expect(src).toMatch(/Floor \{formatTeamUtr\(low!\)\} · Middle \{formatTeamUtr\(median!\)\}/);
   });
 
   it("no file formats a team's floor, middle, top or a gap to one any other way, and formatTeamAverage only ever takes a mean", () => {
