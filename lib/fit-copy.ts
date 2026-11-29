@@ -2,7 +2,7 @@ import type { SchoolLite } from "@/lib/types";
 import type { BandCounts, FitReport, RecruitingTimeUtr } from "@/lib/fit";
 import { PLANNING_PACE_CAP_PER_YEAR, formatPacePerYear, isUsableUtr, projectionTargetLabel } from "@/lib/fit";
 import { SCHOOL_FIT_BAND_LABEL as SCHOOL_FIT_LABELS, schoolUtrRange } from "@/lib/school-fit";
-import { formatPlayerUtr, formatTeamAverage, formatTeamUtr, formatUtrEstimate, formatUtrFor, hasRealUtr, plural, pluralNoun } from "@/lib/utils";
+import { formatPlayerUtr, formatTeamAverage, formatTeamEstimate, formatTeamUtr, formatUtrEstimate, formatUtrFor, hasRealUtr, plural, pluralNoun } from "@/lib/utils";
 
 // The words that sit next to the fit counts — the homepage calculator's
 // button, the zero state when nothing is in range, the fit report's headline
@@ -470,11 +470,15 @@ export function teamRangeCaption(range: { min: number; max: number }, mean: numb
 }
 
 /** The Schools list's one line under a team's bar (Niran, 2026-11-29): a
- *  checked roster's exact average, "Team avg 13.07", else the estimated
- *  level as a whole number, "Team 12.xx". The full range and the player's
- *  own rating moved to the bar's hover tooltip and the school's page. */
+ *  checked roster's exact average, "Team avg 13.07"; an unchecked team's
+ *  own estimate to one decimal, labelled, "Team est. 10.5" (it is no
+ *  player's rating, so it is not banded like one); a checked roster with no
+ *  stored mean keeps its median as a whole number, "Team 12.xx". The full
+ *  range and the player's own rating moved to the bar's hover tooltip and
+ *  the school's page. */
 export function schoolsListTeamLine(school: Pick<SchoolLite, "avgRosterUTR" | "utrRange">): string {
-  const mean = school.utrRange?.mean;
+  if (!school.utrRange) return `Team est. ${formatTeamEstimate(school.avgRosterUTR)}`;
+  const mean = school.utrRange.mean;
   return mean != null ? `Team avg ${formatTeamAverage(mean)}` : `Team ${formatTeamUtr(school.avgRosterUTR)}`;
 }
 

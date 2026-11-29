@@ -75,7 +75,11 @@ pre-redesign commits that never landed — don't merge it.
   stored "middle" is a MEDIAN and never stands in for it, and it prints only
   through `formatTeamAverage`. The player's own numbers stay exact (Niran,
   2026-11-27 and 2026-11-29; `lib/fit-words.test.ts`). Fit is still judged
-  on the floor and the middle, not the average.
+  on the floor and the middle, not the average. An UNCHECKED team (no
+  `utrRange`) has no roster numbers, only Seeded's legacy estimate: the
+  Schools list prints it to one decimal and labelled, "Team est. 10.5"
+  (`formatTeamEstimate`, only ever on `avgRosterUTR` / `minCompetitiveUTR`),
+  never banded like a roster number (Niran, 2026-11-29).
 - **"Leaving" counts, never "open spots."** Real grad-year math only.
 - **5-item nav**: Today, Plan, Schools, Outreach, Events — the PRIMARY
   nav, unchanged. Below it, a small secondary **"Tools"** group (Results,

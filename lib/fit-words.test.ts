@@ -9,7 +9,7 @@ import ts from "typescript";
 import { SCHOOL_FIT_BAND_LABEL } from "./school-fit";
 import { fitComparisonSentence, schoolsListTeamLine, type JudgingRating } from "./fit-copy";
 import type { SchoolLite } from "./types";
-import { formatTeamAverage, formatTeamUtr } from "./utils";
+import { formatTeamAverage, formatTeamEstimate, formatTeamUtr } from "./utils";
 
 function walk(dir: string, acc: string[] = []): string[] {
   for (const e of readdirSync(dir)) {
@@ -196,6 +196,12 @@ const TEAM_LINE_RAW = /(?<![=])\$?\{\s*(range\.(min|max)|(school|s)\.(minCompeti
 const TEAM_AVERAGE_CALL = /formatTeamAverage\(([^()]*)\)/g;
 const MEAN_ARG = /\bmean\b/;
 const NOT_A_MEAN = /(low|high|middle|median|min|max|minCompetitiveUTR|avgRosterUTR|targetFloor|utrWhole|\butr\b|currentUTR|currentUtr|\byou\b|judging)/;
+// The one-decimal estimate formatter (Niran, 2026-11-29), and the only
+// arguments it may take: the legacy catalog's two estimate fields. Never a
+// checked team's floor, middle, top or mean, and never a player's rating.
+const TEAM_ESTIMATE_CALL = /(?<!function )formatTeamEstimate\(([^()]*)\)/g; // calls, not the declaration
+const ESTIMATE_ARG = /\b(avgRosterUTR|minCompetitiveUTR)\b/;
+const NOT_AN_ESTIMATE = /(utrRange|\bmean\b|\b(low|high|middle|median|min|max)\b|range\.|targetFloor|utrWhole|\butr\b|currentUTR|currentUtr|\byou\b|judging)/;
 
 /** The checks above over one source text (comments stripped). */
 function teamNumberHits(src: string, file = "<snippet>"): string[] {
@@ -209,6 +215,9 @@ function teamNumberHits(src: string, file = "<snippet>"): string[] {
   for (const m of code.matchAll(TEAM_AVERAGE_CALL)) {
     if (!MEAN_ARG.test(m[1]) || NOT_A_MEAN.test(m[1])) hits.push(`${file}: ${m[0]}`);
   }
+  for (const m of code.matchAll(TEAM_ESTIMATE_CALL)) {
+    if (!ESTIMATE_ARG.test(m[1]) || NOT_AN_ESTIMATE.test(m[1])) hits.push(`${file}: ${m[0]}`);
+  }
   return hits;
 }
 
@@ -219,10 +228,22 @@ describe("team numbers print as whole numbers only, except the average (Niran, 2
     expect(formatTeamUtr(9.999)).toBe("9.xx");
   });
 
-  it("the Schools list's one line: 'Team avg 13.07' for a checked roster, 'Team 12.xx' for an estimate (Niran, 2026-11-29)", () => {
+  it("the Schools list's one line: 'Team avg 13.07' for a checked roster, 'Team est. 10.5' for an unchecked team's estimate (Niran, 2026-11-29)", () => {
     expect(schoolsListTeamLine({ avgRosterUTR: 13.34, utrRange: { low: 12.94, middle: 13.34, high: 13.86, mean: 13.07, source: "x", sourceUrl: null, sourceDate: "2026-11-25" } })).toBe("Team avg 13.07");
-    expect(schoolsListTeamLine({ avgRosterUTR: 12.6 })).toBe("Team 12.xx");
+    // No checked roster: our own estimate, one decimal, labelled. Not banded
+    // like a player's rating, because it is not one.
+    expect(schoolsListTeamLine({ avgRosterUTR: 10.5 })).toBe("Team est. 10.5");
+    expect(schoolsListTeamLine({ avgRosterUTR: 12.6, utrRange: undefined })).toBe("Team est. 12.6");
+    expect(schoolsListTeamLine({ avgRosterUTR: 10.46 })).toBe("Team est. 10.5");
+    // A checked roster with no stored mean: the median is one player's
+    // rating, so it stays a whole number.
     expect(schoolsListTeamLine({ avgRosterUTR: 12.6, utrRange: { low: 11, middle: 12.6, high: 14, mean: null, source: "x", sourceUrl: null, sourceDate: "2026-11-25" } })).toBe("Team 12.xx");
+  });
+
+  it("formatTeamEstimate: an unchecked team's estimate prints to one decimal", () => {
+    expect(formatTeamEstimate(10.5)).toBe("10.5");
+    expect(formatTeamEstimate(10.46)).toBe("10.5");
+    expect(formatTeamEstimate(9)).toBe("9.0");
   });
 
   it("formatTeamAverage: the mean prints exactly, to two decimals", () => {
@@ -248,6 +269,25 @@ describe("team numbers print as whole numbers only, except the average (Niran, 2
       "`${school.utrRange.high}`",
       "school.utrRange.low.toFixed(2)",
       "formatPlayerUtr(school.minCompetitiveUTR)",
+    ]) {
+      expect(teamNumberHits(bad), bad).toHaveLength(1);
+    }
+  });
+
+  it("the guard allows formatTeamEstimate only on the legacy estimate fields, never a checked number or a player's rating", () => {
+    expect(teamNumberHits("formatTeamEstimate(school.avgRosterUTR)")).toEqual([]);
+    expect(teamNumberHits("formatTeamEstimate(s.minCompetitiveUTR)")).toEqual([]);
+    for (const bad of [
+      "formatTeamEstimate(s.utrRange.mean)", // a checked team's mean
+      "formatTeamEstimate(mean)",
+      "formatTeamEstimate(range.min)", // the floor
+      "formatTeamEstimate(s.utrRange.low)",
+      "formatTeamEstimate(low!)",
+      "formatTeamEstimate(high!)",
+      "formatTeamEstimate(median!)",
+      "formatTeamEstimate(p.utr)", // a player's rating
+      "formatTeamEstimate(player.currentUTR)",
+      "formatTeamEstimate(judgingUtr)",
     ]) {
       expect(teamNumberHits(bad), bad).toHaveLength(1);
     }

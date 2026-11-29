@@ -62,9 +62,19 @@ Status lines are claims about live systems. Re-check the source each one names.
   was never the average. Floor, middle and top stay whole numbers; fit is
   still judged on the floor and the middle. DECISIONS 2026-11-29;
   `lib/fit-words.test.ts` says which number may print exactly.
+- **Unchecked teams' estimates print as estimates (2026-11-29, Niran):** a
+  team with no checked roster carries Seeded's own legacy estimate, not any
+  player's rating, so the Schools list no longer bands it "Team 10.xx" like a
+  roster number. It reads "Team est. 10.5" (one decimal, labelled;
+  `formatTeamEstimate`, `schoolsListTeamLine`), and the compare drawer's
+  "Avg roster UTR (est.)" / "Min competitive UTR (est.)" rows print the same
+  way. Checked teams still read "Team avg 10.60" (`formatTeamAverage`,
+  `team_ranges.mean`). Fit labels and fit math are untouched.
+  `lib/fit-words.test.ts` allows `formatTeamEstimate` only on the two legacy
+  estimate fields. Branch `claude/schools-list-team-estimate`.
 - **Schools list rows are three things (2026-11-29, Niran):** the name, the
   fit label, and one readable line under the bar, "Team avg 13.07" for a
-  checked roster or "Team 12.xx" for an estimate (`schoolsListTeamLine`).
+  checked roster or "Team est. 10.5" for an estimate (`schoolsListTeamLine`).
   The division/state sub-line, the player's rating and the full banded range
   moved to the bar's tooltip (which now opens without a rating too), the
   name's hover title and the school page. Nothing was deleted.

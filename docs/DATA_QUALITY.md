@@ -117,6 +117,14 @@ Floor, middle and top stay whole numbers: each equals one player's rating.
 Fit is still judged on the floor and the middle (DECISIONS 2026-11-29;
 `lib/fit-words.test.ts` guards which number may print exactly).
 
+An **unchecked** team (no `utrRange`) has none of those numbers: its
+`avgRosterUTR` / `minCompetitiveUTR` are Seeded's own legacy estimates, no
+player's rating. Since 2026-11-29 the Schools list prints that estimate to
+one decimal with an "est." label, "Team est. 10.5" (`formatTeamEstimate`,
+`schoolsListTeamLine`), and the compare drawer's "(est.)" rows do the same.
+Banding an estimate "10.xx" would present a guess as a read roster figure.
+The guard allows `formatTeamEstimate` only on those two fields.
+
 ## Reliability classes
 
 | Class | Meaning | Allowed in fit math? | UI treatment |

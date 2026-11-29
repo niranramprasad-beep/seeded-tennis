@@ -44,7 +44,7 @@ import { StarButton } from "@/components/seeded/ui/star-button";
 import { Toast } from "@/components/seeded/ui/toast";
 import { PlanUtrControl } from "@/components/seeded/ui/plan-utr-control";
 import { Drawer } from "@/components/ui/drawer";
-import { cn, formatTeamAverage, formatTeamUtr, formatUtrEstimate, hasRealUtr, plural } from "@/lib/utils";
+import { cn, formatTeamAverage, formatTeamEstimate, formatTeamUtr, formatUtrEstimate, hasRealUtr, plural } from "@/lib/utils";
 import { fitComparisonSentence, judgingRatingFor, ratingBasisLabel, schoolsListTeamLine, todayRatingFor, whyBandGapLines } from "@/lib/fit-copy";
 import { readSchoolsShape, rememberSchoolsShape, schoolsShapeFor } from "@/lib/layout-hints";
 
@@ -983,10 +983,11 @@ export function SeededSchoolsBrowser({
                       rangeEndPct={utrToPct(range.max)}
                       medianPct={utrToPct(s.avgRosterUTR)}
                       youPct={judgingUtr === null ? null : utrToPct(judgingUtr)}
-                      // One readable line: "Team avg 13.07", or "Team
-                      // 12.xx" for an estimate (Niran, 2026-11-29). The
-                      // player's rating and the full range are in the
-                      // bar's tooltip (hover or tap) and on the school page.
+                      // One readable line: "Team avg 13.07" for a checked
+                      // roster, or "Team est. 10.5" for an unchecked team's
+                      // own estimate (Niran, 2026-11-29). The player's
+                      // rating and the full range are in the bar's tooltip
+                      // (hover or tap) and on the school page.
                       caption={schoolsListTeamLine(s)}
                       captionClassName="text-sm text-ink"
                       low={range.min}
@@ -1147,8 +1148,10 @@ export function SeededSchoolsBrowser({
                 </p>
                 <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
                   {/* A checked team's exact average (a mean, 056) prints in
-                      full; the median and floor stay whole numbers (Niran,
-                      2026-11-29). */}
+                      full; its median and floor stay whole numbers. An
+                      unchecked team's numbers are Seeded's own estimates, no
+                      player's rating, so they print to one decimal and say
+                      "est." (Niran, 2026-11-29). */}
                   {s.utrRange?.mean != null && (
                     <>
                       <dt className="text-stone-light">Team average UTR (mean)</dt>
@@ -1156,9 +1159,13 @@ export function SeededSchoolsBrowser({
                     </>
                   )}
                   <dt className="text-stone-light">{s.utrRange ? "Team middle UTR (median)" : "Avg roster UTR (est.)"}</dt>
-                  <dd className="text-right font-mono tabular-nums text-ink">{formatTeamUtr(s.avgRosterUTR)}</dd>
+                  <dd className="text-right font-mono tabular-nums text-ink">
+                    {s.utrRange ? formatTeamUtr(s.avgRosterUTR) : formatTeamEstimate(s.avgRosterUTR)}
+                  </dd>
                   <dt className="text-stone-light">{s.utrRange ? "Team floor UTR (lower quartile)" : "Min competitive UTR (est.)"}</dt>
-                  <dd className="text-right font-mono tabular-nums text-ink">{formatTeamUtr(s.minCompetitiveUTR)}</dd>
+                  <dd className="text-right font-mono tabular-nums text-ink">
+                    {s.utrRange ? formatTeamUtr(s.minCompetitiveUTR) : formatTeamEstimate(s.minCompetitiveUTR)}
+                  </dd>
                   {/* A rank this school has no figure for is left out, not
                       printed as "Not tracked" (Niran, 2026-11-27). */}
                   {s.usNewsRanking !== null && (
