@@ -14,6 +14,16 @@ Never edit or delete an older entry; correct it with a newer one.
 
 *(Entries after 2026-11-22 go here, newest first, above the snapshot.)*
 
+**2026-11-29 — The school page on the layout rules (branch `claude/design-school-page`; no migration).**
+Every card has the same title style (`seededPanelHeading`, no icons) and
+padding (`seededCardPad`); the page title is the H1 step. Notes and source
+lines are one 13px note step (`DataNote` and the footnotes). The range bar's
+caption sets words in Inter and digits in mono (every page's range bar). The
+coaching staff is a three-column list under one header row with "Draft a
+coach email" beside the title; the roster's UTR column has a fixed number
+slot so every profile icon lines up, "not reliable" after the icon, a dash
+for no rating. Cost, acceptance and enrollment figures in mono. Visual only.
+
 **2026-11-29 — Layout rules, and the Schools list rebuilt on them (branch `claude/design-schools-list`; no migration).**
 Niran's design run: make the site one designed product. `docs/LAYOUT_RULES.md`
 sets one spacing scale, one type scale, mono tabular numbers, one pill size

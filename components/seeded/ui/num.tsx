@@ -17,7 +17,9 @@ export function Num({ children, className }: { children: ReactNode; className?: 
 // A run that starts with a digit, a sign or a currency mark and keeps the
 // characters a number is written with ("13.20", "$2,460", "+0.5", "82%",
 // "12.xx"). Words stay in the body face.
-const NUMBER_RUN = /([+\-−$]?\d[\d.,:%x]*)/;
+// It ends on a digit, "x" or "%", so a sentence's comma or full stop stays
+// in the body face ("by summer 2030, estimate").
+const NUMBER_RUN = /([+\-−$]?\d(?:[\d.,:%x]*[\dx%])?)/;
 
 export function NumText({ text, className }: { text: string; className?: string }) {
   const parts = text.split(NUMBER_RUN);
