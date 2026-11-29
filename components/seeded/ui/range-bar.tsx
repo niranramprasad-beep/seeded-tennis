@@ -17,6 +17,10 @@ interface RangeBarProps {
    *  where it would read as "this player is off the bottom of the scale". */
   youPct: number | null;
   caption?: string;
+  /** Replaces the caption's default size and colour (13px mono, stone):
+   *  the Schools list prints its one line at a readable size (Niran,
+   *  2026-11-29). The mono face and tabular figures stay. */
+  captionClassName?: string;
   className?: string;
   /** Raw UTR values behind the positions above — optional only for a
    * couple of illustrative/dev-only usages with no real numbers behind
@@ -72,6 +76,7 @@ export function RangeBar({
   medianPct,
   youPct,
   caption,
+  captionClassName,
   className,
   low,
   median,
@@ -93,7 +98,11 @@ export function RangeBar({
   // -12.1" on every school row. Hiding the dot without hiding the tooltip
   // fixed the picture and left the claim.
   const hasRealYou = you != null && you > 0;
-  const hasDetail = low != null && median != null && high != null && hasRealYou;
+  // The tooltip needs the team's numbers only: since the Schools list
+  // prints one line under its bars (Niran, 2026-11-29), the full range
+  // lives here for a visitor with no rating too. The "You …" line below
+  // still needs a real rating.
+  const hasDetail = low != null && median != null && high != null;
 
   // Touch has no real :hover — tap toggles the tooltip instead, and any
   // tap outside the bar dismisses it (the "tap-elsewhere-to-dismiss"
@@ -190,13 +199,15 @@ export function RangeBar({
               Floor {formatTeamUtr(low!)} · {checked ? "Middle" : "Average"} {formatTeamUtr(median!)}
               {checked && mean != null ? ` · Average ${formatTeamAverage(mean)}` : ""} · Top of range {formatTeamUtr(high!)}
             </p>
-            <p className="mt-0.5 font-mono tabular-nums">
-              {/* "0.3 below the team average", never a signed "gap" a
-                  family has to decode (A-007). The helper takes (rating,
-                  line) and decides the side itself. */}
-              {rangeBarYouLine({ youLabel, you: you!, youIsEstimate, youBasis, median: median!, checked })}
-            </p>
-            {today != null && today > 0 && Math.abs(today - you!) > 0.05 && (
+            {hasRealYou && (
+              <p className="mt-0.5 font-mono tabular-nums">
+                {/* "0.3 below the team average", never a signed "gap" a
+                    family has to decode (A-007). The helper takes (rating,
+                    line) and decides the side itself. */}
+                {rangeBarYouLine({ youLabel, you: you!, youIsEstimate, youBasis, median: median!, checked })}
+              </p>
+            )}
+            {hasRealYou && today != null && today > 0 && Math.abs(today - you!) > 0.05 && (
               <p className="mt-0.5 font-mono tabular-nums text-stone">
                 Today {formatPlayerUtr(today)} (hollow marker)
               </p>
@@ -205,7 +216,7 @@ export function RangeBar({
         )}
       </div>
       {caption && (
-        <span className="mt-2 block font-mono text-[13px] tabular-nums text-stone">{caption}</span>
+        <span className={cn("mt-2 block font-mono tabular-nums", captionClassName ?? "text-[13px] text-stone")}>{caption}</span>
       )}
     </div>
   );

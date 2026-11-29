@@ -7,7 +7,7 @@ import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import ts from "typescript";
 import { SCHOOL_FIT_BAND_LABEL } from "./school-fit";
-import { fitComparisonSentence, type JudgingRating } from "./fit-copy";
+import { fitComparisonSentence, schoolsListTeamLine, type JudgingRating } from "./fit-copy";
 import type { SchoolLite } from "./types";
 import { formatTeamAverage, formatTeamUtr } from "./utils";
 
@@ -217,6 +217,12 @@ describe("team numbers print as whole numbers only, except the average (Niran, 2
     expect(formatTeamUtr(12.37)).toBe("12.xx");
     expect(formatTeamUtr(12)).toBe("12.xx");
     expect(formatTeamUtr(9.999)).toBe("9.xx");
+  });
+
+  it("the Schools list's one line: 'Team avg 13.07' for a checked roster, 'Team 12.xx' for an estimate (Niran, 2026-11-29)", () => {
+    expect(schoolsListTeamLine({ avgRosterUTR: 13.34, utrRange: { low: 12.94, middle: 13.34, high: 13.86, mean: 13.07, source: "x", sourceUrl: null, sourceDate: "2026-11-25" } })).toBe("Team avg 13.07");
+    expect(schoolsListTeamLine({ avgRosterUTR: 12.6 })).toBe("Team 12.xx");
+    expect(schoolsListTeamLine({ avgRosterUTR: 12.6, utrRange: { low: 11, middle: 12.6, high: 14, mean: null, source: "x", sourceUrl: null, sourceDate: "2026-11-25" } })).toBe("Team 12.xx");
   });
 
   it("formatTeamAverage: the mean prints exactly, to two decimals", () => {

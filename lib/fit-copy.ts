@@ -469,6 +469,15 @@ export function teamRangeCaption(range: { min: number; max: number }, mean: numb
   return `Team ${formatTeamUtr(range.min)}–${formatTeamUtr(range.max)}${avg}`;
 }
 
+/** The Schools list's one line under a team's bar (Niran, 2026-11-29): a
+ *  checked roster's exact average, "Team avg 13.07", else the estimated
+ *  level as a whole number, "Team 12.xx". The full range and the player's
+ *  own rating moved to the bar's hover tooltip and the school's page. */
+export function schoolsListTeamLine(school: Pick<SchoolLite, "avgRosterUTR" | "utrRange">): string {
+  const mean = school.utrRange?.mean;
+  return mean != null ? `Team avg ${formatTeamAverage(mean)}` : `Team ${formatTeamUtr(school.avgRosterUTR)}`;
+}
+
 /** "You 8.7 by summer 2027, estimate · team 9.xx–11.xx · average 10.34" —
  *  a range bar's caption. */
 export function rangeCaption(

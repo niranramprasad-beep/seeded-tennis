@@ -62,6 +62,12 @@ Status lines are claims about live systems. Re-check the source each one names.
   was never the average. Floor, middle and top stay whole numbers; fit is
   still judged on the floor and the middle. DECISIONS 2026-11-29;
   `lib/fit-words.test.ts` says which number may print exactly.
+- **Schools list rows are three things (2026-11-29, Niran):** the name, the
+  fit label, and one readable line under the bar, "Team avg 13.07" for a
+  checked roster or "Team 12.xx" for an estimate (`schoolsListTeamLine`).
+  The division/state sub-line, the player's rating and the full banded range
+  moved to the bar's tooltip (which now opens without a rating too), the
+  name's hover title and the school page. Nothing was deleted.
 - **Plan UTR and fit wording (PR #64, merged 2026-11-27):** one stored Plan UTR (`planGoalUtr`, no migration) judges fit on
   Schools, Plan, Today, school pages and the tournament checker. It replaced
   the "what if" slider. /plan shows quarterly checkpoints and one realism
@@ -88,6 +94,9 @@ Status lines are claims about live systems. Re-check the source each one names.
   logos (11 of 37 schools) and the other UI fixes from 22–23 Nov are merged.
   Three colour directions sit behind a preview-only switch. "Blue Court" is the
   pick to show Niran on 27 Nov. Making it the default waits for his OK.
+  Collapsed sidebar (2026-11-29, PR pending): the logo now sits on the same
+  x=38 centre line as the chevron, search, the five nav icons, Tools and the
+  avatar; it used to hug the left edge. The expanded sidebar is untouched.
 - **Sign-in and domain:** every `*.vercel.app` production name now redirects to
   seededtennis.com (#59).
 - **Monitoring:** sanitised server logs, `/api/health` and an hourly uptime
