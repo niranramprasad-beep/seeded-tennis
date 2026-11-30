@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  targetFloorText,
   budgetBar,
   budgetMessage,
   budgetStatus,
@@ -378,6 +379,15 @@ describe("the UTR chart: every number from lib/fit.ts, every sentence true", () 
     expect(utrChartCaption(model, { ...far, childFirst: "Maya" })).toMatch(
       /^At our default assumption of 1\.0 UTR a year, Maya is still short of where their target schools start \(11\.xx\) by summer 2028\.$/
     );
+  });
+
+  it("caption: an unchecked team's floor prints as its estimate, never banded (Niran's sweep, 2026-11-29)", () => {
+    const est = { ...input, targetFloor: 11, targetFloorEstimated: true };
+    const model = buildUtrChart(est)!;
+    expect(utrChartCaption(model, { ...est, childFirst: "Maya" })).toMatch(/where their target schools start \(est\. 11\.0\) by summer 2028\.$/);
+    expect(utrChartAriaLabel(model, "Maya")).toMatch(/Target schools start at est\. 11\.0\.$/);
+    expect(targetFloorText(9.34, true)).toBe("est. 9.3");
+    expect(targetFloorText(9.34, false)).toBe("9.xx");
   });
 
   it("caption: already there, or no targets", () => {

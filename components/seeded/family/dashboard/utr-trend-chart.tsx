@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import type { UtrChartModel } from "@/lib/parent-dashboard";
+import { targetFloorText, type UtrChartModel } from "@/lib/parent-dashboard";
 import { formatPlayerUtr, formatTeamUtr, formatUtrEstimate } from "@/lib/utils";
 import { CHART_LINE_NAMES } from "@/lib/chart-legend";
 
@@ -126,7 +126,7 @@ export function UtrTrendChart({ model, ariaLabel }: { model: UtrChartModel; aria
               fill="rgb(var(--c-clay-tint-text))"
             >
               {narrow ? "Targets start" : "Target schools start at"}{" "}
-              <tspan fontFamily={NUMBER_FONT}>{formatTeamUtr(model.targetFloor as number)}</tspan>
+              <tspan fontFamily={NUMBER_FONT}>{targetFloorText(model.targetFloor as number, model.targetFloorEstimated)}</tspan>
             </text>
           </g>
         )}

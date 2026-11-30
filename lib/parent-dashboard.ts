@@ -37,7 +37,7 @@ import { isCommittedStatus } from "@/lib/tournament-status";
 import type { PlayerGender, SchoolLite } from "@/lib/types";
 import { encodeTournamentFitShareParams, type TravelPill } from "@/lib/tournament-fit-share";
 import { formatShortDate, localDateKey, parseLocalDate, startOfLocalDay } from "@/lib/time";
-import { formatPlayerUtr, formatTeamUtr, formatUtrEstimate, hasRealUtr } from "@/lib/utils";
+import { formatPlayerUtr, formatTeamEstimate, formatTeamUtr, formatUtrEstimate, hasRealUtr } from "@/lib/utils";
 import { DEFAULT_GROWTH_LABEL } from "@/lib/config/growth";
 
 const MS_PER_DAY = 86_400_000;
@@ -532,6 +532,10 @@ export interface UtrChartModel {
     path: { date: Date; normal: number; slow: number; fast: number }[];
   } | null;
   targetFloor: number | null;
+  /** The lowest target floor is an unchecked team's estimate: printed "est.
+   *  9.3", never banded like a player's rating (CLAUDE.md; Niran's sweep,
+   *  2026-11-29 — the dashboard said "start at 9.xx" for an estimate). */
+  targetFloorEstimated?: boolean;
   domain: { start: Date; end: Date; min: number; max: number };
 }
 
@@ -541,13 +545,29 @@ export interface ChartInput {
   graduationYear: number | null;
   gender: PlayerGender | null;
   targetFloor: number | null;
+  targetFloorEstimated?: boolean;
   now: Date;
 }
 
-/** Where target schools start: the lowest team floor on the child's list. */
-function lowestTargetFloor(schools: Pick<SchoolLite, "minCompetitiveUTR">[]): number | null {
-  const floors = schools.map((s) => s.minCompetitiveUTR).filter((v) => Number.isFinite(v) && v > 0);
-  return floors.length ? Math.min(...floors) : null;
+/** Where target schools start: the lowest team floor on the child's list,
+ *  and whether that floor is an unchecked team's estimate. */
+function lowestTargetFloor(
+  schools: Pick<SchoolLite, "minCompetitiveUTR" | "utrRange">[]
+): { floor: number; estimated: boolean } | null {
+  let best: { floor: number; estimated: boolean } | null = null;
+  for (const s of schools) {
+    const v = s.minCompetitiveUTR;
+    if (!Number.isFinite(v) || v <= 0) continue;
+    if (!best || v < best.floor) best = { floor: v, estimated: !s.utrRange };
+  }
+  return best;
+}
+
+/** The target floor as printed: banded for a checked roster, "est. 9.3" for
+ *  an unchecked team's estimate. */
+export function targetFloorText(floor: number, estimated: boolean | undefined): string {
+  const estimatedFloor = estimated ? floor : null;
+  return estimatedFloor != null ? `est. ${formatTeamEstimate(estimatedFloor)}` : formatTeamUtr(floor);
 }
 
 /** The child's projection subject — WITH their logged history, so the chart
@@ -618,7 +638,14 @@ export function buildUtrChart(input: ChartInput): UtrChartModel | null {
   const min = Math.floor((Math.min(...values) - 0.25) * 2) / 2;
   const max = Math.ceil((Math.max(...values) + 0.25) * 2) / 2;
 
-  return { logged, today, projection, targetFloor: input.targetFloor, domain: { start, end, min, max } };
+  return {
+    logged,
+    today,
+    projection,
+    targetFloor: input.targetFloor,
+    targetFloorEstimated: input.targetFloorEstimated,
+    domain: { start, end, min, max },
+  };
 }
 
 /** The sentence under the chart. Always true; says so when the answer is
@@ -650,12 +677,12 @@ export function utrChartCaption(model: UtrChartModel | null, input: ChartInput &
     }
     // The team number as a whole number and no exact gap: the gap plus the
     // child's own rating would give a team's exact floor back (2026-11-27).
-    return `${at}, ${child} is still short of where their target schools start (${formatTeamUtr(floor)}) by ${projectionTargetLabel(proj.year)}.`;
+    return `${at}, ${child} is still short of where their target schools start (${targetFloorText(floor, input.targetFloorEstimated)}) by ${projectionTargetLabel(proj.year)}.`;
   }
   if (input.graduationYear == null) {
-    return `${child} is below where their target schools start (${formatTeamUtr(floor)}). With no class year set, there is no estimate.`;
+    return `${child} is below where their target schools start (${targetFloorText(floor, input.targetFloorEstimated)}). With no class year set, there is no estimate.`;
   }
-  return `${child} is below where their target schools start (${formatTeamUtr(floor)}).`;
+  return `${child} is below where their target schools start (${targetFloorText(floor, input.targetFloorEstimated)}).`;
 }
 
 const SHORT_MONTH = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -679,7 +706,7 @@ export function utrChartAriaLabel(model: UtrChartModel, childFirst: string): str
         : `Estimate for ${projectionTargetLabel(p.year)}, the summer before senior year: about ${formatUtrEstimate(p.value)}, between ${formatUtrEstimate(p.low)} and ${formatUtrEstimate(p.high)}.`
     );
   }
-  if (model.targetFloor != null) parts.push(`Target schools start at ${formatTeamUtr(model.targetFloor)}.`);
+  if (model.targetFloor != null) parts.push(`Target schools start at ${targetFloorText(model.targetFloor, model.targetFloorEstimated)}.`);
   return parts.join(" ");
 }
 
@@ -742,13 +769,15 @@ export function buildParentDashboard(input: {
 }): ParentDashboardModel {
   const { childFirst, now } = input;
   const budget = seasonBudgetView(input.budgetSummary);
-  const floor = lowestTargetFloor(input.targetSchools);
+  const lowest = lowestTargetFloor(input.targetSchools);
+  const floor = lowest?.floor ?? null;
   const chartInput: ChartInput = {
     entries: input.utrEntries,
     currentUtr: input.currentUtr,
     graduationYear: input.classYear,
     gender: input.gender,
     targetFloor: floor,
+    targetFloorEstimated: lowest?.estimated ?? false,
     now,
   };
   const chart = buildUtrChart(chartInput);
