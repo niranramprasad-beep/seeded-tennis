@@ -544,18 +544,26 @@ export function SeededSchoolsBrowser({
   useEffect(() => {
     if (resolvedShape) rememberSchoolsShape(resolvedShape);
   }, [resolvedShape]);
-  const tableGridTemplate = [
-    "28px",
-    "28px",
-    "minmax(0,2.2fr)",
-    // docs/LAYOUT_RULES.md §4–5: the fit column holds the fixed-width pill;
-    // every column is at least as wide as its widest content.
-    ...(showFitCol ? [PILL_COLUMN_PX] : []),
-    "minmax(260px,2fr)",
-    ...(showOpenings ? ["96px"] : []),
-    "104px",
-    ...(showDataCol ? ["88px"] : []),
-  ].join(" ");
+  // docs/LAYOUT_RULES.md §4–5: the fit column holds the fixed-width pill;
+  // every column is at least as wide as its widest content. The program
+  // column keeps PROGRAM_COLUMN_MIN_PX for the name (it was minmax(0, …), and
+  // at 1024 wide every name was squeezed to 0px — Niran's sweep, 2026-11-29);
+  // below that the table scrolls sideways instead.
+  const tableColumns = [
+    { min: 28, track: "28px" },
+    { min: 28, track: "28px" },
+    { min: PROGRAM_COLUMN_MIN_PX, track: `minmax(${PROGRAM_COLUMN_MIN_PX}px,2.2fr)` },
+    ...(showFitCol ? [{ min: parseInt(PILL_COLUMN_PX, 10), track: PILL_COLUMN_PX }] : []),
+    { min: 260, track: "minmax(260px,2fr)" },
+    ...(showOpenings ? [{ min: 96, track: "96px" }] : []),
+    { min: 104, track: "104px" },
+    ...(showDataCol ? [{ min: 88, track: "88px" }] : []),
+  ];
+  const tableGridTemplate = tableColumns.map((c) => c.track).join(" ");
+  // Columns + the 14px gaps + the row's 18px side padding: the width below
+  // which the table scrolls rather than squeezing a column.
+  const tableMinWidth =
+    tableColumns.reduce((sum, c) => sum + c.min, 0) + (tableColumns.length - 1) * 14 + 2 * 18;
   // Phones (mockup 03, phone): the program and its fit — or, with no fit
   // to show, the team line. The bar, openings, academics and check date are
   // on the school's page.
@@ -820,7 +828,7 @@ export function SeededSchoolsBrowser({
       <div className="mt-5">
 
         <div className="overflow-x-auto rounded-card border border-line bg-card">
-          <div className="sm:min-w-[900px]">
+          <div className="schools-table-min" style={{ "--table-min": `${tableMinWidth}px` } as React.CSSProperties}>
             <div
               className="grid items-end gap-2 border-b border-line px-3 py-3 sm:gap-3.5 sm:px-[18px] text-xs font-semibold uppercase tracking-wide text-stone [grid-template-columns:var(--cols-phone)] sm:[grid-template-columns:var(--cols)]"
               style={tableGridStyle}
@@ -1201,6 +1209,10 @@ const CHIP_VARIANT: Record<string, { on: string; off: string }> = {
 // Out of range's pill is card-on-card; as a pressed filter it needs the
 // solid "on" state the other plain chips use, or it never looks selected.
 const bandChipOn = (band: FilterBand) => (band === "out-of-range" ? "bg-ink text-cream border-ink" : FIT_BAND_TONE[band]);
+
+/** The narrowest the Schools table's program column gets: room for the
+ *  school tile and a name ("St. Bonaventure" is 115px). */
+const PROGRAM_COLUMN_MIN_PX = 200;
 
 type FilterBand = "reach" | "target" | "likely" | "out-of-range";
 const FILTER_BANDS: FilterBand[] = ["reach", "target", "likely", "out-of-range"];
