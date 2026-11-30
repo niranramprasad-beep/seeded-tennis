@@ -398,3 +398,14 @@ describe("team numbers print as whole numbers only, except the average (Niran, 2
     }
   });
 });
+
+describe("the /plan target row names the tier its pace read is about (Niran's sweep, 2026-11-29)", () => {
+  it("says which tier, so a Good match is not read as out of reach", async () => {
+    const { nextTierSuffix } = await import("./fit-copy");
+    expect(nextTierSuffix("likely", true, "Jun 1, 2028")).toBe(" · Safe bet by Jun 1, 2028: not realistic at the pace we plan with");
+    expect(nextTierSuffix("target", false, "Jun 1, 2028")).toBe(" · Good match by Jun 1, 2028: realistic at the pace we plan with");
+    const src = readFileSync("components/seeded/roadmap/target-schools-list.tsx", "utf8");
+    expect(src).not.toMatch(/won't realistically close|could realistically close/);
+    expect(src).toMatch(/nextTierSuffix\(explanation\.nextBand\.targetBand, explanation\.unreachable/);
+  });
+});

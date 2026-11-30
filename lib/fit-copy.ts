@@ -617,3 +617,13 @@ export function fitComparisonSentence(
 
 /** Said after every label on a team whose roster is not checked. */
 export const FIT_ESTIMATE_SENTENCE = "This label is based on our estimate of the team's range: its roster hasn't been checked.";
+
+/**
+ * The pace read beside a target row, naming the tier it is about. It said
+ * "won't realistically close by Jun 1, 2028" beside a Good match, which read
+ * as if the Good match itself were out of reach; the gap it measured was the
+ * one to the NEXT tier (Niran's sweep, 2026-11-29).
+ */
+export function nextTierSuffix(next: "likely" | "target" | "reach" | "out-of-range", unreachable: boolean, byDate: string): string {
+  return ` · ${SCHOOL_FIT_LABELS[next]} by ${byDate}: ${unreachable ? "not realistic" : "realistic"} at the pace we plan with`;
+}
