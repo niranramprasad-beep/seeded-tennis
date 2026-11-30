@@ -150,6 +150,14 @@ Status lines are claims about live systems. Re-check the source each one names.
   reads "est." and says so in its row; each expanded row names the line the
   label turns on. Consistency (a higher floor never gets a better label,
   except a Safe bet on its middle) is tested in `lib/fit-plan-labels.test.ts`.
+- **Overnight sweep (2026-11-29, Niran's brief part 2):** every page signed
+  out, as a player and as a parent, on staging. Fixed and merged one per PR:
+  "Use my estimate (8.20)" spacing (#92), the tournament checker's tab title
+  (#93), the pricing table's removed what-if slider row (#94), an estimated
+  target floor on the parent dashboard (#95), /plan's next-tier read naming
+  its tier (#96), school names squeezed to 0px at 1024 (#97), men's Illinois
+  listed twice (#98). Twelve product decisions are written up in TODO §4
+  "Overnight sweep 2026-11-29".
 - **Staging** (`gnlcpnsweqbtwpaqhqqg`) has the same schema and, since
   2026-11-29, the same 202 programs, rosters and staff as production (the
   import ran there first). Local dev and Preview read it.

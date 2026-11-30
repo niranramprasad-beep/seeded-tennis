@@ -539,6 +539,67 @@ header. Still open:
    (deterministically the first to join), and Settings says "Reports show
    one player for now".
 
+### Overnight sweep 2026-11-29: decisions waiting for Niran
+
+Found in Niran's overnight contradiction sweep (staging, a disposable player
+and parent; PRs #91–#98 fixed the clear bugs). Each needs a product call, so
+none was changed.
+
+- **Safe bet is judged on the middle, so a higher floor can get a better
+  label.** With a Plan UTR, a team with a higher floor but a lower middle can
+  be a Safe bet while a lower-floor, higher-middle team is a Good match.
+  Measured on the production men's catalog: plan 9.50 → 0 such pairs; 10.50
+  → 3 (e.g. Duquesne Safe bet over Dartmouth Good match); 11.50 → 51; 12.50 →
+  31; 13.50 → 26. `lib/fit-plan-labels.test.ts` allows exactly this case.
+  Options: keep (the rule as written); or judge Safe bet on the floor too
+  (e.g. plan at or above the middle AND at least X above the floor).
+- **Without a Plan UTR, Stretch is almost always empty for a player with
+  3+ logged ratings.** The split re-projects the same capped trend to the same
+  date as the estimate, so a below-floor school is nearly always a Long shot.
+  Measured: a 5.90 player with 9 ratings, no plan: Stretch 0 of 109 men's; a
+  synthetic 10.0 player at +1.2/yr: Stretch 1 of 109. Option: give the
+  estimate the same gap rule as the plan (within 1.0 of the floor = Stretch).
+- **A parent and their player see different labels for the same school.**
+  The player's labels use their Plan UTR; a parent's use the estimate (the
+  Plan UTR is in the player's own `user_settings`, §4 below). Seen: Middlebury
+  Good match for the player, Long shot for the parent. Options: let a parent
+  read the plan (an RLS-safe function), or say on the parent's screens
+  "judged on the estimate, not {name}'s plan UTR".
+- **The "You vs team UTR" header is three lines.** Its column is 260px at
+  1440 (its minimum); label + "by summer 2028, your plan" + the "Estimate
+  unless roster checked" chip need about 490px. Options: drop the chip (each
+  row already says "Team est." / "Team avg" and unchecked pills read "est.");
+  move the basis into the note under the table; or widen the column (costs
+  the program column).
+- **The home calculator's tiles are today's counts under an "Estimate"
+  chip.** Example: Stretch 37 · Good match 18 · Safe bet 56, then "By summer
+  2027, est.: 98 in range" (74 today). The chip means the team ranges; the
+  tiles say nothing about which date. Options: label the tiles "Today", or
+  show the summer counts.
+- **The same estimate prints two ways:** "8.2" (ProjectionNote, parent
+  dashboard, "Fit uses your estimated UTR … 8.2") and "8.20" (the "Use my
+  estimate (8.20)" button, `formatTargetUtr`). Both follow written rules
+  (DECISIONS 2026-11-18; `formatTargetUtr`). Pick one for this number.
+- **Fit pill order.** The Schools filter pills and the home tiles run
+  Stretch, Good match, Safe bet (Long shot last); the sort, the legend and
+  /methodology run Safe bet → Long shot. The mockup only has the old names.
+- **Outreach says "Seeded doesn't store coach contacts"**, but school pages
+  now list the published staff and emails (506 staff imported 2026-11-29).
+  Mockup 04 shows the coach email with the published address: build it, or
+  reword the sentence.
+- **Tournament checker: "Share with my coach" is live on an empty form**
+  (Add to my events is disabled until there is a verdict); in the in-app
+  browser it showed "Couldn't copy the link".
+- **A signed-out visitor is told "You haven't logged a UTR yet"** on a school
+  page, though they have no account.
+- **The old men's Illinois URL.** PR #98 lists men's Illinois once, under
+  `illinois-m`; `/schools/university-of-illinois-men` (live one day) now
+  404s. A redirect means changing `next.config.mjs` redirects, which
+  `components/auth/google-signin-paths.test.ts` pins to the sign-in rules.
+- **The Vercel toolbar's feedback script is blocked by the site's CSP** on
+  production (`vercel.live/_next-live/feedback/feedback.js`), the one console
+  error on every page. Turn the toolbar off for production or allow it.
+
 ### Fit and projection
 
 - **Tiers can flash on first load (LOW).** useFitReport judges on the
