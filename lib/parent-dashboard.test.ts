@@ -430,7 +430,7 @@ describe("the whole page model", () => {
     expect(m.utr.value).toBe("No UTR yet");
     expect(m.chart).toBeNull();
     expect(m.chartAriaLabel).toBeNull();
-    expect(m.targets.rows).toEqual([{ slug: "a", name: "School A", band: "unverified" }]);
+    expect(m.targets.rows).toEqual([{ slug: "a", name: "School A", band: "unverified", estimated: true }]);
     expect(m.targets.sentence).toBe("No UTR yet, so no fit.");
     expect(m.actions).toEqual([]);
   });

@@ -1,7 +1,7 @@
 import type { SchoolLite } from "@/lib/types";
 import type { BandCounts, FitReport, RecruitingTimeUtr } from "@/lib/fit";
 import { PLANNING_PACE_CAP_PER_YEAR, formatPacePerYear, isUsableUtr, projectionTargetLabel } from "@/lib/fit";
-import { SCHOOL_FIT_BAND_LABEL as SCHOOL_FIT_LABELS, schoolUtrRange } from "@/lib/school-fit";
+import { PLAN_STRETCH_GAP_UTR, SCHOOL_FIT_BAND_LABEL as SCHOOL_FIT_LABELS, schoolUtrRange } from "@/lib/school-fit";
 import { formatPlayerUtr, formatTeamAverage, formatTeamEstimate, formatTeamUtr, formatTeamUtrRange, formatUtrEstimate, formatUtrFor, hasRealUtr, plural, pluralNoun } from "@/lib/utils";
 
 // The words that sit next to the fit counts — the homepage calculator's
@@ -284,12 +284,23 @@ export function emptyBandSentence(band: FitTabBand): string {
  */
 /** "middle" is a checked roster's median (lib/catalog/merge.ts); "average"
  *  the legacy estimate's. */
-export function teamLineRelation(rating: number, line: number, which: "average" | "floor" | "middle"): string {
+export function teamLineRelation(
+  rating: number,
+  line: number,
+  which: "average" | "floor" | "middle",
+  /** The line is an unchecked team's estimate: printed to one decimal and
+   *  labelled ("est. 9.4"), never banded like a player's rating, so the
+   *  row's gap line and its sentence print the same number (Niran,
+   *  2026-11-29; found 2026-11-29, "est. 9.4" above "9.xx"). */
+  estimated = false
+): string {
   // The side of the line, and the line as a whole number — never the exact
   // distance, which plus the reader's own UTR gives the team number back
   // (Niran, 2026-11-27: team numbers are whole numbers on screen). `>=`
   // is classifySchoolFit's own comparison, so the tier chip always agrees.
-  return `${rating >= line - 1e-9 ? "at or above" : "below"} the team ${which} (${formatTeamUtr(line)})`;
+  const estimatedLine = estimated ? line : null;
+  const shown = estimatedLine != null ? `est. ${formatTeamEstimate(estimatedLine)}` : formatTeamUtr(line);
+  return `${rating >= line - 1e-9 ? "at or above" : "below"} the team ${which} (${shown})`;
 }
 
 // ---------------------------------------------------------------------
@@ -363,8 +374,8 @@ export function teamGapSentence(
   const lines = opts.lines ?? (["floor", "average"] as const);
   const parts = lines.map((which) =>
     which === "floor"
-      ? teamLineRelation(value, school.minCompetitiveUTR, "floor")
-      : teamLineRelation(value, school.avgRosterUTR, school.utrRange ? "middle" : "average")
+      ? teamLineRelation(value, school.minCompetitiveUTR, "floor", !school.utrRange)
+      : teamLineRelation(value, school.avgRosterUTR, school.utrRange ? "middle" : "average", !school.utrRange)
   );
   return `${head}: ${parts.join(" · ")}`;
 }
@@ -413,7 +424,7 @@ export function todayRatingFor(currentUtr: number | null | undefined): number | 
 export function whyBandGapLines(
   judging: JudgingRating | null,
   todayUtr: number | null,
-  school: Pick<SchoolLite, "minCompetitiveUTR" | "avgRosterUTR">,
+  school: Pick<SchoolLite, "minCompetitiveUTR" | "avgRosterUTR" | "utrRange">,
   who = "You"
 ): string[] {
   const lines: string[] = [];
@@ -432,7 +443,7 @@ export function whyBandGapLines(
  *  measured from the judging rating and labelled with it. */
 export function targetRowGapSentence(
   judging: JudgingRating | null,
-  school: Pick<SchoolLite, "minCompetitiveUTR" | "avgRosterUTR">,
+  school: Pick<SchoolLite, "minCompetitiveUTR" | "avgRosterUTR" | "utrRange">,
   band: string | null | undefined
 ): string {
   const sentence =
@@ -449,7 +460,7 @@ export function targetRowGapSentence(
 export function schoolPageUtrRow(
   judging: JudgingRating,
   todayUtr: number | null,
-  school: Pick<SchoolLite, "minCompetitiveUTR" | "avgRosterUTR">,
+  school: Pick<SchoolLite, "minCompetitiveUTR" | "avgRosterUTR" | "utrRange">,
   who = "You"
 ): { description: string; chipSuffix: string } {
   const head = teamGapSentence(judging.utr, judging.basis, school, { who });
@@ -513,7 +524,7 @@ export function rangeBarYouLine(input: {
   checked?: boolean;
 }): string {
   const basis = input.youBasis ? ` ${input.youBasis}` : "";
-  return `${input.youLabel} ${formatUtrFor(input.you, input.youIsEstimate)}${basis} · ${teamLineRelation(input.you, input.median, input.checked ? "middle" : "average")}`;
+  return `${input.youLabel} ${formatUtrFor(input.you, input.youIsEstimate)}${basis} · ${teamLineRelation(input.you, input.median, input.checked ? "middle" : "average", !input.checked)}`;
 }
 
 // ---------------------------------------------------------------------
@@ -558,25 +569,51 @@ export function fitComparisonSentence(
   who = "You"
 ): string | null {
   if (!judging || !band || band === "unverified") return null;
-  const range = schoolUtrRange(school);
-  const rangeText = school.utrRange
-    ? `${school.shortName}'s UTR range (${formatTeamUtrRange(range.min, range.max)})`
-    : `${school.shortName}'s estimated range (floor est. ${formatTeamEstimate(school.minCompetitiveUTR)}, middle est. ${formatTeamEstimate(school.avgRosterUTR)})`;
+  // The line the label turns on, printed so the label and the row agree
+  // (Niran, 2026-11-29): the middle for Safe bet, the floor for the other
+  // three. A checked roster's line is banded ("9.xx"); an unchecked team's is
+  // our estimate, to one decimal and labelled.
+  const checked = school.utrRange != null;
+  const floor = checked
+    ? `the floor of ${school.shortName}'s roster (${formatTeamUtr(school.minCompetitiveUTR)})`
+    : `${school.shortName}'s floor (est. ${formatTeamEstimate(school.minCompetitiveUTR)})`;
+  const middle = checked
+    ? `the middle of ${school.shortName}'s roster (${formatTeamUtr(school.avgRosterUTR)})`
+    : `${school.shortName}'s middle (est. ${formatTeamEstimate(school.avgRosterUTR)})`;
+  // A label on an unchecked team says it rests on an estimate.
+  const estimateNote = checked ? "" : ` ${FIT_ESTIMATE_SENTENCE}`;
   const subject = judgingSubject(judging, who);
+  const isPlan = judging.basis.kind === "plan";
+  const gap = PLAN_STRETCH_GAP_UTR.toFixed(1);
+  let sentence: string;
   switch (band) {
     case "likely":
-      return `${subject} is at or above the middle of ${rangeText}. ${SCHOOL_FIT_LABELS.likely}: a realistic shot.`;
+      sentence = `${subject} is at or above ${middle}. ${SCHOOL_FIT_LABELS.likely}: a realistic shot.`;
+      break;
     case "target":
-      return `${subject} is inside ${rangeText}. ${SCHOOL_FIT_LABELS.target}: a realistic shot.`;
-    // Judged on today's rating once the summer before senior year has begun:
-    // that date is gone, so the sentence doesn't name it (verifier round 2).
+      sentence = `${subject} is at or above ${floor}. ${SCHOOL_FIT_LABELS.target}: a realistic shot.`;
+      break;
+    // A Plan UTR is judged on its own distance to the floor (Niran,
+    // 2026-11-29), so its sentences say that distance's bound, never a pace.
     case "reach":
-      return judging.basis.kind === "today"
-        ? `${subject} is below ${rangeText}. ${SCHOOL_FIT_LABELS.reach}: not a realistic shot yet. It would take a climb to the floor.`
-        : `${subject} is below ${rangeText}. ${SCHOOL_FIT_LABELS.reach}: not a realistic shot yet. It would take a climb to the floor by the summer before senior year.`;
+      sentence = isPlan
+        ? `${subject} is below ${floor} by ${gap} or less. ${SCHOOL_FIT_LABELS.reach}: close, not a realistic shot yet.`
+        : // Judged on today's rating once the summer before senior year has
+          // begun: that date is gone, so the sentence doesn't name it.
+          judging.basis.kind === "today"
+          ? `${subject} is below ${floor}. ${SCHOOL_FIT_LABELS.reach}: not a realistic shot yet. It would take a climb to the floor.`
+          : `${subject} is below ${floor}. ${SCHOOL_FIT_LABELS.reach}: not a realistic shot yet. It would take a climb to the floor by the summer before senior year.`;
+      break;
     case "out-of-range":
-      return judging.basis.kind === "today"
-        ? `${subject} is below ${rangeText}. ${SCHOOL_FIT_LABELS["out-of-range"]}: not a realistic shot at the pace we plan with.`
-        : `${subject} is below ${rangeText}. ${SCHOOL_FIT_LABELS["out-of-range"]}: not a realistic shot by the summer before senior year at the pace we plan with.`;
+      sentence = isPlan
+        ? `${subject} is more than ${gap} below ${floor}. ${SCHOOL_FIT_LABELS["out-of-range"]}: not a realistic shot on this plan.`
+        : judging.basis.kind === "today"
+          ? `${subject} is below ${floor}. ${SCHOOL_FIT_LABELS["out-of-range"]}: not a realistic shot at the pace we plan with.`
+          : `${subject} is below ${floor}. ${SCHOOL_FIT_LABELS["out-of-range"]}: not a realistic shot by the summer before senior year at the pace we plan with.`;
+      break;
   }
+  return `${sentence}${estimateNote}`;
 }
+
+/** Said after every label on a team whose roster is not checked. */
+export const FIT_ESTIMATE_SENTENCE = "This label is based on our estimate of the team's range: its roster hasn't been checked.";

@@ -267,7 +267,13 @@ export function buildFitReport(input: {
             : undefined,
       }
     : undefined;
-  const todayBasis = fitBasis(current, splitInput);
+  // A Plan UTR judges all four tiers by itself (Niran, 2026-11-29): its own
+  // distance below a floor splits Stretch from Long shot, so no history and
+  // no growth enter (classifySchoolFit, PLAN_STRETCH_GAP_UTR). Until then the
+  // plan judged Safe bet / Good match while TODAY's rating at 1.5 a year
+  // judged Stretch / Long shot, and a 9.50 plan read Good match at an
+  // estimated 10.5 team but Long shot at a checked team averaging 9.97.
+  const todayBasis = override ? fitBasis(override, undefined, { plan: true }) : fitBasis(current, splitInput);
 
   // ONE rule for Reach vs Out of range, in every view and in the what-if:
   // the pace in the player's REAL logged ratings, evaluated at the summer
@@ -285,7 +291,7 @@ export function buildFitReport(input: {
   // same rating on the same date two ways: persona (a)'s default view said
   // Reach 10 · Out of range 3, and typing the identical 12.2 into the
   // what-if said Reach 0 · Out of range 13 (independent verifier, H1).
-  const recruitingBasis = fitBasis(utr.value, splitInput);
+  const recruitingBasis = override ? todayBasis : fitBasis(utr.value, splitInput);
 
   const todayCounts: BandCounts = { likely: 0, target: 0, reach: 0, outOfRange: 0 };
   const recruitingCounts: BandCounts = { likely: 0, target: 0, reach: 0, outOfRange: 0 };

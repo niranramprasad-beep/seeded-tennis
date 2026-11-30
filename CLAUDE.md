@@ -62,11 +62,17 @@ pre-redesign commits that never landed — don't merge it.
   screen (internal keys likely / target / reach / out-of-range; Niran,
   2026-11-27), per `/methodology`, in `lib/school-fit.ts`. Never say "band"
   to a player. Fit is judged on the player's stored Plan UTR
-  (`planGoalUtr`) while it applies, else the estimate. Stretch-vs-Long-shot
-  uses a real UTR-trajectory projection, never a static snapshot; with fewer
-  than three logged ratings it carries today's rating at the 1.5-a-year
-  planning cap to the summer before senior year instead (Niran, 2026-11-29;
-  before that every below-floor school was a Stretch for such a player).
+  (`planGoalUtr`) while it applies, else the estimate. **With a Plan UTR,
+  all four come from the plan** (Niran, 2026-11-29): at or above the middle
+  = Safe bet, at or above the floor = Good match, 1.0 or less below the
+  floor = Stretch (`PLAN_STRETCH_GAP_UTR`), more = Long shot; nothing is
+  projected. **With no Plan UTR**, Stretch-vs-Long-shot uses a real
+  UTR-trajectory projection, never a static snapshot; with fewer than three
+  logged ratings it carries today's rating at the 1.5-a-year planning cap to
+  the summer before senior year instead (Niran, 2026-11-29). A label on an
+  unchecked team says it rests on an estimate (`FitBadge estimated`), and the
+  expanded row prints the line the label turns on (`fitComparisonSentence`).
+  `lib/fit-plan-labels.test.ts` holds the rules and the consistency check.
 - **College players' UTRs and a team's floor, middle and top show as whole
   numbers only ("12.xx"); a team's AVERAGE shows exactly ("11.42")**: roster
   ratings are cut on the server (`lib/db/roster.ts`), floor/middle/top print

@@ -39,7 +39,7 @@ import { FIT_BAND_LABEL, FIT_BAND_TONE, FitBandIcon, FitBadge, type FitBand } fr
 import type { DataChipStatus } from "@/components/seeded/ui/data-chip";
 import { DataNote, EstimateChip } from "@/components/seeded/ui/data-note";
 import { SchoolMark } from "@/components/seeded/ui/school-mark";
-import { PILL_COLUMN_WIDTH, Pill } from "@/components/seeded/ui/pill";
+import { PILL_COLUMN_PX, PILL_COLUMN_WIDTH, Pill } from "@/components/seeded/ui/pill";
 import { EmptyCell, NumText } from "@/components/seeded/ui/num";
 import { RangeBar } from "@/components/seeded/ui/range-bar";
 import { StarButton } from "@/components/seeded/ui/star-button";
@@ -314,6 +314,8 @@ export function SeededSchoolsBrowser({
   // uses (lib/fit-copy.ts judgingRatingFor; verifier M1). The report says
   // itself whether it was judged on the plan, the estimate or today.
   const judging = judgingRatingFor({ report });
+  // The pill's tooltip says the plan's rule when the plan judged fit.
+  const judgedOnPlan = report?.utr.source === "plan";
   const judgingWho = viewingAsParent ? (subjectName ?? "Player") : "You";
   // TODAY's real rating — the only number "today" may ever describe (the
   // old what-if summary printed a what-if value as "You're 8.99 today" for
@@ -548,7 +550,7 @@ export function SeededSchoolsBrowser({
     "minmax(0,2.2fr)",
     // docs/LAYOUT_RULES.md §4–5: the fit column holds the fixed-width pill;
     // every column is at least as wide as its widest content.
-    ...(showFitCol ? ["120px"] : []),
+    ...(showFitCol ? [PILL_COLUMN_PX] : []),
     "minmax(260px,2fr)",
     ...(showOpenings ? ["96px"] : []),
     "104px",
@@ -865,7 +867,12 @@ export function SeededSchoolsBrowser({
               // five weakest programs — both measured against the sentinel.
               const explanation =
                 expanded && hasUtr
-                  ? explainSchoolFit(todayUtr, s, { ...explanationInput, band: fit ?? undefined })
+                  ? explainSchoolFit(todayUtr, s, {
+                      ...explanationInput,
+                      band: fit ?? undefined,
+                      // A plan-judged tier gets a plan-worded next step, no pace read.
+                      planUtr: judgedOnPlan ? judgingUtr : null,
+                    })
                   : null;
               return (
                 <div key={s.id}>
@@ -945,7 +952,7 @@ export function SeededSchoolsBrowser({
                         </span>
                       </Link>
                     </div>
-                    {showFitCol && (fit ? <FitBadge band={fit} className={PILL_COLUMN_WIDTH} /> : <EmptyCell label="No fit" />)}
+                    {showFitCol && (fit ? <FitBadge band={fit} plan={judgedOnPlan} estimated={!s.utrRange} className={PILL_COLUMN_WIDTH} /> : <EmptyCell label="No fit" />)}
                     <RangeBar
  checked={Boolean(s.utrRange)}
                       rangeStartPct={utrToPct(range.min)}
@@ -1135,7 +1142,7 @@ export function SeededSchoolsBrowser({
               <div key={s.id} className="rounded-xl border border-line p-4">
                 <div className="flex items-center justify-between gap-2">
                   <p className="font-semibold text-ink">{s.shortName}</p>
-                  {fit ? <FitBadge band={fit} /> : null}
+                  {fit ? <FitBadge band={fit} plan={judgedOnPlan} estimated={!s.utrRange} /> : null}
                 </div>
                 <p className="mt-1 text-xs text-stone-light">
                   {[s.conference, s.division, placeLine(s)].filter(Boolean).join(" · ")}

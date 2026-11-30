@@ -139,6 +139,17 @@ Status lines are claims about live systems. Re-check the source each one names.
   does not reach by then is a Long shot. With no projection at all (no grad
   year, e.g. the Schools sort fallback) a below-floor school is still a
   Stretch. DECISIONS 2026-11-29; `lib/school-fit.test.ts`.
+- **A Plan UTR judges all four tiers (2026-11-29, Niran):** with a Plan UTR
+  set, Safe bet = plan at or above the middle, Good match = at or above the
+  floor, Stretch = 1.0 or less below the floor, Long shot = more than 1.0
+  below (`classifySchoolFit` with a plan basis, `PLAN_STRETCH_GAP_UTR`).
+  Before, Stretch/Long shot were judged on today's rating grown at 1.5 a
+  year, so a 9.50 plan had Stretch 0 and a team averaging 9.97 read Long
+  shot beside estimated 10.5 teams reading Good match. With no Plan UTR the
+  rule above is unchanged. A label on a team whose roster isn't checked
+  reads "est." and says so in its row; each expanded row names the line the
+  label turns on. Consistency (a higher floor never gets a better label,
+  except a Safe bet on its middle) is tested in `lib/fit-plan-labels.test.ts`.
 - **Staging** (`gnlcpnsweqbtwpaqhqqg`) has the same schema and, since
   2026-11-29, the same 202 programs, rosters and staff as production (the
   import ran there first). Local dev and Preview read it.

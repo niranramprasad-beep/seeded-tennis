@@ -1,7 +1,8 @@
 import { Check, HelpCircle, Lock, Minus, Target, TrendingUp, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { SCHOOL_FIT_BAND_LABEL } from "@/lib/school-fit";
+import { PLAN_STRETCH_GAP_UTR, SCHOOL_FIT_BAND_LABEL, type SchoolFitBand } from "@/lib/school-fit";
 import { PILL_BASE } from "./pill";
+import { FIT_ESTIMATE_SENTENCE } from "@/lib/fit-copy";
 
 // THE fit pill. Every Safe bet / Good match / Stretch / Long shot on the site
 // (internally likely / target / reach / out-of-range)
@@ -51,6 +52,32 @@ export const FIT_BAND_RULE: Record<FitPillState, string> = {
   locked: "The player has a rating; this plan hides it. The Family plan shows how they fit.",
 };
 
+/** The same four rules when the rating is the player's Plan UTR (Niran,
+ *  2026-11-29): all four come from the plan, and nothing is projected
+ *  (lib/school-fit.ts classifySchoolFit, PLAN_STRETCH_GAP_UTR). */
+export const FIT_BAND_RULE_PLAN: Record<SchoolFitBand, string> = {
+  likely: "Your plan UTR is at or above the middle of the team's range.",
+  target: "Your plan UTR is at or above the floor of the team's range, below its middle.",
+  reach: `Your plan UTR is below the floor of the team's range by ${PLAN_STRETCH_GAP_UTR.toFixed(1)} or less.`,
+  "out-of-range": `Your plan UTR is more than ${PLAN_STRETCH_GAP_UTR.toFixed(1)} below the floor of the team's range.`,
+};
+
+/** Said on every label for a team whose roster has not been checked: its
+ *  floor and middle are our estimates (Niran, 2026-11-29). One sentence,
+ *  shared with the expanded row (lib/fit-copy.ts). */
+const FIT_ESTIMATE_NOTE = FIT_ESTIMATE_SENTENCE;
+
+/** The pill's words for an estimated team: "Good match est." */
+export const FIT_ESTIMATE_SUFFIX = "est.";
+
+/** The pill's tooltip: the rule (the plan's when fit was judged on the plan),
+ *  plus the estimate note for an unchecked team. */
+export function fitBadgeTitle(band: FitPillState, opts: { plan?: boolean; estimated?: boolean } = {}): string {
+  const isBand = band !== "unverified" && band !== "locked";
+  const rule = opts.plan && isBand ? FIT_BAND_RULE_PLAN[band] : FIT_BAND_RULE[band];
+  return opts.estimated && isBand ? `${rule} ${FIT_ESTIMATE_NOTE}` : rule;
+}
+
 /** What "floor" and "middle" are (methodology section 1). Two sources since
  *  2026-11-22: hand-checked official rosters, and our estimates for every
  *  other team. Changed in the same commit as FIT_BAND_RULE, when checked
@@ -90,13 +117,22 @@ export function FitBandIcon({ band, className }: { band: FitPillState; className
 export function FitBadge({
   band,
   className,
+  plan = false,
+  estimated = false,
 }: {
   band: FitPillState;
   className?: string;
+  /** Fit was judged on the player's Plan UTR: the tooltip says the plan rule. */
+  plan?: boolean;
+  /** The team's roster is not checked (no `utrRange`): the label is based on
+   *  our estimate of its range, and says so (Niran, 2026-11-29). */
+  estimated?: boolean;
 }) {
+  const isBand = band !== "unverified" && band !== "locked";
+  const showEstimate = estimated && isBand;
   return (
     <span
-      title={FIT_BAND_RULE[band]}
+      title={fitBadgeTitle(band, { plan, estimated })}
       className={cn(
         PILL_BASE,
         FIT_BAND_TONE[band],
@@ -105,6 +141,12 @@ export function FitBadge({
     >
       <FitBandIcon band={band} />
       {FIT_BAND_LABEL[band]}
+      {showEstimate && (
+        <>
+          <span aria-hidden className="font-normal opacity-80">{FIT_ESTIMATE_SUFFIX}</span>
+          <span className="sr-only">, based on an estimate</span>
+        </>
+      )}
     </span>
   );
 }
