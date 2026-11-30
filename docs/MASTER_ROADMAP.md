@@ -158,6 +158,9 @@ Status lines are claims about live systems. Re-check the source each one names.
   its tier (#96), school names squeezed to 0px at 1024 (#97), men's Illinois
   listed twice (#98). Twelve product decisions are written up in TODO §4
   "Overnight sweep 2026-11-29".
+- **Niran's decisions on the sweep (2026-11-30):** the Schools team-UTR
+  header lost its estimate chip (D4) and the fit labels are listed Safe bet →
+  Long shot everywhere (D7, `FIT_BAND_ORDER`).
 - **Staging** (`gnlcpnsweqbtwpaqhqqg`) has the same schema and, since
   2026-11-29, the same 202 programs, rosters and staff as production (the
   import ran there first). Local dev and Preview read it.
