@@ -33,10 +33,15 @@ is") and D2.** Calls made inside it:
 - **Both bounds are inclusive**: exactly 0.5 below is a Good match, exactly
   1.5 below a Stretch ("up to").
 - **A checked roster stored without an average** (a range from before
-  migration 056; none on production, where all 202 carry one) is judged on
-  its median, the number its row shows as "12.xx". Its sentences say only
-  the side ("below the middle of the team's roster (12.xx)"): an exact gap
-  to a median would give one player's rating away.
+  migration 056) does not merge into the catalog any more
+  (`lib/catalog/merge.ts` rule 5): its row could only show its median as
+  "12.xx", and two "12.xx" rows could get two labels. The school keeps its
+  estimate or stays out. None exists: all 202 current ranges on production
+  and on staging carry a mean (checked 2026-11-30). `teamFitNumber` still
+  has a median branch for a team that arrives another way; it says only the
+  side ("below the middle of the team's roster (12.xx)"), names no next
+  step and draws no line, because an exact distance to a median would give
+  one player's rating away (independent verifier, 2026-11-30).
 - **Floors, middles and tops are still stored and still drawn.** The range
   bar and its tooltip are unchanged, as asked; the compare drawer still
   lists them. They decide no label, and no sentence says they do.

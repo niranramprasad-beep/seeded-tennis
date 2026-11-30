@@ -137,9 +137,11 @@ export interface TeamFitNumber {
    * "average": a checked roster's exact mean (utrRange.mean), two decimals.
    * "estimate": an unchecked team's estimate (avgRosterUTR), one decimal.
    * "middle": a checked roster stored without a mean (a range from before
-   *   migration 056; none on production). Its row shows the median as a
-   *   whole number, so it is judged on the median and no sentence prints an
-   *   exact distance to it — that would give one player's rating away.
+   *   migration 056). The catalog merge refuses such a range
+   *   (lib/catalog/merge.ts rule 5), so no screen reaches this; it is here
+   *   so a team that arrives another way is still judged on a real number
+   *   (its median) and no sentence prints an exact distance to it — that
+   *   would give one player's rating away.
    */
   kind: "average" | "estimate" | "middle";
   /** The number as a sentence may print it: "9.97", "10.5", "12.xx". */
@@ -479,6 +481,10 @@ function computeNextBandChange(
 ): NextBandChange | null {
   const targetBand = NEXT_LABEL_UP[band];
   if (targetBand == null) return null; // already a Safe bet — nothing better to move into
+  // A roster judged on its median (no stored average) has no line a screen
+  // may print: "9.xx" names neither the rating needed nor one the reader can
+  // tell from their own (independent verifier, 2026-11-30). No next step.
+  if (teamFitNumber(school).kind === "middle") return null;
 
   const { utr: utrNeeded, text: line } = labelStartsAt(targetBand, school);
   const gap = (hundredths(utrNeeded) - hundredths(fromUtr)) / 100;

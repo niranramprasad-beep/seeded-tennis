@@ -17,7 +17,7 @@ read-only view for parents.
   notes.
 
 ## Core loop
-Log UTR → see fit bands against team ranges → pick targets → track coach
+Log UTR → see fit labels against each team's average → pick targets → track coach
 outreach → parent sees progress.
 
 ## Navigation

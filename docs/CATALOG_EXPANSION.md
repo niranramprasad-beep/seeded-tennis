@@ -91,9 +91,10 @@ the size it should move into the database:
 The goal: a typical 5–9 UTR junior sees **at least 10 programs in Target or
 Likely** for their own gender.
 
-A program lands in Target/Likely for a player when its floor is at or below
-their (projected) rating. So for each half-point of UTR from 5 to 9 the
-catalog needs at least ~10–15 programs with a floor at or below it, spread
+A program is a Good match or Safe bet for a player when its team average is
+no more than 0.5 above their (projected) rating (the gap rule, 2026-11-30;
+it was "floor at or below"). So for each half-point of UTR from 5 to 9 the
+catalog needs at least ~10–15 programs averaging within 0.5 above it, spread
 across regions. Using the planning bands above:
 
 - **Men:** about 120–150 programs with floors between 5 and 9.5 — mostly D3

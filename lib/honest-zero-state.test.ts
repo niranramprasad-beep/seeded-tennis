@@ -632,17 +632,13 @@ describe("the planning rule replaces the growth claim (A-008)", () => {
       // The floor, the median and the top are one player's rating each: never printed.
       expect(ex.nextBand!.message).not.toMatch(/10\.0\b|11\.2|12\.0/);
     }
-    // A checked roster stored without an average: its lines are banded.
+    // A checked roster stored without an average is judged on its median, and
+    // names no next step at all: "Reaching 10.xx" said neither the rating
+    // needed nor one the reader could tell from their own 9.50, and an exact
+    // line would give the median away (independent verifier, 2026-11-30).
     const noAverage = checkedSchool("m", null, { low: 10.0, middle: 11.0, high: 12.0 });
-    const banded: [number, string][] = [
-      [9.5, "Reaching 10.xx by Jun 1, 2026 would make this a Good match for you."],
-      [8.48, "Reaching 9.xx by Jun 1, 2026 would make this a Stretch for you."],
-      [10.6, "Reaching 11.xx by Jun 1, 2026 would make this a Safe bet for you."],
-    ];
-    for (const [utr, message] of banded) {
-      const ex = explainSchoolFit(utr, noAverage, { graduationYear: 2027, now: NOW });
-      expect(ex.nextBand!.message, `${utr}`).toBe(message);
-      expect(ex.nextBand!.message).not.toMatch(/\d\.\d/);
+    for (const utr of [9.5, 8.48, 10.6]) {
+      expect(explainSchoolFit(utr, noAverage, { graduationYear: 2027, now: NOW }).nextBand, `${utr}`).toBeNull();
     }
     // An unchecked team: our estimate, labelled.
     expect(explainSchoolFit(9.5, school("e", 10.0, 11.0), { graduationYear: 2027, now: NOW }).nextBand!.message).toBe(

@@ -124,6 +124,9 @@ function rangeIsStale(range: TeamRange, now: Date): boolean {
 function validRange(r: TeamRange): boolean {
   return (
     [r.low, r.middle, r.high].every((v) => Number.isFinite(v) && v >= 1 && v <= 16.5) &&
+    // The average is what fit is judged on: absent is allowed (a range from
+    // before 056), a number that is not a UTR is not.
+    (r.mean == null || (Number.isFinite(r.mean) && r.mean >= 1 && r.mean <= 16.5)) &&
     r.low <= r.middle &&
     r.middle <= r.high &&
     r.source.trim().length >= 3 &&

@@ -206,14 +206,20 @@ describe("mergeCatalog — the spreadsheet sync", () => {
     expect(classifySchoolFit(fitBasis(12.0), s)).toBe("reach"); // 1.07 below
   });
 
-  it("rule 4: a merged range stored without an average falls back to its median, and prints no exact number", () => {
-    // A range from before migration 056 (none on production): the row shows
-    // the median as a whole number, so the label is judged on the median.
-    const s = mergeCatalog([legacy], [program({ ranges: [range({ mean: null })] })], NOW).schools[0];
-    expect(s.utrRange!.mean).toBeNull();
-    expect(teamFitNumber(s)).toEqual({ value: 13.34, kind: "middle", text: "13.xx" });
-    expect(classifySchoolFit(fitBasis(13.34), s)).toBe("likely");
-    expect(classifySchoolFit(fitBasis(13.07), s)).toBe("target"); // 0.27 below the median
+  it("rule 5: a sheet range stored without an average does not merge; the school keeps its estimate", () => {
+    // A range from before migration 056 (none on production or staging). Its
+    // row could only show its median as "13.xx", and two "13.xx" rows could
+    // get two labels, so it stays out and the legacy estimate stands
+    // (independent verifier, 2026-11-30).
+    const merged = mergeCatalog([legacy], [program({ ranges: [range({ mean: null })] })], NOW);
+    const s = merged.schools[0];
+    expect(merged.mergedProgramSlugs.size).toBe(0);
+    expect(s.utrRange).toBeUndefined();
+    expect(s.avgRosterUTR).toBe(legacy.avgRosterUTR);
+    expect(teamFitNumber(s).kind).toBe("estimate");
+    // A sheet-only program with no average is not added either.
+    const added = mergeCatalog([], [program({ slug: "new-school-men", school: "New School", ranges: [range({ mean: null })] })], NOW);
+    expect(added.schools).toHaveLength(0);
   });
 
   it("one team, one row: two programs for one legacy school, or two added copies of one team, collapse", () => {

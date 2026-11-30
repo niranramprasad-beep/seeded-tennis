@@ -8,6 +8,7 @@ import { programGenderFor } from "@/lib/types";
 import { schoolUtrRange, teamFitNumber, utrToPct } from "@/lib/school-fit";
 import { buildDiagnosticFitReport, projectionTargetLabel, type FitView } from "@/lib/fit";
 import {
+  fitLabelText,
   SEE_ALL_PROGRAMS,
   closestProgramAbove,
   defaultFitTab,
@@ -322,10 +323,11 @@ export function DiagnosticFitReport({
                           </div>
                           {row?.differs && (
                             <div className="mt-1 text-[13px] text-stone">
-                              Today: {BAND_LABEL[row.todayBand] ?? row.todayBand} &rarr; By{" "}
+                              {/* An unchecked team's label keeps its est. mark here too. */}
+                              Today: {fitLabelText(row.todayBand, !s.utrRange)} &rarr; By{" "}
                               {projectionTargetLabel(report.utr.year)}:{" "}
                               <strong className="font-semibold text-ink">
-                                {BAND_LABEL[row.recruitingBand] ?? row.recruitingBand}
+                                {fitLabelText(row.recruitingBand, !s.utrRange)}
                               </strong>
                             </div>
                           )}

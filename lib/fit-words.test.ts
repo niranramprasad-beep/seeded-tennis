@@ -820,7 +820,9 @@ describe("below a Good match, the next step never grades a pace: the label decid
         const ex = explainSchoolFit(7.0, s, {
           graduationYear: p.graduationYear, now: NOW, band, estimate: report.utr, catalog: [s, ALT], planUtr: p.planUtr,
         });
-        if (band === "likely") expect(ex.nextBand, s.slug).toBeNull();
+        // A roster judged on its median (no stored average) has no line a
+        // screen may print, so it names no next step (verifier, 2026-11-30).
+        if (band === "likely" || teamFitNumber(s).kind === "middle") expect(ex.nextBand, s.slug).toBeNull();
         else {
           below++;
           expect(ex.nextBand, s.slug).not.toBeNull();

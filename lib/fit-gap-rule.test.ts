@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync, statSync } from "node:fs";
+import { join } from "node:path";
 import { buildFitReport } from "./fit";
+import { buildUtrChart, utrChartCaption, type ChartInput } from "./parent-dashboard";
 import { fitComparisonSentence, schoolsListTeamLine, type JudgingRating } from "./fit-copy";
 import {
   classifySchoolFit,
@@ -319,5 +321,117 @@ describe("every explanation states the gap to the team average, then the label",
         expect(Math.round((Number(number) - Number(utr.toFixed(2))) * 100) / 100).toBe(gap);
       }
     }
+  });
+});
+
+// ---------------------------------------------------------------------
+// THE SCREENS' WIRING (independent verifier, 2026-11-30). The rule can be
+// right and a screen still show it wrong: every mutation below passed the
+// whole suite before these checks existed — a pill without its "est." mark,
+// a player screen judging on the estimate while a Plan UTR is saved, a
+// sentence built from a different rating than the pill beside it.
+// ---------------------------------------------------------------------
+
+function sourceFiles(dir: string, out: string[] = []): string[] {
+  for (const name of readdirSync(dir)) {
+    const path = join(dir, name);
+    if (statSync(path).isDirectory()) sourceFiles(path, out);
+    else if (/\.tsx?$/.test(name) && !/\.test\.tsx?$/.test(name)) out.push(path);
+  }
+  return out;
+}
+
+describe("the screens' wiring", () => {
+  const files = [...sourceFiles("components"), ...sourceFiles("app")].map((path) => ({ path, src: readFileSync(path, "utf8") }));
+
+  it("every fit pill on a real screen says whether its team is estimated", () => {
+    // The methodology legend and the design-system preview draw the four
+    // labels with no team behind them.
+    const exempt = /components\/seeded\/methodology\/|components\/dev\/|components\/seeded\/ui\/fit-badge\.tsx$/;
+    let pills = 0;
+    for (const { path, src } of files) {
+      if (exempt.test(path)) continue;
+      for (const m of src.matchAll(/<FitBadge\b[^>]*>/g)) {
+        pills++;
+        expect(m[0], `${path}: ${m[0]}`).toMatch(/\bestimated=\{/);
+      }
+    }
+    // Today, the school page, the Schools list, compare, Plan's targets,
+    // Plan's closest schools and the parent dashboard.
+    expect(pills).toBeGreaterThanOrEqual(7);
+  });
+
+  it("no screen picks its own rating: useFitReport gets no view, and judgeOn only where no school is judged", () => {
+    let calls = 0;
+    for (const { path, src } of [...files, ...sourceFiles("lib").map((p) => ({ path: p, src: readFileSync(p, "utf8") }))]) {
+      for (const m of src.matchAll(/useFitReport\(\{[\s\S]*?\}\);/g)) {
+        if (path.endsWith("lib/hooks/use-fit-report.ts")) continue;
+        calls++;
+        // As a property (`view: …` or shorthand `view,`), not the word in a comment.
+        expect(m[0], `${path}: a screen must not choose the view`).not.toMatch(/^\s*view\s*[:,]|[{,]\s*view\s*[:,}]/m);
+        // "estimate" is for the one reader that needs the estimate itself
+        // (it offers it as a plan) and judges no school with it.
+        if (/judgeOn/.test(m[0])) expect(m[0], path).toMatch(/schools: NO_SCHOOLS, judgeOn: "estimate"/);
+      }
+    }
+    expect(calls).toBeGreaterThanOrEqual(6);
+  });
+
+  it("Schools: the row sentence and the compare sentence are built from the rating the pills were judged on", () => {
+    const src = readFileSync("components/seeded/schools/seeded-schools-browser.tsx", "utf8");
+    const calls = [...src.matchAll(/fitComparisonSentence\(([^)]*)\)/g)].map((m) => m[1]);
+    expect(calls).toEqual(["judging, s, fit, judgingWho", "judging, s, fit, judgingWho"]);
+    expect(src).toMatch(/const judging = judgingRatingFor\(\{ report \}\);/);
+    expect(src).toMatch(/sortSchoolsForSeeded\(filtered, safeSort, judgingUtr \?\? effectiveUtr\)/);
+    expect(src).toMatch(/const judgingUtr: number \| null = report\?\.utr\.value \?\? null;/);
+  });
+
+  it("Plan: the report covers every target, and a target row shows the report's label or none", () => {
+    const layout = readFileSync("components/seeded/roadmap/seeded-roadmap-layout.tsx", "utf8");
+    expect(layout).toMatch(/return \[\.\.\.pickerSchools, \.\.\.targetSchools\.filter\(\(s\) => !seen\.has\(s\.slug\)\)\];/);
+    expect(layout).toMatch(/useFitReport\(\{ player, schools: reportSchools \}\)/);
+    const list = readFileSync("components/seeded/roadmap/target-schools-list.tsx", "utf8");
+    // Never a label classified in the row on today's rating beside a gap
+    // measured from the plan ("Long shot" over "0.47 below … 9.97").
+    expect(list).toMatch(/const band = reportBand \?\? "unverified";/);
+    expect(list).not.toMatch(/\?\? explanation\.band/);
+  });
+
+  it("the pre-auth report's label line keeps the est. mark", () => {
+    const src = readFileSync("components/seeded/onboarding/seeded-pre-auth-onboarding.tsx", "utf8");
+    expect(src).toContain("fitLabelText(row.todayBand, !s.utrRange)");
+    expect(src).toContain("fitLabelText(row.recruitingBand, !s.utrRange)");
+  });
+});
+
+describe("the parent chart's caption never promises a label the pills don't show", () => {
+  // Class of 2028 on 2026-11-30, no history: today's 9.04 is estimated 9.50
+  // (grown at 1.0 a year, rounded to 0.1). The unrounded path passes 9.52; the
+  // estimate the pills are judged on stops 0.02 short of it.
+  const NOW = new Date(2026, 10, 30);
+  const input = (targetStart: number): ChartInput & { childFirst: string } => ({
+    entries: [],
+    currentUtr: 9.04,
+    graduationYear: 2028,
+    gender: "female",
+    targetStart,
+    targetStartText: targetStart.toFixed(2),
+    now: NOW,
+    childFirst: "Avery",
+  });
+  it("a line the rounded estimate stops short of is 'still short', matching the Stretch pill", () => {
+    const team = checkedTeam("t", 10.02, rng(4)); // a Good match starts at 9.52
+    const model = buildUtrChart(input(9.52))!;
+    expect(model.projection!.value).toBe(9.5);
+    expect(classifySchoolFit(fitBasis(model.projection!.value), team)).toBe("reach");
+    expect(utrChartCaption(model, input(9.52))).toBe(
+      "At our default assumption of 1.0 UTR a year, Avery is still short of 9.52, where a Good match starts on the target list, by summer 2027."
+    );
+  });
+  it("a line the estimate reaches says when", () => {
+    const team = checkedTeam("t", 10.0, rng(4)); // a Good match starts at 9.50
+    const model = buildUtrChart(input(9.5))!;
+    expect(classifySchoolFit(fitBasis(model.projection!.value), team)).toBe("target");
+    expect(utrChartCaption(model, input(9.5))).toMatch(/^At our default assumption of 1\.0 UTR a year, Avery becomes a Good match for a first target school around \w+ 2027\.$/);
   });
 });

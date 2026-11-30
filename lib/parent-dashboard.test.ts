@@ -650,14 +650,19 @@ describe("the whole page model", () => {
     expect(m.targets.rows.map((r) => r.estimated)).toEqual([false, true]);
   });
 
-  it("a checked roster stored without an average is cut from its median, and no exact number is printed", () => {
-    // None on production (every range since migration 056 has a mean). Its
-    // row shows the median as a whole number, so the line's label does too.
+  it("a checked roster stored without an average draws no line: an exact line would give its median away", () => {
+    // None on production or staging, and the catalog merge refuses one
+    // (lib/catalog/merge.ts rule 5). A line at median − 0.5 on a ticked axis
+    // would give the median back (independent verifier, 2026-11-30).
     const m = page([checkedTeam("a", null, 9.34)]);
-    expect(m.chart!.targetStart).toBe(8.84);
-    expect(m.chart!.targetStartText).toBe("8.xx");
-    expect(m.chartCaption).not.toMatch(/8\.84|9\.34/);
-    expect(m.chartAriaLabel).toMatch(/A Good match for a target school starts at 8\.xx\.$/);
+    expect(m.chart!.targetStart).toBeNull();
+    expect(m.chart!.targetStartText).toBeNull();
+    expect(m.chartCaption).not.toMatch(/8\.84|9\.34|8\.xx/);
+    expect(m.chartAriaLabel).not.toMatch(/Good match/);
+    // Beside a team with an average, the line is that team's alone.
+    const mixed = page([checkedTeam("a", null, 9.34), checkedTeam("b", 11.2)]);
+    expect(mixed.chart!.targetStart).toBe(10.7);
+    expect(mixed.chart!.targetStartText).toBe("10.70");
   });
 
   it("with a child already on or over the line, the caption says so; with no target schools there is no line", () => {

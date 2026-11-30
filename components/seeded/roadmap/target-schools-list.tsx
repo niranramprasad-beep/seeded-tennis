@@ -147,7 +147,9 @@ export function TargetSchoolsList({
           // "0.47 below the team average of 9.97", never a signed "+0.3 to
           // their roster average" (A-007; it could print "+0.0"): the gap
           // the label was decided by (teamGapPhrase).
-          const band = reportBandBySlug?.get(s.slug) ?? explanation.band;
+          // The report's label or none: never one classified here on a
+          // different rating from the gap printed under it.
+          const band = reportBand ?? "unverified";
           const gapLabel = targetRowGapSentence(judging, s, band);
 
           return (
@@ -207,7 +209,7 @@ export function TargetSchoolsList({
                 {/* The gap, then the next label and the rating it starts at; no
                     pace verdict (D2). One sentence: "… of 10.30 · Good match
                     at 9.80." (it read "… of 10.3. · Good match at …"). */}
-                {explanation.nextBand ? `${gapLabel.replace(/\.$/, "")}${nextTierSuffix(explanation.nextBand)}.` : gapLabel}
+                {explanation.nextBand && reportBand ? `${gapLabel.replace(/\.$/, "")}${nextTierSuffix(explanation.nextBand)}.` : gapLabel}
               </p>
             </li>
           );

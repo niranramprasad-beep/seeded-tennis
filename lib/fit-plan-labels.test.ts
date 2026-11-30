@@ -431,14 +431,21 @@ describe("the words around a plan label read the plan, not today's pace (verifie
     expect(ex.unreachable).toBe(true);
   });
 
-  it("a checked team stored without an average: the line stays a whole number", () => {
-    // Median 10.8; no exact rating of anyone's is printed.
+  it("a checked team stored without an average: no next step, and no exact rating of anyone's", () => {
+    // Median 10.8. "A plan UTR at or above 9.xx" would name neither the
+    // rating needed (9.30) nor one the reader can tell from their own 8.50,
+    // so there is no next step at all (independent verifier, 2026-11-30). The
+    // catalog merge refuses such a range (lib/catalog/merge.ts rule 5).
     const noMean = checkedTeam("x", null, 10.8, 10.0);
     const band = planReport(8.5, [noMean]).bandBySlug.get("x");
     expect(band).toBe("out-of-range"); // 2.3 below the median
     const ex = explainSchoolFit(8.0, asSchool(noMean), { ...input, band, planUtr: 8.5 });
-    expect(ex.nextBand!.message).toBe("A plan UTR at or above 9.xx would make this a Stretch.");
+    expect(ex.nextBand).toBeNull();
     expect(ex.summary).toBe("You're 8.00 today, below the middle of the team's roster (10.xx).");
+    // Stretch and Good match on the median: still nothing to name.
+    for (const b of ["reach", "target"] as const) {
+      expect(explainSchoolFit(8.0, asSchool(noMean), { ...input, band: b }).nextBand).toBeNull();
+    }
   });
 
   it("a parent reads whose label it would be", () => {

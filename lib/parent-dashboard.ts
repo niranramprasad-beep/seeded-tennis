@@ -29,7 +29,7 @@ import {
   type RecruitingTimeUtr,
   type RecruitingUtrSource,
 } from "@/lib/fit";
-import { labelStartsAt, type FitTeam, type SchoolFitBand } from "@/lib/school-fit";
+import { labelStartsAt, teamFitNumber, type FitTeam, type SchoolFitBand } from "@/lib/school-fit";
 import type { SeasonBudgetSummary } from "@/lib/family-budget";
 import type { BudgetExpense, BudgetExpenseCategory } from "@/lib/db/family";
 import type { TournamentEntry } from "@/lib/db/events";
@@ -557,6 +557,8 @@ function lowestGoodMatchStart(schools: FitTeam[]): { utr: number; text: string }
   let best: { utr: number; text: string } | null = null;
   for (const s of schools) {
     if (!Number.isFinite(s.avgRosterUTR) || s.avgRosterUTR <= 0) continue;
+    // A roster judged on its median has no line that may be drawn exactly.
+    if (teamFitNumber(s).kind === "middle") continue;
     const start = labelStartsAt("target", s);
     if (!best || start.utr < best.utr) best = start;
   }
@@ -671,10 +673,15 @@ export function utrChartCaption(model: UtrChartModel | null, input: ChartInput &
       : proj.source === "logged-pace"
         ? `At the pace in ${child}'s logged ratings`
         : `At our default assumption of ${DEFAULT_GROWTH_LABEL}`;
-    const reach = projectionReachDate({ ...subject, currentUtr: current }, start);
-    if (reach) return `${at}, ${child} becomes a Good match for a first target school around ${monthYear(reach)}.`;
-    if (proj.value >= start) {
-      return `${at}, ${child} becomes a Good match for a first target school around ${monthYear(proj.end)}.`;
+    // "Becomes a Good match" only when the ESTIMATE the pills are judged on
+    // (proj.value, rounded to 0.1 where it is made) reaches the line, as
+    // printed. The unrounded path can cross a line the rounded estimate stops
+    // 0.02 short of, and the caption then promised a Good match beside a
+    // Stretch pill (independent verifier, 2026-11-30).
+    const reaches = Math.round(Number(proj.value.toFixed(2)) * 100) >= Math.round(Number(start.toFixed(2)) * 100);
+    if (reaches) {
+      const reach = projectionReachDate({ ...subject, currentUtr: current }, start);
+      return `${at}, ${child} becomes a Good match for a first target school around ${monthYear(reach ?? proj.end)}.`;
     }
     return `${at}, ${child} is still short of ${shortOf} by ${projectionTargetLabel(proj.year)}.`;
   }

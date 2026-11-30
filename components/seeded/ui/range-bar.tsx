@@ -58,8 +58,8 @@ interface RangeBarProps {
    *  tooltip says floor / middle / top, not "average". */
   checked?: boolean;
   /** A checked roster's exact team average (utrRange.mean, 056). Printed to
-   *  two decimals in the tooltip; the tick stays at the median, the Safe bet
-   *  line. Omit or pass null when there is none. */
+   *  two decimals in the tooltip; the tick stays at the median (it
+   *  decides no label; the average does, since 2026-11-30). Omit or pass null when there is none. */
   mean?: number | null;
   /** Which rating the dot is, in lib/fit-copy.ts ratingBasisLabel's words —
    *  "today", "by summer 2027, estimate", "by summer 2027, what-if". Printed

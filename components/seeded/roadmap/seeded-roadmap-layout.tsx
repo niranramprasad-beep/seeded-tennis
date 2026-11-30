@@ -98,7 +98,15 @@ export function SeededRoadmapLayout({ player, targetSchools, pickerSchools, plan
   // one is set (useFitReport reads it; 2026-11-27) and on the estimate
   // otherwise. The "what if my UTR…" slider that used to sit here is gone:
   // the plan UTR above the chart is the one number.
-  const fitReport = useFitReport({ player, schools: pickerSchools });
+  // The report covers every target as well as the picker's list: a target
+  // outside the picker (the other team's side) used to get no report label,
+  // fall back to one judged on today's rating, and sit beside a gap measured
+  // from the plan (independent verifier, 2026-11-30).
+  const reportSchools = useMemo(() => {
+    const seen = new Set(pickerSchools.map((s) => s.slug));
+    return [...pickerSchools, ...targetSchools.filter((s) => !seen.has(s.slug))];
+  }, [pickerSchools, targetSchools]);
+  const fitReport = useFitReport({ player, schools: reportSchools });
   const reportBandBySlug = fitReport?.bandBySlug;
   const judging = judgingRatingFor({ report: fitReport });
 

@@ -157,13 +157,15 @@ Status lines are claims about live systems. Re-check the source each one names.
   (`lib/fit-band-consistency.test.ts`). No pace verdict sits beside a label:
   "What would move it" names the line and date only, and alternatives show
   only on Long shots. DECISIONS 2026-11-30.
-- **A Plan UTR judges all four tiers (2026-11-29, Niran):** before, with a
+- **(Superseded 2026-11-30 by the gap rule above.) A Plan UTR judges all four tiers (2026-11-29, Niran):** before, with a
   plan, Stretch/Long shot were judged on today's rating grown at 1.5 a
   year, so a 9.50 plan had Stretch 0 and a team averaging 9.97 read Long
   shot beside estimated 10.5 teams reading Good match. A label on a team whose roster isn't checked
   reads "est." and says so in its row; each expanded row names the line the
-  label turns on. Consistency (a higher floor never gets a better label,
-  except a Safe bet on its middle) is tested in `lib/fit-plan-labels.test.ts`.
+  label turns on. Consistency then meant "a higher floor never gets a
+  better label, except a Safe bet on its middle"; it is now "a higher team
+  number never gets a better label", with no exception
+  (`lib/fit-gap-rule.test.ts`, `lib/fit-plan-labels.test.ts`).
 - **Overnight sweep (2026-11-29, Niran's brief part 2):** every page signed
   out, as a player and as a parent, on staging. Fixed and merged one per PR:
   "Use my estimate (8.20)" spacing (#92), the tournament checker's tab title
