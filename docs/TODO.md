@@ -545,7 +545,7 @@ Found in Niran's overnight contradiction sweep (staging, a disposable player
 and parent; PRs #91–#98 fixed the clear bugs). Each needs a product call, so
 none was changed.
 
-- **Safe bet is judged on the middle, so a higher floor can get a better
+- **Decided 2026-11-30 (Niran: leave as is).** Was: **Safe bet is judged on the middle, so a higher floor can get a better
   label.** With a Plan UTR, a team with a higher floor but a lower middle can
   be a Safe bet while a lower-floor, higher-middle team is a Good match.
   Measured on the production men's catalog: plan 9.50 → 0 such pairs; 10.50
@@ -559,7 +559,7 @@ none was changed.
   Measured: a 5.90 player with 9 ratings, no plan: Stretch 0 of 109 men's; a
   synthetic 10.0 player at +1.2/yr: Stretch 1 of 109. Option: give the
   estimate the same gap rule as the plan (within 1.0 of the floor = Stretch).
-- **A parent and their player see different labels for the same school.**
+- **Done 2026-11-30 (Niran: parents stay on the estimate; their screens say "Based on current pace, not the player's own plan.").** Was: **a parent and their player see different labels for the same school.**
   The player's labels use their Plan UTR; a parent's use the estimate (the
   Plan UTR is in the player's own `user_settings`, §4 below). Seen: Middlebury
   Good match for the player, Long shot for the parent. Options: let a parent
@@ -586,20 +586,20 @@ none was changed.
   `FIT_BAND_ORDER`).** Was: **fit pill order.** The Schools filter pills and the home tiles run
   Stretch, Good match, Safe bet (Long shot last); the sort, the legend and
   /methodology run Safe bet → Long shot. The mockup only has the old names.
-- **Outreach says "Seeded doesn't store coach contacts"**, but school pages
+- **Done 2026-11-30 (Niran: reword, don't build the mockup yet).** Was: **Outreach says "Seeded doesn't store coach contacts"**, but school pages
   now list the published staff and emails (506 staff imported 2026-11-29).
   Mockup 04 shows the coach email with the published address: build it, or
   reword the sentence.
-- **Tournament checker: "Share with my coach" is live on an empty form**
+- **Done 2026-11-30 (Niran: disable it until there's a verdict).** Was: **Tournament checker: "Share with my coach" is live on an empty form**
   (Add to my events is disabled until there is a verdict); in the in-app
   browser it showed "Couldn't copy the link".
-- **A signed-out visitor is told "You haven't logged a UTR yet"** on a school
+- **Done 2026-11-30 (Niran: "Sign in to see your fit").** Was: **a signed-out visitor is told "You haven't logged a UTR yet"** on a school
   page, though they have no account.
-- **The old men's Illinois URL.** PR #98 lists men's Illinois once, under
+- **Decided 2026-11-30 (Niran: leave it a 404).** Was: **the old men's Illinois URL.** PR #98 lists men's Illinois once, under
   `illinois-m`; `/schools/university-of-illinois-men` (live one day) now
   404s. A redirect means changing `next.config.mjs` redirects, which
   `components/auth/google-signin-paths.test.ts` pins to the sign-in rules.
-- **The Vercel toolbar's feedback script is blocked by the site's CSP** on
+- **Decided 2026-11-30 (Niran: leave it).** Was: **the Vercel toolbar's feedback script is blocked by the site's CSP** on
   production (`vercel.live/_next-live/feedback/feedback.js`), the one console
   error on every page. Turn the toolbar off for production or allow it.
 

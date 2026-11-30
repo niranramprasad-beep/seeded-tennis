@@ -163,6 +163,10 @@ Status lines are claims about live systems. Re-check the source each one names.
 - **Niran's decisions on the sweep (2026-11-30):** the Schools team-UTR
   header lost its estimate chip (D4) and the fit labels are listed Safe bet →
   Long shot everywhere (D7, `FIT_BAND_ORDER`).
+- **Copy from the sweep (2026-11-30, D3/D8/D9/D10):** parent fit screens say
+  they're on the estimate; the coach-contacts line is true where it shows;
+  Share waits for a verdict; signed-out school pages say "Sign in to see your
+  fit."
 - **Player estimates (2026-11-30, D6):** a player's estimated rating prints
   two decimals on every screen ("8.20"); team estimates stay one ("est. 9.4").
 - **Staging** (`gnlcpnsweqbtwpaqhqqg`) has the same schema and, since

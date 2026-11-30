@@ -23,6 +23,7 @@ import { formatPacePerYear, projectionTargetLabel } from "@/lib/fit";
 import { fitComparisonSentence, judgingRatingFor, rangeCaption, ratingBasisLabel, schoolPageUtrRow, teamRangeCaption, todayRatingFor } from "@/lib/fit-copy";
 import { ProjectionNote } from "@/components/seeded/ui/projection-note";
 import { DataNote, EstimateChip } from "@/components/seeded/ui/data-note";
+import { PARENT_FIT_BASIS_LINE } from "@/lib/parent-fit-basis";
 import { formatDate, parseLocalDate } from "@/lib/time";
 import { FitBadge } from "@/components/seeded/ui/fit-badge";
 import { RangeBar } from "@/components/seeded/ui/range-bar";
@@ -227,10 +228,26 @@ export function SeededSchoolDetail({ school, programType, allSchools, roster }: 
       </div>
       {/* The real comparison, said plainly as a realistic shot or not
           (2026-11-27): the rating fit was judged on against this team's
-          actual range. The no-rating sentence otherwise. */}
+          actual range. The no-rating sentence otherwise — except to a
+          visitor with no account, who has logged nothing because there is
+          nowhere to log it yet (Niran, 2026-11-30, D10). */}
       <p className="mb-3 mt-2 text-sm text-stone">
-        {fitComparisonSentence(judgingRating, school, explanation.band, subjectWho) ?? explanation.summary}
+        {!isAuthed && explanation.band === "unverified" ? (
+          <>
+            <Link href="/login" className="font-semibold text-grass hover:text-grass-700">
+              Sign in
+            </Link>{" "}
+            to see your fit.
+          </>
+        ) : (
+          fitComparisonSentence(judgingRating, school, explanation.band, subjectWho) ?? explanation.summary
+        )}
       </p>
+      {/* A parent's label is judged on the estimate, not the player's Plan
+          UTR (D3), so it can differ from what the player sees. */}
+      {isParent && explanation.band !== "unverified" && (
+        <p className="mb-3 text-sm text-stone">{PARENT_FIT_BASIS_LINE}</p>
+      )}
 
       {gaps && judging && explanation.band !== "unverified" && (
         <FitDriverRow
