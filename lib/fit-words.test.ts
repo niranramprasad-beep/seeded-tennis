@@ -105,10 +105,10 @@ describe("fitComparisonSentence — the real comparison, said plainly", () => {
       "Your plan UTR (10.60 by summer 2027) is at or above the floor of Fake U's roster (10.xx). Good match: a realistic shot."
     );
     expect(fitComparisonSentence({ ...est, utr: 9.7 }, checked, "reach")).toBe(
-      "Your estimated UTR (9.7 by summer 2027) is below the floor of Fake U's roster (10.xx) by 1.0 or less. Stretch: close, not a realistic shot yet."
+      "Your estimated UTR (9.70 by summer 2027) is below the floor of Fake U's roster (10.xx) by 1.0 or less. Stretch: close, not a realistic shot yet."
     );
     expect(fitComparisonSentence(est, checked, "out-of-range", "Avery")).toBe(
-      "Avery's estimated UTR (8.7 by summer 2027) is more than 1.0 below the floor of Fake U's roster (10.xx). Long shot: not a realistic shot."
+      "Avery's estimated UTR (8.70 by summer 2027) is more than 1.0 below the floor of Fake U's roster (10.xx). Long shot: not a realistic shot."
     );
   });
 

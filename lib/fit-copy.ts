@@ -102,35 +102,39 @@ export const UTR_RANGE_NOTE = "UTRs run from 1.00 to 16.50. Enter one in that ra
 export type HeroFitCta = (
   /** No usable UTR typed: no counts, a plain button, and a prompt. */
   | { kind: "no-utr"; showCounts: false; label: string; note: string }
-  /** At least one Target or Likely program TODAY. */
+  /** At least one Good match or Safe bet in the counts shown. */
   | { kind: "button"; showCounts: true; label: string }
-  /** Nothing in range today: the zero sentence and a link to every program.
-   *  The band tiles show only when some count is non-zero (never 0 / 0 / 0). */
+  /** Nothing in range in the counts shown: the zero sentence and a link to
+   *  every program. The tiles show only when some count is non-zero (never
+   *  0 / 0 / 0). */
   | { kind: "zero"; showCounts: boolean; sentence: string; link: typeof SEE_ALL_PROGRAMS }
 ) & {
-  /** "By summer 2028, est.: 8 Target and Likely." — only when the projected
-   *  count is higher than today's. Null otherwise. */
+  /** "By summer 2028, est.: 8 in range." under the tiles when they are the
+   *  summer estimate, so the tiles say which date they are. Null otherwise. */
   projectedNote: string | null;
 };
 
 /**
- * What the homepage calculator shows under its inputs (A-001, A-002, and the
- * verifier's "lead with today" on the card): today's Reach / Target / Likely
- * tiles or not, today's button or the zero state, and a small labelled
- * estimate line when the summer projection has more programs in range.
+ * What the homepage calculator shows under its inputs (A-001, A-002): the
+ * Safe bet / Good match / Stretch tiles or not, the button or the zero state,
+ * and the line naming the tiles' date.
  *
- * `counts` are TODAY's counts (report.todayCounts) — the fit report the button
- * opens leads with today too (A-006). `projected` is the report's summer
- * count and year, or null when nothing is projected.
+ * `counts` are the counts the fit report the button opens shows first
+ * (report.counts): the summer estimate while one is projected, today's once
+ * the summer has begun. `projectedYear` is that summer's year when the counts
+ * are the estimate, else null. The tiles, the button and the line all read
+ * the same counts (Niran, 2026-11-30, D5): until then the tiles were today's
+ * counts under a line giving the summer's, "Stretch 37 · Good match 18 · Safe
+ * bet 56" over "By summer 2027, est.: 98 in range".
  */
 export function heroFitCta(input: {
   counts: BandCounts | null | undefined;
-  projected?: { inRange: number; year: number } | null;
+  projectedYear?: number | null;
   utr: number | null | undefined;
   schools: readonly Pick<SchoolLite, "slug" | "shortName" | "minCompetitiveUTR" | "avgRosterUTR">[];
   programLabel?: string | null;
 }): HeroFitCta {
-  const { counts, utr, schools, projected } = input;
+  const { counts, utr, schools, projectedYear } = input;
   if (hasRealUtr(utr) && !isUsableUtr(utr)) {
     return { kind: "no-utr", showCounts: false, label: "See my schools", note: UTR_RANGE_NOTE, projectedNote: null };
   }
@@ -138,10 +142,9 @@ export function heroFitCta(input: {
     return { kind: "no-utr", showCounts: false, label: "See my schools", note: "Add a UTR to see your counts.", projectedNote: null };
   }
   const inRange = inRangeCount(counts);
+  const showCounts = counts.reach + counts.target + counts.likely > 0;
   const projectedNote =
-    projected && projected.inRange > inRange
-      ? `By ${projectionTargetLabel(projected.year)}, est.: ${projected.inRange} in range.`
-      : null;
+    projectedYear != null && showCounts ? `By ${projectionTargetLabel(projectedYear)}, est.: ${inRange} in range.` : null;
   if (inRange > 0) return { kind: "button", showCounts: true, label: inRangeButtonLabel(inRange), projectedNote };
   const sentence = nothingInRangeSentence({
     programCount: schools.length,
@@ -151,7 +154,7 @@ export function heroFitCta(input: {
   }) as string;
   return {
     kind: "zero",
-    showCounts: counts.reach + counts.target + counts.likely > 0,
+    showCounts,
     sentence,
     link: SEE_ALL_PROGRAMS,
     projectedNote,

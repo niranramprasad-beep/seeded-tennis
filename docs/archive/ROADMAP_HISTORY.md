@@ -26,6 +26,41 @@ four logged ratings 7.6 → 8.35) on the test catalog's 37 men's teams went
 from Long shot 37 to Stretch 2 · Long shot 35 (summer estimate 8.6).
 DECISIONS 2026-11-30.
 
+**2026-11-30 — A parent's fit screens say what they're judged on; the coach-contacts line, Share and the signed-out school page tell the truth (branch `claude/sweep-copy-fixes`; no migration).**
+Niran's decisions D3, D8, D9 and D10. D3: the parent's Schools list, school
+page and family dashboard carry "Based on current pace, not the player's own
+plan." (`PARENT_FIT_BASIS_LINE`). D8: "Seeded doesn't store coach contacts"
+is gone; a school page with no staff says it doesn't list them yet, and
+Outreach says Seeded doesn't fill in the To line and points to the school
+page. D9: "Share with my coach" is disabled until there is a verdict, like
+"Add to my events". D10: a signed-out visitor on a school page reads "Sign in
+to see your fit." Guards: `lib/sweep-decisions-copy.test.ts`.
+
+**2026-11-30 — A player's estimated rating prints two decimals, everywhere (branch `claude/player-utr-two-decimals`; no migration).**
+Niran's decision D6. The same summer estimate printed "8.2" (ProjectionNote,
+the parent dashboard, the fit sentences, the plan chart's end label) and
+"8.20" (the "Use my estimate" button). `formatUtrEstimate` now prints two
+decimals; the estimate is still rounded to 0.1 where it is made. Team
+estimates stay one decimal (`formatTeamEstimate`), and a tournament draw's
+average keeps one through the new `formatDrawUtr`. DECISIONS 2026-11-30.
+
+**2026-11-30 — The home calculator's tiles show the summer estimate, the same counts as the line under them (branch `claude/home-tiles-summer`; no migration).**
+Niran's decision D5. The tiles were today's counts ("Stretch 37 · Good match
+18 · Safe bet 56") under "By summer 2027, est.: 98 in range". The tiles, the
+button and that line now read one set of counts: the fit report's first view
+(`report.counts`), the summer estimate while one is projected. The line shows
+whenever the tiles are the estimate, so they always say their date. The tiles
+run Safe bet first (D7). Pinned in `lib/honest-zero-state.test.ts`.
+
+**2026-11-30 — Schools: no estimate chip in the team-UTR header; fit labels listed Safe bet first everywhere (branch `claude/schools-header-pill-order`; no migration).**
+Niran's decisions D4 and D7 (TODO §4 "Overnight sweep 2026-11-29"). The
+"Estimate unless roster checked" chip is gone from the "You vs team UTR"
+header, which it pushed to three lines; each estimated row already says
+"est." on its team line and its fit pill. One order for the four labels,
+`FIT_BAND_ORDER` (Safe bet, Good match, Stretch, Long shot), now drives the
+Schools filter pills and the fit report's tabs. `lib/fit-band-order.test.ts`
+pins both.
+
 **2026-11-29 — Overnight contradiction sweep: seven fixes, twelve decisions written up (PRs #92–#98, branch `claude/overnight-sweep-notes`; no migration).**
 Niran's brief, part 2: every page signed out, as a player and as a parent,
 on staging with a disposable account (`fake-night-*@example.com`, scrambled

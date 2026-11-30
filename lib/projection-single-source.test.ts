@@ -104,7 +104,7 @@ describe("one player + one date = one projected UTR, on every screen", () => {
           "last plan checkpoint once picked": roadmap[roadmap.length - 1].utrTarget,
         };
         // The chart's end LABEL is the report's number in the report's format.
-        expect(chartEndLabels(path).plan).toBe(source.value.toFixed(1));
+        expect(chartEndLabels(path).plan).toBe(source.value.toFixed(2));
         for (const [where, v] of Object.entries(values)) {
           expect(v, `${where} disagrees with report.utr`).toBe(source.value);
         }

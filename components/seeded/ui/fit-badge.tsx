@@ -31,6 +31,11 @@ export type FitBand = "reach" | "target" | "likely" | "out-of-range" | "unverifi
  *  family's plan hides (final-check B8: "No UTR yet" said it was missing). */
 export type FitPillState = FitBand | "locked";
 
+/** The one order the four fit labels are listed in, best first: Safe bet,
+ *  Good match, Stretch, Long shot (Niran, 2026-11-30, D7). Filter pills, tabs
+ *  and count tiles all read it, so none runs Stretch first. */
+export const FIT_BAND_ORDER = ["likely", "target", "reach", "out-of-range"] as const;
+
 export const FIT_BAND_LABEL: Record<FitPillState, string> = {
   ...SCHOOL_FIT_BAND_LABEL,
   // The band explainSchoolFit returns when there is no UTR to compare —

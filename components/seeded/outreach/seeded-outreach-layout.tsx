@@ -450,10 +450,10 @@ export function SeededOutreachLayout({
               </div>
 
               {/* Where to find the address. Said once — the To field's own
-                  help line used to repeat "Seeded doesn't store coach
-                  contacts" right above this (C16). */}
+                  help line used to repeat the hint's first sentence right
+                  above this (C16). */}
               <div id="outreach-find-coach" className="min-w-0 rounded-lg border border-line bg-cream/50 p-4 lg:self-start">
-                <StaffDirectoryHint school={selectedSchool} />
+                <StaffDirectoryHint school={selectedSchool} context="outreach" />
                 <p className="mt-3 text-[15px] text-stone">
                   The draft uses only what you&rsquo;ve logged and the program&rsquo;s name, division
                   and conference. Parts in [brackets] are yours to write. Edit it before you send.

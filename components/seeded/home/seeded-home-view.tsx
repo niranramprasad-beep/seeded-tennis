@@ -205,19 +205,19 @@ function FitCalculatorCard({ schools, mobile = false }: { schools: SchoolLite[];
   );
   // The tiles and the button come from one pure function (lib/fit-copy.ts):
   // never "0 / 0 / 0", never "See my — schools", and the button's number is
-  // Target + Likely, the count it names (A-001, A-002). TODAY's counts, like
-  // the fit report the button opens (A-006); the summer estimate is a
-  // separate, labelled line, shown only when it is higher.
+  // Good match + Safe bet, the count it names (A-001, A-002). They are the
+  // counts the fit report the button opens shows first — the summer estimate
+  // while one is projected — and the line under the tiles names that date
+  // (Niran, 2026-11-30, D5: the tiles were today's counts under a line giving
+  // the summer's).
+  const counts = report?.counts;
   const cta = heroFitCta({
-    counts: report?.todayCounts,
-    projected: report?.utr.isProjected
-      ? { inRange: report.recruitingInRange, year: report.utr.year }
-      : null,
+    counts,
+    projectedYear: report && report.view === "recruiting" && report.utr.isProjected ? report.utr.year : null,
     utr: utrNum,
     schools: filtered,
     programLabel: gender === "women" ? "women's" : "men's",
   });
-  const counts = report?.todayCounts;
 
   const query = onboardingQueryFor({ utr, gradYear: String(gradYear), gender, gpa }, touched);
 
@@ -351,9 +351,10 @@ function FitCalculatorCard({ schools, mobile = false }: { schools: SchoolLite[];
       </div>
       {cta.showCounts && counts ? (
         <div className="mt-5 grid grid-cols-3 gap-2">
-          <CountTile value={counts.reach} band="reach" />
-          <CountTile value={counts.target} band="target" />
+          {/* Safe bet first, like every other list of the labels (D7). */}
           <CountTile value={counts.likely} band="likely" />
+          <CountTile value={counts.target} band="target" />
+          <CountTile value={counts.reach} band="reach" />
         </div>
       ) : cta.kind === "no-utr" ? (
         <p className="mt-5 text-sm text-stone">{cta.note}</p>

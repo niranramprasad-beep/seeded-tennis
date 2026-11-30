@@ -33,9 +33,10 @@ import { loadFamilyMembers, type FamilyMember } from "@/lib/db/family";
 import { useStarSchools, STAR_TOAST_DURATION_MS } from "@/lib/hooks/use-star-schools";
 import { GenderToggle } from "@/components/shared/gender-toggle";
 import { SchoolsFiltersPanel, maxRankForAcademic, type AcademicChoice } from "@/components/seeded/schools/schools-filters-panel";
-import { FIT_BAND_LABEL, FIT_BAND_TONE, FitBandIcon, FitBadge, type FitBand } from "@/components/seeded/ui/fit-badge";
+import { FIT_BAND_LABEL, FIT_BAND_ORDER, FIT_BAND_TONE, FitBandIcon, FitBadge, type FitBand } from "@/components/seeded/ui/fit-badge";
 import type { DataChipStatus } from "@/components/seeded/ui/data-chip";
-import { DataNote, EstimateChip } from "@/components/seeded/ui/data-note";
+import { DataNote } from "@/components/seeded/ui/data-note";
+import { PARENT_FIT_BASIS_LINE } from "@/lib/parent-fit-basis";
 import { SchoolMark } from "@/components/seeded/ui/school-mark";
 import { PILL_COLUMN_PX, PILL_COLUMN_WIDTH, Pill } from "@/components/seeded/ui/pill";
 import { EmptyCell, NumText } from "@/components/seeded/ui/num";
@@ -97,7 +98,7 @@ const PARENT_BLOCK_NOFIT_H =
 // Gender itself already persists globally via gender-context.tsx, so it's
 // deliberately not duplicated here.
 const SCHOOLS_FILTERS_STORAGE_KEY = "seeded.schools.filters";
-const CHIP_VALUES: ChipFilter[] = ["all", "reach", "target", "likely", "out-of-range", "saved"];
+const CHIP_VALUES: ChipFilter[] = ["all", ...FIT_BAND_ORDER, "saved"];
 interface StoredSchoolsFilters {
   division?: string;
   maxRank?: number;
@@ -643,7 +644,7 @@ export function SeededSchoolsBrowser({
           <div className="space-y-2">
             <p className="px-1 text-sm text-stone">
               {playerFacts.currentUtr != null ? (
-                <>Fit below uses the rating on {subjectName}&rsquo;s profile.</>
+                <>Fit below uses the rating on {subjectName}&rsquo;s profile. {PARENT_FIT_BASIS_LINE}</>
               ) : (
                 <>
                   {missingPlayerUtrPhrase(subjectName ?? "Your player", statsLocked)}, so programs
@@ -823,9 +824,8 @@ export function SeededSchoolsBrowser({
               <span aria-hidden />
               <span>Program</span>
               {showFitCol && <span>{viewingAsParent ? `${subjectName}\u2019s fit` : "Your fit"}</span>}
-              {/* The estimate label sits in the header of the column that
-                  prints the team ranges — next to the numbers (CLAUDE.md), not
-                  only under a 37-row table (independent review, 2026-11-16). */}
+              {/* Estimates are labelled in each row, next to the numbers
+                  (CLAUDE.md): "est." on the team line and on the fit pill. */}
               <span className={cn("flex-wrap items-center gap-x-2 gap-y-1", showFitCol ? "hidden sm:flex" : "flex")}>
                 {/* Phones: the column is the team line alone; each row says
                     "Team avg" or "Team est." and the note under the table
@@ -835,14 +835,9 @@ export function SeededSchoolsBrowser({
                 {judging && (
                   <span className="hidden normal-case tracking-normal sm:inline">{ratingBasisLabel(judging.basis)}</span>
                 )}
-                {/* Worded for the rows on screen: checked rosters say so in the
-                    Data column with their date; the rest are estimates. */}
-                {visible.some((s) => !s.utrRange) ? (
-                  <EstimateChip
-                    className="hidden normal-case tracking-normal sm:inline-flex"
-                    label={visible.some((s) => s.utrRange) ? "Estimate unless roster checked" : "Estimate"}
-                  />
-                ) : null}
+                {/* No estimate chip here (Niran, 2026-11-30, D4): it pushed this
+                    header to three lines, and every estimated row already says
+                    "est." beside its own number and on its fit pill. */}
               </span>
               {showOpenings && <span className="hidden sm:block">Openings</span>}
               <span title={ACADEMIC_RANK_SOURCE_LABEL} className="hidden sm:block">Academics</span>
@@ -1201,7 +1196,7 @@ const bandChipOn = (band: FilterBand) => (band === "out-of-range" ? "bg-ink text
 const PROGRAM_COLUMN_MIN_PX = 200;
 
 type FilterBand = "reach" | "target" | "likely" | "out-of-range";
-const FILTER_BANDS: FilterBand[] = ["reach", "target", "likely", "out-of-range"];
+const FILTER_BANDS: readonly FilterBand[] = FIT_BAND_ORDER;
 
 function ChipButton({
   active,

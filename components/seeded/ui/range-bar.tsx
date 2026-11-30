@@ -51,8 +51,8 @@ interface RangeBarProps {
   todayPct?: number | null;
   today?: number | null;
   /** True when `you` is the projection to the summer before senior year
-   *  (lib/fit.ts) rather than a logged rating: it prints with one decimal,
-   *  a logged rating with two (lib/utils.ts formatPlayerUtr — C10). */
+   *  (lib/fit.ts) rather than a logged rating. Both print two decimals
+   *  (Niran, 2026-11-30, D6); the flag still picks the label. */
   youIsEstimate?: boolean;
   /** The team range is a checked roster's (lib/catalog/merge.ts): the
    *  tooltip says floor / middle / top, not "average". */
