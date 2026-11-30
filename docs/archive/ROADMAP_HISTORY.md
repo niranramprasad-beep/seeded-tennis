@@ -22,6 +22,15 @@ button and that line now read one set of counts: the fit report's first view
 whenever the tiles are the estimate, so they always say their date. The tiles
 run Safe bet first (D7). Pinned in `lib/honest-zero-state.test.ts`.
 
+**2026-11-30 — Schools: no estimate chip in the team-UTR header; fit labels listed Safe bet first everywhere (branch `claude/schools-header-pill-order`; no migration).**
+Niran's decisions D4 and D7 (TODO §4 "Overnight sweep 2026-11-29"). The
+"Estimate unless roster checked" chip is gone from the "You vs team UTR"
+header, which it pushed to three lines; each estimated row already says
+"est." on its team line and its fit pill. One order for the four labels,
+`FIT_BAND_ORDER` (Safe bet, Good match, Stretch, Long shot), now drives the
+Schools filter pills and the fit report's tabs. `lib/fit-band-order.test.ts`
+pins both.
+
 **2026-11-29 — Overnight contradiction sweep: seven fixes, twelve decisions written up (PRs #92–#98, branch `claude/overnight-sweep-notes`; no migration).**
 Niran's brief, part 2: every page signed out, as a player and as a parent,
 on staging with a disposable account (`fake-night-*@example.com`, scrambled

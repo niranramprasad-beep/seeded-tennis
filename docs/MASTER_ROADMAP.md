@@ -160,6 +160,9 @@ Status lines are claims about live systems. Re-check the source each one names.
   "Overnight sweep 2026-11-29".
 - **Home calculator (2026-11-30, D5):** the tiles, the button and the "By
   summer …, est." line read one set of counts, the summer estimate.
+- **Niran's decisions on the sweep (2026-11-30):** the Schools team-UTR
+  header lost its estimate chip (D4) and the fit labels are listed Safe bet →
+  Long shot everywhere (D7, `FIT_BAND_ORDER`).
 - **Staging** (`gnlcpnsweqbtwpaqhqqg`) has the same schema and, since
   2026-11-29, the same 202 programs, rosters and staff as production (the
   import ran there first). Local dev and Preview read it.
