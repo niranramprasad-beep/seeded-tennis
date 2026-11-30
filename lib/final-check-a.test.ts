@@ -74,10 +74,10 @@ describe("A2: every rating beside a team line says which rating it is", () => {
     // Plan used today's 8.20 unlabelled; the school page the 8.7 estimate.
     expect(teamGapSentence(8.2, today, s, { lines: ["average"] })).toBe("You 8.20 today: below the team average (est. 10.5)");
     expect(teamGapSentence(8.7, estimate, s, { lines: ["average"] })).toBe(
-      "You 8.7 by summer 2027, estimate: below the team average (est. 10.5)"
+      "You 8.70 by summer 2027, estimate: below the team average (est. 10.5)"
     );
     expect(teamGapSentence(8.7, estimate, s, { who: "Bailey" })).toBe(
-      "Bailey 8.7 by summer 2027, estimate: below the team floor (est. 9.5) · below the team average (est. 10.5)"
+      "Bailey 8.70 by summer 2027, estimate: below the team floor (est. 9.5) · below the team average (est. 10.5)"
     );
   });
 
@@ -181,7 +181,7 @@ describe("verifier M1: the pure helpers every fit screen consumes", () => {
       "You 8.20 today: below the team floor (est. 9.1) · below the team average (est. 10.3)",
     ]);
     expect(whyBandGapLines({ utr: 8.5, basis: estimate }, 8.2, s)).toEqual([
-      "You 8.5 by summer 2027, estimate: below the team floor (est. 9.1) · below the team average (est. 10.3)",
+      "You 8.50 by summer 2027, estimate: below the team floor (est. 9.1) · below the team average (est. 10.3)",
       "You 8.20 today: below the team floor (est. 9.1) · below the team average (est. 10.3)",
     ]);
     // Judged on today: one line, not two.
@@ -192,22 +192,22 @@ describe("verifier M1: the pure helpers every fit screen consumes", () => {
   });
 
   it("verifier LOW: a parent's caption starts with a capital", () => {
-    expect(ratingWithBasis(8.7, estimate, "your player")).toBe("Your player 8.7 by summer 2027, estimate");
+    expect(ratingWithBasis(8.7, estimate, "your player")).toBe("Your player 8.70 by summer 2027, estimate");
     expect(rangeCaption({ utr: 8.7, basis: estimate }, "your player", { min: 9.1, max: 11.5 })).toBe(
-      "Your player 8.7 by summer 2027, estimate · team 9.xx–11.xx"
+      "Your player 8.70 by summer 2027, estimate · team 9.xx–11.xx"
     );
     // A checked roster's exact average follows the banded range (Niran, 2026-11-29).
     expect(rangeCaption({ utr: 8.7, basis: estimate }, "your player", { min: 9.1, max: 11.5 }, 10.34)).toBe(
-      "Your player 8.7 by summer 2027, estimate · team 9.xx–11.xx · average 10.34"
+      "Your player 8.70 by summer 2027, estimate · team 9.xx–11.xx · average 10.34"
     );
   });
 
   it("targetRowGapSentence: the band's line, from the judging rating, labelled", () => {
     expect(targetRowGapSentence({ utr: 8.5, basis: estimate }, s, "out-of-range")).toBe(
-      "You 8.5 by summer 2027, estimate: below the team floor (est. 9.1)."
+      "You 8.50 by summer 2027, estimate: below the team floor (est. 9.1)."
     );
     expect(targetRowGapSentence({ utr: 9.5, basis: estimate }, s, "target")).toBe(
-      "You 9.5 by summer 2027, estimate: below the team average (est. 10.3)."
+      "You 9.50 by summer 2027, estimate: below the team average (est. 10.3)."
     );
     expect(targetRowGapSentence({ utr: 8.2, basis: today }, s, "reach")).toBe("You 8.20 today: below the team floor (est. 9.1).");
     expect(targetRowGapSentence(null, s, "reach")).toBe("Log a UTR to see your gap.");
@@ -216,7 +216,7 @@ describe("verifier M1: the pure helpers every fit screen consumes", () => {
 
   it("schoolPageUtrRow: judging gap + today's rating + chip suffix; no today line when judged on today", () => {
     expect(schoolPageUtrRow({ utr: 8.5, basis: estimate }, 8.2, s)).toEqual({
-      description: "You 8.5 by summer 2027, estimate: below the team floor (est. 9.1) · below the team average (est. 10.3). You 8.20 today.",
+      description: "You 8.50 by summer 2027, estimate: below the team floor (est. 9.1) · below the team average (est. 10.3). You 8.20 today.",
       chipSuffix: " by summer 2027, estimate",
     });
     expect(schoolPageUtrRow({ utr: 8.2, basis: today }, 8.2, s, "Bailey")).toEqual({
@@ -227,11 +227,11 @@ describe("verifier M1: the pure helpers every fit screen consumes", () => {
   });
 
   it("closestSchoolsMeasuredFrom and rangeBarYouLine carry the basis", () => {
-    expect(closestSchoolsMeasuredFrom({ utr: 8.5, basis: estimate })).toBe("your 8.5 by summer 2027, estimate");
+    expect(closestSchoolsMeasuredFrom({ utr: 8.5, basis: estimate })).toBe("your 8.50 by summer 2027, estimate");
     expect(closestSchoolsMeasuredFrom({ utr: 8.2, basis: today })).toBe("your 8.20 today");
     expect(closestSchoolsMeasuredFrom(null)).toBeNull();
     expect(rangeBarYouLine({ youLabel: "You", you: 8.5, youIsEstimate: true, youBasis: "by summer 2027, estimate", median: 10.3 })).toBe(
-      "You 8.5 by summer 2027, estimate · below the team average (est. 10.3)"
+      "You 8.50 by summer 2027, estimate · below the team average (est. 10.3)"
     );
     expect(rangeBarYouLine({ youLabel: "You", you: 8.2, youIsEstimate: false, youBasis: null, median: 10.3 })).toBe(
       "You 8.20 · below the team average (est. 10.3)"

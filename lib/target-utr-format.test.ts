@@ -44,10 +44,10 @@ describe("the computed labels go through it", () => {
   const pt = (value: number): UtrEstimatePoint =>
     ({ date: new Date(2027, 5, 1), value, low: value, high: value }) as UtrEstimatePoint;
 
-  it("chartEndLabels' upside reads 'Estimate 9.45' for 9.43; the plan end keeps one decimal", () => {
+  it("chartEndLabels' upside reads 'Estimate 9.45' for 9.43; the plan end prints the estimate at two decimals (D6)", () => {
     const labels = chartEndLabels([pt(8.1)], [pt(9.43)]);
     expect(labels.upside).toBe("Estimate 9.45");
-    expect(labels.plan).toBe("8.1");
+    expect(labels.plan).toBe("8.10");
   });
 
   it("paceUpsideSentence prints both targets through formatTargetUtr", () => {

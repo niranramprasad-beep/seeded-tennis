@@ -194,32 +194,33 @@ describe("heroFitCta — the homepage card never shows 0 / 0 / 0 or 'See my — 
     expect(heroFitCta({ counts: counts(0, 3, 5), utr: 16.5, schools: catalog }).kind).toBe("button");
   });
 
-  it("today's count on the button; the summer estimate is a separate, labelled line only when higher", () => {
-    expect(
-      heroFitCta({ counts: counts(1, 2, 0), projected: { inRange: 8, year: 2028 }, utr: 9.4, schools: catalog })
-    ).toMatchObject({ label: "See my 2 schools in range", projectedNote: "By summer 2028, est.: 8 in range." });
-    expect(heroFitCta({ counts: counts(1, 2, 0), projected: { inRange: 2, year: 2028 }, utr: 9.4, schools: catalog }).projectedNote).toBeNull();
-    const zero = heroFitCta({ counts: counts(3, 0, 0), projected: { inRange: 8, year: 2028 }, utr: 7.5, schools: catalog });
+  it("the tiles, the button and the line under them read one set of counts (Niran, 2026-11-30, D5)", () => {
+    // Summer estimate: the line names the date and the same in-range count as the button.
+    expect(heroFitCta({ counts: counts(1, 2, 6), projectedYear: 2028, utr: 9.4, schools: catalog })).toMatchObject({
+      label: "See my 8 schools in range",
+      projectedNote: "By summer 2028, est.: 8 in range.",
+    });
+    // Today's counts (the summer has begun): no line.
+    expect(heroFitCta({ counts: counts(1, 2, 0), projectedYear: null, utr: 9.4, schools: catalog }).projectedNote).toBeNull();
+    // Only Stretch by the summer: the tiles show, the line says 0 in range, the zero state leads.
+    const zero = heroFitCta({ counts: counts(3, 0, 0), projectedYear: 2028, utr: 7.5, schools: catalog });
     expect(zero.kind).toBe("zero");
-    expect(zero.projectedNote).toBe("By summer 2028, est.: 8 in range.");
+    expect(zero.projectedNote).toBe("By summer 2028, est.: 0 in range.");
+    // No tiles, no line.
+    expect(heroFitCta({ counts: counts(0, 0, 0, 2), projectedYear: 2028, utr: 7.5, schools: catalog }).projectedNote).toBeNull();
   });
 
-  it("the verifier's case: a 7.5 Class of 2029 player is not told 'See my 8' while today 0 are in range", async () => {
+  it("the card's counts are the fit report's first view, so the button promises what /onboarding opens on", async () => {
     const NOW = new Date(2026, 10, 21, 12);
     const women = (await getSchoolsLite()).filter((s) => s.gender === "women");
     for (const utr of [7.5, 8, 9.4]) {
       const projectionInput = realisticPaceProjectionFor({ currentUTR: utr, graduationYear: 2029, gender: "female", now: NOW });
       const report = buildFitReport({ currentUtr: utr, graduationYear: 2029, gender: "female", schools: women, projectionInput, now: NOW })!;
-      const cta = heroFitCta({
-        counts: report.todayCounts,
-        projected: { inRange: report.recruitingInRange, year: report.utr.year },
-        utr,
-        schools: women,
-        programLabel: "women's",
-      });
-      if (report.todayInRange === 0) expect(cta.kind).toBe("zero");
-      else expect(cta).toMatchObject({ kind: "button", label: inRangeButtonLabel(report.todayInRange) });
-      if (report.recruitingInRange > report.todayInRange) {
+      expect(report.view).toBe("recruiting");
+      const cta = heroFitCta({ counts: report.counts, projectedYear: report.utr.year, utr, schools: women, programLabel: "women's" });
+      if (report.recruitingInRange === 0) expect(cta.kind).toBe("zero");
+      else {
+        expect(cta).toMatchObject({ kind: "button", label: inRangeButtonLabel(report.recruitingInRange) });
         expect(cta.projectedNote).toBe(`By summer ${report.utr.year}, est.: ${report.recruitingInRange} in range.`);
       }
     }
@@ -227,12 +228,13 @@ describe("heroFitCta — the homepage card never shows 0 / 0 / 0 or 'See my — 
 });
 
 describe("the screens render through these functions", () => {
-  it("the homepage card: TODAY's counts through heroFitCta, no hand-built count text", () => {
+  it("the homepage card: the report's first-view counts through heroFitCta, no hand-built count text", () => {
     const f = "components/seeded/home/seeded-home-view.tsx";
     const src = codeOnly(f);
-    expect(src).toMatch(/heroFitCta\(\{\s*counts: report\?\.todayCounts,/);
-    expect(src).toMatch(/inRange: report\.recruitingInRange, year: report\.utr\.year/);
-    expect(src).toMatch(/const counts = report\?\.todayCounts;/);
+    expect(src).toMatch(/const counts = report\?\.counts;/);
+    expect(src).toMatch(/heroFitCta\(\{\s*counts,/);
+    expect(src).toMatch(/projectedYear: report && report\.view === "recruiting" && report\.utr\.isProjected \? report\.utr\.year : null/);
+    expect(src).not.toMatch(/todayCounts/);
     expect(src).toMatch(/\{cta\.projectedNote\}/);
     expect(src).toMatch(/cta\.showCounts && counts \?/);
     expect(src).toMatch(/\{heroButtonLabel\(cta\.label, touched\)\}/);
