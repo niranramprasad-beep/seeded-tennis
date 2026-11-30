@@ -14,6 +14,14 @@ Never edit or delete an older entry; correct it with a newer one.
 
 *(Entries after 2026-11-22 go here, newest first, above the snapshot.)*
 
+**2026-11-30 — A player's estimated rating prints two decimals, everywhere (branch `claude/player-utr-two-decimals`; no migration).**
+Niran's decision D6. The same summer estimate printed "8.2" (ProjectionNote,
+the parent dashboard, the fit sentences, the plan chart's end label) and
+"8.20" (the "Use my estimate" button). `formatUtrEstimate` now prints two
+decimals; the estimate is still rounded to 0.1 where it is made. Team
+estimates stay one decimal (`formatTeamEstimate`), and a tournament draw's
+average keeps one through the new `formatDrawUtr`. DECISIONS 2026-11-30.
+
 **2026-11-30 — Schools: no estimate chip in the team-UTR header; fit labels listed Safe bet first everywhere (branch `claude/schools-header-pill-order`; no migration).**
 Niran's decisions D4 and D7 (TODO §4 "Overnight sweep 2026-11-29"). The
 "Estimate unless roster checked" chip is gone from the "You vs team UTR"
