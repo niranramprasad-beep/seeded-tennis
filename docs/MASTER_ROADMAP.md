@@ -15,7 +15,7 @@ Status lines are claims about live systems. Re-check the source each one names.
 
 ---
 
-## Status (2026-11-29)
+## Status (2026-11-30)
 
 - **Week of 2026-11-24:** Herdy is the main developer. Niran is away.
 - **Production** is seededtennis.com, deployed from `main`. Everything through
@@ -130,23 +130,22 @@ Status lines are claims about live systems. Re-check the source each one names.
   the US News "Default" order; without a fit it still falls back to Default.
   The saved sort moved to a new localStorage field so the old auto-saved
   "default" is ignored once (Niran, 2026-11-28).
-- **Long shot without a history (2026-11-29, Niran):** a player with fewer
-  than three logged ratings used to see Stretch for every school above them,
-  however big the gap. `classifySchoolFit` now gives them the same test a
-  player with history gets, with the 1.5-a-year planning cap as the pace:
-  today's rating (never the Plan UTR, which already holds the growth) carried
-  at `PLANNING_PACE_CAP_PER_YEAR` to the summer before senior year; a floor it
-  does not reach by then is a Long shot. With no projection at all (no grad
-  year, e.g. the Schools sort fallback) a below-floor school is still a
-  Stretch. DECISIONS 2026-11-29; `lib/school-fit.test.ts`.
-- **A Plan UTR judges all four tiers (2026-11-29, Niran):** with a Plan UTR
-  set, Safe bet = plan at or above the middle, Good match = at or above the
-  floor, Stretch = 1.0 or less below the floor, Long shot = more than 1.0
-  below (`classifySchoolFit` with a plan basis, `PLAN_STRETCH_GAP_UTR`).
-  Before, Stretch/Long shot were judged on today's rating grown at 1.5 a
+- **One rule for all four tiers, on every rating (2026-11-30, Niran, D2):**
+  Safe bet = at or above the middle, Good match = at or above the floor,
+  Stretch = 1.0 or less below the floor, Long shot = more than 1.0 below
+  (`classifySchoolFit`, `STRETCH_GAP_UTR`), judged on the Plan UTR when it
+  applies (since 2026-11-29), else the summer estimate (recruiting view) or
+  today's rating (today view). No projection decides any label: until D2,
+  without a plan, a projection of the logged ratings split Stretch from Long
+  shot, so a player with 3+ ratings almost never saw a Stretch (and, before
+  2026-11-29, a player with fewer saw Stretch for every school above them).
+  The old guard "never pass `undefined` as the projection" is replaced by
+  one pinning that the label reads only the rating and the two team lines
+  (`lib/fit-band-consistency.test.ts`). DECISIONS 2026-11-30.
+- **A Plan UTR judges all four tiers (2026-11-29, Niran):** before, with a
+  plan, Stretch/Long shot were judged on today's rating grown at 1.5 a
   year, so a 9.50 plan had Stretch 0 and a team averaging 9.97 read Long
-  shot beside estimated 10.5 teams reading Good match. With no Plan UTR the
-  rule above is unchanged. A label on a team whose roster isn't checked
+  shot beside estimated 10.5 teams reading Good match. A label on a team whose roster isn't checked
   reads "est." and says so in its row; each expanded row names the line the
   label turns on. Consistency (a higher floor never gets a better label,
   except a Safe bet on its middle) is tested in `lib/fit-plan-labels.test.ts`.
@@ -157,7 +156,8 @@ Status lines are claims about live systems. Re-check the source each one names.
   target floor on the parent dashboard (#95), /plan's next-tier read naming
   its tier (#96), school names squeezed to 0px at 1024 (#97), men's Illinois
   listed twice (#98). Twelve product decisions are written up in TODO §4
-  "Overnight sweep 2026-11-29".
+  "Overnight sweep 2026-11-29"; D2 (the estimate's Stretch / Long shot) was
+  decided and shipped 2026-11-30.
 - **Staging** (`gnlcpnsweqbtwpaqhqqg`) has the same schema and, since
   2026-11-29, the same 202 programs, rosters and staff as production (the
   import ran there first). Local dev and Preview read it.

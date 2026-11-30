@@ -35,7 +35,7 @@ export function useFitReport(input: {
    */
   judgeOn?: "plan" | "estimate";
   /**
-   * Whose history backs the Reach / Out-of-range split. Defaults to the
+   * Whose history the summer estimate's pace reads. Defaults to the
    * signed-in user. A parent viewing their child's fit must pass the
    * CHILD's id — before loadUtrEntries() was scoped, this silently used a
    * pool of every family member's ratings.
@@ -62,9 +62,10 @@ export function useFitReport(input: {
     () => (historyUserId ? loadUtrEntriesFor(historyUserId) : loadUtrEntries())
   );
 
-  // The history decides two things in buildFitReport: Reach vs Out of
-  // range, and — when a rating is 5–13 months old — the pace the summer
-  // estimate is carried at (recruitingTimeUtr, rule 2). Dates are parsed as
+  // The history decides one thing in buildFitReport: when a rating is 5–13
+  // months old, the pace the summer estimate is carried at
+  // (recruitingTimeUtr, rule 2). It decides no label (D2, 2026-11-30).
+  // Dates are parsed as
   // LOCAL days; `new Date("YYYY-MM-DD")` is UTC midnight, the day before in
   // every US time zone, which would move a rating across that window's edge.
   const projectionInput = useMemo(

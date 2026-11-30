@@ -104,12 +104,27 @@ describe("fitComparisonSentence — the real comparison, said plainly", () => {
     expect(fitComparisonSentence({ ...plan, utr: 10.6 }, checked, "target")).toBe(
       "Your plan UTR (10.60 by summer 2027) is at or above the floor of Fake U's roster (10.xx). Good match: a realistic shot."
     );
-    expect(fitComparisonSentence(est, checked, "reach")).toBe(
-      "Your estimated UTR (8.7 by summer 2027) is below the floor of Fake U's roster (10.xx). Stretch: not a realistic shot yet. It would take a climb to the floor by the summer before senior year."
+    expect(fitComparisonSentence({ ...est, utr: 9.7 }, checked, "reach")).toBe(
+      "Your estimated UTR (9.7 by summer 2027) is below the floor of Fake U's roster (10.xx) by 1.0 or less. Stretch: close, not a realistic shot yet."
     );
     expect(fitComparisonSentence(est, checked, "out-of-range", "Avery")).toBe(
-      "Avery's estimated UTR (8.7 by summer 2027) is below the floor of Fake U's roster (10.xx). Long shot: not a realistic shot by the summer before senior year at the pace we plan with."
+      "Avery's estimated UTR (8.7 by summer 2027) is more than 1.0 below the floor of Fake U's roster (10.xx). Long shot: not a realistic shot."
     );
+  });
+
+  it("without a plan, Stretch and Long shot say the same 1.0 bound, never a pace (Niran, D2, 2026-11-30)", () => {
+    const today: JudgingRating = { utr: 9.6, basis: { kind: "today" } };
+    expect(fitComparisonSentence(today, checked, "reach")).toBe(
+      "Your UTR (9.60) is below the floor of Fake U's roster (10.xx) by 1.0 or less. Stretch: close, not a realistic shot yet."
+    );
+    expect(fitComparisonSentence({ ...today, utr: 9.2 }, checked, "out-of-range")).toBe(
+      "Your UTR (9.20) is more than 1.0 below the floor of Fake U's roster (10.xx). Long shot: not a realistic shot."
+    );
+    for (const j of [est, today]) {
+      for (const band of ["reach", "out-of-range"] as const) {
+        expect(fitComparisonSentence(j, checked, band)).not.toMatch(/\bpace\b|climb|summer before senior year/);
+      }
+    }
   });
 
   it("a Plan UTR below the floor says the 1.0 bound it was judged on, never a pace (Niran, 2026-11-29)", () => {
@@ -128,7 +143,7 @@ describe("fitComparisonSentence — the real comparison, said plainly", () => {
     }
   });
 
-  it("Stretch promises no pace of the player's own: with fewer than three ratings it rests on the planning cap (verifier HIGH 2)", () => {
+  it("Stretch promises no pace of the player's own: it rests on the 1.0 gap, never a pace (verifier HIGH 2; D2)", () => {
     for (const j of [est, plan, { utr: 9, basis: { kind: "today" } } as JudgingRating]) {
       expect(fitComparisonSentence(j, checked, "reach")).not.toMatch(/\bpace\b|gets? (you|them) (there|to)/);
     }
@@ -402,8 +417,11 @@ describe("team numbers print as whole numbers only, except the average (Niran, 2
 describe("the /plan target row names the tier its pace read is about (Niran's sweep, 2026-11-29)", () => {
   it("says which tier, so a Good match is not read as out of reach", async () => {
     const { nextTierSuffix } = await import("./fit-copy");
-    expect(nextTierSuffix("likely", true, "Jun 1, 2028")).toBe(" · Safe bet by Jun 1, 2028: not realistic at the pace we plan with");
-    expect(nextTierSuffix("target", false, "Jun 1, 2028")).toBe(" · Good match by Jun 1, 2028: realistic at the pace we plan with");
+    expect(nextTierSuffix("likely", true, "Jun 1, 2028")).toBe(" · Safe bet by Jun 1, 2028: beyond the pace we plan with");
+    expect(nextTierSuffix("target", false, "Jun 1, 2028")).toBe(" · Good match by Jun 1, 2028: within the pace we plan with");
+    // Pace information, never a verdict in the label's own words: "Good match
+    // by …: realistic" sat beside "Long shot: not a realistic shot" (D2).
+    for (const unreachable of [true, false]) expect(nextTierSuffix("target", unreachable, "Jun 1, 2028")).not.toMatch(/realistic/);
     const src = readFileSync("components/seeded/roadmap/target-schools-list.tsx", "utf8");
     expect(src).not.toMatch(/won't realistically close|could realistically close/);
     expect(src).toMatch(/nextTierSuffix\(explanation\.nextBand\.targetBand, explanation\.unreachable/);

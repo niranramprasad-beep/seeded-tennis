@@ -46,9 +46,10 @@ export function gapToRelevantBoundary(
  *
  * `bandFor` is the fit report's band for a school (report.bandBySlug) —
  * /schools passes it so "Fit (band order)" orders by the very chips on the
- * rows, which plan with the capped pace (lib/fit.ts). It used to classify
- * again here on today's rating with an uncapped trend, so the order could
- * disagree with the chips. Without it, a below-floor school is a Reach.
+ * rows, which are judged on the report's rating (lib/fit.ts). It used to
+ * classify again here on today's rating with an uncapped trend, so the
+ * order could disagree with the chips. Without it, `utr` is banded by the
+ * same rule (classifySchoolFit).
  */
 export function sortSchoolsForSeeded<T extends SchoolLite>(
   schools: T[],

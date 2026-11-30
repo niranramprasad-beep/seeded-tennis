@@ -117,10 +117,11 @@ describe("(a) every number on the fit report comes from the same arithmetic", ()
     expect(r.counts.target + r.counts.likely).toBeGreaterThan(0);
     // ...and the two views genuinely differ, which is why a toggle exists.
     expect(r.canToggle).toBe(true);
-    // The point of the projected view: programs that are merely a Reach
-    // for a 13-year-old become realistic by the time coaches look.
+    // The point of the projected view: programs that are out of reach for a
+    // 13-year-old today become realistic by the time coaches look. (Each
+    // view's labels are the 1.0 gap rule on its own rating; D2, 2026-11-30.)
     expect(r.recruitingInRange).toBeGreaterThan(r.todayInRange);
-    expect(r.recruitingCounts.reach).toBeLessThan(r.todayCounts.reach);
+    expect(r.recruitingCounts.outOfRange).toBeLessThan(r.todayCounts.outOfRange);
   });
 
   it("no rating means no bands anywhere — null, not zero", () => {

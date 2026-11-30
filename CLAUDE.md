@@ -38,7 +38,7 @@ pre-redesign commits that never landed — don't merge it.
 - Update `docs/MASTER_ROADMAP.md` in the same commit as the work: status, new findings, NEXT 10.
 - Before modifying auth/authorization, read the live policies (`pg_policies`) and the 022 trigger. Never replace RLS with a client-side check — `AuthGate`/`PaidGate` are cosmetic.
 - Run `rm -rf .next && npx tsc --noEmit && npm run lint && npx vitest run` before saying something works.
-- Use one fit-band path: `classifySchoolFit` must always get a projection that can return "out-of-range".
+- Use one fit-band path: every label comes from `buildFitReport` → `classifySchoolFit`, one rating against the team's floor and middle; no projection decides a label (Niran, D2, 2026-11-30).
 - Show "Not tracked" for missing data — except on school pages, where an untracked field is left out instead (Niran, 2026-11-27), and in tables, where an empty cell is the one quiet dash, `<EmptyCell />` (read aloud as "Not tracked"; Niran, 2026-11-29, `docs/LAYOUT_RULES.md`). Show the source and date next to any roster number.
 - Follow `docs/LAYOUT_RULES.md` on every screen: one spacing and type scale, data numbers in JetBrains Mono (`<Num>` / `<NumText>`), one pill size (`PILL_BASE`), one line per table row, one school tile style.
 - Keep secrets out of code, docs, logs, screenshots, and commits. Names only.
@@ -62,14 +62,15 @@ pre-redesign commits that never landed — don't merge it.
   screen (internal keys likely / target / reach / out-of-range; Niran,
   2026-11-27), per `/methodology`, in `lib/school-fit.ts`. Never say "band"
   to a player. Fit is judged on the player's stored Plan UTR
-  (`planGoalUtr`) while it applies, else the estimate. **With a Plan UTR,
-  all four come from the plan** (Niran, 2026-11-29): at or above the middle
+  (`planGoalUtr`) while it applies, else the estimate (or today's rating
+  in the today view and once the summer before senior year has begun). **One
+  rule for all four, on whichever rating judges fit**: at or above the middle
   = Safe bet, at or above the floor = Good match, 1.0 or less below the
-  floor = Stretch (`PLAN_STRETCH_GAP_UTR`), more = Long shot; nothing is
-  projected. **With no Plan UTR**, Stretch-vs-Long-shot uses a real
-  UTR-trajectory projection, never a static snapshot; with fewer than three
-  logged ratings it carries today's rating at the 1.5-a-year planning cap to
-  the summer before senior year instead (Niran, 2026-11-29). A label on an
+  floor = Stretch (`STRETCH_GAP_UTR`), more = Long shot. Nothing projected
+  decides a label: the plan since 2026-11-29, the estimate and today's rating
+  since D2 (Niran, 2026-11-30; before that a projection of the logged ratings
+  split Stretch from Long shot without a plan). Pace may be shown as separate,
+  future-tense information, never as the reason for a label. A label on an
   unchecked team says it rests on an estimate (`FitBadge estimated`), and the
   expanded row prints the line the label turns on (`fitComparisonSentence`).
   `lib/fit-plan-labels.test.ts` holds the rules and the consistency check.
@@ -207,10 +208,12 @@ this list in sync with `docs/MASTER_ROADMAP.md`.
   need the draw's average UTR; there is no level-to-UTR table.
 
 **Fit**
-- Never pass `undefined` as the projection to `classifySchoolFit` (it returns
-  "reach" for every school below the floor). Use `whatIfProjectionFor()`,
-  `syntheticUtrHistoryFor()` or `realisticPaceProjectionFor()`
-  (`lib/fit-band-consistency.test.ts`).
+- A label depends only on the basis rating and the team's floor and middle:
+  `fitBasis(utr)` takes the rating alone and `classifySchoolFit` reads no
+  history, projection or pace (`lib/fit-band-consistency.test.ts`). It
+  replaced "never pass `undefined` as the projection" (D2, 2026-11-30). A
+  higher floor never gets a better label, on plan, estimate and today bases
+  alike (`lib/fit-plan-labels.test.ts`).
 - With no Plan UTR set, the estimate plans with min(own pace,
   `PLANNING_PACE_CAP_PER_YEAR` = 1.5/yr), in `lib/fit/pace.ts`. A set Plan
   UTR judges fit as typed (`activePlanUtr`, DECISIONS 2026-11-27).

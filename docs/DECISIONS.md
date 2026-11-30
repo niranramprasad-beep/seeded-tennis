@@ -7,6 +7,53 @@ Newest first.
 
 ---
 
+## 2026-11-30 — Without a Plan UTR, the same 1.0 rule on the estimate (Niran, D2)
+
+Niran, 2026-11-30 (D2 of the overnight sweep's decisions): "With no Plan
+UTR, use the same 1.0 rule on the player's estimate." Every label now comes
+from one rating against the team's floor and middle: at or above the middle
+Safe bet, at or above the floor Good match, 1.0 or less below the floor
+Stretch, more than 1.0 below Long shot (`STRETCH_GAP_UTR`, renamed from
+`PLAN_STRETCH_GAP_UTR`: one name, one rule). Which rating each view judges
+did not change: the plan when it applies, else the summer estimate in the
+recruiting view and today's rating in the today view. No projection decides
+any label anywhere. Before, without a plan, Stretch vs Long shot projected
+the logged ratings to the summer before senior year (or today's rating at
+1.5 a year with fewer than three), so a player with three or more ratings
+almost never saw a Stretch. Calls made inside it:
+
+- **The basis is the rating and nothing else.** `fitBasis(utr)` takes one
+  argument; the history, the `plan` flag, `paceCapPerYear`, `currentUtr`
+  and the projection branch in `classifySchoolFit` are deleted, with the
+  "no projection → every below-floor school is a Reach" fallback. The old
+  guard ("never pass `undefined` as the projection") is replaced by one
+  that pins that the label reads only the rating and the two team lines
+  (`lib/fit-band-consistency.test.ts`), and the "higher floor never a
+  better label" check now runs on estimate and today bases too.
+- **Dead code went with it**: `whatIfProjectionFor` (no screen called it),
+  `loggedPaceReachesFloor` on the Pace row, the diagnostic's split input,
+  `buildTodayActions`' projection argument, and the history fields on
+  `SchoolFitExplanationInput`. `projectionInput` on `buildFitReport` stays:
+  it feeds the summer estimate's pace. The homepage still passes
+  `realisticPaceProjectionFor()`'s synthetic line; it is inert (synthetic
+  points are never read as a pace) and can go when that file is next free.
+- **One tooltip rule, two names.** `FIT_BAND_RULE` and
+  `FIT_BAND_RULE_PLAN` are built from one function and differ only in
+  naming the rating ("Your rating" / "Your plan UTR"). /methodology §5 is
+  one table now, with one paragraph saying which rating it is.
+- **Pace stays, as information.** The school page's Pace row prints the
+  estimate and no longer says whether the logged ratings "reach this
+  team's floor". /plan's target-row suffix no longer says "realistic" /
+  "not realistic" (the label sentence's own words, so "Good match by …:
+  realistic" beside "Long shot: not a realistic shot" read as a
+  contradiction); it says the next tier's date is "within" or "beyond the
+  pace we plan with". "What would move it" keeps its pace read.
+
+Undo: restore the projection branch in `classifySchoolFit` and
+`buildFitReport`'s `splitInput` (git history of this PR).
+
+---
+
 ## 2026-11-29 — A Plan UTR judges all four tiers (Niran's overnight brief)
 
 Niran, 2026-11-29: "when a Plan UTR is set, all four labels come from the

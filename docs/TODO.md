@@ -553,12 +553,14 @@ none was changed.
   31; 13.50 → 26. `lib/fit-plan-labels.test.ts` allows exactly this case.
   Options: keep (the rule as written); or judge Safe bet on the floor too
   (e.g. plan at or above the middle AND at least X above the floor).
-- **Without a Plan UTR, Stretch is almost always empty for a player with
-  3+ logged ratings.** The split re-projects the same capped trend to the same
-  date as the estimate, so a below-floor school is nearly always a Long shot.
-  Measured: a 5.90 player with 9 ratings, no plan: Stretch 0 of 109 men's; a
-  synthetic 10.0 player at +1.2/yr: Stretch 1 of 109. Option: give the
-  estimate the same gap rule as the plan (within 1.0 of the floor = Stretch).
+- ~~**Without a Plan UTR, Stretch is almost always empty for a player with
+  3+ logged ratings.**~~ **DECIDED and DONE 2026-11-30 (Niran, D2): "With no
+  Plan UTR, use the same 1.0 rule on the player's estimate."** Every label is
+  now one rating's distance to the floor and middle (`STRETCH_GAP_UTR`); no
+  projection decides a label (DECISIONS 2026-11-30). Was: the split
+  re-projected the same capped trend to the same date as the estimate, so a
+  below-floor school was nearly always a Long shot (a 5.90 player with 9
+  ratings, no plan: Stretch 0 of 109 men's).
 - **A parent and their player see different labels for the same school.**
   The player's labels use their Plan UTR; a parent's use the estimate (the
   Plan UTR is in the player's own `user_settings`, §4 below). Seen: Middlebury

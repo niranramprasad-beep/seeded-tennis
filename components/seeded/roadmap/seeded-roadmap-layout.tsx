@@ -104,18 +104,15 @@ export function SeededRoadmapLayout({ player, targetSchools, pickerSchools, plan
 
   const { isStarred, toggleStar, toast, dismissToast } = useStarSchools();
 
-  // The real logged history — the same history the report's Stretch /
-  // Long shot split used — plus the full catalog (explainSchoolFit only
-  // needs it for its alternative-school suggestion), so a target's
-  // expanded explanation never disagrees with the tier chip above it.
+  // The full catalog (explainSchoolFit only needs it for its
+  // alternative-school suggestion). The tier itself is the report's, passed
+  // per row, so a target's explanation never disagrees with the chip above it.
   const explanationInput = useMemo(
     () => ({
-      utrHistory: actualPoints,
       graduationYear: player.graduationYear,
-      gender: player.gender,
       catalog: pickerSchools,
     }),
-    [actualPoints, player.graduationYear, player.gender, pickerSchools]
+    [player.graduationYear, pickerSchools]
   );
   // THE pace number (lib/fit.ts playerPacePerYear), printed through the one
   // pace formatter. This tile read "+1.45 last 6 months" — a third way of

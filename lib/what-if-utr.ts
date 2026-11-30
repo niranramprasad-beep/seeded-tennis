@@ -1,35 +1,16 @@
 // Pure math behind the "what if my UTR is ___ by June {senior summer
 // year}?" slider on /schools and /plan. No React — just turning a chosen
-// pace into a hypothetical UTR number, and deciding which (if any) real
-// projection input the 4-band classifier should see for that hypothetical.
+// pace into a hypothetical UTR number.
 //
-// The slider itself always drives classifySchoolFit/explainSchoolFit by
-// substituting its hypothetical value for the player's real currentUTR —
-// never a forked copy of that math (see lib/school-fit.ts). The one real
-// decision this file makes is about the BELOW-the-floor Reach-vs-Out-of-
-// range split, which classifySchoolFit decides from a projection, not from
-// the raw UTR number you hand it:
-//   - "My pace": the hypothetical IS that regression's own predicted value
-//     at the milestone, so handing the real history back is exactly
-//     consistent — no double-counting.
-//   - "+1.5/yr" and "Custom": a synthetic straight line that arrives at the
-//     hypothetical UTR on the senior-summer milestone.
-//
-// P1-FIT-1: those last two modes used to return `undefined`, and
-// classifySchoolFit answers "reach" for every below-floor school when it
-// has no projection. The reasoning was that a hypothetical has no real
-// trend behind it, so claiming "out of range" would be fabricating. But
-// returning nothing doesn't abstain — it asserts "reach" for all 37
-// programs, which is a stronger and more flattering claim than the data
-// supports. Live symptom: Stanford read "Out of range" on its own page and
-// on Plan, but "Reach" on /schools, which showed "Reach 37 · Out of range 0".
-//
-// The synthetic line is not invented data about the player. It is the
-// restatement of a question they asked — "what if I'm at 9.0 by senior
-// summer?" — in the only shape classifySchoolFit accepts. The band it
-// produces is then a real answer to that hypothetical: at 9.0, a 12.3 floor
-// is still out of range, and the player deserves to be told so on every
-// screen rather than only on two of them.
+// The slider always drives the fit by substituting its hypothetical value
+// for the rating fit is judged on — never a forked copy of that math (see
+// lib/school-fit.ts). Since D2 (Niran, 2026-11-30) a label depends only on
+// that rating and the team's floor and middle, so a what-if needs no
+// projection input at all. Until then the below-the-floor Stretch / Long
+// shot split was decided from a projected history, and this file built a
+// synthetic one for each hypothetical (whatIfProjectionFor, deleted with
+// the split). The synthetic line itself (syntheticUtrHistoryFor) is still
+// here for realisticPaceProjectionFor below.
 import type { PlayerGender } from "@/lib/types";
 import { computeUtrProjection, type UtrDataPoint } from "@/lib/utr-projection";
 import { REALISTIC_UTR_CEILING } from "@/lib/config/recruiting";
@@ -126,8 +107,8 @@ export interface SyntheticHistoryInput {
  * the hypothetical is a straight-line assumption by construction, and an
  * exact fit keeps the uncertainty band at its floor rather than inventing
  * spread. These points are never shown to the player, never stored, and
- * never mixed with their real entries — they exist only to express a
- * what-if in the shape classifySchoolFit reads. Each is marked
+ * never mixed with their real entries — they exist only to express an
+ * assumption in the shape a logged history has. Each is marked
  * `synthetic: true`, so recruitingTimeUtr() never reads one as a logged pace.
  */
 export function syntheticUtrHistoryFor(input: SyntheticHistoryInput): UtrDataPoint[] {
@@ -136,8 +117,7 @@ export function syntheticUtrHistoryFor(input: SyntheticHistoryInput): UtrDataPoi
   const yearsRemaining = Math.max(0, (milestone.getTime() - now.getTime()) / MS_PER_YEAR);
 
   // Milestone already gone (the player is a senior or past it): there is no
-  // future window left to improve in, and classifySchoolFit evaluates at
-  // `now` instead. A flat line at the hypothetical value is the honest
+  // future window left to improve in. A flat line at the hypothetical value is the honest
   // representation — it says "if you were at X", not "if you climb to X".
   if (yearsRemaining <= 0) {
     return [1, 0.5, 0].map((yearsAgo) => ({
@@ -206,57 +186,20 @@ export function resolveWhatIfDisplay(
   };
 }
 
-export interface WhatIfProjectionInput {
-  currentUTR: number;
-  hypotheticalUTR: number;
-}
-
-/**
- * The projection input the 4-band classifier should see for a what-if pass.
- *
- * Always returns one. See the file banner: returning `undefined` for the
- * hypothetical modes doesn't abstain from judging, it silently answers
- * "reach" for every school below the floor.
- */
-export function whatIfProjectionFor(
-  paceMode: WhatIfPaceMode,
-  real: SchoolFitProjectionInput,
-  hypothetical: WhatIfProjectionInput
-): SchoolFitProjectionInput {
-  if (paceMode === "mine") return real;
-  return {
-    ...real,
-    utrHistory: syntheticUtrHistoryFor({
-      currentUTR: hypothetical.currentUTR,
-      targetUTR: hypothetical.hypotheticalUTR,
-      graduationYear: real.graduationYear,
-      now: real.now,
-    }),
-  };
-}
-
 /* ------------------------------------------------------------ P1-FIT-4 */
-// The pre-auth journey (the homepage calculator and
-// seeded-pre-auth-onboarding) has no logged UTR history at all: the visitor
-// has typed one number and nothing else. That was the last place in the
-// product still calling classifySchoolFit with no projection, and "no
-// projection" is not neutral — classifySchoolFit answers "reach" for every
-// school below the team floor, so a 3.0 UTR visitor was told Stanford was
-// a Reach and that zero of 68 programs were out of range.
+// The pre-auth journey (the homepage calculator) has no logged UTR history:
+// the visitor has typed one number. This builds the straight line from that
+// number at the top of the realistic range (REALISTIC_UTR_IMPROVEMENT_PER_YEAR
+// .max) to the summer before senior year, in the shape a logged history has.
 //
-// What's honest to show someone we know one number about is the band they'd
-// land in if they improved as fast as players realistically do. That upper
-// bound is already a shared, documented constant —
-// REALISTIC_UTR_IMPROVEMENT_PER_YEAR.max (/methodology, the pace warning,
-// the what-if slider) — so this reuses it rather than inventing a pace.
-//
-// Deliberately the MAX of the realistic range, not the middle: the question
-// "could I close this gap at all?" deserves the most generous realistic
-// answer. A school still marked out-of-range is one that stays out of reach
-// even on the best realistic trajectory, which is a claim the constant
-// supports. The line itself is synthetic in exactly the sense
-// syntheticUtrHistoryFor documents — a restatement of an assumption, never
-// stored, never shown, never mixed with real entries.
+// It used to be how the homepage told Stretch from Long shot, when a
+// projection decided that split. Since D2 (Niran, 2026-11-30) nothing
+// projected decides a label, and every point here is marked `synthetic`,
+// which recruitingTimeUtr() never reads as a pace — so passing it to
+// buildFitReport changes no number on the page. The line itself is
+// synthetic in exactly the sense syntheticUtrHistoryFor documents — a
+// restatement of an assumption, never stored, never shown, never mixed
+// with real entries.
 export interface RealisticPaceProjectionInput {
   /** The one number the visitor typed. */
   currentUTR: number;

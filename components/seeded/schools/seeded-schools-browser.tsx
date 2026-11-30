@@ -13,10 +13,8 @@ import {
   utrToPct,
   type SchoolFitBand,
 } from "@/lib/school-fit";
-import { loadUtrEntries } from "@/lib/db/plan";
 import { teamRangeNote } from "@/lib/db/schools";
 import { formatIsoDate, leavingLabel, leavingTitle } from "@/lib/catalog/programs";
-import { parseLocalDate } from "@/lib/time";
 import { regionForState, ALL_REGIONS, type SchoolRegion } from "@/lib/school-regions";
 import { ACADEMIC_RANK_SOURCE_LABEL, schoolsListAcademicsCell } from "@/lib/school-academics";
 import { sortSchoolsForSeeded, SEEDED_SORT_LABEL, type SeededSchoolSort } from "@/lib/school-sort";
@@ -168,15 +166,6 @@ export function SeededSchoolsBrowser({
 
   const { isStarred, toggleStar, toast, dismissToast, canStar, addManyToTargets } = useStarSchools();
 
-  // Same "utr-entries" SWR key /today and /plan already fetch under — a
-  // real cache hit here, not a second network round-trip, whenever one of
-  // those has already loaded this session.
-  const { data: utrEntries } = useSWR("utr-entries", () => loadUtrEntries());
-  const realUtrHistory = useMemo(
-    () => (utrEntries ?? []).map((e) => ({ date: parseLocalDate(e.recordedAt), utr: e.utr })),
-    [utrEntries]
-  );
-
   // "Set your plan UTR" (2026-11-27) replaced the "what if my UTR is ___
   // by June {year}?" slider: the ONE stored number every fit screen judges
   // on (lib/hooks/use-plan-utr.ts). useFitReport reads it itself, so this
@@ -303,8 +292,8 @@ export function SeededSchoolsBrowser({
         }
       : player,
     schools: ranked,
-    // A parent's Reach/Out-of-range split must come from the CHILD's
-    // logged history, not their own.
+    // A parent's view must read the CHILD's logged history (the pace the
+    // summer estimate is carried at), not their own.
     historyUserId: playerUserId,
   });
 
@@ -328,18 +317,15 @@ export function SeededSchoolsBrowser({
     [report]
   );
 
-  // The real logged history — the same history the report's Stretch /
-  // Long shot split used — plus the full catalog (explainSchoolFit only
-  // needs it for its alternative-school suggestion), so the expanded row
-  // never disagrees with the tier chip right above it.
+  // The full catalog (explainSchoolFit only needs it for its
+  // alternative-school suggestion). The tier itself is the report's, passed
+  // per row, so the expanded row never disagrees with the chip above it.
   const explanationInput = useMemo(
     () => ({
-      utrHistory: realUtrHistory,
       graduationYear: player.graduationYear,
-      gender: player.gender,
       catalog: allSchools,
     }),
-    [realUtrHistory, player.graduationYear, player.gender, allSchools]
+    [player.graduationYear, allSchools]
   );
 
   // A school's profile page links here with ?compare={slug}&gender={gender}

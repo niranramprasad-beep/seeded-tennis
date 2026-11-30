@@ -96,30 +96,42 @@ describe("recruitingTimeUtr plans with the cap", () => {
   });
 });
 
-describe("the Reach / Out-of-range split plans with the cap too", () => {
+describe("a hot streak moves no label: Stretch / Long shot is the rating's 1.0 gap (D2, 2026-11-30)", () => {
   const sch = (slug: string, floor: number) =>
     ({ id: slug, slug, name: slug, shortName: slug, minCompetitiveUTR: floor, avgRosterUTR: floor + 1 }) as unknown as SchoolLite;
   // Three logged ratings on a hot streak: +3 a year.
   const hot = [pt(2025, 11, 19, 5), pt(2026, 5, 19, 6.5), pt(2026, 11, 19, 8)];
 
-  it("a floor only the hot streak reaches is Out of range, not Reach", () => {
+  it("today's view: today's rating's own distance to the floor, whatever the streak", () => {
     const capPlan = 8 + PLANNING_PACE_CAP_PER_YEAR * YEARS; // ~11.8
-    const between = sch("between", Math.round((capPlan + 1.5) * 10) / 10); // below the streak, above the cap
+    const schools = [
+      sch("between", Math.round((capPlan + 1.5) * 10) / 10), // below the streak, above the cap
+      sch("reachable", Math.round((capPlan - 0.5) * 10) / 10), // the capped pace reaches it
+      sch("near", 8.9), // 0.9 above today's 8.0
+    ];
+    const r = buildFitReport({
+      ...base,
+      schools,
+      view: "today",
+      projectionInput: { utrHistory: hot, graduationYear: 2030, gender: "male", now: NOW },
+    })!;
+    // Both far floors are more than 1.0 above today's 8.0: Long shots, the
+    // streak and the cap notwithstanding.
+    expect(r.bandBySlug.get("between")).toBe("out-of-range");
+    expect(r.bandBySlug.get("reachable")).toBe("out-of-range");
+    expect(r.bandBySlug.get("near")).toBe("reach");
+  });
+
+  it("the recruiting view: the capped estimate's distance, never the streak's", () => {
+    const capPlan = 8 + PLANNING_PACE_CAP_PER_YEAR * YEARS; // ~11.8
+    const between = sch("between", Math.round((capPlan + 1.5) * 10) / 10); // within 1.0 of the streak, 1.5 above the cap
     const r = buildFitReport({
       ...base,
       schools: [between],
-      view: "today",
       projectionInput: { utrHistory: hot, graduationYear: 2030, gender: "male", now: NOW },
     })!;
+    expect(r.view).toBe("recruiting");
+    expect(r.utr.value).toBeLessThanOrEqual(Math.round(capPlan * 10) / 10 + 1e-9);
     expect(r.bandBySlug.get("between")).toBe("out-of-range");
-    // A floor the capped pace does reach is still a closeable Reach today.
-    const reachable = sch("reachable", Math.round((capPlan - 0.5) * 10) / 10);
-    const r2 = buildFitReport({
-      ...base,
-      schools: [reachable],
-      view: "today",
-      projectionInput: { utrHistory: hot, graduationYear: 2030, gender: "male", now: NOW },
-    })!;
-    expect(r2.bandBySlug.get("reachable")).toBe("reach");
   });
 });

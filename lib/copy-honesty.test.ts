@@ -281,6 +281,15 @@ const BANNED: { pattern: RegExp; why: string; allow?: string[] }[] = [
   // /methodology's opening sentence, the homepage's "How fit works" list
   // and a FAQ answer each described the mockup's target-state model in the
   // present tense. None of these is computed anywhere.
+  // ---- D2 (Niran, 2026-11-30): no pace decides Stretch or Long shot ----
+  // Without a plan, Stretch vs Long shot was a projection of the logged
+  // ratings; it is now the rating's 1.0 gap below the floor. Each of these
+  // said the old reason for the label, and is false now.
+  {
+    pattern:
+      /logged ratings (?:reach|don't reach) this team's floor|pace (?:so far )?\(planned at no more than|(?:gets|doesn't get) you there by the summer before senior year|floor above this rating that the pace we plan with reaches|is one the pace we plan with reaches/i,
+    why: "Stretch / Long shot is the rating's distance below the floor (STRETCH_GAP_UTR), never a pace",
+  },
   {
     pattern: /\bdated rosters?\b|real,? dated roster/i,
     why: "no roster is stored and no date exists on any team range",

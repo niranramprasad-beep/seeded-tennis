@@ -7,8 +7,7 @@ import {
   explainSchoolFit,
   findAlternativeSchools,
   REALISTIC_UTR_IMPROVEMENT_PER_YEAR,
-  type SchoolFitProjectionInput, fitBasis } from "./school-fit";
-import type { UtrDataPoint } from "./utr-projection";
+  fitBasis } from "./school-fit";
 import type { SchoolLite } from "./types";
 
 const SCHOOL = { minCompetitiveUTR: 10, avgRosterUTR: 11 };
@@ -55,155 +54,38 @@ describe("classifySchoolFit — Likely/Target boundaries (no projection needed)"
   });
 });
 
-describe("classifySchoolFit — below the floor, no projection supplied", () => {
-  it("falls back to Reach, never fabricating Out-of-range without real pace data", () => {
-    expect(classifySchoolFit(fitBasis(9), SCHOOL)).toBe("reach");
-  });
-});
-
-describe("classifySchoolFit — below the floor, with a real projection", () => {
-  // Class of 2027 -> summer before senior year is June 1, 2026 (getSummerBeforeGradeYear(2027, 12) = 2026).
-  const GRAD_YEAR_2027 = 2027;
-  const NOW = d("2025-11-08");
-
-  const fastClimb: UtrDataPoint[] = [
-    { date: d("2025-05-01"), utr: 7.0 },
-    { date: d("2025-08-01"), utr: 8.0 },
-    { date: d("2025-11-01"), utr: 9.0 },
-  ];
-  const flatPace: UtrDataPoint[] = [
-    { date: d("2025-05-01"), utr: 8.9 },
-    { date: d("2025-08-01"), utr: 8.95 },
-    { date: d("2025-11-01"), utr: 9.0 },
-  ];
-
-  // Fewer than three logged ratings (Niran, 2026-11-29): the same test as a
-  // player with history, with the 1.5-a-year planning cap as the pace.
-  // Class of 2027 from Nov 8 2025: 0.56 years to June 1 2026, so 9.0 climbs
-  // to 9.84 — short of the 10.0 floor. Class of 2028: 1.56 years, 11.34.
-  it("with fewer than 3 points, a floor the planning pace cannot reach in time is Out-of-range", () => {
-    const projection: SchoolFitProjectionInput = {
-      utrHistory: flatPace.slice(0, 2),
-      graduationYear: GRAD_YEAR_2027,
-      now: NOW,
-    };
-    expect(classifySchoolFit(fitBasis(9, projection), SCHOOL)).toBe("out-of-range");
+describe("classifySchoolFit — below the floor: the 1.0 gap rule (Niran, D2, 2026-11-30)", () => {
+  // SCHOOL's floor is 10.0. One rule for every basis: 1.0 or less below the
+  // floor is a Stretch ("reach"), more than 1.0 below is a Long shot.
+  it("1.0 or less below the floor is a Stretch", () => {
+    expect(classifySchoolFit(fitBasis(9.99), SCHOOL)).toBe("reach");
+    expect(classifySchoolFit(fitBasis(9.5), SCHOOL)).toBe("reach");
+    expect(classifySchoolFit(fitBasis(9), SCHOOL)).toBe("reach"); // exactly 1.0 below: inclusive
   });
 
-  it("with fewer than 3 points, a floor the planning pace reaches in time is Reach", () => {
-    const projection: SchoolFitProjectionInput = {
-      utrHistory: flatPace.slice(0, 2),
-      graduationYear: 2028,
-      now: NOW,
-    };
-    expect(classifySchoolFit(fitBasis(9, projection), SCHOOL)).toBe("reach");
-    expect(classifySchoolFit(fitBasis(9, { utrHistory: [], graduationYear: 2028, now: NOW }), SCHOOL)).toBe("reach");
+  it("more than 1.0 below the floor is a Long shot", () => {
+    expect(classifySchoolFit(fitBasis(8.99), SCHOOL)).toBe("out-of-range");
+    expect(classifySchoolFit(fitBasis(7), SCHOOL)).toBe("out-of-range");
+    expect(classifySchoolFit(fitBasis(3), SCHOOL)).toBe("out-of-range");
   });
 
-  it("with fewer than 3 points, the pace is paceCapPerYear when the caller passes one", () => {
-    const projection: SchoolFitProjectionInput = {
-      utrHistory: [],
-      graduationYear: 2028,
-      now: NOW,
-      paceCapPerYear: 0.5, // 9.0 + 0.5 × 1.56 = 9.78 < 10
-    };
-    expect(classifySchoolFit(fitBasis(9, projection), SCHOOL)).toBe("out-of-range");
-  });
-
-  it("with fewer than 3 points and a Plan UTR basis, the climb starts from currentUtr, not from the plan", () => {
-    const plan = 9.9; // below the 10.0 floor, already a summer-2027 number
-    const withCurrent: SchoolFitProjectionInput = { utrHistory: [], graduationYear: 2028, now: NOW, currentUtr: 7 };
-    const withoutCurrent: SchoolFitProjectionInput = { utrHistory: [], graduationYear: 2028, now: NOW };
-    expect(classifySchoolFit(fitBasis(plan, withCurrent), SCHOOL)).toBe("out-of-range"); // 7 + 2.34 = 9.34
-    expect(classifySchoolFit(fitBasis(plan, withoutCurrent), SCHOOL)).toBe("reach"); // 9.9 + 2.34
-  });
-
-  it("with fewer than 3 points and the milestone gone, a below-floor rating is Out-of-range", () => {
-    const projection: SchoolFitProjectionInput = { utrHistory: [], graduationYear: 2025, now: NOW };
-    expect(classifySchoolFit(fitBasis(9, projection), SCHOOL)).toBe("out-of-range");
-  });
-
-  it("classifies as Reach when the real pace projects to close the gap by the summer before senior year", () => {
-    const projection: SchoolFitProjectionInput = {
-      utrHistory: fastClimb,
-      graduationYear: GRAD_YEAR_2027,
-      now: NOW,
-    };
-    expect(classifySchoolFit(fitBasis(9, projection), SCHOOL)).toBe("reach");
-  });
-
-  it("classifies as Out-of-range when the real pace does NOT project to close the gap in time", () => {
-    const projection: SchoolFitProjectionInput = {
-      utrHistory: flatPace,
-      graduationYear: GRAD_YEAR_2027,
-      now: NOW,
-    };
-    expect(classifySchoolFit(fitBasis(9, projection), SCHOOL)).toBe("out-of-range");
-  });
-
-  it("evaluates at today's pace (not a date that's already gone) once the milestone has passed", () => {
-    // Class of 2025: summer before senior year (June 1, 2024) is already
-    // behind "now" — the same fast-climbing history that reads Reach when
-    // the milestone is still ahead has no runway left here, so it can't
-    // out-run the fact that the player is below the floor today.
-    const projection: SchoolFitProjectionInput = {
-      utrHistory: fastClimb,
-      graduationYear: 2025,
-      now: NOW,
-    };
-    expect(classifySchoolFit(fitBasis(9, projection), SCHOOL)).toBe("out-of-range");
-  });
-
-  it("tightens the ceiling to the player's real gender cap when supplied", () => {
-    // A ridiculous history (every point still real, just a steep slope) run
-    // through the female ceiling (12.5) vs no gender at all (defaults to
-    // the higher male ceiling, 14) should never disagree about which side
-    // of a floor well below both ceilings the projection lands on.
-    const steepClimb: UtrDataPoint[] = [
-      { date: d("2025-01-01"), utr: 6.0 },
-      { date: d("2025-06-01"), utr: 8.0 },
-      { date: d("2025-11-01"), utr: 10.0 },
-    ];
-    const withGender = classifySchoolFit(fitBasis(9, {
-      utrHistory: steepClimb,
-      graduationYear: GRAD_YEAR_2027,
-      gender: "female",
-      now: NOW,
-    }), SCHOOL);
-    const withoutGender = classifySchoolFit(fitBasis(9, {
-      utrHistory: steepClimb,
-      graduationYear: GRAD_YEAR_2027,
-      now: NOW,
-    }), SCHOOL);
-    expect(withGender).toBe("reach");
-    expect(withoutGender).toBe("reach");
+  it("exactly 1.0 below survives floating point (10.6 − 9.6 is 0.9999999999999996)", () => {
+    const school = { minCompetitiveUTR: 10.6, avgRosterUTR: 11.5 };
+    expect(classifySchoolFit(fitBasis(9.6), school)).toBe("reach");
+    expect(classifySchoolFit(fitBasis(9.59), school)).toBe("out-of-range");
   });
 });
 
 describe("countSchoolFits", () => {
   const schools = [
-    { minCompetitiveUTR: 10, avgRosterUTR: 11 }, // reach/out-of-range for a 9.0 player
+    { minCompetitiveUTR: 10, avgRosterUTR: 11 }, // Stretch for a 9.0 player (exactly 1.0 below)
     { minCompetitiveUTR: 8, avgRosterUTR: 9.5 }, // target for a 9.0 player (inside the range, below the median)
     { minCompetitiveUTR: 7, avgRosterUTR: 8 }, // likely for a 9.0 player (at/above the median)
+    { minCompetitiveUTR: 10.5, avgRosterUTR: 12 }, // Long shot for a 9.0 player (1.5 below)
   ];
 
-  it("buckets reach/target/likely and leaves outOfRange at 0 with no projection", () => {
-    const counts = countSchoolFits(fitBasis(9), schools);
-    expect(counts).toEqual({ reach: 1, target: 1, likely: 1, outOfRange: 0 });
-  });
-
-  it("buckets a below-floor school into outOfRange once a real, non-closing projection is supplied", () => {
-    const flatPace: UtrDataPoint[] = [
-      { date: d("2025-05-01"), utr: 8.9 },
-      { date: d("2025-08-01"), utr: 8.95 },
-      { date: d("2025-11-01"), utr: 9.0 },
-    ];
-    const counts = countSchoolFits(fitBasis(9, {
-      utrHistory: flatPace,
-      graduationYear: 2027,
-      now: d("2025-11-08"),
-    }), schools);
-    expect(counts).toEqual({ reach: 0, target: 1, likely: 1, outOfRange: 1 });
+  it("buckets every tier by the rating and the team's floor and middle", () => {
+    expect(countSchoolFits(fitBasis(9), schools)).toEqual({ reach: 1, target: 1, likely: 1, outOfRange: 1 });
   });
 });
 
@@ -278,12 +160,7 @@ describe("explainSchoolFit — pace projection (point 4)", () => {
   // 2028". It now prints the estimate it is handed — the fit report's — and
   // never projects a number itself.
   it("has nothing to print without the report's estimate — it never projects on its own", () => {
-    const flatPace: UtrDataPoint[] = [
-      { date: d("2025-05-01"), utr: 8.9 },
-      { date: d("2025-08-01"), utr: 8.95 },
-      { date: d("2025-11-01"), utr: 9.0 },
-    ];
-    const explanation = explainSchoolFit(10.5, school, { graduationYear: 2028, utrHistory: flatPace });
+    const explanation = explainSchoolFit(10.5, school, { graduationYear: 2028 });
     expect(explanation.pace).toEqual({ status: "no-estimate" });
   });
 
@@ -300,22 +177,16 @@ describe("explainSchoolFit — pace projection (point 4)", () => {
     expect(explanation.pace.isProjected).toBe(true);
   });
 
-  it("says whether the logged pace reaches the floor from the band, without a second number", () => {
-    const rising: UtrDataPoint[] = [
-      { date: d("2025-05-01"), utr: 8.0 },
-      { date: d("2025-08-01"), utr: 8.5 },
-      { date: d("2025-11-01"), utr: 9.0 },
-    ];
+  it("makes no claim about whether a pace reaches the floor — no pace decides a label (D2, 2026-11-30)", () => {
+    // It used to say "your logged ratings reach / don't reach this team's
+    // floor", read off a Stretch / Long shot that a projection decided. The
+    // label is now the rating's distance to the floor, so the Pace row
+    // carries the estimate and nothing about the floor.
     const est = { value: 9.6, isProjected: true };
-    const reach = explainSchoolFit(9, school, { graduationYear: 2027, utrHistory: rising, band: "reach", estimate: est });
-    const oor = explainSchoolFit(9, school, { graduationYear: 2027, utrHistory: rising, band: "out-of-range", estimate: est });
-    const thin = explainSchoolFit(9, school, { graduationYear: 2027, utrHistory: rising.slice(0, 2), band: "reach", estimate: est });
-    const target = explainSchoolFit(10.2, school, { graduationYear: 2027, utrHistory: rising, band: "target", estimate: est });
-    const read = (e: typeof reach) => (e.pace.status === "ready" ? e.pace.loggedPaceReachesFloor : "n/a");
-    expect(read(reach)).toBe(true);
-    expect(read(oor)).toBe(false);
-    expect(read(thin), "fewer than 3 ratings: can't tell").toBeNull();
-    expect(read(target), "already at or above the floor").toBeNull();
+    for (const band of ["reach", "out-of-range", "target"] as const) {
+      const e = explainSchoolFit(9, school, { graduationYear: 2027, band, estimate: est });
+      expect(e.pace).toEqual({ status: "ready", projectedUTR: 9.6, byDate: "2026-06-01", isProjected: true });
+    }
   });
 });
 
@@ -355,8 +226,7 @@ describe("explainSchoolFit — required pace vs the realistic 0.5-1.5/yr band (p
     const school = schoolLite({ slug: "reach-school", minCompetitiveUTR: 10, avgRosterUTR: 11 });
     // Class of 2027 -> ~0.56 years out; gap to floor = 2 -> ~3.6/yr, well past 1.5.
     const explanation = explainSchoolFit(8, school, { graduationYear: 2027, now: d("2025-11-08") });
-    // No logged history: the planning pace decides (2026-11-29). 8.0 + 1.5 ×
-    // 0.56 years = 8.84, short of the 10.0 floor by June 2026 → Long shot.
+    // 8.0 is 2.0 below the 10.0 floor: more than 1.0 → Long shot (D2).
     expect(explanation.band).toBe("out-of-range");
     const nextBand = explanation.nextBand!;
     expect(nextBand.targetBand).toBe("target"); // Reach crosses the floor into Target
@@ -380,20 +250,14 @@ describe("explainSchoolFit — required pace vs the realistic 0.5-1.5/yr band (p
     expect(explanation.unreachable).toBe(true);
   });
 
-  it("classifies as out-of-range (real slope-based) and still runs the generic pace read + unreachable check independently", () => {
-    const school = schoolLite({ slug: "out-of-range-school", minCompetitiveUTR: 10, avgRosterUTR: 11 });
-    const flatPace: UtrDataPoint[] = [
-      { date: d("2025-05-01"), utr: 8.9 },
-      { date: d("2025-08-01"), utr: 8.95 },
-      { date: d("2025-11-01"), utr: 9.0 },
-    ];
-    const explanation = explainSchoolFit(9, school, {
-      graduationYear: 2027,
-      utrHistory: flatPace,
-      now: d("2025-11-08"),
-    });
-    expect(explanation.band).toBe("out-of-range");
+  it("classifies by the gap rule and still runs the generic pace read + unreachable check independently", () => {
+    const school = schoolLite({ slug: "stretch-school", minCompetitiveUTR: 10, avgRosterUTR: 11 });
+    // 9.0 is exactly 1.0 below the floor: a Stretch (D2). The pace read is
+    // separate information: 1.0 in ~0.56 years is ~1.8 a year, past our cap.
+    const explanation = explainSchoolFit(9, school, { graduationYear: 2027, now: d("2025-11-08") });
+    expect(explanation.band).toBe("reach");
     expect(explanation.nextBand!.targetBand).toBe("target");
+    expect(explanation.nextBand!.paceRead).toBe("faster-than-realistic");
     expect(explanation.unreachable).toBe(true);
   });
 });
@@ -563,7 +427,7 @@ describe("findAlternativeSchools", () => {
         avgRosterUTR: 7,
       })
     );
-    const alts = findAlternativeSchools(target, [target, ...many], 8, undefined, 2);
+    const alts = findAlternativeSchools(target, [target, ...many], 8, 2);
     expect(alts).toHaveLength(2);
   });
 

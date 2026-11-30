@@ -309,7 +309,9 @@ describe("A4: the fit report's zero state", () => {
   it("an empty band says what the band means, in words, not '0 programs'", () => {
     for (const band of ["reach", "target", "likely", "out-of-range"] as const) {
       expect(emptyBandSentence(band)).toMatch(/^No program/);
-      expect(emptyBandSentence(band)).not.toMatch(/\b0\b/);
+      // No count of zero. (The Stretch / Long shot rule says "1.0", which is
+      // not one.)
+      expect(emptyBandSentence(band)).not.toMatch(/(?<![\d.])0\b/);
     }
   });
 

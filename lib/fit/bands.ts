@@ -18,7 +18,6 @@ import {
   type SchoolFitProjectionInput,
   summerBeforeSeniorYear,
 } from "@/lib/school-fit";
-import { PLANNING_PACE_CAP_PER_YEAR } from "@/lib/fit/pace";
 import {
   recruitingTimeUtr,
   type RecruitingTimeUtr,
@@ -44,10 +43,10 @@ export interface SchoolBandComparison {
  * ==========================================================================
  * A target is realistic when the ONE estimate — the rating this module
  * projects to the summer before senior year — reaches its competitive
- * floor: the report's recruiting-time band is Target or Likely. A Reach is
- * by definition below the floor even at that estimate, and Out of range is
- * below it on the player's own logged pace too. For a player whose summer
- * has begun the recruiting band IS today's band.
+ * floor: the report's recruiting-time band is Target or Likely. A Stretch
+ * or a Long shot is by definition below the floor at that estimate (by 1.0
+ * or less, or by more). For a player whose summer has begun the recruiting
+ * band IS today's band.
  *
  * Read from the report built WITHOUT the what-if override: dragging the
  * slider must not change which targets are "realistic" for the player they
@@ -59,13 +58,9 @@ export function isRealisticTarget(report: FitReport | null, slug: string): boole
 }
 
 /**
- * Band today vs band at the projection, per school.
- *
- * `classifySchoolFit` is called with NO projection argument on purpose. Its
- * third parameter answers a different question — "is this below-floor gap
- * closeable on this player's real trend?" — and feeding it the trajectory
- * here would apply growth twice: once to move the rating, once again inside
- * the Reach/Out-of-range split. The rating passed in has already moved.
+ * Band today vs band at the projection, per school. Each rating is banded
+ * by the one rule (classifySchoolFit): the label depends only on the rating
+ * and the team's floor and middle.
  */
 export function compareSchoolBands(
   schools: Pick<SchoolLite, "slug" | "minCompetitiveUTR" | "avgRosterUTR">[],
@@ -180,15 +175,14 @@ function sameCounts(a: BandCounts, b: BandCounts): boolean {
  * Returns null when there is no usable rating — every surface renders its
  * honest prompt for that case and shows no bands at all.
  *
- * `projectionInput` is the player's logged history. It does two jobs:
- *  - it tells a closeable Reach from a genuine Out-of-range — in the today
- *    view, the recruiting view and the what-if alike, so one rating on one
- *    date always gets one band;
- *  - its `utrHistory` is handed to recruitingTimeUtr, so a player with a
- *    logged rating 5–13 months old is projected at THEIR pace (rule 2), the
- *    same number the onboarding diagnostic showed them before sign-up.
- *    Synthetic points (the homepage's realistic-pace line) are marked and
- *    never read as a pace, so a pre-auth visitor still gets typical growth.
+ * `projectionInput` is the player's logged history. Its `utrHistory` is
+ * handed to recruitingTimeUtr, so a player with a logged rating 5–13 months
+ * old is projected at THEIR pace (rule 2), the same number the onboarding
+ * diagnostic showed them before sign-up. Synthetic points (the homepage's
+ * realistic-pace line) are marked and never read as a pace, so a pre-auth
+ * visitor still gets typical growth. It decides no label: every label comes
+ * from one rating and the team's floor and middle (classifySchoolFit;
+ * Niran, D2, 2026-11-30).
  */
 export function buildFitReport(input: {
   currentUtr: number | null | undefined;
@@ -196,7 +190,8 @@ export function buildFitReport(input: {
   gender: PlayerGender;
   schools: Pick<SchoolLite, "slug" | "minCompetitiveUTR" | "avgRosterUTR">[];
   view?: FitView;
-  /** Logged history: the Reach / Out-of-range split, and the pace rule. */
+  /** Logged history, for the pace the summer estimate is carried at
+   *  (recruitingTimeUtr). It decides no label (D2, 2026-11-30). */
   projectionInput?: SchoolFitProjectionInput;
   /**
    * The player's Plan UTR — the one rating they set for the summer before
@@ -210,11 +205,10 @@ export function buildFitReport(input: {
   planUtr?: number | null;
   /**
    * The recruiting-time rating, already decided by recruitingTimeUtr() —
-   * only ever `diagnosticProjection(...).recruiting`. The diagnostic needs
-   * it because, with ONE past rating, its Reach/Out-of-range split runs on
-   * the pre-auth realistic-pace line (P1-FIT-4) while the rating must still
-   * come from the real answer. Absent → recruitingTimeUtr() decides from
-   * `projectionInput`, as everywhere else.
+   * only ever `diagnosticProjection(...).recruiting`, which reads the
+   * diagnostic's answered past ratings rather than a logged history.
+   * Absent → recruitingTimeUtr() decides from `projectionInput`, as
+   * everywhere else.
    */
   recruitingUtr?: RecruitingTimeUtr | null;
   now?: Date;
@@ -250,48 +244,17 @@ export function buildFitReport(input: {
   if (!utr) return null;
 
   const current = override ?? (input.currentUtr as number);
-  // The Reach / Out-of-range split is a band too, so it plans with the same
-  // cap as the rating: the trend through the logged ratings is never carried
-  // faster than PLANNING_PACE_CAP_PER_YEAR from the latest one
-  // (classifySchoolFit). A hot streak shows as the upside, not as Reach.
-  const splitInput: SchoolFitProjectionInput | undefined = input.projectionInput
-    ? {
-        ...input.projectionInput,
-        paceCapPerYear: PLANNING_PACE_CAP_PER_YEAR,
-        // With fewer than three logged ratings the split carries TODAY'S
-        // rating at the cap (classifySchoolFit), never a Plan UTR, which
-        // already holds the growth.
-        currentUtr:
-          typeof input.currentUtr === "number" && Number.isFinite(input.currentUtr) && input.currentUtr > 0
-            ? input.currentUtr
-            : undefined,
-      }
-    : undefined;
-  // A Plan UTR judges all four tiers by itself (Niran, 2026-11-29): its own
-  // distance below a floor splits Stretch from Long shot, so no history and
-  // no growth enter (classifySchoolFit, PLAN_STRETCH_GAP_UTR). Until then the
-  // plan judged Safe bet / Good match while TODAY's rating at 1.5 a year
-  // judged Stretch / Long shot, and a 9.50 plan read Good match at an
-  // estimated 10.5 team but Long shot at a checked team averaging 9.97.
-  const todayBasis = override ? fitBasis(override, undefined, { plan: true }) : fitBasis(current, splitInput);
-
-  // ONE rule for Reach vs Out of range, in every view and in the what-if:
-  // the pace in the player's REAL logged ratings, evaluated at the summer
-  // before senior year (classifySchoolFit), exactly as /methodology states
-  // it. Fewer than three logged ratings → today's rating carried at the
-  // planning cap to that same date decides (Niran, 2026-11-29; until then
-  // it was Reach, however big the gap). The rating decides Likely/Target/below-floor; the
-  // history only splits below-floor, at the same date — so nothing grows
-  // twice.
-  //
-  // Until 2026-11-16 the recruiting view instead grew the projected rating
-  // a further 1.5 years at slow pace — a leftover from when the projection
-  // stopped at junior year. With the target at the summer before senior
-  // year that was growth past the point coaches decide, and it banded the
-  // same rating on the same date two ways: persona (a)'s default view said
-  // Reach 10 · Out of range 3, and typing the identical 12.2 into the
-  // what-if said Reach 0 · Out of range 13 (independent verifier, H1).
-  const recruitingBasis = override ? todayBasis : fitBasis(utr.value, splitInput);
+  // ONE rule for every label, in every view and in the what-if: the rating's
+  // distance to the team's floor and middle (classifySchoolFit,
+  // STRETCH_GAP_UTR). The Plan UTR judges both views when it applies (Niran,
+  // 2026-11-29); without one, today's rating judges the today view and the
+  // estimate for the summer before senior year judges the recruiting view
+  // (Niran, D2, 2026-11-30). No history and no growth enter a label: until
+  // D2 the no-plan Stretch / Long shot split projected the logged ratings to
+  // that summer, so a player with three or more ratings almost never saw a
+  // Stretch.
+  const todayBasis = fitBasis(current);
+  const recruitingBasis = override ? todayBasis : fitBasis(utr.value);
 
   const todayCounts: BandCounts = { likely: 0, target: 0, reach: 0, outOfRange: 0 };
   const recruitingCounts: BandCounts = { likely: 0, target: 0, reach: 0, outOfRange: 0 };
