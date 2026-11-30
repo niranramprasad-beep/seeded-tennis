@@ -22,6 +22,14 @@ decimals; the estimate is still rounded to 0.1 where it is made. Team
 estimates stay one decimal (`formatTeamEstimate`), and a tournament draw's
 average keeps one through the new `formatDrawUtr`. DECISIONS 2026-11-30.
 
+**2026-11-30 — The home calculator's tiles show the summer estimate, the same counts as the line under them (branch `claude/home-tiles-summer`; no migration).**
+Niran's decision D5. The tiles were today's counts ("Stretch 37 · Good match
+18 · Safe bet 56") under "By summer 2027, est.: 98 in range". The tiles, the
+button and that line now read one set of counts: the fit report's first view
+(`report.counts`), the summer estimate while one is projected. The line shows
+whenever the tiles are the estimate, so they always say their date. The tiles
+run Safe bet first (D7). Pinned in `lib/honest-zero-state.test.ts`.
+
 **2026-11-30 — Schools: no estimate chip in the team-UTR header; fit labels listed Safe bet first everywhere (branch `claude/schools-header-pill-order`; no migration).**
 Niran's decisions D4 and D7 (TODO §4 "Overnight sweep 2026-11-29"). The
 "Estimate unless roster checked" chip is gone from the "You vs team UTR"
