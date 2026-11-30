@@ -228,43 +228,18 @@ export const REALISTIC_UTR_IMPROVEMENT_PER_YEAR = { min: 0.5, max: 1.5 };
  */
 export const PLANNING_RULE_SENTENCE = `We plan with at most ${REALISTIC_UTR_IMPROVEMENT_PER_YEAR.max} UTR a year. That's our planning rule, not a measured average.`;
 
-/**
- * How close to the planning cap a required pace may sit and still be called
- * "a stretch" rather than more than the plan allows: |required − cap| ≤ this,
- * UTR a year (A-022, 2026-11-21). 1.45–1.55 is the stretch band. The goal
- * banner (lib/fit.ts planGoalPaceSeverity) and the next-band message both use
- * paceIsStretch, so the two say the same thing about the same pace.
- */
-const PACE_STRETCH_MARGIN_PER_YEAR = 0.05;
-
-/** "a stretch: right at our 1.5-a-year planning limit" */
-export const PACE_STRETCH_PHRASE = `a stretch: right at our ${REALISTIC_UTR_IMPROVEMENT_PER_YEAR.max}-a-year planning limit`;
-
-/** True when a required pace is within PACE_STRETCH_MARGIN_PER_YEAR of the
- * cap. Compared in hundredths: paces are rounded to two decimals, and
- * 1.55 − 1.5 is not ≤ 0.05 in floating point. */
-export function paceIsStretch(requiredPerYear: number): boolean {
-  const req = Math.round(requiredPerYear * 100);
-  const cap = Math.round(REALISTIC_UTR_IMPROVEMENT_PER_YEAR.max * 100);
-  const margin = Math.round(PACE_STRETCH_MARGIN_PER_YEAR * 100);
-  return Math.abs(req - cap) <= margin;
-}
-
 const MS_PER_YEAR = 365.25 * 24 * 60 * 60 * 1000;
 
 export type PaceRead =
   | "faster-than-realistic"
   | "within-realistic-range"
   | "slower-than-realistic"
-  | "no-time-left"
-  /** The tier was judged on a Plan UTR: the next tier is a plan at or above
-   *  a team line, and no pace is read (Niran, 2026-11-29). */
-  | "judged-on-plan";
+  | "no-time-left";
 
 /** The one place a raw UTR/year rate gets classified against
- * REALISTIC_UTR_IMPROVEMENT_PER_YEAR — shared by computeNextBandChange
- * (per-school) and computeGoalPace (whole-roadmap) below, so the two never
- * disagree about what counts as "realistic". */
+ * REALISTIC_UTR_IMPROVEMENT_PER_YEAR — computeGoalPace (whole-roadmap)
+ * below. No school's "what would move it" reads a pace any more (D2,
+ * 2026-11-30): the label decides realism. */
 function paceReadFor(requiredPaceUtrPerYear: number): Exclude<PaceRead, "no-time-left"> {
   if (requiredPaceUtrPerYear > REALISTIC_UTR_IMPROVEMENT_PER_YEAR.max) return "faster-than-realistic";
   if (requiredPaceUtrPerYear < REALISTIC_UTR_IMPROVEMENT_PER_YEAR.min) return "slower-than-realistic";
@@ -335,15 +310,16 @@ export interface NextBandChange {
   /** utrNeeded - playerUtr. Always > 0 — band logic guarantees the player
    * is below this boundary whenever a NextBandChange exists. */
   gap: number;
-  /** ISO "summer before senior year" date — the realistic deadline every
-   * other real-pace calculation in this app (classifySchoolFit, the
-   * roadmap) is built around. */
+  /** ISO "summer before senior year" date — the date the roadmap and the
+   * estimate are built around. */
   byDate: string;
-  /** gap ÷ years remaining until byDate. Null when byDate has already
-   * passed — there's no runway left to divide by. */
-  requiredPaceUtrPerYear: number | null;
-  paceRead: PaceRead;
-  /** One sentence combining utrNeeded + byDate + the realistic-pace read. */
+  /** `utrNeeded` as a screen may print it: banded for a checked roster
+   *  ("10.xx"), our estimate to one decimal and labelled for an unchecked
+   *  team ("est. 10.6"). Never the exact team number. */
+  line: string;
+  /** One sentence: the line, the date, and the tier it would make. No pace
+   *  verdict (D2, 2026-11-30): the label says whether a school is a
+   *  realistic shot, and nothing beside it may grade a pace against that. */
   message: string;
 }
 
@@ -364,9 +340,9 @@ export interface SchoolFitExplanation {
   /** Points 5 + 6. Null when the player is already Likely (nothing higher
    * to move into) or there's no real player UTR yet. */
   nextBand: NextBandChange | null;
-  /** Point 7: true when nextBand exists but even a realistic pace (or any
-   * pace, if the deadline has already passed) can't close the gap in
-   * time. */
+  /** Point 7: true exactly when the label is a Long shot (D2, 2026-11-30:
+   * the label decides realism, never a pace read). A Stretch is "close" and
+   * never gets alternatives. */
   unreachable: boolean;
   /** Up to 3 real catalog schools with similar academics or region that
    * the player IS realistically positioned for today — populated only
@@ -380,99 +356,72 @@ export interface SchoolFitExplanation {
   timing: string;
 }
 
-/** "What would move it" when the tier was judged on a Plan UTR: the team
- *  line a plan would have to reach, banded for a checked roster and "est."
- *  for an estimate, with no pace read — the plan rule reads none. */
-function planNextBandChange(
-  band: SchoolFitBand,
-  plan: number,
-  school: Pick<SchoolLite, "minCompetitiveUTR" | "avgRosterUTR" | "utrRange">,
-  milestone: Date,
-  who: string | null
-): NextBandChange | null {
-  if (band === "likely") return null;
-  const targetBand: SchoolFitBand = band === "target" ? "likely" : "target";
-  const utrNeeded = targetBand === "likely" ? school.avgRosterUTR : school.minCompetitiveUTR;
-  const gap = Math.round((utrNeeded - plan) * 100) / 100;
-  if (gap <= 0) return null;
+/** The team line a next tier turns on, as a screen may print it: banded for
+ *  a checked roster, "est." and one decimal for an unchecked team. */
+function teamLineText(utrNeeded: number, school: Pick<SchoolLite, "utrRange">): string {
+  // An unchecked team's line is our estimate (null for a checked roster).
   const estimatedNeeded = school.utrRange ? null : utrNeeded;
-  const line = estimatedNeeded != null ? `est. ${formatTeamEstimate(estimatedNeeded)}` : formatTeamUtr(utrNeeded);
-  return {
-    targetBand,
-    utrNeeded,
-    gap,
-    byDate: localDateKey(milestone),
-    requiredPaceUtrPerYear: null,
-    paceRead: "judged-on-plan",
-    message: `A plan UTR at or above ${line} would make this a ${SCHOOL_FIT_BAND_LABEL[targetBand]}${who ? ` for ${who}` : ""}.`,
-  };
+  return estimatedNeeded != null ? `est. ${formatTeamEstimate(estimatedNeeded)}` : formatTeamUtr(utrNeeded);
 }
 
+/**
+ * "What would move it": the team line the next tier turns on, the date,
+ * and the tier — for every basis, with no pace verdict (D2, 2026-11-30).
+ *
+ * It used to measure the climb from TODAY's rating and grade that pace
+ * against the 1.5-a-year cap, so a Long shot (its estimate more than 1.0
+ * below the floor) could read "The pace that takes is within our planning
+ * limit", and a Stretch "more than our planning limit" plus alternatives —
+ * the same next step as a Long shot (independent verifier, PR #104). The
+ * label already says whether a school is a realistic shot; this only names
+ * what would change it.
+ *
+ * A Plan UTR keeps its own words ("A plan UTR at or above …"). Once the
+ * summer before senior year has begun there is no date left to name, and
+ * the sentence says so.
+ */
 function computeNextBandChange(
   band: SchoolFitBand,
-  playerUtr: number,
+  /** The rating the gap is measured from: the plan when the tier was judged
+   *  on one, else today's rating. */
+  fromUtr: number,
   school: Pick<SchoolLite, "minCompetitiveUTR" | "avgRosterUTR" | "utrRange">,
   now: Date,
   milestone: Date,
-  /** Whose band — a parent reads "would move Avery into Likely". */
-  who: string | null = null
+  /** Whose band — a parent reads "would make this a Good match for Avery". */
+  who: string | null,
+  onPlan: boolean
 ): NextBandChange | null {
   if (band === "likely") return null; // already the top band — nothing higher to move into
 
-  // Both Reach and Out-of-range sit below the team floor; crossing it is
-  // what moves either one into Target. Target crosses the median into Likely.
+  // Both Stretch and Long shot sit below the team floor; crossing it is what
+  // moves either one into Good match. Good match crosses the middle.
   const targetBand: SchoolFitBand = band === "target" ? "likely" : "target";
   const utrNeeded = targetBand === "likely" ? school.avgRosterUTR : school.minCompetitiveUTR;
-  const gap = Math.round((utrNeeded - playerUtr) * 100) / 100;
-  const byDate = localDateKey(milestone);
-  // Today's rating is already past the line that would move the band (the
-  // band was judged on a what-if or an estimate below today's rating): there
-  // is no gap to close, and "needs about -0.30 a year" is not a sentence.
+  const gap = Math.round((utrNeeded - fromUtr) * 100) / 100;
+  // Already past the line that would move the band (the band was judged on
+  // a rating below this one): there is nothing to name.
   if (gap <= 0) return null;
+  const byDate = localDateKey(milestone);
+  const line = teamLineText(utrNeeded, school);
+  const label = SCHOOL_FIT_BAND_LABEL[targetBand];
 
-  const yearsRemaining = (milestone.getTime() - now.getTime()) / MS_PER_YEAR;
-  if (yearsRemaining <= 0) {
+  if (onPlan) {
+    return { targetBand, utrNeeded, gap, byDate, line, message: `A plan UTR at or above ${line} would make this a ${label}${who ? ` for ${who}` : ""}.` };
+  }
+  if (milestone.getTime() <= now.getTime()) {
     return {
       targetBand,
       utrNeeded,
       gap,
       byDate,
-      requiredPaceUtrPerYear: null,
-      paceRead: "no-time-left",
-      message: `The summer before senior year ${seniorSummerVerb(seniorSummerPhase(milestone.getFullYear(), now))}, so there's no runway left to close the gap to ${SCHOOL_FIT_BAND_LABEL[targetBand]}.`,
+      line,
+      message: `The summer before senior year ${seniorSummerVerb(seniorSummerPhase(milestone.getFullYear(), now))}, so there's no runway left to close the gap to ${label}.`,
     };
   }
-
-  const requiredPaceUtrPerYear = Math.round((gap / yearsRemaining) * 100) / 100;
-  const paceRead = paceReadFor(requiredPaceUtrPerYear);
-  // An unchecked team's line is our estimate (null for a checked roster).
-  const estimatedNeeded = school.utrRange ? null : utrNeeded;
-  // Compared with OUR planning rule, never with what "most players" do —
-  // Seeded has no data on that (A-008).
-  // Same stretch band and words as the goal banner (1.45–1.55 a year).
-  const readPhrase = paceIsStretch(requiredPaceUtrPerYear)
-    ? PACE_STRETCH_PHRASE
-    : paceRead === "faster-than-realistic"
-      ? "more than our planning limit"
-      : paceRead === "slower-than-realistic"
-        ? "well within our planning limit — there's room"
-        : "within our planning limit";
-
-  return {
-    targetBand,
-    utrNeeded,
-    gap,
-    byDate,
-    requiredPaceUtrPerYear,
-    paceRead,
-    // The team line as a whole number, and the pace in words only: the
-    // exact pace needed, times the years left, plus the reader's own UTR
-    // would give the team's exact number back (Niran, 2026-11-27).
-    // `requiredPaceUtrPerYear` stays on the object for the logic.
-    // An unchecked team's line is our estimate: one decimal, labelled, as
-    // the row's sentence prints it (never banded like a player's rating).
-    message: `Reaching ${estimatedNeeded != null ? `est. ${formatTeamEstimate(estimatedNeeded)}` : formatTeamUtr(utrNeeded)} by ${formatDate(milestone)} would make this a ${SCHOOL_FIT_BAND_LABEL[targetBand]} for ${who ?? "you"}. The pace that takes is ${readPhrase}. ${PLANNING_RULE_SENTENCE}`,
-  };
+  // The team line banded (or "est." for our estimate), never an exact
+  // distance to it (Niran, 2026-11-27).
+  return { targetBand, utrNeeded, gap, byDate, line, message: `Reaching ${line} by ${formatDate(milestone)} would make this a ${label} for ${who ?? "you"}.` };
 }
 
 /**
@@ -547,10 +496,10 @@ export interface SchoolFitExplanationInput {
    * (`report.utr`). The Pace row prints exactly this. */
   estimate?: { value: number; isProjected: boolean } | null;
   /** The band was judged on the player's Plan UTR: "What would move it"
-   *  names the plan that would, with no pace read and no alternatives
-   *  (independent verifier, 2026-11-29: a plan Long shot sat beside "could
-   *  realistically close"). The plan itself; null or absent when the band
-   *  was judged on the estimate or today. */
+   *  names the plan that would ("A plan UTR at or above …"). Like every
+   *  basis it reads no pace; a plan Long shot gets alternatives like any
+   *  Long shot (D2, 2026-11-30). The plan itself; null or absent when the
+   *  band was judged on the estimate or today. */
   planUtr?: number | null;
 }
 
@@ -642,18 +591,10 @@ export function explainSchoolFit(
       };
 
   const plan = input.planUtr ?? null;
-  const nextBand =
-    plan != null
-      ? planNextBandChange(band, plan, school, milestone, who)
-      : computeNextBandChange(band, playerUtr, school, now, milestone, who);
-  // A pace in the stretch band (1.45–1.55 a year) is "a stretch", not out of
-  // reach: the next-band line says so, and the card must not also say "won't
-  // realistically close" or offer alternatives (verifier, 2026-11-21).
-  const unreachable =
-    nextBand != null &&
-    (nextBand.paceRead === "no-time-left" ||
-      (nextBand.paceRead === "faster-than-realistic" &&
-        !(nextBand.requiredPaceUtrPerYear != null && paceIsStretch(nextBand.requiredPaceUtrPerYear))));
+  const nextBand = computeNextBandChange(band, plan ?? playerUtr, school, now, milestone, who, plan != null);
+  // The label decides realism (D2, 2026-11-30): a Long shot is out of reach
+  // and gets alternatives; a Stretch is close and never does.
+  const unreachable = band === "out-of-range";
   const alternatives = unreachable ? findAlternativeSchools(school, input.catalog ?? [], playerUtr) : [];
 
   return {

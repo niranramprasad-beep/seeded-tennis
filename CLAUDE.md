@@ -69,8 +69,9 @@ pre-redesign commits that never landed — don't merge it.
   floor = Stretch (`STRETCH_GAP_UTR`), more = Long shot. Nothing projected
   decides a label: the plan since 2026-11-29, the estimate and today's rating
   since D2 (Niran, 2026-11-30; before that a projection of the logged ratings
-  split Stretch from Long shot without a plan). Pace may be shown as separate,
-  future-tense information, never as the reason for a label. A label on an
+  split Stretch from Long shot without a plan). The label decides realism:
+  no pace verdict sits beside it ("What would move it" names the line and the
+  date only; "Consider instead" alternatives only on a Long shot). A label on an
   unchecked team says it rests on an estimate (`FitBadge estimated`), and the
   expanded row prints the line the label turns on (`fitComparisonSentence`).
   `lib/fit-plan-labels.test.ts` holds the rules and the consistency check.

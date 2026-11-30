@@ -9,16 +9,14 @@
 // projection input at all. Until then the below-the-floor Stretch / Long
 // shot split was decided from a projected history, and this file built a
 // synthetic one for each hypothetical (whatIfProjectionFor, deleted with
-// the split). The synthetic line itself (syntheticUtrHistoryFor) is still
-// here for realisticPaceProjectionFor below.
+// the split), and so was realisticPaceProjectionFor, the homepage's
+// synthetic line, once nothing read it. syntheticUtrHistoryFor stays: its
+// points are marked `synthetic`, which recruitingTimeUtr() never reads as a
+// logged pace.
 import type { PlayerGender } from "@/lib/types";
 import { computeUtrProjection, type UtrDataPoint } from "@/lib/utr-projection";
 import { REALISTIC_UTR_CEILING } from "@/lib/config/recruiting";
-import {
-  REALISTIC_UTR_IMPROVEMENT_PER_YEAR,
-  summerBeforeSeniorYear,
-  type SchoolFitProjectionInput,
-} from "@/lib/school-fit";
+import { summerBeforeSeniorYear } from "@/lib/school-fit";
 
 export type WhatIfPaceMode = "mine" | "plus1.5" | "custom";
 
@@ -186,49 +184,3 @@ export function resolveWhatIfDisplay(
   };
 }
 
-/* ------------------------------------------------------------ P1-FIT-4 */
-// The pre-auth journey (the homepage calculator) has no logged UTR history:
-// the visitor has typed one number. This builds the straight line from that
-// number at the top of the realistic range (REALISTIC_UTR_IMPROVEMENT_PER_YEAR
-// .max) to the summer before senior year, in the shape a logged history has.
-//
-// It used to be how the homepage told Stretch from Long shot, when a
-// projection decided that split. Since D2 (Niran, 2026-11-30) nothing
-// projected decides a label, and every point here is marked `synthetic`,
-// which recruitingTimeUtr() never reads as a pace — so passing it to
-// buildFitReport changes no number on the page. The line itself is
-// synthetic in exactly the sense syntheticUtrHistoryFor documents — a
-// restatement of an assumption, never stored, never shown, never mixed
-// with real entries.
-export interface RealisticPaceProjectionInput {
-  /** The one number the visitor typed. */
-  currentUTR: number;
-  graduationYear: number;
-  gender: PlayerGender;
-  /** Injectable for tests; defaults to `new Date()`. */
-  now?: Date;
-}
-
-export function realisticPaceProjectionFor(
-  input: RealisticPaceProjectionInput
-): SchoolFitProjectionInput {
-  const now = input.now ?? new Date();
-  const targetUTR = computePlusPaceUTR({
-    currentUTR: input.currentUTR,
-    graduationYear: input.graduationYear,
-    gender: input.gender,
-    ratePerYear: REALISTIC_UTR_IMPROVEMENT_PER_YEAR.max,
-    now,
-  });
-  return {
-    utrHistory: syntheticUtrHistoryFor({
-      currentUTR: input.currentUTR,
-      targetUTR,
-      graduationYear: input.graduationYear,
-      now,
-    }),
-    graduationYear: input.graduationYear,
-    gender: input.gender,
-    now,
-  };
-}

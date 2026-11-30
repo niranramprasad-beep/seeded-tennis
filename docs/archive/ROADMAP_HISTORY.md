@@ -24,6 +24,10 @@ fallback, `whatIfProjectionFor` and the Pace row's "your logged ratings
 reach this team's floor" are gone. A made-up no-plan player (class of 2028,
 four logged ratings 7.6 → 8.35) on the test catalog's 37 men's teams went
 from Long shot 37 to Stretch 2 · Long shot 35 (summer estimate 8.6).
+After the verifier's review, "What would move it" names only the line and
+the date (no "within our planning limit"), /plan's suffix reads " · Good
+match at est. 10.6", and alternatives show only on Long shots
+(`lib/fit-words.test.ts` guards a grid of players and floors).
 DECISIONS 2026-11-30.
 
 **2026-11-30 — A parent's fit screens say what they're judged on; the coach-contacts line, Share and the signed-out school page tell the truth (branch `claude/sweep-copy-fixes`; no migration).**

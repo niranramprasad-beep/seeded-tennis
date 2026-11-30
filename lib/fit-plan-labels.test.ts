@@ -262,17 +262,16 @@ describe("the words around a plan label read the plan, not today's pace (verifie
     }) as unknown as SchoolLite;
   const input = { graduationYear: 2029, now: NOW };
 
-  it("a plan Long shot gets no 'within our planning limit' and no alternatives", () => {
+  it("a plan Long shot names the plan that would move it, with no pace read; it is a Long shot, so unreachable (D2)", () => {
     // Today 8.00, plan 8.50, floor 9.8: more than 1.0 below on the plan.
     const school = checked(9.8, 10.6);
     const band = planReport(8.5, [team("x", 9.8, 10.6)]).bandBySlug.get("x");
     expect(band).toBe("out-of-range");
     const ex = explainSchoolFit(8.0, school, { ...input, band, planUtr: 8.5 });
-    expect(ex.nextBand!.paceRead).toBe("judged-on-plan");
     expect(ex.nextBand!.message).toBe("A plan UTR at or above 9.xx would make this a Good match.");
     expect(ex.nextBand!.message).not.toMatch(/pace|planning limit/);
-    expect(ex.unreachable).toBe(false);
-    expect(ex.alternatives).toEqual([]);
+    // The label decides realism (D2, 2026-11-30): a Long shot on any basis.
+    expect(ex.unreachable).toBe(true);
     expect(ex.pace).toEqual({ status: "no-estimate" });
   });
 
@@ -281,12 +280,13 @@ describe("the words around a plan label read the plan, not today's pace (verifie
     expect(band).toBe("reach");
     const ex = explainSchoolFit(6.0, checked(10.0, 10.8), { ...input, band, planUtr: 9.5 });
     expect(ex.unreachable).toBe(false);
-    expect(ex.nextBand!.paceRead).toBe("judged-on-plan");
+    expect(ex.alternatives).toEqual([]);
+    expect(ex.nextBand!.message).toBe("A plan UTR at or above 10.xx would make this a Good match.");
   });
 
-  it("without a plan the pace read is unchanged", () => {
+  it("without a plan, the same: no pace read, Long shot unreachable", () => {
     const ex = explainSchoolFit(6.0, checked(10.0, 10.8), { ...input, band: "out-of-range" });
-    expect(ex.nextBand!.paceRead).not.toBe("judged-on-plan");
+    expect(ex.nextBand!.message).toBe("Reaching 10.xx by Jun 1, 2028 would make this a Good match for you.");
     expect(ex.unreachable).toBe(true);
   });
 });

@@ -141,7 +141,9 @@ Status lines are claims about live systems. Re-check the source each one names.
   2026-11-29, a player with fewer saw Stretch for every school above them).
   The old guard "never pass `undefined` as the projection" is replaced by
   one pinning that the label reads only the rating and the two team lines
-  (`lib/fit-band-consistency.test.ts`). DECISIONS 2026-11-30.
+  (`lib/fit-band-consistency.test.ts`). No pace verdict sits beside a label:
+  "What would move it" names the line and date only, and alternatives show
+  only on Long shots. DECISIONS 2026-11-30.
 - **A Plan UTR judges all four tiers (2026-11-29, Niran):** before, with a
   plan, Stretch/Long shot were judged on today's rating grown at 1.5 a
   year, so a 9.50 plan had Stretch 0 and a team averaging 9.97 read Long

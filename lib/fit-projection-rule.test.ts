@@ -18,7 +18,7 @@ import {
 } from "./fit";
 import { REALISTIC_UTR_CEILING } from "./config/recruiting";
 import { localMonthsBetween } from "./time";
-import { realisticPaceProjectionFor } from "./what-if-utr";
+import { syntheticUtrHistoryFor } from "./what-if-utr";
 import type { UtrDataPoint } from "./utr-projection";
 
 // recruitingTimeUtr's one rule (docs/DECISIONS.md, 2026-11-18, "One
@@ -160,8 +160,8 @@ describe("rule 3: no qualifying logged rating → typical growth, exactly as bef
     }
   });
 
-  it("a synthetic line is never read as a logged pace (the homepage)", () => {
-    const realistic = realisticPaceProjectionFor({ currentUTR: 8, graduationYear: 2030, gender: "male", now: NOW });
+  it("a synthetic line is never read as a logged pace", () => {
+    const realistic = { utrHistory: syntheticUtrHistoryFor({ currentUTR: 8, targetUTR: 11, graduationYear: 2030, now: NOW }), graduationYear: 2030, gender: "male" as const, now: NOW };
     expect(realistic.utrHistory.every((p) => p.synthetic)).toBe(true);
     // One of its points sits 6 months back, inside the window: still ignored.
     expect(recruitingTimeUtr({ ...base, history: realistic.utrHistory })!.source).toBe("typical-growth");

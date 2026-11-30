@@ -616,18 +616,16 @@ export function fitComparisonSentence(
 export const FIT_ESTIMATE_SENTENCE = "This label is based on our estimate of the team's range: its roster hasn't been checked.";
 
 /**
- * The pace read beside a target row, naming the tier it is about. It said
- * "won't realistically close by Jun 1, 2028" beside a Good match, which read
- * as if the Good match itself were out of reach; the gap it measured was the
- * one to the NEXT tier (Niran's sweep, 2026-11-29).
+ * The next step beside a /plan target row: the tier above and the team line
+ * it turns on — " · Good match at est. 10.6", " · Safe bet at 11.xx". `line`
+ * is NextBandChange.line (banded, or "est." for our estimate).
  *
- * Future-tense pace information only, never the reason for the row's label
- * (D2, 2026-11-30: no pace decides a label). It said "realistic" /
- * "not realistic", the words the label's own sentence uses ("Long shot: not
- * a realistic shot"), so "Good match by …: realistic" beside a Long shot read
- * as the label contradicting itself. It now places the pace against ours,
- * not a verdict.
+ * No pace verdict (D2, 2026-11-30: the label decides realism). It said
+ * "won't realistically close by Jun 1, 2028" beside a Good match (Niran's
+ * sweep, 2026-11-29), then "Good match by …: realistic / not realistic at the
+ * pace we plan with", graded from today's rating, so a Long shot could read
+ * "realistic" and a Stretch "not realistic" (independent verifier, PR #104).
  */
-export function nextTierSuffix(next: "likely" | "target" | "reach" | "out-of-range", unreachable: boolean, byDate: string): string {
-  return ` · ${SCHOOL_FIT_LABELS[next]} by ${byDate}: ${unreachable ? "beyond" : "within"} the pace we plan with`;
+export function nextTierSuffix(next: { targetBand: "likely" | "target" | "reach" | "out-of-range"; line: string }): string {
+  return ` · ${SCHOOL_FIT_LABELS[next.targetBand]} at ${next.line}`;
 }

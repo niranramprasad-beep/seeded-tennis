@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { classifySchoolFit, countSchoolFits, explainSchoolFit, fitBasis, STRETCH_GAP_UTR } from "./school-fit";
-import { realisticPaceProjectionFor } from "./what-if-utr";
+import { syntheticUtrHistoryFor } from "./what-if-utr";
 import { buildFitReport } from "./fit";
 import { sortSchoolsForSeeded } from "./school-sort";
 import type { SchoolLite } from "./types";
@@ -72,6 +72,17 @@ const MID = school({ slug: "mid", minCompetitiveUTR: 5.5, avgRosterUTR: 6.4 });
 const BELOW = school({ slug: "below", minCompetitiveUTR: 4.0, avgRosterUTR: 5.0 });
 
 const RANK = { "out-of-range": 0, reach: 1, target: 2, likely: 3 } as const;
+
+/** A synthetic straight line from `utr` to utr + 3 by the summer before
+ *  senior year: every point marked `synthetic`, never read as a pace. */
+function syntheticLine(utr: number, graduationYear: number) {
+  return {
+    utrHistory: syntheticUtrHistoryFor({ currentUTR: utr, targetUTR: utr + 3, graduationYear, now: NOW }),
+    graduationYear,
+    gender: "male" as const,
+    now: NOW,
+  };
+}
 
 /** The rule, written out independently of classifySchoolFit. */
 function expectedBand(rating: number, t: { minCompetitiveUTR: number; avgRosterUTR: number }) {
@@ -150,7 +161,7 @@ describe("the label depends only on the basis rating and the team's floor and mi
       undefined,
       REAL_PROJECTION,
       { ...REAL_PROJECTION, utrHistory: REAL_PROJECTION.utrHistory.slice(-1) },
-      realisticPaceProjectionFor({ currentUTR: PLAYER.currentUTR, graduationYear: 2028, gender: "male", now: NOW }),
+      syntheticLine(PLAYER.currentUTR, 2028),
     ];
     for (const projectionInput of histories) {
       const r = buildFitReport({ currentUtr: PLAYER.currentUTR, graduationYear: 2028, gender: "male", schools: catalog, projectionInput, now: NOW })!;
@@ -198,15 +209,15 @@ describe("a higher rating never gets a worse label; a higher floor never a bette
 // answers them with no projection at all.
 describe("P1-FIT-4 pre-auth fit: the same rule, no projection needed", () => {
   const elite = school({ slug: "elite", minCompetitiveUTR: 12.3, avgRosterUTR: 13.6 });
-  const preAuth = (currentUTR: number, graduationYear: number) =>
-    realisticPaceProjectionFor({ currentUTR, graduationYear, gender: "male", now: NOW });
-  const report = (utr: number, schools: SchoolLite[], withLine = true) =>
+  // The homepage passes no history at all (its synthetic line was inert and
+  // is gone, PR #104).
+  const report = (utr: number, schools: SchoolLite[], withLine = false) =>
     buildFitReport({
       currentUtr: utr,
       graduationYear: 2028,
       gender: "male",
       schools,
-      projectionInput: withLine ? preAuth(utr, 2028) : undefined,
+      projectionInput: withLine ? syntheticLine(utr, 2028) : undefined,
       now: NOW,
     })!;
 
@@ -240,10 +251,9 @@ describe("P1-FIT-4 pre-auth fit: the same rule, no projection needed", () => {
     expect(report(3.0, catalog).counts.outOfRange).toBeGreaterThan(0);
   });
 
-  it("the homepage's synthetic line changes no label: with it or without it, the same report", () => {
-    // The homepage still passes realisticPaceProjectionFor()'s line; every
-    // point on it is synthetic, never read as a pace, and no history decides
-    // a label any more.
+  it("a synthetic line changes no label: with it or without it, the same report", () => {
+    // Every point on it is synthetic, never read as a pace, and no history
+    // decides a label any more.
     const catalog = [elite, school({ slug: "b", minCompetitiveUTR: 7, avgRosterUTR: 8 })];
     const a = report(5.81, catalog, true);
     const b = report(5.81, catalog, false);

@@ -190,75 +190,58 @@ describe("explainSchoolFit — pace projection (point 4)", () => {
   });
 });
 
-describe("explainSchoolFit — required pace vs the realistic 0.5-1.5/yr band (point 5+6)", () => {
-  it("reads 'within-realistic-range' when the gap/years lands inside the realistic band", () => {
+describe("explainSchoolFit — what would move it (point 5+6): the line and the date, no pace verdict (D2)", () => {
+  const VERDICT = /within|planning limit|a stretch|realistic|there's room|planning rule/i;
+
+  it("a Good match names the middle and the date", () => {
     const school = schoolLite({ slug: "target-school", minCompetitiveUTR: 10, avgRosterUTR: 11 });
-    // Class of 2028 -> summer before senior year June 1, 2027, ~1.56 years
-    // out from "now" below. gap to median (11 - 10) = 1 -> ~0.64/yr.
     const explanation = explainSchoolFit(10, school, { graduationYear: 2028, now: d("2025-11-08") });
     expect(explanation.band).toBe("target");
-    expect(explanation.nextBand).not.toBeNull();
     const nextBand = explanation.nextBand!;
     expect(nextBand.targetBand).toBe("likely");
     expect(nextBand.utrNeeded).toBe(11);
     expect(nextBand.gap).toBe(1);
     expect(nextBand.byDate).toBe("2027-06-01");
-    expect(nextBand.paceRead).toBe("within-realistic-range");
-    expect(nextBand.requiredPaceUtrPerYear).toBeGreaterThanOrEqual(REALISTIC_UTR_IMPROVEMENT_PER_YEAR.min);
-    expect(nextBand.requiredPaceUtrPerYear).toBeLessThanOrEqual(REALISTIC_UTR_IMPROVEMENT_PER_YEAR.max);
-    expect(nextBand.message).toContain("within our planning limit");
+    expect(nextBand.line).toBe("est. 11.0");
+    expect(nextBand.message).toBe("Reaching est. 11.0 by Jun 1, 2027 would make this a Safe bet for you.");
     expect(explanation.unreachable).toBe(false);
     expect(explanation.alternatives).toEqual([]);
   });
 
-  it("reads 'slower-than-realistic' when there's plenty of runway for a small gap", () => {
-    const school = schoolLite({ slug: "target-school-2", minCompetitiveUTR: 10, avgRosterUTR: 11 });
-    // Class of 2029 -> ~2.56 years out; gap to median = 1 -> ~0.39/yr, below the 0.5 floor.
-    const explanation = explainSchoolFit(10, school, { graduationYear: 2029, now: d("2025-11-08") });
-    const nextBand = explanation.nextBand!;
-    expect(nextBand.paceRead).toBe("slower-than-realistic");
-    expect(nextBand.requiredPaceUtrPerYear).toBeLessThan(REALISTIC_UTR_IMPROVEMENT_PER_YEAR.min);
-    expect(nextBand.message).toContain("there's room");
+  it("a Long shot names the floor, makes no pace claim, and is the one tier marked unreachable", () => {
+    const school = schoolLite({ slug: "long-shot-school", minCompetitiveUTR: 10, avgRosterUTR: 11 });
+    // 8.0 is 2.0 below the 10.0 floor: more than 1.0 → Long shot.
+    for (const graduationYear of [2027, 2030]) {
+      const explanation = explainSchoolFit(8, school, { graduationYear, now: d("2025-11-08") });
+      expect(explanation.band).toBe("out-of-range");
+      expect(explanation.nextBand!.targetBand).toBe("target");
+      expect(explanation.nextBand!.utrNeeded).toBe(10);
+      expect(explanation.nextBand!.message).toMatch(/^Reaching est\. 10\.0 by Jun 1, 20\d\d would make this a Good match for you\.$/);
+      expect(explanation.nextBand!.message).not.toMatch(VERDICT);
+      expect(explanation.unreachable).toBe(true);
+    }
+  });
+
+  it("a Stretch is never unreachable, however short the runway", () => {
+    const school = schoolLite({ slug: "stretch-school", minCompetitiveUTR: 10, avgRosterUTR: 11 });
+    // 9.0 is exactly 1.0 below the floor, ~0.56 years left: ~1.8 a year from
+    // today, which used to read "more than our planning limit" + alternatives.
+    const explanation = explainSchoolFit(9, school, { graduationYear: 2027, now: d("2025-11-08") });
+    expect(explanation.band).toBe("reach");
+    expect(explanation.nextBand!.message).not.toMatch(VERDICT);
     expect(explanation.unreachable).toBe(false);
   });
 
-  it("reads 'faster-than-realistic' and marks the band unreachable when the gap is too big for the runway", () => {
-    const school = schoolLite({ slug: "reach-school", minCompetitiveUTR: 10, avgRosterUTR: 11 });
-    // Class of 2027 -> ~0.56 years out; gap to floor = 2 -> ~3.6/yr, well past 1.5.
-    const explanation = explainSchoolFit(8, school, { graduationYear: 2027, now: d("2025-11-08") });
-    // 8.0 is 2.0 below the 10.0 floor: more than 1.0 → Long shot (D2).
-    expect(explanation.band).toBe("out-of-range");
-    const nextBand = explanation.nextBand!;
-    expect(nextBand.targetBand).toBe("target"); // Reach crosses the floor into Target
-    expect(nextBand.utrNeeded).toBe(10);
-    expect(nextBand.paceRead).toBe("faster-than-realistic");
-    expect(nextBand.requiredPaceUtrPerYear).toBeGreaterThan(REALISTIC_UTR_IMPROVEMENT_PER_YEAR.max);
-    expect(nextBand.message).toContain("more than our planning limit");
-    expect(nextBand.message).toContain("That's our planning rule, not a measured average.");
-    expect(explanation.unreachable).toBe(true);
-  });
-
-  it("marks the band unreachable with a null requiredPace once the milestone has already passed", () => {
+  it("once the summer before senior year has passed, says there is no runway left; only a Long shot is unreachable", () => {
     const school = schoolLite({ slug: "no-runway-school", minCompetitiveUTR: 10, avgRosterUTR: 11 });
     // Class of 2026 -> summer before senior year (June 1, 2025) is already behind "now".
-    const explanation = explainSchoolFit(8, school, { graduationYear: 2026, now: d("2025-11-08") });
-    const nextBand = explanation.nextBand!;
-    expect(nextBand.paceRead).toBe("no-time-left");
-    expect(nextBand.requiredPaceUtrPerYear).toBeNull();
+    const ls = explainSchoolFit(8, school, { graduationYear: 2026, now: d("2025-11-08") });
     // B20: the tense follows the date — Nov 2025 is after summer 2025.
-    expect(nextBand.message).toContain("The summer before senior year has passed");
-    expect(explanation.unreachable).toBe(true);
-  });
-
-  it("classifies by the gap rule and still runs the generic pace read + unreachable check independently", () => {
-    const school = schoolLite({ slug: "stretch-school", minCompetitiveUTR: 10, avgRosterUTR: 11 });
-    // 9.0 is exactly 1.0 below the floor: a Stretch (D2). The pace read is
-    // separate information: 1.0 in ~0.56 years is ~1.8 a year, past our cap.
-    const explanation = explainSchoolFit(9, school, { graduationYear: 2027, now: d("2025-11-08") });
-    expect(explanation.band).toBe("reach");
-    expect(explanation.nextBand!.targetBand).toBe("target");
-    expect(explanation.nextBand!.paceRead).toBe("faster-than-realistic");
-    expect(explanation.unreachable).toBe(true);
+    expect(ls.nextBand!.message).toContain("The summer before senior year has passed");
+    expect(ls.unreachable).toBe(true);
+    const st = explainSchoolFit(9.5, school, { graduationYear: 2026, now: d("2025-11-08") });
+    expect(st.band).toBe("reach");
+    expect(st.unreachable).toBe(false);
   });
 });
 
@@ -323,8 +306,7 @@ describe("explainSchoolFit — point 7, no realistic alternative inside this ban
     });
     const catalog = [target, bothMatch, tierMatch, regionMatch, noMatch, wrongGender, notRealistic];
 
-    // Class of 2027 -> ~0.56 years of runway; gap to the floor (10 - 8 = 2) is
-    // ~3.6/yr, well past the realistic ceiling -> unreachable.
+    // 8.0 is 2.0 below the 10.0 floor: a Long shot, so alternatives (D2).
     const explanation = explainSchoolFit(8, target, {
       graduationYear: 2027,
       now: d("2025-11-08"),

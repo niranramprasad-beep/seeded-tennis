@@ -41,13 +41,25 @@ almost never saw a Stretch. Calls made inside it:
   `FIT_BAND_RULE_PLAN` are built from one function and differ only in
   naming the rating ("Your rating" / "Your plan UTR"). /methodology §5 is
   one table now, with one paragraph saying which rating it is.
-- **Pace stays, as information.** The school page's Pace row prints the
-  estimate and no longer says whether the logged ratings "reach this
-  team's floor". /plan's target-row suffix no longer says "realistic" /
-  "not realistic" (the label sentence's own words, so "Good match by …:
-  realistic" beside "Long shot: not a realistic shot" read as a
-  contradiction); it says the next tier's date is "within" or "beyond the
-  pace we plan with". "What would move it" keeps its pace read.
+- **The label decides realism; no pace verdict sits beside it.** The
+  school page's Pace row prints the estimate (and the player's own pace) and
+  no longer says whether the logged ratings "reach this team's floor". "What
+  would move it" names the line and the date only ("Reaching est. 10.6 by
+  Jun 1, 2029 would make this a Good match for you."; a plan keeps "A plan
+  UTR at or above …"): it used to grade the climb from TODAY's rating against
+  the 1.5-a-year rule, so a Long shot could read "The pace that takes is
+  within our planning limit" and a Stretch "more than our planning limit"
+  (independent verifier on PR #104; the coordinator's call). /plan's
+  target-row suffix is " · Good match at est. 10.6", with no
+  within/beyond/realistic. "Consider instead" alternatives show exactly on
+  a Long shot, on every basis (a plan Long shot included, which had none
+  since 2026-11-29); a Stretch never gets them. `paceIsStretch`,
+  `PACE_STRETCH_PHRASE`, `NextBandChange.paceRead` /
+  `requiredPaceUtrPerYear` and the "judged-on-plan" pace read are deleted;
+  `computeGoalPace` keeps its pace read for /plan's goal.
+- **The homepage's inert synthetic line is gone** (`realisticPaceProjectionFor`
+  and its call in `seeded-home-view.tsx`); its points were never read as a
+  pace, so no number on the page changed.
 
 Undo: restore the projection branch in `classifySchoolFit` and
 `buildFitReport`'s `splitInput` (git history of this PR).

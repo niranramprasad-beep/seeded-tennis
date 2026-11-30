@@ -414,16 +414,75 @@ describe("team numbers print as whole numbers only, except the average (Niran, 2
   });
 });
 
-describe("the /plan target row names the tier its pace read is about (Niran's sweep, 2026-11-29)", () => {
-  it("says which tier, so a Good match is not read as out of reach", async () => {
+describe("the /plan target row names the next tier and its line, no pace verdict (D2, 2026-11-30)", () => {
+  it("' · {Tier} at {line}', the line banded or labelled an estimate", async () => {
     const { nextTierSuffix } = await import("./fit-copy");
-    expect(nextTierSuffix("likely", true, "Jun 1, 2028")).toBe(" · Safe bet by Jun 1, 2028: beyond the pace we plan with");
-    expect(nextTierSuffix("target", false, "Jun 1, 2028")).toBe(" · Good match by Jun 1, 2028: within the pace we plan with");
-    // Pace information, never a verdict in the label's own words: "Good match
-    // by …: realistic" sat beside "Long shot: not a realistic shot" (D2).
-    for (const unreachable of [true, false]) expect(nextTierSuffix("target", unreachable, "Jun 1, 2028")).not.toMatch(/realistic/);
+    expect(nextTierSuffix({ targetBand: "likely", line: "11.xx" })).toBe(" · Safe bet at 11.xx");
+    expect(nextTierSuffix({ targetBand: "target", line: "est. 10.6" })).toBe(" · Good match at est. 10.6");
     const src = readFileSync("components/seeded/roadmap/target-schools-list.tsx", "utf8");
     expect(src).not.toMatch(/won't realistically close|could realistically close/);
-    expect(src).toMatch(/nextTierSuffix\(explanation\.nextBand\.targetBand, explanation\.unreachable/);
+    expect(src).toMatch(/nextTierSuffix\(explanation\.nextBand\)/);
   });
+});
+
+describe("below the floor, the next step never grades a pace: the label decides realism (D2; verifier, PR #104)", () => {
+  // Repro: no history, today 7.0, class of 2030, an estimate of about 9.5,
+  // an estimated floor of 10.6 → Long shot, beside "The pace that takes is
+  // within our planning limit" and "Good match by …: within the pace we plan
+  // with". And the reverse: Stretch rows read "more than our planning limit"
+  // with "Consider instead" alternatives, the same next step as a Long shot.
+  const VERDICT = /within|well within|a stretch|planning limit|realistic|beyond the pace|there's room/i;
+  const NOW = new Date(2026, 10, 30, 12);
+  const mk = (slug: string, floor: number, checked: boolean): SchoolLite =>
+    ({
+      id: slug, slug, name: slug, shortName: slug, city: null, state: "CA", conference: "", division: "D1", gender: "men",
+      primaryColor: "", secondaryColor: "", textColor: "", usNewsRanking: 20,
+      minCompetitiveUTR: floor, avgRosterUTR: floor + 1,
+      utrRange: checked ? { low: floor, middle: floor + 1, high: floor + 2, mean: null, source: "x", sourceUrl: null, sourceDate: "2026-11-25" } : null,
+    }) as unknown as SchoolLite;
+  const ALT = { ...mk("alt", 5, false), shortName: "Alt" } as SchoolLite;
+  const floors = Array.from({ length: 41 }, (_, i) => Math.round((7 + i * 0.15) * 100) / 100);
+  const schools = floors.flatMap((f) => [mk(`c${f}`, f, true), mk(`e${f}`, f, false)]);
+  const slow = [
+    { date: new Date(2025, 10, 30, 12), utr: 6.8 },
+    { date: new Date(2026, 4, 30, 12), utr: 6.9 },
+    { date: new Date(2026, 10, 20, 12), utr: 7.0 },
+  ];
+  const players = [
+    { name: "no history", history: [] as typeof slow, planUtr: null as number | null, graduationYear: 2030 },
+    { name: "3+ slow ratings", history: slow, planUtr: null, graduationYear: 2029 },
+    { name: "plan 9.0", history: slow, planUtr: 9.0, graduationYear: 2029 },
+    { name: "summer passed", history: slow, planUtr: null, graduationYear: 2027 },
+  ];
+
+  for (const p of players) {
+    it(`${p.name}: no Stretch or Long shot next step or suffix grades a pace; alternatives only on Long shots`, async () => {
+      const { buildFitReport } = await import("./fit");
+      const { explainSchoolFit } = await import("./school-fit");
+      const { nextTierSuffix } = await import("./fit-copy");
+      const report = buildFitReport({
+        currentUtr: 7.0, graduationYear: p.graduationYear, gender: "male", schools, planUtr: p.planUtr,
+        projectionInput: { utrHistory: p.history, graduationYear: p.graduationYear, gender: "male", now: NOW }, now: NOW,
+      })!;
+      let below = 0;
+      for (const s of schools) {
+        const band = report.bandBySlug.get(s.slug)!;
+        const ex = explainSchoolFit(7.0, s, {
+          graduationYear: p.graduationYear, now: NOW, band, estimate: report.utr, catalog: [s, ALT], planUtr: p.planUtr,
+        });
+        if (band === "reach" || band === "out-of-range") {
+          below++;
+          expect(ex.nextBand, s.slug).not.toBeNull();
+          expect(ex.nextBand!.message, s.slug).not.toMatch(VERDICT);
+          expect(nextTierSuffix(ex.nextBand!), s.slug).not.toMatch(VERDICT);
+        }
+        expect(ex.unreachable, `${s.slug} ${band}`).toBe(band === "out-of-range");
+        if (band !== "out-of-range") expect(ex.alternatives, s.slug).toEqual([]);
+        else expect(ex.alternatives.map((a) => a.slug), s.slug).toEqual(["alt"]);
+      }
+      expect(below).toBeGreaterThan(0);
+      expect(report.counts.reach, "the grid has Stretches").toBeGreaterThan(0);
+      expect(report.counts.outOfRange, "the grid has Long shots").toBeGreaterThan(0);
+    });
+  }
 });
