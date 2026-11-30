@@ -531,7 +531,10 @@ function TournamentFitView({ searchParams }: { searchParams: URLSearchParams }) 
               {player.role !== "parent" && (
                 <SeededButton onClick={handleAddClick} disabled={!result}>Add to my events</SeededButton>
               )}
-              <SeededButton variant="secondary" onClick={handleShare}>
+              {/* Disabled until there is a verdict too (Niran, 2026-11-30,
+                  D9): a link to an empty check shared nothing a coach could
+                  read. */}
+              <SeededButton variant="secondary" onClick={handleShare} disabled={!result}>
                 {shareCopied ? "Link copied" : isParent ? "Copy a link to this check" : "Share with my coach"}
               </SeededButton>
             </div>

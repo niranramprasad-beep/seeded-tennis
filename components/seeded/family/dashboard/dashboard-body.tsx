@@ -13,6 +13,7 @@ import { SeededButton, seededButtonVariants } from "@/components/seeded/ui/butto
 import { EmptyState } from "@/components/seeded/ui/empty-state";
 import { FitBadge } from "@/components/seeded/ui/fit-badge";
 import { DataNote, EstimateChip } from "@/components/seeded/ui/data-note";
+import { PARENT_FIT_BASIS_LINE } from "@/lib/parent-fit-basis";
 import { ProjectionNote } from "@/components/seeded/ui/projection-note";
 import { UtrTrendChart, UtrTrendLegend } from "./utr-trend-chart";
 import * as L from "./layout";
@@ -262,6 +263,8 @@ export function DashboardBody({
           </h2>
           {model.targets.rows.length ? (
             <>
+              {/* Judged on the estimate, not the player's Plan UTR (D3). */}
+              <p className="mt-1 text-sm text-stone">{PARENT_FIT_BASIS_LINE}</p>
               <ul className="mt-3 flex flex-col">
                 {model.targets.rows.slice(0, TARGET_ROWS_SHOWN).map((r) => (
                   <li key={r.slug} className="flex items-center justify-between gap-3 border-b border-line py-2.5 text-sm last:border-0">

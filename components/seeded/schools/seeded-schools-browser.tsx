@@ -38,6 +38,7 @@ import { SchoolsFiltersPanel, maxRankForAcademic, type AcademicChoice } from "@/
 import { FIT_BAND_LABEL, FIT_BAND_ORDER, FIT_BAND_TONE, FitBandIcon, FitBadge, type FitBand } from "@/components/seeded/ui/fit-badge";
 import type { DataChipStatus } from "@/components/seeded/ui/data-chip";
 import { DataNote } from "@/components/seeded/ui/data-note";
+import { PARENT_FIT_BASIS_LINE } from "@/lib/parent-fit-basis";
 import { SchoolMark } from "@/components/seeded/ui/school-mark";
 import { PILL_COLUMN_PX, PILL_COLUMN_WIDTH, Pill } from "@/components/seeded/ui/pill";
 import { EmptyCell, NumText } from "@/components/seeded/ui/num";
@@ -657,7 +658,7 @@ export function SeededSchoolsBrowser({
           <div className="space-y-2">
             <p className="px-1 text-sm text-stone">
               {playerFacts.currentUtr != null ? (
-                <>Fit below uses the rating on {subjectName}&rsquo;s profile.</>
+                <>Fit below uses the rating on {subjectName}&rsquo;s profile. {PARENT_FIT_BASIS_LINE}</>
               ) : (
                 <>
                   {missingPlayerUtrPhrase(subjectName ?? "Your player", statsLocked)}, so programs
