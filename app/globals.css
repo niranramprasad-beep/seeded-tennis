@@ -663,3 +663,14 @@ input[inputmode="numeric"]::placeholder,
 input[type="number"]::placeholder {
   font-family: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
 }
+
+/* The Schools table's narrowest width from 640px up (docs/LAYOUT_RULES.md
+   §4): below it the table scrolls sideways instead of squeezing the program
+   column, which at 1024 wide left every school name 0px (2026-11-29). The
+   width is computed from the visible columns (seeded-schools-browser.tsx).
+   Phones use their own two-column template and no minimum. */
+@media (min-width: 640px) {
+  .schools-table-min {
+    min-width: var(--table-min);
+  }
+}
