@@ -571,7 +571,7 @@ none was changed.
   row already says "Team est." / "Team avg" and unchecked pills read "est.");
   move the basis into the note under the table; or widen the column (costs
   the program column).
-- **The home calculator's tiles are today's counts under an "Estimate"
+- **Done 2026-11-30 (Niran: show the summer counts).** Was: **the home calculator's tiles are today's counts under an "Estimate"
   chip.** Example: Stretch 37 · Good match 18 · Safe bet 56, then "By summer
   2027, est.: 98 in range" (74 today). The chip means the team ranges; the
   tiles say nothing about which date. Options: label the tiles "Today", or

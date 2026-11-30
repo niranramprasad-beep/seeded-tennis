@@ -14,6 +14,14 @@ Never edit or delete an older entry; correct it with a newer one.
 
 *(Entries after 2026-11-22 go here, newest first, above the snapshot.)*
 
+**2026-11-30 — The home calculator's tiles show the summer estimate, the same counts as the line under them (branch `claude/home-tiles-summer`; no migration).**
+Niran's decision D5. The tiles were today's counts ("Stretch 37 · Good match
+18 · Safe bet 56") under "By summer 2027, est.: 98 in range". The tiles, the
+button and that line now read one set of counts: the fit report's first view
+(`report.counts`), the summer estimate while one is projected. The line shows
+whenever the tiles are the estimate, so they always say their date. The tiles
+run Safe bet first (D7). Pinned in `lib/honest-zero-state.test.ts`.
+
 **2026-11-29 — Overnight contradiction sweep: seven fixes, twelve decisions written up (PRs #92–#98, branch `claude/overnight-sweep-notes`; no migration).**
 Niran's brief, part 2: every page signed out, as a player and as a parent,
 on staging with a disposable account (`fake-night-*@example.com`, scrambled
