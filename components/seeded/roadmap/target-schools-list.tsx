@@ -13,7 +13,7 @@ import { RangeBar } from "@/components/seeded/ui/range-bar";
 import { StarButton } from "@/components/seeded/ui/star-button";
 import { formatDate } from "@/lib/time";
 import { cn, hasRealUtr } from "@/lib/utils";
-import { ratingBasisLabel, targetRowGapSentence, type JudgingRating } from "@/lib/fit-copy";
+import { nextTierSuffix, ratingBasisLabel, targetRowGapSentence, type JudgingRating } from "@/lib/fit-copy";
 
 interface TargetSchoolsListProps {
   /** Real order from player.targetSchoolSlugs, resolved to school objects
@@ -209,7 +209,7 @@ export function TargetSchoolsList({
                 {/* A plan-judged tier reads no pace, so it makes no pace claim. */}
                 {explanation.nextBand &&
                   explanation.nextBand.paceRead !== "judged-on-plan" &&
-                  ` · ${explanation.unreachable ? "won't realistically close" : "could realistically close"} by ${formatDate(explanation.nextBand.byDate)}`}
+                  nextTierSuffix(explanation.nextBand.targetBand, explanation.unreachable, formatDate(explanation.nextBand.byDate))}
               </p>
             </li>
           );
@@ -218,3 +218,4 @@ export function TargetSchoolsList({
     </div>
   );
 }
+
