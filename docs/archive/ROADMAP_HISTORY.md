@@ -14,7 +14,6 @@ Never edit or delete an older entry; correct it with a newer one.
 
 *(Entries after 2026-11-22 go here, newest first, above the snapshot.)*
 
-<<<<<<< HEAD
 **2026-11-30 — A parent's fit screens say what they're judged on; the coach-contacts line, Share and the signed-out school page tell the truth (branch `claude/sweep-copy-fixes`; no migration).**
 Niran's decisions D3, D8, D9 and D10. D3: the parent's Schools list, school
 page and family dashboard carry "Based on current pace, not the player's own
@@ -24,7 +23,7 @@ Outreach says Seeded doesn't fill in the To line and points to the school
 page. D9: "Share with my coach" is disabled until there is a verdict, like
 "Add to my events". D10: a signed-out visitor on a school page reads "Sign in
 to see your fit." Guards: `lib/sweep-decisions-copy.test.ts`.
-=======
+
 **2026-11-30 — A player's estimated rating prints two decimals, everywhere (branch `claude/player-utr-two-decimals`; no migration).**
 Niran's decision D6. The same summer estimate printed "8.2" (ProjectionNote,
 the parent dashboard, the fit sentences, the plan chart's end label) and
@@ -40,7 +39,6 @@ button and that line now read one set of counts: the fit report's first view
 (`report.counts`), the summer estimate while one is projected. The line shows
 whenever the tiles are the estimate, so they always say their date. The tiles
 run Safe bet first (D7). Pinned in `lib/honest-zero-state.test.ts`.
->>>>>>> origin/main
 
 **2026-11-30 — Schools: no estimate chip in the team-UTR header; fit labels listed Safe bet first everywhere (branch `claude/schools-header-pill-order`; no migration).**
 Niran's decisions D4 and D7 (TODO §4 "Overnight sweep 2026-11-29"). The
