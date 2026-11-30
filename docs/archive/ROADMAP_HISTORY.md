@@ -14,6 +14,11 @@ Never edit or delete an older entry; correct it with a newer one.
 
 *(Entries after 2026-11-22 go here, newest first, above the snapshot.)*
 
+**2026-11-30 — The fit report's "Your profile so far" echoes a typed rating at two decimals (branch `claude/onboarding-utr-two-decimals`; no migration).**
+Found in the live check of D6: the onboarding sidebar echoed "UTR today 8.2"
+as typed beside "Projected UTR … 9.70". A usable typed rating now prints
+through `formatPlayerUtr` ("8.20"); anything else is echoed as typed.
+
 **2026-11-30 — A parent's fit screens say what they're judged on; the coach-contacts line, Share and the signed-out school page tell the truth (branch `claude/sweep-copy-fixes`; no migration).**
 Niran's decisions D3, D8, D9 and D10. D3: the parent's Schools list, school
 page and family dashboard carry "Based on current pace, not the player's own
