@@ -26,12 +26,24 @@ export function formatPlayerUtr(value: number): string {
 }
 
 /**
- * A number Seeded estimated rather than one a player logged: the projection
- * to the summer before senior year, a team's floor/average/range. One
- * decimal, because a second would claim a precision the estimate does not
- * have (lib/fit.ts rounds projections to 0.1 for the same reason).
+ * A PLAYER's rating that Seeded estimated rather than one they logged: the
+ * projection to the summer before senior year and its low–high range. Two
+ * decimals, like every player rating (Niran, 2026-11-30, D6): the same
+ * estimate printed "8.2" on some screens and "8.20" on the "Use my estimate"
+ * button. The estimate is rounded to 0.1 where it is made (lib/fit/
+ * projection.ts), so the second decimal is always 0 and claims nothing.
+ * A TEAM's estimate stays one decimal (`formatTeamEstimate`).
  */
 export function formatUtrEstimate(value: number): string {
+  return value.toFixed(2);
+}
+
+/**
+ * A tournament draw's average UTR, as the tournament checker prints it: one
+ * decimal. It is neither one player's rating nor a team's, so D6's
+ * two-decimal rule for player ratings does not reach it.
+ */
+export function formatDrawUtr(value: number): string {
   return value.toFixed(1);
 }
 

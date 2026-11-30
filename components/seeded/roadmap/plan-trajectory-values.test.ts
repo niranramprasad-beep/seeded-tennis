@@ -196,7 +196,7 @@ describe("readoutAt — the words and where each dot sits", () => {
     // The middle value — not the band's high or low edge.
     expect(est.dot).toEqual({ cx: g.x(at), cy: g.y(v.value) });
     expect(est.dot.cy).not.toBeCloseTo(g.y(v.high), 6);
-    expect(est.text).toMatch(/^\d+\.\d \(\d+\.\d–\d+\.\d\)$/);
+    expect(est.text).toMatch(/^\d+\.\d\d \(\d+\.\d\d–\d+\.\d\d\)$/);
   });
   it("the last checkpoint prints the goal exactly as typed", () => {
     expect(readoutAt(series, t(2028, 5, 1), g, 10).rows.find((r) => r.key === "plan")!.text).toBe("10.00");

@@ -7,6 +7,25 @@ Newest first.
 
 ---
 
+## 2026-11-30 — A player's estimated rating prints two decimals (Niran, D6)
+
+Niran, 2026-11-30: "Player ratings always show two decimals (8.20). Team
+estimates stay at one." The projection to the summer before senior year
+printed "8.2" (ProjectionNote, the parent dashboard, the fit sentences, the
+plan chart's end label) while the "Use my estimate" button printed "8.20".
+`formatUtrEstimate` now prints two decimals. The estimate is still rounded to
+0.1 where it is made (lib/fit/projection.ts), so the second decimal is 0 and
+claims no extra precision. Unchanged: an unchecked team's estimate
+(`formatTeamEstimate`, "est. 9.4"), a checked team's banded numbers, and a
+tournament draw's average (new `formatDrawUtr`, one decimal, as the
+tournament checker always printed it). This replaces the one-decimal rule
+for player estimates in the 2026-11-18 entry below.
+
+**Undo:** `formatUtrEstimate` back to `toFixed(1)` and the test expectations
+in this commit.
+
+---
+
 ## 2026-11-29 — A Plan UTR judges all four tiers (Niran's overnight brief)
 
 Niran, 2026-11-29: "when a Plan UTR is set, all four labels come from the
