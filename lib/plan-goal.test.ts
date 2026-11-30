@@ -72,6 +72,13 @@ describe("D1 (was C11) — the plan goal is the player's, or there is none", () 
     expect(src).not.toMatch(/\(your estimate\)/);
   });
 
+  it("the estimate button's label is one flex child, so no gap lands inside the brackets (Niran, 2026-11-29)", () => {
+    const src = readFileSync("components/seeded/ui/plan-utr-control.tsx", "utf8");
+    // SeededButton is inline-flex with gap-2: bare text + <span> + ")" were
+    // three items and read "Use my estimate ( 8.20 )".
+    expect(src).toMatch(/<span>\s*Use my estimate \(<span className="font-mono tabular-nums">\{formatTargetUtr\(estimate as number\)\}<\/span>\)\s*<\/span>/);
+  });
+
   it("no rating and no chosen goal → no goal at all, not a plan from 0", () => {
     expect(resolvePlanGoal({ chosenGoalUtr: null, estimate: recruitingTimeUtr({ ...P, currentUtr: 0, now: NOW }) })).toBeNull();
   });
