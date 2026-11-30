@@ -3394,6 +3394,72 @@ Rollback (the column and its data go; nothing else changes). Code first
 alter table public.team_ranges drop column if exists mean;
 ```
 
+### Step 33 — migration 057 (`program_roster_lowest_if_below()`: the "Below everyone on this roster today" line)
+
+**Staging: applied 2026-11-30 (ledger `057_program_roster_lowest_if_below`).**
+Verified as postgres: 202 teams with a current mean and a reliable rating,
+33 of them with the lowest reliable player inside the Good match window;
+just below the lowest rating the function returns its whole number on all
+33; at the lowest rating, at 0.51 below the average, and at or above the
+average it returns NULL on all 202; NULL for an unknown slug and a NULL
+rating; `anon` cannot execute it, `authenticated` can; definer with
+`search_path=""`; `authenticated` still cannot select `program_roster.utr`.
+
+**RUN ON PRODUCTION 2026-11-30 23:02 UTC (Niran's go, in writing: "Yes, run
+and merge", with `verify` green on PR #107).** Applied through the Supabase
+MCP as one migration (ledger `20261130230212
+057_program_roster_lowest_if_below`). Pre-flight: ledger ended at 056, no
+such function, 244 ranges, 1,842 roster rows. Verified after, with the query
+in step 3: 202 teams, 33 with a window, and 0 wrong answers in every check
+(just below the lowest, at the lowest, 0.51 below the average, at the
+average, and teams with no window); NULL for an unknown slug; `anon` cannot
+execute it, `authenticated` can; definer with `search_path=""`;
+`authenticated` still cannot select `program_roster.utr`; still 244 ranges
+and 1,842 roster rows. PR #107 merged right after.
+
+(Before the run:) A function only: no table, column, policy, grant on a
+table or row changes, so there is nothing to back up. Run it before the PR
+that shows the line merges: the code treats a missing function as "no line",
+but /methodology would describe a line that cannot appear.
+
+1. Pre-flight, as postgres on `tfpjssmhiptbwigarxpx`:
+   ```sql
+   select version, name from supabase_migrations.schema_migrations order by version desc limit 1;  -- 056
+   select count(*) from pg_proc where proname = 'program_roster_lowest_if_below';                  -- 0
+   ```
+2. Run the body of `supabase/migrations/057_program_roster_lowest_if_below.sql`
+   as one migration (`create or replace function`, `comment`, `revoke`,
+   `grant`; idempotent).
+3. Verify:
+   ```sql
+   select prosecdef, proconfig from pg_proc where proname = 'program_roster_lowest_if_below';     -- t, {search_path=""}
+   select has_function_privilege('anon', 'public.program_roster_lowest_if_below(text, numeric)', 'execute'),
+          has_function_privilege('authenticated', 'public.program_roster_lowest_if_below(text, numeric)', 'execute');  -- f, t
+   -- every answer right, on every team (expect 202, 33, 0, 0, 0, 0)
+   with cur as (select distinct on (program_id) program_id, mean from public.team_ranges
+                order by program_id, created_at desc, source_date desc),
+        r as (select program_id, min(utr) filter (where utr_reliable and utr_profile_url is not null) as lo
+              from public.program_roster group by 1),
+        t as (select p.slug, cur.mean, r.lo from public.programs p
+              join cur on cur.program_id = p.id join r on r.program_id = p.id
+              where cur.mean is not null and r.lo is not null)
+   select (select count(*) from t),
+          (select count(*) from t where lo > mean - 0.5),
+          (select count(*) from t where lo > mean - 0.5 and greatest(lo - 0.01, mean - 0.5) < lo
+             and public.program_roster_lowest_if_below(slug, greatest(lo - 0.01, mean - 0.5)) is distinct from floor(lo)::int),
+          (select count(*) from t where public.program_roster_lowest_if_below(slug, lo) is not null),
+          (select count(*) from t where public.program_roster_lowest_if_below(slug, mean - 0.51) is not null),
+          (select count(*) from t where public.program_roster_lowest_if_below(slug, mean) is not null);
+   -- 055 is untouched: the exact rating is still unreadable (expect f)
+   select has_column_privilege('authenticated', 'public.program_roster', 'utr', 'select');
+   ```
+4. Merge the PR, wait for the deploy, and check one school page signed in.
+
+Rollback (pasteable; the line then never shows, nothing else changes):
+```sql
+drop function if exists public.program_roster_lowest_if_below(text, numeric);
+```
+
 ### Step 4b — the family-linking code (RESOLVED 2026-11-14)
 
 The blocker recorded here on 2026-11-14 ("`lib/auth.ts` is incompatible with

@@ -560,3 +560,39 @@ export const FIT_ESTIMATE_SENTENCE = "This label is based on our estimate of the
 export function nextTierSuffix(next: { targetBand: "likely" | "target" | "reach" | "out-of-range"; line: string }): string {
   return ` · ${SCHOOL_FIT_LABELS[next.targetBand]} at ${next.line}`;
 }
+
+// ---------------------------------------------------------------------
+// "BELOW EVERYONE ON THIS ROSTER TODAY" (Niran, 2026-11-30)
+//
+// A Good match is up to 0.5 below the team average. On 33 of the 202 checked
+// teams the lowest reliable rostered player is within 0.5 of the average, so
+// a player rated below every reliable player on the roster can still be a
+// Good match. The label stays; the expanded Schools row and the school page
+// add this one line. Whether it applies is decided in the database
+// (migration 057, lib/db/roster.ts loadRosterLowestIfBelow): no client holds
+// a roster player's exact rating.
+// ---------------------------------------------------------------------
+
+/**
+ * Whether a screen should ask at all: a checked team (it has a roster), a
+ * Good match label, and a rating the label was judged on. Anything else can
+ * never get the line, so it never makes the request.
+ */
+export function belowRosterApplies(
+  school: Pick<SchoolLite, "utrRange" | "programSlug">,
+  band: string | null | undefined,
+  judging: JudgingRating | null
+): boolean {
+  return Boolean(school.utrRange && school.programSlug && band === "target" && judging && hasRealUtr(judging.utr));
+}
+
+/**
+ * "Below everyone on this roster today (lowest 9.xx)." `lowestWhole` is the
+ * lowest reliable rostered player's whole number, as the database returned
+ * it; the banded number only, like every roster rating. Null when the
+ * database said the line does not apply.
+ */
+export function belowRosterLine(lowestWhole: number | null | undefined): string | null {
+  if (lowestWhole == null || !Number.isInteger(lowestWhole) || lowestWhole < 1) return null;
+  return `Below everyone on this roster today (lowest ${formatTeamUtr(lowestWhole)}).`;
+}
