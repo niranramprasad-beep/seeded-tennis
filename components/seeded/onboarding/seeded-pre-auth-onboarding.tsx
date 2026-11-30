@@ -23,7 +23,7 @@ import { diagnosticValues, type DiagnosticAnswers } from "@/lib/onboarding/diagn
 import { DataNote, EstimateChip } from "@/components/seeded/ui/data-note";
 import { cn, formatPlayerUtr, formatTeamAverage, formatTeamUtrRange, formatUtrEstimate, plural } from "@/lib/utils";
 import { RECRUITING_TIMING_NOTE, GROWTH_ESTIMATE_CAPTION, DEFAULT_GROWTH_LABEL } from "@/lib/config/growth";
-import { FIT_BAND_LABEL, FitBandIcon } from "@/components/seeded/ui/fit-badge";
+import { FIT_BAND_LABEL, FIT_BAND_ORDER, FitBandIcon } from "@/components/seeded/ui/fit-badge";
 import { RangeBar } from "@/components/seeded/ui/range-bar";
 import { DiagnosticSaveForm } from "@/components/seeded/onboarding/diagnostic/diagnostic-save";
 import { SignedInDiagnosticSave } from "@/components/seeded/onboarding/diagnostic/diagnostic-save-signed-in";
@@ -266,7 +266,7 @@ export function DiagnosticFitReport({
           {report && (
             <>
               <div role="tablist" aria-label="Fit" className="mt-6 flex flex-wrap gap-2">
-                {(["reach", "target", "likely", "out-of-range"] as const).map((band) => (
+                {FIT_BAND_ORDER.map((band) => (
                   <button
                     key={band}
                     type="button"
