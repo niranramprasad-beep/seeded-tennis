@@ -267,7 +267,7 @@ export function buildFitReport(input: {
             : undefined,
       }
     : undefined;
-  // A Plan UTR judges all four tiers by itself (Niran, 2026-11-30): its own
+  // A Plan UTR judges all four tiers by itself (Niran, 2026-11-29): its own
   // distance below a floor splits Stretch from Long shot, so no history and
   // no growth enter (classifySchoolFit, PLAN_STRETCH_GAP_UTR). Until then the
   // plan judged Safe bet / Good match while TODAY's rating at 1.5 a year

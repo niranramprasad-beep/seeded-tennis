@@ -867,7 +867,12 @@ export function SeededSchoolsBrowser({
               // five weakest programs — both measured against the sentinel.
               const explanation =
                 expanded && hasUtr
-                  ? explainSchoolFit(todayUtr, s, { ...explanationInput, band: fit ?? undefined })
+                  ? explainSchoolFit(todayUtr, s, {
+                      ...explanationInput,
+                      band: fit ?? undefined,
+                      // A plan-judged tier gets a plan-worded next step, no pace read.
+                      planUtr: judgedOnPlan ? judgingUtr : null,
+                    })
                   : null;
               return (
                 <div key={s.id}>

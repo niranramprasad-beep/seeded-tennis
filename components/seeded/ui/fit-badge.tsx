@@ -53,7 +53,7 @@ export const FIT_BAND_RULE: Record<FitPillState, string> = {
 };
 
 /** The same four rules when the rating is the player's Plan UTR (Niran,
- *  2026-11-30): all four come from the plan, and nothing is projected
+ *  2026-11-29): all four come from the plan, and nothing is projected
  *  (lib/school-fit.ts classifySchoolFit, PLAN_STRETCH_GAP_UTR). */
 export const FIT_BAND_RULE_PLAN: Record<SchoolFitBand, string> = {
   likely: "Your plan UTR is at or above the middle of the team's range.",
@@ -63,7 +63,7 @@ export const FIT_BAND_RULE_PLAN: Record<SchoolFitBand, string> = {
 };
 
 /** Said on every label for a team whose roster has not been checked: its
- *  floor and middle are our estimates (Niran, 2026-11-30). One sentence,
+ *  floor and middle are our estimates (Niran, 2026-11-29). One sentence,
  *  shared with the expanded row (lib/fit-copy.ts). */
 const FIT_ESTIMATE_NOTE = FIT_ESTIMATE_SENTENCE;
 
@@ -125,7 +125,7 @@ export function FitBadge({
   /** Fit was judged on the player's Plan UTR: the tooltip says the plan rule. */
   plan?: boolean;
   /** The team's roster is not checked (no `utrRange`): the label is based on
-   *  our estimate of its range, and says so (Niran, 2026-11-30). */
+   *  our estimate of its range, and says so (Niran, 2026-11-29). */
   estimated?: boolean;
 }) {
   const isBand = band !== "unverified" && band !== "locked";

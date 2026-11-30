@@ -297,7 +297,7 @@ describe("one rating on one date gets one band (verifier H1, 2026-11-16)", () =>
     const chosen = buildFitReport({ ...base, planUtr: projected.utr.value })!;
     // Safe bet and Good match are the same rating against the same lines, so
     // they still agree. Below the floor they answer different questions since
-    // 2026-11-30 (Niran): a Plan UTR is judged on its own distance to the
+    // 2026-11-29 (Niran): a Plan UTR is judged on its own distance to the
     // floor (1.0 or less below = Stretch), the estimate on the logged pace.
     const plan = projected.utr.value;
     for (const s of schools) {

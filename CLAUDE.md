@@ -63,7 +63,7 @@ pre-redesign commits that never landed — don't merge it.
   2026-11-27), per `/methodology`, in `lib/school-fit.ts`. Never say "band"
   to a player. Fit is judged on the player's stored Plan UTR
   (`planGoalUtr`) while it applies, else the estimate. **With a Plan UTR,
-  all four come from the plan** (Niran, 2026-11-30): at or above the middle
+  all four come from the plan** (Niran, 2026-11-29): at or above the middle
   = Safe bet, at or above the floor = Good match, 1.0 or less below the
   floor = Stretch (`PLAN_STRETCH_GAP_UTR`), more = Long shot; nothing is
   projected. **With no Plan UTR**, Stretch-vs-Long-shot uses a real

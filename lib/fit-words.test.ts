@@ -97,7 +97,7 @@ describe("fitComparisonSentence — the real comparison, said plainly", () => {
   const plan: JudgingRating = { utr: 11.5, basis: { kind: "plan", year: 2027 } };
   const est: JudgingRating = { utr: 8.7, basis: { kind: "estimate", year: 2027 } };
 
-  it("one sentence per tier, naming the rating, the line the tier turns on and whether it is a realistic shot (Niran, 2026-11-30)", () => {
+  it("one sentence per tier, naming the rating, the line the tier turns on and whether it is a realistic shot (Niran, 2026-11-29)", () => {
     expect(fitComparisonSentence(plan, checked, "likely")).toBe(
       "Your plan UTR (11.50 by summer 2027) is at or above the middle of Fake U's roster (11.xx). Safe bet: a realistic shot."
     );
@@ -112,7 +112,7 @@ describe("fitComparisonSentence — the real comparison, said plainly", () => {
     );
   });
 
-  it("a Plan UTR below the floor says the 1.0 bound it was judged on, never a pace (Niran, 2026-11-30)", () => {
+  it("a Plan UTR below the floor says the 1.0 bound it was judged on, never a pace (Niran, 2026-11-29)", () => {
     expect(fitComparisonSentence({ ...plan, utr: 9.5 }, checked, "reach")).toBe(
       "Your plan UTR (9.50 by summer 2027) is below the floor of Fake U's roster (10.xx) by 1.0 or less. Stretch: close, not a realistic shot yet."
     );
@@ -121,7 +121,7 @@ describe("fitComparisonSentence — the real comparison, said plainly", () => {
     );
   });
 
-  it("a label on an unchecked team says it is based on an estimate (Niran, 2026-11-30)", () => {
+  it("a label on an unchecked team says it is based on an estimate (Niran, 2026-11-29)", () => {
     for (const band of ["likely", "target", "reach", "out-of-range"] as const) {
       expect(fitComparisonSentence(est, estimated, band)).toMatch(/based on our estimate of the team's range/);
       expect(fitComparisonSentence(est, checked, band)).not.toMatch(/estimate of the team's range/);
@@ -328,7 +328,7 @@ describe("team numbers print as whole numbers only, except the average (Niran, 2
     expect(src).toMatch(/Floor \{formatTeamUtr\(low!\)\} · Middle \{formatTeamUtr\(median!\)\}/);
   });
 
-  it("the gap line's and next-tier line's estimates are set only for an unchecked team (2026-11-30)", () => {
+  it("the gap line's and next-tier line's estimates are set only for an unchecked team (2026-11-29)", () => {
     expect(readFileSync("lib/fit-copy.ts", "utf8")).toMatch(/const estimatedLine = estimated \? line : null;/);
     expect(readFileSync("lib/school-fit.ts", "utf8")).toMatch(/const estimatedNeeded = school\.utrRange \? null : utrNeeded;/);
     // Every caller decides `estimated` from the team itself.

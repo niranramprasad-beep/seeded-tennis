@@ -291,7 +291,7 @@ export function teamLineRelation(
   /** The line is an unchecked team's estimate: printed to one decimal and
    *  labelled ("est. 9.4"), never banded like a player's rating, so the
    *  row's gap line and its sentence print the same number (Niran,
-   *  2026-11-29; found 2026-11-30, "est. 9.4" above "9.xx"). */
+   *  2026-11-29; found 2026-11-29, "est. 9.4" above "9.xx"). */
   estimated = false
 ): string {
   // The side of the line, and the line as a whole number — never the exact
@@ -570,7 +570,7 @@ export function fitComparisonSentence(
 ): string | null {
   if (!judging || !band || band === "unverified") return null;
   // The line the label turns on, printed so the label and the row agree
-  // (Niran, 2026-11-30): the middle for Safe bet, the floor for the other
+  // (Niran, 2026-11-29): the middle for Safe bet, the floor for the other
   // three. A checked roster's line is banded ("9.xx"); an unchecked team's is
   // our estimate, to one decimal and labelled.
   const checked = school.utrRange != null;
@@ -594,7 +594,7 @@ export function fitComparisonSentence(
       sentence = `${subject} is at or above ${floor}. ${SCHOOL_FIT_LABELS.target}: a realistic shot.`;
       break;
     // A Plan UTR is judged on its own distance to the floor (Niran,
-    // 2026-11-30), so its sentences say that distance's bound, never a pace.
+    // 2026-11-29), so its sentences say that distance's bound, never a pace.
     case "reach":
       sentence = isPlan
         ? `${subject} is below ${floor} by ${gap} or less. ${SCHOOL_FIT_LABELS.reach}: close, not a realistic shot yet.`

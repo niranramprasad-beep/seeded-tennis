@@ -13,7 +13,7 @@
 // weighted regression) to the summer before senior year, and checking
 // whether that projection would close the gap to the team's floor.
 //
-// With a Plan UTR set (Niran, 2026-11-30), all four come from the plan:
+// With a Plan UTR set (Niran, 2026-11-29), all four come from the plan:
 // at or above the middle = Safe bet; at or above the floor = Good match;
 // below the floor by PLAN_STRETCH_GAP_UTR (1.0) or less = Stretch; more
 // than that = Long shot. Nothing is projected: the plan is already the
@@ -145,7 +145,7 @@ export interface FitBasis {
   readonly projection?: SchoolFitProjectionInput;
   /**
    * True when `utr` is the player's Plan UTR. All four tiers then come from
-   * the plan alone (Niran, 2026-11-30): below the floor, the plan's own
+   * the plan alone (Niran, 2026-11-29): below the floor, the plan's own
    * distance to it splits Stretch from Long shot (PLAN_STRETCH_GAP_UTR), and
    * `projection` is never read. Before, the plan judged Safe bet and Good
    * match while today's rating grown at 1.5 a year judged Stretch versus
@@ -157,7 +157,7 @@ export interface FitBasis {
 
 /**
  * With a Plan UTR, how far below a team's floor the plan may sit and still be
- * a Stretch, in UTR (Niran, 2026-11-30): 1.0 or less below is a Stretch, more
+ * a Stretch, in UTR (Niran, 2026-11-29): 1.0 or less below is a Stretch, more
  * than 1.0 below is a Long shot. Inclusive: exactly 1.0 below is a Stretch.
  */
 export const PLAN_STRETCH_GAP_UTR = 1.0;
@@ -194,7 +194,7 @@ export function classifySchoolFit(
   if (playerUtr >= school.minCompetitiveUTR) return "target";
 
   // A Plan UTR is already the number for the summer before senior year, so
-  // its own gap to the floor decides; no rating is grown (Niran, 2026-11-30).
+  // its own gap to the floor decides; no rating is grown (Niran, 2026-11-29).
   if (basis.plan) return planWithinStretchGap(playerUtr, school.minCompetitiveUTR) ? "reach" : "out-of-range";
 
   // Below the team floor: whether this is a closeable Reach or a genuine
@@ -339,7 +339,14 @@ export function paceIsStretch(requiredPerYear: number): boolean {
 
 const MS_PER_YEAR = 365.25 * 24 * 60 * 60 * 1000;
 
-export type PaceRead = "faster-than-realistic" | "within-realistic-range" | "slower-than-realistic" | "no-time-left";
+export type PaceRead =
+  | "faster-than-realistic"
+  | "within-realistic-range"
+  | "slower-than-realistic"
+  | "no-time-left"
+  /** The tier was judged on a Plan UTR: the next tier is a plan at or above
+   *  a team line, and no pace is read (Niran, 2026-11-29). */
+  | "judged-on-plan";
 
 /** The one place a raw UTR/year rate gets classified against
  * REALISTIC_UTR_IMPROVEMENT_PER_YEAR — shared by computeNextBandChange
@@ -463,6 +470,34 @@ export interface SchoolFitExplanation {
   academics: string;
   /** General, non-personalized timing guidance (not school-fit math). */
   timing: string;
+}
+
+/** "What would move it" when the tier was judged on a Plan UTR: the team
+ *  line a plan would have to reach, banded for a checked roster and "est."
+ *  for an estimate, with no pace read — the plan rule reads none. */
+function planNextBandChange(
+  band: SchoolFitBand,
+  plan: number,
+  school: Pick<SchoolLite, "minCompetitiveUTR" | "avgRosterUTR" | "utrRange">,
+  milestone: Date,
+  who: string | null
+): NextBandChange | null {
+  if (band === "likely") return null;
+  const targetBand: SchoolFitBand = band === "target" ? "likely" : "target";
+  const utrNeeded = targetBand === "likely" ? school.avgRosterUTR : school.minCompetitiveUTR;
+  const gap = Math.round((utrNeeded - plan) * 100) / 100;
+  if (gap <= 0) return null;
+  const estimatedNeeded = school.utrRange ? null : utrNeeded;
+  const line = estimatedNeeded != null ? `est. ${formatTeamEstimate(estimatedNeeded)}` : formatTeamUtr(utrNeeded);
+  return {
+    targetBand,
+    utrNeeded,
+    gap,
+    byDate: localDateKey(milestone),
+    requiredPaceUtrPerYear: null,
+    paceRead: "judged-on-plan",
+    message: `A plan UTR at or above ${line} would make this a ${SCHOOL_FIT_BAND_LABEL[targetBand]}${who ? ` for ${who}` : ""}.`,
+  };
 }
 
 function computeNextBandChange(
@@ -606,8 +641,12 @@ export interface SchoolFitExplanationInput {
    * (`report.utr`). The Pace row prints exactly this. */
   estimate?: { value: number; isProjected: boolean } | null;
   /** The band was judged on the player's Plan UTR: no logged pace stands
-   *  behind a Stretch or Long shot, so the Pace row claims none. */
-  judgedOnPlan?: boolean;
+   *  behind a Stretch or Long shot, so the Pace row claims none, and "What
+   *  would move it" names the plan that would, with no pace read and no
+   *  alternatives (independent verifier, 2026-11-29: a plan Long shot sat
+   *  beside "could realistically close"). The plan itself; null or absent
+   *  when the band was judged on the estimate or today. */
+  planUtr?: number | null;
 }
 
 /** Three or more logged ratings — the minimum for a trend (lib/utr-
@@ -710,13 +749,17 @@ export function explainSchoolFit(
         byDate: localDateKey(milestone),
         isProjected: estimate.isProjected,
         // A plan-judged band says nothing about the logged pace (Niran,
-        // 2026-11-30): the caller passes `judgedOnPlan` and gets null.
-        loggedPaceReachesFloor: input.judgedOnPlan
+        // 2026-11-29): the caller passes `judgedOnPlan` and gets null.
+        loggedPaceReachesFloor: input.planUtr != null
           ? null
           : band === "reach" ? (hasLoggedTrend(history) ? true : null) : band === "out-of-range" ? false : null,
       };
 
-  const nextBand = computeNextBandChange(band, playerUtr, school, now, milestone, who);
+  const plan = input.planUtr ?? null;
+  const nextBand =
+    plan != null
+      ? planNextBandChange(band, plan, school, milestone, who)
+      : computeNextBandChange(band, playerUtr, school, now, milestone, who);
   // A pace in the stretch band (1.45–1.55 a year) is "a stretch", not out of
   // reach: the next-band line says so, and the card must not also say "won't
   // realistically close" or offer alternatives (verifier, 2026-11-21).

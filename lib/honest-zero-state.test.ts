@@ -437,7 +437,7 @@ describe("teamLineRelation — which side, the team line as a whole number, neve
       "components/seeded/schools/seeded-schools-browser.tsx": [],
       "components/seeded/roadmap/target-schools-list.tsx": [],
       // "middle" for a checked roster's median (the spreadsheet sync, 2026-11-22).
-      // An unchecked team's line prints as its estimate, "est. 9.4" (2026-11-30).
+      // An unchecked team's line prints as its estimate, "est. 9.4" (2026-11-29).
       "components/seeded/roadmap/closest-schools.tsx": ['teamLineRelation(judging.utr, school.avgRosterUTR, school.utrRange ? "middle" : "average", !school.utrRange)'],
       "lib/fit-copy.ts": [
         'teamLineRelation(value, school.minCompetitiveUTR, "floor", !school.utrRange)',
@@ -484,7 +484,7 @@ describe("the planning rule replaces the growth claim (A-008)", () => {
     }
     // 1.52 a year: floor 10.0, player 8.48, one year (June 2025 → June 2026).
     // A checked roster, whose lines are banded (an unchecked team's estimate
-    // prints "est. 10.0", which is no player's rating; 2026-11-30).
+    // prints "est. 10.0", which is no player's rating; 2026-11-29).
     const checkedSchool = { ...school("s", 10.0, 11.0), utrRange: { low: 10.0, middle: 11.0, high: 12.0, mean: null, source: "x", sourceUrl: null, sourceDate: "2026-11-25" } } as SchoolLite;
     const ex = explainSchoolFit(8.48, checkedSchool, { graduationYear: 2027, now: new Date(2025, 5, 1, 12) });
     expect(ex.nextBand!.requiredPaceUtrPerYear).toBe(1.52);

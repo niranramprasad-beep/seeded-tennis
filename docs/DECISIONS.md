@@ -7,9 +7,9 @@ Newest first.
 
 ---
 
-## 2026-11-30 — A Plan UTR judges all four tiers (Niran's overnight brief)
+## 2026-11-29 — A Plan UTR judges all four tiers (Niran's overnight brief)
 
-Niran, 2026-11-30: "when a Plan UTR is set, all four labels come from the
+Niran, 2026-11-29: "when a Plan UTR is set, all four labels come from the
 plan … Stretch: plan below the floor by 1.0 UTR or less; Long shot: plan
 more than 1.0 below the floor. With no Plan UTR, keep today's rule."
 Calls made inside it:
@@ -35,6 +35,11 @@ Calls made inside it:
   Stretch says "by 1.0 or less", a plan Long shot "more than 1.0 below": a
   bound, never the exact distance. The sentence no longer prints the
   team's top.
+- **"What would move it" reads the plan too** (independent verifier): for
+  a plan-judged tier it says "A plan UTR at or above 9.xx would make this a
+  Good match", with no pace read, no "won't realistically close" on /plan
+  and no "Consider instead". Before, a plan Long shot could sit beside
+  "within our planning limit", measured from today's rating.
 - **The school page's Pace row claims no pace for a plan-judged tier.** It
   said "at the pace we plan with, your logged ratings reach this team's
   floor" for a Stretch, which is no longer what a plan Stretch means.

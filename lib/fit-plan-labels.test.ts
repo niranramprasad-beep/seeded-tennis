@@ -1,20 +1,27 @@
 // With a Plan UTR set, all four labels come from the plan (Niran,
-// 2026-11-30), and the labels are consistent with the team lines they are
-// judged on: a team with a higher floor never gets a better label than a
-// team with a lower floor, except that Safe bet is judged on the middle.
+// 2026-11-29), and the labels are consistent with the team lines they are
+// judged on.
 //
 // Why: with a 9.50 plan the Schools list showed Johns Hopkins (est. 10.5)
 // and Middlebury (est. 10.6) as Good match but St. Bonaventure (avg 9.97) as
 // Long shot, and Stretch was always 0. Safe bet / Good match were judged on
 // the plan, Stretch / Long shot on today's rating grown at 1.5 a year.
+//
+// What guards what: "a Plan UTR judges all four labels" catches that bug
+// (it fails on the old engine). "labels are consistent with the team lines"
+// is the owner's property — a higher floor never gets a better label — which
+// any floor-split rule satisfies, so it guards future rules, not this bug.
+// "the words around a plan label" stop the row's other lines from reading
+// today's pace beside a plan-judged label (independent verifier).
 import { describe, expect, it } from "vitest";
 import { buildFitReport } from "./fit";
-import { PLAN_STRETCH_GAP_UTR, type SchoolFitBand } from "./school-fit";
+import { PLAN_STRETCH_GAP_UTR, explainSchoolFit, type SchoolFitBand } from "./school-fit";
+import type { SchoolLite } from "./types";
 import { mensD1Schools } from "./db/schools-data-mens";
 import { womensD1Schools } from "./db/schools-data-womens";
 import { extraSchools } from "./db/schools-data-extra";
 
-const NOW = new Date("2026-11-30T12:00:00");
+const NOW = new Date("2026-11-29T12:00:00");
 const RANK: Record<SchoolFitBand, number> = { "out-of-range": 0, reach: 1, target: 2, likely: 3 };
 
 type Team = { slug: string; minCompetitiveUTR: number; avgRosterUTR: number };
@@ -155,4 +162,43 @@ describe("labels are consistent with the team lines", () => {
       });
     }
   }
+});
+
+describe("the words around a plan label read the plan, not today's pace (verifier, 2026-11-29)", () => {
+  const checked = (floor: number, middle: number) =>
+    ({
+      id: "x", slug: "x", name: "X", shortName: "X", city: null, state: null, conference: "", division: "D1", gender: "men",
+      primaryColor: "", secondaryColor: "", textColor: "", usNewsRanking: null,
+      minCompetitiveUTR: floor, avgRosterUTR: middle,
+      utrRange: { low: floor, middle, high: middle + 1, mean: null, source: "x", sourceUrl: null, sourceDate: "2026-11-25" },
+    }) as unknown as SchoolLite;
+  const input = { graduationYear: 2029, gender: "male" as const, now: NOW, utrHistory: HISTORY };
+
+  it("a plan Long shot gets no 'within our planning limit' and no alternatives", () => {
+    // Today 8.00, plan 8.50, floor 9.8: more than 1.0 below on the plan.
+    const school = checked(9.8, 10.6);
+    const band = planReport(8.5, [team("x", 9.8, 10.6)]).bandBySlug.get("x");
+    expect(band).toBe("out-of-range");
+    const ex = explainSchoolFit(8.0, school, { ...input, band, planUtr: 8.5 });
+    expect(ex.nextBand!.paceRead).toBe("judged-on-plan");
+    expect(ex.nextBand!.message).toBe("A plan UTR at or above 9.xx would make this a Good match.");
+    expect(ex.nextBand!.message).not.toMatch(/pace|planning limit/);
+    expect(ex.unreachable).toBe(false);
+    expect(ex.alternatives).toEqual([]);
+    expect(ex.pace).toEqual({ status: "no-estimate" });
+  });
+
+  it("a plan Stretch is not also 'won't realistically close'", () => {
+    const band = planReport(9.5, [team("x", 10.0, 10.8)]).bandBySlug.get("x");
+    expect(band).toBe("reach");
+    const ex = explainSchoolFit(6.0, checked(10.0, 10.8), { ...input, band, planUtr: 9.5 });
+    expect(ex.unreachable).toBe(false);
+    expect(ex.nextBand!.paceRead).toBe("judged-on-plan");
+  });
+
+  it("without a plan the pace read is unchanged", () => {
+    const ex = explainSchoolFit(6.0, checked(10.0, 10.8), { ...input, band: "out-of-range" });
+    expect(ex.nextBand!.paceRead).not.toBe("judged-on-plan");
+    expect(ex.unreachable).toBe(true);
+  });
 });

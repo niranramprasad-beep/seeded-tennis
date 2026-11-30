@@ -136,9 +136,13 @@ export function TargetSchoolsList({
 
       <ul className="mt-3.5 flex flex-col gap-3 text-sm">
         {targetSchools.map((s) => {
+          const reportBand = reportBandBySlug?.get(s.slug);
+          // Judged on the plan only when the report banded this school.
+          const onPlan = judging?.basis.kind === "plan" && reportBand != null;
           const explanation = explainSchoolFit(todayUtr, s, {
             ...explanationInput,
-            band: reportBandBySlug?.get(s.slug),
+            band: reportBand,
+            planUtr: onPlan ? judging.utr : null,
           });
           const range = schoolUtrRange(s);
           // "0.3 below the team average", never a signed "+0.3 to their
@@ -184,7 +188,7 @@ export function TargetSchoolsList({
                     {s.shortName}
                   </Link>
                 </div>
-                <FitBadge band={band} plan={judging?.basis.kind === "plan"} estimated={!s.utrRange} className={PILL_COLUMN_WIDTH} />
+                <FitBadge band={band} plan={onPlan} estimated={!s.utrRange} className={PILL_COLUMN_WIDTH} />
               </div>
               <RangeBar
  checked={Boolean(s.utrRange)}
@@ -202,7 +206,9 @@ export function TargetSchoolsList({
               />
               <p className="text-xs text-stone">
                 {gapLabel}
+                {/* A plan-judged tier reads no pace, so it makes no pace claim. */}
                 {explanation.nextBand &&
+                  explanation.nextBand.paceRead !== "judged-on-plan" &&
                   ` · ${explanation.unreachable ? "won't realistically close" : "could realistically close"} by ${formatDate(explanation.nextBand.byDate)}`}
               </p>
             </li>

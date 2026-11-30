@@ -139,7 +139,7 @@ Status lines are claims about live systems. Re-check the source each one names.
   does not reach by then is a Long shot. With no projection at all (no grad
   year, e.g. the Schools sort fallback) a below-floor school is still a
   Stretch. DECISIONS 2026-11-29; `lib/school-fit.test.ts`.
-- **A Plan UTR judges all four tiers (2026-11-30, Niran):** with a Plan UTR
+- **A Plan UTR judges all four tiers (2026-11-29, Niran):** with a Plan UTR
   set, Safe bet = plan at or above the middle, Good match = at or above the
   floor, Stretch = 1.0 or less below the floor, Long shot = more than 1.0
   below (`classifySchoolFit` with a plan basis, `PLAN_STRETCH_GAP_UTR`).

@@ -11,7 +11,7 @@ export const PILL_BASE =
   "inline-flex h-6 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-pill border px-2.5 text-xs font-semibold leading-none";
 /** A pill inside a table column: every pill in the column the same width,
  *  wide enough for the longest label ("Good match est." on a team whose
- *  roster isn't checked, measured 139px; Niran, 2026-11-30). */
+ *  roster isn't checked, measured 139px; Niran, 2026-11-29). */
 export const PILL_COLUMN_WIDTH = "sm:w-[144px] sm:justify-center";
 /** The grid column that holds PILL_COLUMN_WIDTH. */
 export const PILL_COLUMN_PX = "144px";

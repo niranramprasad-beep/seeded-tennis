@@ -135,7 +135,7 @@ export function SeededSchoolDetail({ school, programType, allSchools, roster }: 
     ...explanationInput,
     band: reportBand,
     estimate: report?.utr ?? null,
-    judgedOnPlan: report?.utr.source === "plan",
+    planUtr: report?.utr.source === "plan" ? report.utr.value : null,
   });
   // The gaps, the chip and the range bar's marker all use the rating that
   // judged the band — the same one the /schools row shows — so the two pages
@@ -182,7 +182,7 @@ export function SeededSchoolDetail({ school, programType, allSchools, roster }: 
   const paceSentence = ownPace != null ? ` ${Whose} pace: ${formatPacePerYear(ownPace)}.` : "";
   const paceDescription =
     judging?.source === "plan"
-      ? // A Plan UTR is judged on itself, all four tiers (Niran, 2026-11-30):
+      ? // A Plan UTR is judged on itself, all four tiers (Niran, 2026-11-29):
         // no logged pace decides Stretch or Long shot, so none is claimed.
         `Judged on ${whose} plan UTR: ${formatPlayerUtr(judging.value)} by ${projectionTargetLabel(judging.year)}.` +
         paceSentence

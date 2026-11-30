@@ -14,7 +14,7 @@ Never edit or delete an older entry; correct it with a newer one.
 
 *(Entries after 2026-11-22 go here, newest first, above the snapshot.)*
 
-**2026-11-30 — A Plan UTR judges all four tiers; estimated labels say so; the expanded row names its line (branch `claude/fit-labels-from-plan`; no migration).**
+**2026-11-29 — A Plan UTR judges all four tiers; estimated labels say so; the expanded row names its line (branch `claude/fit-labels-from-plan`; no migration).**
 Niran's overnight brief, part 1. With a 9.50 Plan UTR the men's Schools
 list read Good match 2 · Stretch 0 · Long shot 107 on the production
 catalog: Stretch/Long shot were judged on today's rating grown at 1.5 a
@@ -24,7 +24,9 @@ above the middle Safe bet, at or above the floor Good match, 1.0 or less
 below Stretch, more Long shot. No Plan UTR: unchanged. New
 `lib/fit-plan-labels.test.ts` (rules, boundaries, a higher floor never
 better on random teams and the legacy catalog). Fit pills on unchecked
-teams read "est."; /methodology section 2 and 5 state the plan rule.
+teams read "est."; /methodology section 2 and 5 state the plan rule. An
+independent verifier found the next-step lines still read today's pace
+beside a plan label; they now read the plan (`planNextBandChange`).
 
 **2026-11-29 — Run notes: where exact team numbers leak (measured) with a staged plan; a parent's fit-report answers (branch `claude/run-notes-fit-server-plan`; docs only).**
 Second pass on Niran's run list, items 8 and 10, neither shipped as code.
