@@ -14,6 +14,14 @@ Never edit or delete an older entry; correct it with a newer one.
 
 *(Entries after 2026-11-22 go here, newest first, above the snapshot.)*
 
+**2026-11-30 — PR #80 closed without merging (Niran; branch `claude/close-pr-80-note`; docs only).**
+Niran's instruction before the demo: close PR #80 (a `canceling` Whop
+membership past its known period end treated as Free, plus a staging billing
+check script; held since 2026-11-29 because it was never proven on staging),
+record its number and last commit, and delete its branch. Last commit
+`f902f2bf4e77ab3895c74ee3135775b8cec756d5`; restore steps in TODO §3. No
+billing code changed on main.
+
 **2026-11-30 — "Below everyone on this roster today (lowest 9.xx)." (Niran; branch `claude/below-roster-line`, PR #107; migration 057, on staging and production).**
 A Good match on a checked team whose number is below every reliable player
 on its roster keeps its label and adds that line on the expanded Schools row

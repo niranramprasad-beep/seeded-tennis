@@ -456,6 +456,21 @@ running the real function there needs the staging service-role key, which
 this machine does not have. Still unknown: whether Whop sends `canceling` in
 practice or `active` + `cancel_at_period_end` (both now keep access).
 
+### PR #80 closed without merging (2026-11-30, Niran) — how to restore it
+
+PR #80, "HOLD until proven on staging: a 'canceling' Whop membership past
+its period end is treated as Free (+ staging billing check script)", was
+closed unmerged on Niran's instruction and its branch
+`claude/whop-canceling-period-end` deleted. Last commit:
+**`f902f2bf4e77ab3895c74ee3135775b8cec756d5`** (5 commits ahead of main
+then; feature commits `f99c520` and `726eba5`). It treated a `canceling`
+membership whose known period end has passed as Free, and added
+`scripts/staging-billing-check.ts` plus `lib/staging-billing-target.ts`
+(never run: they need the staging service-role key). Nothing in it is on
+main. To restore:
+`git push origin f902f2bf4e77ab3895c74ee3135775b8cec756d5:refs/heads/claude/whop-canceling-period-end`
+then reopen PR #80 on GitHub (GitHub keeps the closed PR and its commits).
+
 ### Checkout on an HTTPS preview
 
 8. **Verify checkout on the HTTPS preview.** Locally Whop rejects an

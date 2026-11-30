@@ -20,6 +20,9 @@ Status lines are claims about live systems. Re-check the source each one names.
 - **Week of 2026-11-24:** Herdy is the main developer. Niran is away.
 - **Production** is seededtennis.com, deployed from `main`. Everything through
   PR #61 is live. Gate was green on 2026-11-24 (170 test files, 2,744 tests).
+- **PR #80 closed unmerged (2026-11-30, Niran):** the canceling-past-period-end
+  billing fix and its staging check script; last commit `f902f2b`, restore
+  steps in TODO §3.
 - **Database:** every migration through 057 is on production (057,
   `program_roster_lowest_if_below()`, a function only, for the "Below
   everyone on this roster today" line, applied 2026-11-30 on Niran's go, §J
