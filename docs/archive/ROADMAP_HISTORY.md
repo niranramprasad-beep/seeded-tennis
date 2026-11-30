@@ -14,6 +14,15 @@ Never edit or delete an older entry; correct it with a newer one.
 
 *(Entries after 2026-11-22 go here, newest first, above the snapshot.)*
 
+**2026-11-29 — Overnight contradiction sweep: seven fixes, twelve decisions written up (PRs #92–#98, branch `claude/overnight-sweep-notes`; no migration).**
+Niran's brief, part 2: every page signed out, as a player and as a parent,
+on staging with a disposable account (`fake-night-*@example.com`, scrambled
+afterwards). Each clear bug shipped on its own PR: #92 estimate button
+spacing, #93 tournament checker title, #94 pricing row, #95 parent target
+floor "est.", #96 /plan next-tier wording, #97 Schools program column
+minimum, #98 men's Illinois listed once. The product calls are in TODO §4
+"Overnight sweep 2026-11-29".
+
 **2026-11-29 — A Plan UTR judges all four tiers; estimated labels say so; the expanded row names its line (branch `claude/fit-labels-from-plan`; no migration).**
 Niran's overnight brief, part 1. With a 9.50 Plan UTR the men's Schools
 list read Good match 2 · Stretch 0 · Long shot 107 on the production
