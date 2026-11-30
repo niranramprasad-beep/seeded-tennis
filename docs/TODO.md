@@ -565,7 +565,8 @@ none was changed.
   Good match for the player, Long shot for the parent. Options: let a parent
   read the plan (an RLS-safe function), or say on the parent's screens
   "judged on the estimate, not {name}'s plan UTR".
-- **The "You vs team UTR" header is three lines.** Its column is 260px at
+- **Done 2026-11-30 (Niran: drop the chip).** The chip is gone; rows keep
+  their "est.". Was: **the "You vs team UTR" header is three lines.** Its column is 260px at
   1440 (its minimum); label + "by summer 2028, your plan" + the "Estimate
   unless roster checked" chip need about 490px. Options: drop the chip (each
   row already says "Team est." / "Team avg" and unchecked pills read "est.");
@@ -580,7 +581,8 @@ none was changed.
   dashboard, "Fit uses your estimated UTR … 8.2") and "8.20" (the "Use my
   estimate (8.20)" button, `formatTargetUtr`). Both follow written rules
   (DECISIONS 2026-11-18; `formatTargetUtr`). Pick one for this number.
-- **Fit pill order.** The Schools filter pills and the home tiles run
+- **Done 2026-11-30 (Niran: Safe bet first, like everything else;
+  `FIT_BAND_ORDER`).** Was: **fit pill order.** The Schools filter pills and the home tiles run
   Stretch, Good match, Safe bet (Long shot last); the sort, the legend and
   /methodology run Safe bet → Long shot. The mockup only has the old names.
 - **Outreach says "Seeded doesn't store coach contacts"**, but school pages
