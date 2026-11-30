@@ -3,6 +3,19 @@ import { EmptyCell } from "@/components/seeded/ui/num";
 import type { DiagnosticAnswers } from "@/lib/onboarding/diagnostic";
 import { MONTH_NAMES } from "@/lib/time";
 import { EstimateChip } from "@/components/seeded/ui/data-note";
+import { formatPlayerUtr } from "@/lib/utils";
+import { isUsableUtr } from "@/lib/fit";
+
+/** A typed rating, echoed the way every player rating prints: two decimals
+ *  (Niran, 2026-11-30, D6), so "8.2" reads "8.20" here as it does on every
+ *  other screen. Anything that isn't a usable UTR is echoed as typed; the
+ *  field itself says what's wrong with it. */
+export function typedUtr(text: string): string {
+  const t = text.trim();
+  if (!t) return "—";
+  const v = Number(t);
+  return /^\d+(?:\.\d+)?$/.test(t) && isUsableUtr(v) ? formatPlayerUtr(v) : t;
+}
 
 // Board 20's right-hand column: "Your profile so far" (fills in as they
 // answer) and the dark "Projected UTR, summer before senior year" card.
@@ -28,9 +41,9 @@ export function DiagnosticAside({
   const rows: Array<[string, string, boolean?]> = [
     ["Filling in", answers.role === "parent" ? "Parent" : answers.role === "player" ? "Player" : "—"],
     ["Team", answers.gender === "female" ? "Women's" : answers.gender === "male" ? "Men's" : "—"],
-    ["UTR today", answers.noUtrYet ? "None yet" : answers.utrTodayText.trim() || "—", true],
-    ["About 6 months ago", answers.noUtrYet ? "—" : answers.utrSixMonthsText.trim() || "—", true],
-    ["About a year ago", answers.noUtrYet ? "—" : answers.utrYearText.trim() || "—", true],
+    ["UTR today", answers.noUtrYet ? "None yet" : typedUtr(answers.utrTodayText), true],
+    ["About 6 months ago", answers.noUtrYet ? "—" : typedUtr(answers.utrSixMonthsText), true],
+    ["About a year ago", answers.noUtrYet ? "—" : typedUtr(answers.utrYearText), true],
     ["Graduates", answers.gradYear ? `Class of ${answers.gradYear}` : "—"],
     [
       "Born",
