@@ -33,6 +33,12 @@ const SCHOOL_NAME_ALIASES: Readonly<Record<string, string>> = {
   // catalog says "... at Chapel Hill". The conference requirement keeps
   // UNC Wilmington (CAA) and other UNC campuses apart.
   "north-carolina": "north-carolina-chapel-hill",
+  // The UTR database (Big Ten) says "University of Illinois"; the legacy
+  // catalog says "... Urbana-Champaign". Without this the men's team was
+  // listed twice on /schools, once on its estimate and once on its checked
+  // roster (Niran's sweep, 2026-11-29). The conference requirement keeps
+  // Illinois State and the Chicago campus apart.
+  illinois: "illinois-urbana-champaign",
 };
 
 const FILLER = new Set(["university", "college", "the", "of", "at", "in"]);

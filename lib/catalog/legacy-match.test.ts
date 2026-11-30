@@ -49,6 +49,16 @@ describe("legacyMatchFor", () => {
     );
     expect(legacyMatchFor({ school: "Penn", gender: "men", conference: "Ivy League" }, catalog)?.slug).toBe("penn-m");
   });
+  it("the sheet's 'University of Illinois' is the legacy Urbana-Champaign men's team, listed once (Niran's sweep, 2026-11-29)", () => {
+    const legacy: LegacyLike[] = [
+      { slug: "illinois-m", name: "University of Illinois Urbana-Champaign", gender: "men", conference: "Big Ten" },
+      { slug: "illinois-state-x", name: "Illinois State University", gender: "men", conference: "Missouri Valley" },
+    ];
+    expect(legacyMatchFor({ school: "University of Illinois", gender: "men", conference: "Big Ten" }, legacy)?.slug).toBe("illinois-m");
+    expect(legacyMatchFor({ school: "Illinois State University", gender: "men", conference: "Big Ten" }, legacy)).toBeNull();
+    expect(legacyMatchFor({ school: "University of Illinois", gender: "women", conference: "Big Ten" }, legacy)).toBeNull();
+  });
+
   it("does not match the other gender or another conference", () => {
     expect(legacyMatchFor({ school: "Middlebury", gender: "men", conference: "NESCAC" }, catalog)).toBeNull();
     expect(legacyMatchFor({ school: "Penn", gender: "women", conference: "Ivy League" }, catalog)).toBeNull();
