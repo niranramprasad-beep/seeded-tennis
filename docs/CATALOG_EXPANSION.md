@@ -78,8 +78,9 @@ the size it should move into the database:
   program over time; the newest verified one is current.
 - RLS: readable by everyone, writable only by the service role (a curator
   tool or a reviewed import), never by clients.
-- `lib/fit.ts` and `lib/school-fit.ts` already band by floor and middle and
-  need no new maths. They need the `level` enum (NAIA/JUCO aren't divisions
+- `lib/fit.ts` and `lib/school-fit.ts` label a team by the gap to its
+  average (`team_ranges.mean`, 056; since 2026-11-30, no longer by floor and
+  middle) and need no new maths. They need the `level` enum (NAIA/JUCO aren't divisions
   today), and filters on /schools need the new levels.
 - `UTR_RANGE_SOURCE_LABEL` ("Unverified estimate") becomes per-range: the
   real source and date where one exists, the old label only for the 68
@@ -90,9 +91,10 @@ the size it should move into the database:
 The goal: a typical 5–9 UTR junior sees **at least 10 programs in Target or
 Likely** for their own gender.
 
-A program lands in Target/Likely for a player when its floor is at or below
-their (projected) rating. So for each half-point of UTR from 5 to 9 the
-catalog needs at least ~10–15 programs with a floor at or below it, spread
+A program is a Good match or Safe bet for a player when its team average is
+no more than 0.5 above their (projected) rating (the gap rule, 2026-11-30;
+it was "floor at or below"). So for each half-point of UTR from 5 to 9 the
+catalog needs at least ~10–15 programs averaging within 0.5 above it, spread
 across regions. Using the planning bands above:
 
 - **Men:** about 120–150 programs with floors between 5 and 9.5 — mostly D3

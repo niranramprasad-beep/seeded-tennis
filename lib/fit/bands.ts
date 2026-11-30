@@ -13,7 +13,9 @@ import type { PlayerGender, SchoolLite } from "@/lib/types";
 import {
   classifySchoolFit,
   fitBasis,
+  fitGap,
   type ClosestSchoolResult,
+  type FitTeam,
   type SchoolFitBand,
   type SchoolFitProjectionInput,
   summerBeforeSeniorYear,
@@ -42,11 +44,11 @@ export interface SchoolBandComparison {
  * REALISTIC TARGETS (/plan's "Show realistic targets")
  * ==========================================================================
  * A target is realistic when the ONE estimate — the rating this module
- * projects to the summer before senior year — reaches its competitive
- * floor: the report's recruiting-time band is Target or Likely. A Stretch
- * or a Long shot is by definition below the floor at that estimate (by 1.0
- * or less, or by more). For a player whose summer has begun the recruiting
- * band IS today's band.
+ * projects to the summer before senior year — is no more than 0.5 below the
+ * team number on its row: the report's recruiting-time label is Good match
+ * or Safe bet. A Stretch or a Long shot is by definition further below it
+ * (up to 1.5, or more). For a player whose summer has begun the recruiting
+ * label IS today's.
  *
  * Read from the report built WITHOUT the what-if override: dragging the
  * slider must not change which targets are "realistic" for the player they
@@ -60,10 +62,10 @@ export function isRealisticTarget(report: FitReport | null, slug: string): boole
 /**
  * Band today vs band at the projection, per school. Each rating is banded
  * by the one rule (classifySchoolFit): the label depends only on the rating
- * and the team's floor and middle.
+ * and the team number on the school's row.
  */
 export function compareSchoolBands(
-  schools: Pick<SchoolLite, "slug" | "minCompetitiveUTR" | "avgRosterUTR">[],
+  schools: (Pick<SchoolLite, "slug"> & FitTeam)[],
   currentUtr: number,
   projection: UtrProjection | null
 ): SchoolBandComparison[] {
@@ -97,10 +99,7 @@ export interface BandCounts {
 
 /** Band totals at a given rating. Used to show the before/after the
  * trajectory makes — "2 targets today, 19 by junior year". */
-export function countBands(
-  schools: Pick<SchoolLite, "minCompetitiveUTR" | "avgRosterUTR">[],
-  utr: number
-): BandCounts {
+export function countBands(schools: FitTeam[], utr: number): BandCounts {
   const counts: BandCounts = { likely: 0, target: 0, reach: 0, outOfRange: 0 };
   for (const school of schools) {
     const band = classifySchoolFit(fitBasis(utr), school);
@@ -132,12 +131,12 @@ export interface FitReport {
    * which is the whole point: they cannot disagree. */
   counts: BandCounts;
   /**
-   * "Programs in range" = target + likely. NOT including reach.
+   * "Programs in range" = Good match + Safe bet. NOT including Stretch.
    *
    * This is the product's existing meaning — the trajectory panel has
-   * always read `likely + target` — and it is the honest one: a Reach is
-   * by definition a program you are not yet competitive for, so counting
-   * it as "in range" would inflate every number a family reads. Defined
+   * always read `likely + target` — and it is the honest one: a Stretch is
+   * by definition more than 0.5 below the team's number, so counting it as
+   * "in range" would inflate every number a family reads. Defined
    * once here so the headline, the panel and the tabs cannot drift apart
    * on what the phrase means, which is the drift this whole module exists
    * to stop.
@@ -181,14 +180,14 @@ function sameCounts(a: BandCounts, b: BandCounts): boolean {
  * diagnostic showed them before sign-up. Synthetic points (the homepage's
  * realistic-pace line) are marked and never read as a pace, so a pre-auth
  * visitor still gets typical growth. It decides no label: every label comes
- * from one rating and the team's floor and middle (classifySchoolFit;
- * Niran, D2, 2026-11-30).
+ * from one rating and the team number on the school's row
+ * (classifySchoolFit; Niran, 2026-11-30).
  */
 export function buildFitReport(input: {
   currentUtr: number | null | undefined;
   graduationYear: number;
   gender: PlayerGender;
-  schools: Pick<SchoolLite, "slug" | "minCompetitiveUTR" | "avgRosterUTR">[];
+  schools: (Pick<SchoolLite, "slug"> & FitTeam)[];
   view?: FitView;
   /** Logged history, for the pace the summer estimate is carried at
    *  (recruitingTimeUtr). It decides no label (D2, 2026-11-30). */
@@ -244,15 +243,12 @@ export function buildFitReport(input: {
   if (!utr) return null;
 
   const current = override ?? (input.currentUtr as number);
-  // ONE rule for every label, in every view and in the what-if: the rating's
-  // distance to the team's floor and middle (classifySchoolFit,
-  // STRETCH_GAP_UTR). The Plan UTR judges both views when it applies (Niran,
-  // 2026-11-29); without one, today's rating judges the today view and the
-  // estimate for the summer before senior year judges the recruiting view
-  // (Niran, D2, 2026-11-30). No history and no growth enter a label: until
-  // D2 the no-plan Stretch / Long shot split projected the logged ratings to
-  // that summer, so a player with three or more ratings almost never saw a
-  // Stretch.
+  // ONE rule for every label, in every view: the rating's gap to the team
+  // number on the school's row (classifySchoolFit; Niran, 2026-11-30). The
+  // Plan UTR judges both views when it applies; without one, today's rating
+  // judges the today view and the estimate for the summer before senior
+  // year judges the recruiting view. No history, no growth and no floor
+  // enter a label.
   const todayBasis = fitBasis(current);
   const recruitingBasis = override ? todayBasis : fitBasis(utr.value);
 
@@ -305,15 +301,13 @@ export function buildFitReport(input: {
 
 /**
  * "Closest schools to you" on /plan — read off the fit report, never
- * classified again. Ranked by the real gap from the rating that judged the
- * bands (`report.utr.value`: the planning estimate before the summer before
- * senior year, today's rating after) to each team's estimated average, ties
- * broken by distance to the floor; each row carries the report's own band.
+ * classified again. Ranked by the size of the gap fit is judged on (fitGap:
+ * the rating that judged the labels, `report.utr.value`, against the team
+ * number on each school's row), smallest first, then by name; each row
+ * carries the report's own label.
  *
- * It used to rank and band against TODAY's rating with an uncapped trend
- * (closestSchoolsByUtrGap), so its chips could disagree with the same
- * school's chip on /schools. `catalog` must be the schools the report was
- * built over; a school the report has no band for is left out.
+ * `catalog` must be the schools the report was built over; a school the
+ * report has no label for is left out.
  */
 export function closestSchoolsFromReport(
   report: FitReport | null | undefined,
@@ -326,13 +320,9 @@ export function closestSchoolsFromReport(
   for (const school of catalog) {
     const band = report.bandBySlug.get(school.slug);
     if (!band) continue;
-    out.push({ school, gap: Math.round((school.avgRosterUTR - utr) * 100) / 100, band });
+    out.push({ school, gap: fitGap(utr, school), band });
   }
   return out
-    .sort(
-      (a, b) =>
-        Math.abs(a.gap) - Math.abs(b.gap) ||
-        Math.abs(a.school.minCompetitiveUTR - utr) - Math.abs(b.school.minCompetitiveUTR - utr)
-    )
+    .sort((a, b) => Math.abs(a.gap) - Math.abs(b.gap) || a.school.name.localeCompare(b.school.name))
     .slice(0, limit);
 }

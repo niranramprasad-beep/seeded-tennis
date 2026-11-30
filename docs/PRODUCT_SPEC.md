@@ -17,7 +17,7 @@ read-only view for parents.
   notes.
 
 ## Core loop
-Log UTR → see fit bands against team ranges → pick targets → track coach
+Log UTR → see fit labels against each team's average → pick targets → track coach
 outreach → parent sees progress.
 
 ## Navigation
@@ -31,7 +31,7 @@ avatar menu.
 | Signup / login / reset (email + Google) | Works | Auth rate limits and leaked-password protection are Supabase project settings, not app code |
 | Onboarding + under-13 consent | Enforced in the database (030) | No adulthood verification exists or is claimed |
 | School catalog | 63 ACC and SEC teams with sourced ranges and roster pages (live); other legacy programs carry labelled estimates | More conferences; see `docs/MASTER_ROADMAP.md` |
-| Fit tiers (Safe bet / Good match / Stretch / Long shot) | One code path; one rating against the floor and middle, Stretch within 1.0 of the floor (D2, 2026-11-30); the estimate plans with `min(own pace, 1.5/yr)` | Only as good as the catalog ranges |
+| Fit tiers (Safe bet / Good match / Stretch / Long shot) | One code path; one rating against the team number on the school's row (a checked roster's average, else our estimate): at or above = Safe bet, up to 0.5 below = Good match, up to 1.5 below = Stretch, more = Long shot (Niran, 2026-11-30); the estimate plans with `min(own pace, 1.5/yr)` | Only as good as the catalog ranges |
 | Plan (UTR history, trajectory) | Works | No outlier flag on self-reported entries |
 | Schools browse + detail, targets | Works; Free capped at 3 targets | — |
 | Outreach tracker + coach email draft | Works (Player tier). Every sentence traces to the player's own data; Copy/Gmail stay disabled while any `[ ]` placeholder remains | — |

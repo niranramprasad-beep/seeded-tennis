@@ -24,9 +24,16 @@
 //   3. Any other rated program joins the catalog under its own slug, with
 //      the location from Program Info or null ("Not tracked"), and no US
 //      News rank (null: the sheet has none, and none is invented).
-//   4. Nothing is guessed: the floor is the range's low (lower quartile) and
-//      the middle its middle (median), exactly as bandableRange() hands
-//      classifySchoolFit — one fit-band path.
+//   4. Nothing is guessed: the floor is the range's low (lower quartile),
+//      the middle its middle (median), and `utrRange.mean` its mean — the
+//      number the row shows and classifySchoolFit judges (2026-11-30), the
+//      same one bandableRange() hands it. One fit path.
+//   5. A range stored without an average (from before migration 056) does
+//      not merge: the fit label is judged on the average the row shows, and
+//      a row that could only show its median as "12.xx" would break "same
+//      shown number, same label" (independent verifier, 2026-11-30). The
+//      school keeps its estimate, or stays out of the catalog. None exists
+//      on production or staging; every current sheet range carries a mean.
 
 import type { Division, School } from "@/lib/types";
 import { legacyMatchFor, schoolNameKey } from "./legacy-match";
@@ -50,10 +57,12 @@ export function shortSchoolName(name: string): string {
   return s || name;
 }
 
-/** The sheet importer's range, and only that (rule 1). */
+/** The sheet importer's range, and only that (rule 1) — and only with its
+ * average (rule 5). */
 function sheetRange(p: ImportedProgram, now: Date): TeamRange | null {
   const range = bandableTeamRange(p, now);
   if (!range || range.sourceType !== "hand_curated" || !range.source.startsWith(UTR_DATABASE_SOURCE_PREFIX)) return null;
+  if (range.mean == null) return null; // rule 5
   return range;
 }
 

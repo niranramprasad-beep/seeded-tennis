@@ -119,7 +119,8 @@ describe("(a) every number on the fit report comes from the same arithmetic", ()
     expect(r.canToggle).toBe(true);
     // The point of the projected view: programs that are out of reach for a
     // 13-year-old today become realistic by the time coaches look. (Each
-    // view's labels are the 1.0 gap rule on its own rating; D2, 2026-11-30.)
+    // view's labels are the one gap rule on its own rating: the team number
+    // on the school's row minus that rating; Niran, 2026-11-30.)
     expect(r.recruitingInRange).toBeGreaterThan(r.todayInRange);
     expect(r.recruitingCounts.outOfRange).toBeLessThan(r.todayCounts.outOfRange);
   });
@@ -241,18 +242,21 @@ describe("(b) band classification is reachable only through lib/fit.ts", () => {
     ).toEqual([]);
   });
 
-  it("fitBasis is minted only by lib/fit.ts and the classifier's own module", () => {
+  it("fitBasis is minted only by lib/fit.ts, the classifier's own module and today-actions", () => {
     const libFiles = sourceFiles("lib").filter((f) => !f.includes(".test."));
     const minters = libFiles.filter((f) => /\bfitBasis\s*\(/.test(stripComments(readFileSync(f, "utf8"))));
-    // school-fit.ts defines it; fit.ts owns the decision; school-sort and
-    // today-actions are lib-level helpers that classify on fit.ts's behalf.
+    // school-fit.ts defines it; fit.ts owns the decision; today-actions is
+    // the one lib-level helper that classifies for itself, on TODAY's rating
+    // (the coach-email nudge). lib/school-sort.ts left this list on
+    // 2026-11-30 (Niran's one-gap rule): it orders rows by fitGap and no
+    // longer labels anything, so it must not mint a basis either.
     // "lib/fit.ts" is the fit engine: since the 2026-11-21 split its code is
     // in lib/fit/*.ts (FIT_ENGINE_FILES), so the engine must mint and any
     // file of it counts as "lib/fit.ts"; every other minter is listed.
     const engine = minters.filter((f) => FIT_ENGINE_FILES.includes(f));
     expect(engine.length, "the fit engine mints the basis").toBeGreaterThan(0);
     expect(["lib/fit.ts", ...minters.filter((f) => !FIT_ENGINE_FILES.includes(f))].sort()).toEqual(
-      ["lib/fit.ts", "lib/school-fit.ts", "lib/school-sort.ts", "lib/today-actions.ts"].sort()
+      ["lib/fit.ts", "lib/school-fit.ts", "lib/today-actions.ts"].sort()
     );
   });
 

@@ -6,7 +6,7 @@ import useSWR from "swr";
 import { ArrowLeft, Star } from "lucide-react";
 import type { School } from "@/lib/types";
 import { usePlayer } from "@/lib/context/player-context";
-import { explainSchoolFit, fitGaps, schoolUtrRange, utrToPct } from "@/lib/school-fit";
+import { explainSchoolFit, schoolUtrRange, utrToPct } from "@/lib/school-fit";
 import { StaffDirectoryHint } from "@/components/seeded/ui/staff-directory-hint";
 import { loadCoachOutreach } from "@/lib/db/outreach";
 import { loadUtrEntries, loadUtrEntriesFor } from "@/lib/db/plan";
@@ -20,7 +20,7 @@ import {
 import { loadFamilyPlanStatus, type FamilyPlanStatus } from "@/lib/db/family-plan";
 import { useFitReport } from "@/lib/hooks/use-fit-report";
 import { formatPacePerYear, projectionTargetLabel } from "@/lib/fit";
-import { fitComparisonSentence, judgingRatingFor, rangeCaption, ratingBasisLabel, schoolPageUtrRow, teamRangeCaption, todayRatingFor } from "@/lib/fit-copy";
+import { fitComparisonSentence, judgingRatingFor, rangeCaption, ratingBasisLabel, teamRangeCaption, todayRatingFor, whyBandGapLines } from "@/lib/fit-copy";
 import { ProjectionNote } from "@/components/seeded/ui/projection-note";
 import { DataNote, EstimateChip } from "@/components/seeded/ui/data-note";
 import { PARENT_FIT_BASIS_LINE } from "@/lib/parent-fit-basis";
@@ -148,8 +148,10 @@ export function SeededSchoolDetail({ school, programType, allSchools, roster }: 
   const judgingRating = judgingRatingFor({ report });
   const judgingBasis = judgingRating?.basis ?? null;
   const subjectWho = subjectFirst ?? "You";
-  const utrRow = judgingRating ? schoolPageUtrRow(judgingRating, todayRatingFor(subjectUtr), school, subjectWho) : null;
-  const gaps = judgingValue != null ? fitGaps(judgingValue, school) : null;
+  // Today's gap, when the label was judged on the plan or the estimate. The
+  // judging rating's own gap is the fit sentence above it, so the row never
+  // repeats that sentence (it did, word for word, when judged on today).
+  const todayGapLines = whyBandGapLines(judgingRating, todayRatingFor(subjectUtr), school, subjectWho);
   const range = schoolUtrRange(school);
 
   // One text-and-star control uses the shared target mechanism, including
@@ -168,10 +170,8 @@ export function SeededSchoolDetail({ school, programType, allSchools, roster }: 
   // C8: this row used to extend a regression through the logged ratings
   // and print "8.5 by Jun 1, 2028" two lines above the ProjectionNote's
   // "7.5 for summer 2028" — two projections for one date. It now prints the
-  // report's estimate (the same number). It no longer says whether the
-  // logged pace reaches this team's floor (D2, 2026-11-30): that sentence
-  // was read off the label when a projection split Stretch from Long shot,
-  // and no pace decides a label now.
+  // report's estimate (the same number). No pace decides a label (D2,
+  // 2026-11-30), so the row says nothing about reaching a team's number.
   const whose = subjectFirst ? `${subjectFirst}'s` : "your";
   const Whose = subjectFirst ? `${subjectFirst}'s` : "Your";
   const pace = explanation.pace;
@@ -183,7 +183,7 @@ export function SeededSchoolDetail({ school, programType, allSchools, roster }: 
   const paceSentence = ownPace != null ? ` ${Whose} pace: ${formatPacePerYear(ownPace)}.` : "";
   const paceDescription =
     judging?.source === "plan"
-      ? // A Plan UTR is judged on itself, all four tiers (Niran, 2026-11-29).
+      ? // A Plan UTR is judged on itself, all four labels (Niran, 2026-11-29).
         `Judged on ${whose} plan UTR: ${formatPlayerUtr(judging.value)} by ${projectionTargetLabel(judging.year)}.` +
         paceSentence
       : pace.status !== "ready"
@@ -238,10 +238,10 @@ export function SeededSchoolDetail({ school, programType, allSchools, roster }: 
         <p className="mb-3 text-sm text-stone">{PARENT_FIT_BASIS_LINE}</p>
       )}
 
-      {gaps && judging && explanation.band !== "unverified" && (
+      {todayGapLines.length > 0 && judging && explanation.band !== "unverified" && (
         <FitDriverRow
           label="UTR"
-          description={utrRow?.description ?? ""}
+          description={`${todayGapLines.join(". ")}.`}
         />
       )}
       <FitDriverRow label="Pace" description={paceDescription} />

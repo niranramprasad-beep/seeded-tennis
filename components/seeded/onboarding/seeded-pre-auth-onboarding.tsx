@@ -5,9 +5,10 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import type { Gender, SchoolLite } from "@/lib/types";
 import { programGenderFor } from "@/lib/types";
-import { schoolUtrRange, utrToPct } from "@/lib/school-fit";
+import { schoolUtrRange, teamFitNumber, utrToPct } from "@/lib/school-fit";
 import { buildDiagnosticFitReport, projectionTargetLabel, type FitView } from "@/lib/fit";
 import {
+  fitLabelText,
   SEE_ALL_PROGRAMS,
   closestProgramAbove,
   defaultFitTab,
@@ -87,7 +88,7 @@ export function DiagnosticFitReport({
     () =>
       filtered
         .filter((s) => report?.bandBySlug.get(s.slug) === tab)
-        .sort((a, b) => a.minCompetitiveUTR - b.minCompetitiveUTR),
+        .sort((a, b) => teamFitNumber(a).value - teamFitNumber(b).value),
     [filtered, report, tab]
   );
 
@@ -322,10 +323,11 @@ export function DiagnosticFitReport({
                           </div>
                           {row?.differs && (
                             <div className="mt-1 text-[13px] text-stone">
-                              Today: {BAND_LABEL[row.todayBand] ?? row.todayBand} &rarr; By{" "}
+                              {/* An unchecked team's label keeps its est. mark here too. */}
+                              Today: {fitLabelText(row.todayBand, !s.utrRange)} &rarr; By{" "}
                               {projectionTargetLabel(report.utr.year)}:{" "}
                               <strong className="font-semibold text-ink">
-                                {BAND_LABEL[row.recruitingBand] ?? row.recruitingBand}
+                                {fitLabelText(row.recruitingBand, !s.utrRange)}
                               </strong>
                             </div>
                           )}

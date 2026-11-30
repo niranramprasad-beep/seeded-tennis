@@ -3,10 +3,10 @@
 import { NumText } from "@/components/seeded/ui/num";
 import { PILL_COLUMN_WIDTH } from "@/components/seeded/ui/pill";
 import Link from "next/link";
-import type { ClosestSchoolResult } from "@/lib/school-fit";
+import { teamGapPhrase, type ClosestSchoolResult } from "@/lib/school-fit";
 import { FitBadge } from "@/components/seeded/ui/fit-badge";
 import { StarButton } from "@/components/seeded/ui/star-button";
-import { closestSchoolsMeasuredFrom, teamLineRelation, type JudgingRating } from "@/lib/fit-copy";
+import { closestSchoolsMeasuredFrom, type JudgingRating } from "@/lib/fit-copy";
 
 interface ClosestSchoolsCardProps {
   results: ClosestSchoolResult[];
@@ -20,10 +20,10 @@ interface ClosestSchoolsCardProps {
 }
 
 // Point 4 of the redesign spec: the real catalog schools (not just the
-// player's current targets) with the smallest real UTR gap to their
-// current level — lib/school-fit.ts's closestSchoolsByUtrGap, built on the
-// same classifySchoolFit/avgRosterUTR/minCompetitiveUTR real fields every
-// other fit chip on this page already uses. Each row reuses the same
+// player's current targets) with the smallest gap between the rating fit is
+// judged on and the team average on the school's row — lib/fit.ts's
+// closestSchoolsFromReport, the same gap every fit label on this page is
+// decided by (lib/school-fit.ts fitGap). Each row reuses the same
 // star-to-target mechanism as the target list below, so a player can add
 // one straight from here.
 export function ClosestSchoolsCard({ results, isStarred, onToggleStar, judging }: ClosestSchoolsCardProps) {
@@ -34,7 +34,7 @@ export function ClosestSchoolsCard({ results, isStarred, onToggleStar, judging }
     <div className="mt-5 rounded-card border border-line bg-card p-5 sm:p-6">
       <h2 className="text-lg font-semibold text-ink">Closest schools to you</h2>
       <p className="mt-1 text-[15px] text-stone">
-        The schools in our catalog whose team middle (a checked roster&apos;s median, or our estimated average)
+        The schools in our catalog whose team average (a checked roster&apos;s, or our estimate)
         is nearest {measuredFrom} —
         whether or not they&apos;re on your target list yet.
       </p>
@@ -56,7 +56,7 @@ export function ClosestSchoolsCard({ results, isStarred, onToggleStar, judging }
             </div>
             <div className="flex shrink-0 items-center gap-2">
               <span className="text-[13px] text-stone">
-                <NumText text={teamLineRelation(judging.utr, school.avgRosterUTR, school.utrRange ? "middle" : "average", !school.utrRange)} />
+                <NumText text={teamGapPhrase(judging.utr, school)} />
               </span>
               <FitBadge band={band} plan={judging.basis.kind === "plan"} estimated={!school.utrRange} className={PILL_COLUMN_WIDTH} />
             </div>

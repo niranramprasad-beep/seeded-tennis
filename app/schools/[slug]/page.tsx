@@ -101,11 +101,11 @@ export default async function SchoolDetailPage({
           value: formatTeamAverage(school.utrRange.mean),
         }
       : {
-          label: school.utrRange ? `Team middle UTR (${utrSourceShortLabel(school)})` : `Avg roster UTR (${utrSourceShortLabel(school)})`,
+          label: school.utrRange ? `Team middle UTR (${utrSourceShortLabel(school)})` : `Team average UTR (${utrSourceShortLabel(school)})`,
           value: formatTeamUtr(school.avgRosterUTR),
         },
     {
-      label: school.utrRange ? `Team floor UTR (${utrSourceShortLabel(school)})` : `Min competitive (${utrSourceShortLabel(school)})`,
+      label: school.utrRange ? `Team floor UTR (${utrSourceShortLabel(school)})` : `Team floor UTR (${utrSourceShortLabel(school)})`,
       value: formatTeamUtr(school.minCompetitiveUTR),
     },
     { label: "US News", value: school.usNewsRanking === null ? "Not tracked" : `#${school.usNewsRanking}` },

@@ -1,5 +1,5 @@
-import { FIT_BAND_RULE, FIT_ESTIMATE_SUFFIX, FIT_RANGE_RULE, FitBadge, type FitBand } from "@/components/seeded/ui/fit-badge";
-import { STRETCH_GAP_UTR } from "@/lib/school-fit";
+import { FIT_BAND_RULE, FIT_ESTIMATE_SUFFIX, FIT_TEAM_AVERAGE_RULE, FitBadge, type FitBand } from "@/components/seeded/ui/fit-badge";
+import { GOOD_MATCH_GAP_UTR, STRETCH_GAP_UTR } from "@/lib/school-fit";
 import { RangeBar } from "@/components/seeded/ui/range-bar";
 import { seededButtonVariants } from "@/components/seeded/ui/button";
 import { utrToPct } from "@/lib/school-fit";
@@ -23,7 +23,8 @@ const RANGE_EXAMPLE = { low: 8.8, median: 9.7, mean: 9.64, high: 10.6, you: 9.5 
 // real, dated rosters, count who's graduating, add academics, and give you a
 // band with a confidence level": four claims, none true of the code. Found
 // in the 2026-11-15 overnight pass by reading the page against
-// lib/school-fit.ts. Every sentence below now describes classifySchoolFit(),
+// lib/school-fit.ts. Every sentence below now describes classifySchoolFit()
+// (the gap to the team average on the school's row; Niran, 2026-11-30),
 // schoolUtrRange() and lib/fit.ts as they are. lib/copy-honesty.test.ts
 // holds the phrasings that were removed.
 const REPORT_ERROR_HREF = `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent(
@@ -98,12 +99,12 @@ export function SeededMethodologyView() {
           How Seeded decides which teams are realistic for you.
         </h1>
         <p className="mt-4 max-w-[720px] text-lg leading-[1.55] text-stone">
-          Short version: we compare your UTR to each team&apos;s range and say plainly whether you have a
-          realistic shot: Safe bet, Good match, Stretch or Long shot. Once you set a plan UTR, we judge you at that
+          Short version: we compare your UTR to each team&apos;s average, the number on its row, and say plainly
+          how far apart they are: Safe bet, Good match, Stretch or Long shot. Once you set a plan UTR, we judge you at that
           number for the summer before senior year; until you do, at our estimate for that summer, labelled as an
           estimate &mdash; and top D1 programs often decide earlier, during junior year.
-          Some team ranges come from a hand check of the official roster, with the date; the rest are our
-          estimates, and every range says which it is. We never show a percent chance, because nobody can know that.
+          Some team averages come from a hand check of the official roster, with the date; the rest are our
+          estimates, and every one says which it is. We never show a percent chance, because nobody can know that.
         </p>
 
         <div className="mt-10 flex flex-wrap items-start gap-10 lg:flex-nowrap">
@@ -122,12 +123,13 @@ export function SeededMethodologyView() {
           <div className="min-w-0 max-w-[760px] flex-1">
             <Section id="data-source" number={1} title="Where the data comes from">
               <p className="text-stone">
-                Each team has two numbers that decide how you fit: a floor and a middle. They come from one of two places.
-                For a hand-checked team, a person read the program&apos;s official roster page and each listed
-                player&apos;s public UTR profile, kept only reliable singles ratings, and recorded the date; the floor is
-                the lower quartile of those ratings, the middle their median, the top the highest, and the team average
-                their mean. Those schools say &ldquo;Roster checked&rdquo; with the date. Every other team has an estimated floor and average,
-                entered by hand with no published source or check date, and labelled an estimate wherever it appears.
+                Each team has one number that decides how you fit: its team average, the number on its row. It comes
+                from one of two places. For a hand-checked team, a person read the program&apos;s official roster page
+                and each listed player&apos;s public UTR profile, kept only reliable singles ratings, and recorded the
+                date; the team average is the mean of those ratings. The same ratings give the range the bar draws: the
+                lower quartile, the median and the highest. Those schools say &ldquo;Roster checked&rdquo; with the
+                date. Every other team has an estimated average, entered by hand with no published source or check
+                date, and labelled an estimate wherever it appears.
                 For a hand-checked team we keep the roster and staff as the school publishes them (the table
                 below says exactly what); for every other team no player or coach is stored.
               </p>
@@ -199,7 +201,8 @@ export function SeededMethodologyView() {
                 &ldquo;10.xx&rdquo;: a checked team&apos;s top is its best player&apos;s rating, and its floor and middle
                 can be one player&apos;s, so the exact figure would give a college player&apos;s rating away. The team
                 average is printed exactly, to two decimals: it is the mean of all the reliable ratings, so it is no
-                one player&apos;s. Fit is still judged on the floor and the middle, not the average.
+                one player&apos;s. The bar shows where a team&apos;s players sit; your label is read from the
+                team average alone (section 5).
               </p>
               <div className="mt-4 rounded-card border border-line bg-card p-5 sm:p-6">
                 <RangeBar
@@ -253,24 +256,31 @@ export function SeededMethodologyView() {
                   </div>
                 ))}
               </div>
-              {/* One rule for every rating fit is judged on (Niran, D2, 2026-11-30):
-                  this used to be two tables, the second for a plan UTR, because
-                  without a plan a projection of the logged ratings split Stretch
-                  from Long shot. */}
+              {/* One rule for every team and every rating (Niran, 2026-11-30): the
+                  gap between the rating fit is judged on and the team average on
+                  the school's row. Until then a team's floor and middle decided
+                  the label while the row showed its average. */}
               <p className="mt-5 text-stone">
+                One subtraction decides every label: the team average on the school&apos;s row, minus your rating. At
+                or above the average is a Safe bet. Up to {GOOD_MATCH_GAP_UTR.toFixed(1)} below is a Good match. More
+                than {GOOD_MATCH_GAP_UTR.toFixed(1)} and up to {STRETCH_GAP_UTR.toFixed(1)} below is a Stretch. More
+                than {STRETCH_GAP_UTR.toFixed(1)} below is a Long shot. The same rule for every team, so two teams
+                showing the same number always get the same label, and a team with a higher number never gets a
+                better one.
+              </p>
+              <p className="mt-3 text-stone">
                 &ldquo;Your rating&rdquo; is the one rating your fit is judged on: your plan UTR when you&apos;ve set
                 one; otherwise our estimate for the summer before senior year (section 2), or your rating today once
-                that summer has begun or when you switch your fit report to today. The same rule applies to each.
-                A team you&apos;re below is a Stretch when that rating is {STRETCH_GAP_UTR.toFixed(1)} or less below
-                its floor, and a Long shot when it is more than {STRETCH_GAP_UTR.toFixed(1)} below. Your pace never
-                decides a label: it moves the estimate, and the label is read from where the estimate lands.
+                that summer has begun or when you switch your fit report to today. A parent&apos;s screens use the
+                estimate. Your pace never decides a label: it moves the estimate, and the label is read from where
+                the estimate lands.
               </p>
-              <p className="mt-3 text-stone">{FIT_RANGE_RULE}</p>
+              <p className="mt-3 text-stone">{FIT_TEAM_AVERAGE_RULE}</p>
               <p className="mt-3 text-stone">
-                A label on a team whose roster hasn&apos;t been checked rests on our estimate of its range, and says so:
-                the pill reads &ldquo;{FIT_ESTIMATE_SUFFIX}&rdquo; after the label, and the school&apos;s row says the label is
-                based on an estimate. Each school&apos;s row also prints the line its label turns on: the middle for a
-                Safe bet, the floor for the other three.
+                A label on a team whose roster hasn&apos;t been checked rests on our estimate of its average, and says
+                so: the pill reads &ldquo;{FIT_ESTIMATE_SUFFIX}&rdquo; after the label. Each school&apos;s row states the
+                gap its label came from, like &ldquo;0.47 below the team average of 9.97. Good match.&rdquo; The
+                &ldquo;Fit (best first)&rdquo; sort on the Schools list orders teams by that gap, smallest first.
               </p>
               <p className="mt-3 text-stone">
                 Nothing else changes your fit. Players leaving, academics and your preferences don&apos;t factor
@@ -285,8 +295,8 @@ export function SeededMethodologyView() {
                   the model as if it were running overstated the data. State
                   where we actually are. */}
               <p className="text-stone">
-                A hand-checked range carries its source and the date the roster was read; a range more
-                than a year old stops deciding fit and says so. Every other team UTR range is an{" "}
+                A hand-checked team&apos;s numbers carry their source and the date the roster was read; a check more
+                than a year old stops deciding fit and says so. Every other team&apos;s average and range are an{" "}
                 <strong className="text-ink">unverified estimate</strong>, with no published source or check
                 date, labelled that way wherever it appears. Treat any range as a starting point for a
                 conversation with a coach, not as a roster you can plan around.

@@ -52,9 +52,9 @@ export function formatDrawUtr(value: number): string {
  * 2026-11-27): the whole number only, "10.xx", like every college player's
  * rating on a roster. A checked team's top is its best player's exact
  * rating and its middle can be one player's (a median), so an exact team
- * number would undo the roster banding. Fit math keeps the exact numbers;
- * only what is printed is banded. Never print a team number any other way,
- * nor a distance to one (lib/fit-copy.ts teamLineRelation).
+ * number would undo the roster banding. Only what is printed is banded.
+ * Never print a floor, middle or top any other way, nor a distance to one.
+ * (The AVERAGE prints exactly, and so does a gap to it: formatTeamAverage.)
  */
 export function formatTeamUtr(value: number): string {
   return `${Math.floor(value)}.xx`;
@@ -77,7 +77,9 @@ export function formatTeamUtrRange(min: number, max: number): string {
  * is the one team number printed exactly, to two decimals (Niran,
  * 2026-11-29): a mean is no single player's rating, so it gives none away.
  * Floor, middle and top still go through formatTeamUtr. Pass nothing but a
- * mean here (lib/fit-words.test.ts checks the call sites).
+ * mean here, or a rating derived from the mean alone: the rating a label
+ * starts at, mean − 0.5 or − 1.5 (lib/school-fit.ts labelStartsAt;
+ * lib/fit-words.test.ts checks the call sites).
  */
 export function formatTeamAverage(mean: number): string {
   return mean.toFixed(2);

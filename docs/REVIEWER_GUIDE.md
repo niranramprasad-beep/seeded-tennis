@@ -136,10 +136,14 @@ purpose and keys are in [DATABASE_SPEC.md](DATABASE_SPEC.md).
   likely / target / reach / out-of-range), explained on
   [/methodology](https://seededtennis.com/methodology). One path:
   `classifySchoolFit` in [`lib/school-fit.ts`](../lib/school-fit.ts), one
-  rating against the team's floor and middle — Stretch is 1.0 or less below
-  the floor, Long shot more (`STRETCH_GAP_UTR`; Niran, D2, 2026-11-30). No
-  projection decides a label
-  ([`fit-band-consistency.test.ts`](../lib/fit-band-consistency.test.ts),
+  rating against the team number on the school's row — a checked roster's
+  exact average, an unchecked team's estimate (`teamFitNumber`). At or above
+  it is a Safe bet, up to 0.5 below a Good match, up to 1.5 below a Stretch,
+  more a Long shot (`fitGap`; Niran, 2026-11-30). No floor, middle or
+  projection decides a label; two teams showing the same number always get
+  the same label
+  ([`fit-gap-rule.test.ts`](../lib/fit-gap-rule.test.ts),
+  [`fit-band-consistency.test.ts`](../lib/fit-band-consistency.test.ts),
   [`fit-single-source.test.ts`](../lib/fit-single-source.test.ts)).
 - Bands plan with **min(the player's own pace, 1.5 UTR/year)**
   (`PLANNING_PACE_CAP_PER_YEAR` in [`lib/fit.ts`](../lib/fit.ts)). A faster

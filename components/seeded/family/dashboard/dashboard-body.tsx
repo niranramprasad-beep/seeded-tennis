@@ -9,6 +9,7 @@ import { ChangeFigure } from "@/components/seeded/ui/change-figure";
 import type { BudgetBar, ParentDashboardModel, WeekAction } from "@/lib/parent-dashboard";
 import { formatMoney } from "@/lib/parent-dashboard";
 import { cn, formatPlayerUtr } from "@/lib/utils";
+import { GOOD_MATCH_GAP_UTR } from "@/lib/school-fit";
 import { SeededButton, seededButtonVariants } from "@/components/seeded/ui/button";
 import { EmptyState } from "@/components/seeded/ui/empty-state";
 import { FitBadge } from "@/components/seeded/ui/fit-badge";
@@ -150,7 +151,7 @@ export function DashboardBody({
             {model.chart?.projection && <EstimateChip />}
           </h2>
           {model.chart && (
-            <UtrTrendLegend showEstimate={model.chart.projection != null} showFloor={model.chart.targetFloor != null} />
+            <UtrTrendLegend showEstimate={model.chart.projection != null} showFloor={model.chart.targetStart != null} />
           )}
         </div>
         <div className={L.CHART_PLOT}>
@@ -166,9 +167,10 @@ export function DashboardBody({
         </div>
         <div className={L.CHART_FOOT}>
           {model.chart && <p className="text-[15px] text-ink">{model.chartCaption}</p>}
-          {model.chart?.targetFloor != null && (
+          {model.chart?.targetStart != null && (
             <DataNote className="mt-2">
-              Target-school line: a hand-checked roster for some programs, our estimate for the rest.
+              The line is {GOOD_MATCH_GAP_UTR.toFixed(1)} below the lowest team average on the target list: a hand-checked roster&apos;s average
+              for some programs, our estimate for the rest.
             </DataNote>
           )}
         </div>

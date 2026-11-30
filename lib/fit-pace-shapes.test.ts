@@ -42,7 +42,10 @@ import type { PlayerGender, SchoolLite } from "./types";
 
 const NOW = new Date(2026, 10, 19, 12); // Thu Nov 19 2026, local noon
 
-const school = (slug: string, floor: number, avg: number): SchoolLite =>
+/** An unchecked team: its row shows "Team est. <number>", the one number a
+ *  label is judged against (Niran, 2026-11-30). The floor is on every school
+ *  and no label reads it. */
+const school = (slug: string, number: number): SchoolLite =>
   ({
     id: slug,
     slug,
@@ -54,23 +57,38 @@ const school = (slug: string, floor: number, avg: number): SchoolLite =>
     division: "D1",
     gender: "men",
     usNewsRanking: 50,
-    minCompetitiveUTR: floor,
-    avgRosterUTR: avg,
+    minCompetitiveUTR: number - 1.1,
+    avgRosterUTR: number,
   }) as unknown as SchoolLite;
 
-// Floors chosen around the owner's two numbers: 8.3 and 8.6 sit between the
-// conservative 8.1 and the uncapped 8.9 — the "2 programs flipped to Target"
-// from the audit.
+/** A checked roster (made-up numbers): its row shows "Team avg <mean>"; the
+ *  median and floor are for the range bar only. */
+const checkedSchool = (slug: string, mean: number, median: number, floor: number): SchoolLite =>
+  ({
+    ...school(slug, median),
+    minCompetitiveUTR: floor,
+    utrRange: { low: floor, middle: median, high: median + 1.2, mean, source: "test", sourceUrl: null, sourceDate: "2026-11-25" },
+  }) as SchoolLite;
+
+/** The number on a team's row, read straight off the fixture. */
+const shown = (s: SchoolLite) => s.utrRange?.mean ?? s.avgRosterUTR;
+
+// Team numbers chosen around the owner's two numbers: 9.0 and 9.4 are a
+// Stretch on the conservative 8.1 (0.9 and 1.3 below) and would be a Good
+// match on the uncapped 8.9 (0.1 and 0.5 below) — the "2 programs flipped to
+// Target" from the audit. 8.6 is exactly 0.5 above 8.1; the checked team's
+// 8.37 average is 0.27 above it, under a 9.1 median.
 const CATALOG = [
-  school("elite", 12.3, 13.6),
-  school("high", 10.4, 11.5),
-  school("flip-a", 8.3, 9.4),
-  school("flip-b", 8.6, 9.8),
-  school("mid", 7.6, 8.8),
-  school("near", 6.8, 7.9),
-  school("low", 5.2, 6.4),
+  school("elite", 13.6),
+  school("high", 11.5),
+  school("flip-a", 9.0),
+  school("flip-b", 9.4),
+  school("mid", 8.6),
+  checkedSchool("checked", 8.37, 9.1, 7.7),
+  school("near", 7.9),
+  school("low", 6.4),
 ];
-const TARGETS = ["elite", "flip-a", "flip-b", "near"];
+const TARGETS = ["elite", "flip-a", "flip-b", "checked", "near"];
 
 interface Shape {
   name: string;
@@ -171,10 +189,19 @@ describe("every screen shows the same conservative number and the same bands", (
       });
 
       it("/schools: the rows' chips and the 'Fit' sort read the same bands", () => {
-        const sorted = sortSchoolsForSeeded(CATALOG, "fit", value, (sch) => report.bandBySlug.get(sch.slug) ?? null);
+        // The sort takes the report's rating and orders by the gap the chips
+        // were judged on, so the rows run Safe bet → Long shot.
+        const sorted = sortSchoolsForSeeded(CATALOG, "fit", value);
         const RANK = { likely: 0, target: 1, reach: 2, "out-of-range": 3 } as const;
         const ranks = sorted.map((sch) => RANK[bands[sch.slug] as keyof typeof RANK]);
         expect(ranks).toEqual([...ranks].sort((a, b) => a - b));
+        // Lowest team number first: the checked team is placed by its
+        // average, not its median.
+        expect(sorted.map((sch) => sch.slug)).toEqual(["low", "near", "checked", "mid", "flip-a", "flip-b", "high", "elite"]);
+        // 'Gap' reads the same number: nearest team first, on either side.
+        const hundredthsAway = (sch: SchoolLite) => Math.abs(Math.round(shown(sch) * 100) - Math.round(value * 100));
+        const byGap = sortSchoolsForSeeded(CATALOG, "gap", value).map(hundredthsAway);
+        expect(byGap).toEqual([...byGap].sort((a, b) => a - b));
       });
 
       it("/today: the targets-only report gives the same bands, on-track count and note number", () => {
@@ -191,10 +218,18 @@ describe("every screen shows the same conservative number and the same bands", (
       });
 
       it("/plan: closest schools, realistic targets and the chart all read the report", () => {
-        for (const row of closestSchoolsFromReport(report, CATALOG, 5)) {
+        const closest = closestSchoolsFromReport(report, CATALOG, 5);
+        expect(closest).toHaveLength(5);
+        for (const row of closest) {
           expect(row.band).toBe(bands[row.school.slug]);
-          expect(row.gap).toBe(Math.round((row.school.avgRosterUTR - value) * 100) / 100);
+          // The gap fit is judged on: the number on the team's row (a checked
+          // team's average, never its median) minus the report's rating.
+          expect(row.gap).toBe(Math.round((shown(row.school) - value) * 100) / 100);
         }
+        // Nearest team number first, on either side; a tie goes by name.
+        const hundredthsAway = (sch: SchoolLite) => Math.abs(Math.round(shown(sch) * 100) - Math.round(value * 100));
+        const nearest = [...CATALOG].sort((a, b) => hundredthsAway(a) - hundredthsAway(b) || a.name.localeCompare(b.name)).slice(0, 5);
+        expect(closest.map((row) => row.school.slug)).toEqual(nearest.map((sch) => sch.slug));
         for (const sch of CATALOG) {
           expect(isRealisticTarget(report, sch.slug)).toBe(["target", "likely"].includes(bands[sch.slug]));
         }
@@ -258,14 +293,22 @@ describe("the fast recent jump (owner's audit) in numbers", () => {
   });
 
   it("the two programs the uncapped pace flipped to Target are not Target", () => {
-    // 8.3 and 8.6 floors sit between 8.1 (plan) and 8.9 (upside).
+    // 9.0 and 9.4 on the rows: within 0.5 of the 8.9 upside, not of the 8.1 plan.
     expect(report.bandBySlug.get("flip-a")).not.toBe("target");
     expect(report.bandBySlug.get("flip-b")).not.toBe("target");
-    expect(report.bandBySlug.get("mid")).toBe("target"); // 7.6 floor: within the plan
-    // ...they are judged on the capped 8.1, not the 8.9 upside: 0.2 and 0.5
-    // below the floor, so a Stretch (1.0 or less below; D2, 2026-11-30).
+    expect(report.bandBySlug.get("mid")).toBe("target"); // 8.6: exactly 0.5 above the plan
+    expect(report.bandBySlug.get("checked")).toBe("target"); // avg 8.37: 0.27 above it (its 9.1 median is 1.0 above)
+    // ...they are judged on the capped 8.1, not the 8.9 upside: 0.9 and 1.3
+    // below the team number, so a Stretch (more than 0.5, up to 1.5 below;
+    // Niran, 2026-11-30).
     expect(report.bandBySlug.get("flip-a")).toBe("reach");
     expect(report.bandBySlug.get("flip-b")).toBe("reach");
+    // The fixture does what it says: judged on the 8.9 upside instead, both
+    // would be a Good match.
+    const onUpside = buildFitReport({ ...subject(s), schools: CATALOG, planUtr: report.utr.upside!.value })!;
+    expect(onUpside.utr.value).toBe(8.9);
+    expect(onUpside.bandBySlug.get("flip-a")).toBe("target");
+    expect(onUpside.bandBySlug.get("flip-b")).toBe("target");
   });
 
   it("the onboarding diagnostic shows the same upside wording for its own answers", () => {

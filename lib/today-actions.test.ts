@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
+import { readFileSync } from "node:fs";
 import { buildTodayActions, buildThisWeekItems, daysSince, isSundayCheckinDue } from "./today-actions";
-import type { SchoolLite } from "./types";
+import { extraSchools } from "./db/schools-data-extra";
+import type { SchoolLite, SchoolUtrRange } from "./types";
 
 function school(overrides: Partial<SchoolLite>): SchoolLite {
   return {
@@ -25,19 +27,110 @@ function school(overrides: Partial<SchoolLite>): SchoolLite {
 
 const NOW = new Date("2026-11-08T12:00:00Z");
 
+/** A checked roster's range. Only `mean` decides a label (Niran,
+ *  2026-11-30); the floor, median and top are carried, not read. */
+function checkedRange(over: Partial<SchoolUtrRange>): SchoolUtrRange {
+  return {
+    low: 9.4,
+    middle: 10.4,
+    high: 11.2,
+    mean: 9.97,
+    source: "Hand-curated from public sources: Test source",
+    sourceUrl: null,
+    sourceDate: "2026-11-01",
+    ...over,
+  };
+}
+
+// The email nudge is judged on TODAY's rating by the one fit rule (Niran,
+// 2026-11-30): the team number on the school's row minus the rating. 0.5 or
+// less below it (a Good match or a Safe bet) gets the nudge; a team's floor
+// decides nothing. The fixtures below set floors that the OLD rule (floor and
+// middle) would have judged the other way, so each test fails if a floor is
+// read again.
 describe("buildTodayActions", () => {
   it("surfaces a newly-qualifying school with no outreach row as an email action", () => {
-    const target = school({ slug: "middlebury", shortName: "Middlebury", minCompetitiveUTR: 8.8, avgRosterUTR: 10.6 });
+    // 0.40 below the team's estimate, and BELOW its floor (9.6): the old rule
+    // called that a Stretch and sent no nudge.
+    const target = school({ slug: "middlebury", shortName: "Middlebury", minCompetitiveUTR: 9.6, avgRosterUTR: 9.8 });
     const actions = buildTodayActions(9.4, [target], {}, NOW);
     expect(actions).toHaveLength(1);
-    expect(actions[0]).toMatchObject({ kind: "email", id: "email-middlebury" });
-    expect(actions[0].title).toContain("Middlebury");
+    expect(actions[0]).toMatchObject({ kind: "email", id: "email-middlebury", title: "Email the Middlebury coach" });
+    // The sentence is the subtraction a reader can do from the two numbers
+    // in it, on an unchecked team's estimate (one decimal, said to be one).
+    expect(actions[0].description).toBe("Your UTR today (9.40) is 0.40 below the estimated team average of 9.8.");
+  });
+
+  it("the nudge starts exactly 0.5 below the team number, whatever the floor is", () => {
+    const at = (utr: number, avgRosterUTR: number) =>
+      buildTodayActions(utr, [school({ slug: "edge", shortName: "Edge", minCompetitiveUTR: 1, avgRosterUTR })], {}, NOW);
+    expect(at(9.3, 9.8)).toHaveLength(1); // exactly 0.50 below: a Good match
+    expect(at(9.3, 9.8)[0].description).toBe("Your UTR today (9.30) is 0.50 below the estimated team average of 9.8.");
+    expect(at(9.29, 9.8)).toHaveLength(0); // 0.51 below: a Stretch
+    // At or above the team number is a Safe bet, and the sentence says which side.
+    expect(at(9.8, 9.8)[0].description).toBe("Your UTR today (9.80) is at the estimated team average of 9.8.");
+    expect(at(10.1, 9.8)[0].description).toBe("Your UTR today (10.10) is 0.30 above the estimated team average of 9.8.");
   });
 
   it("does not suggest emailing a school still out of reach", () => {
-    const target = school({ slug: "emory", minCompetitiveUTR: 9.8, avgRosterUTR: 11.6 });
-    const actions = buildTodayActions(9.4, [target], {}, NOW);
-    expect(actions).toHaveLength(0);
+    // A Long shot: 2.2 below the team number.
+    const far = school({ slug: "emory", minCompetitiveUTR: 9.8, avgRosterUTR: 11.6 });
+    expect(buildTodayActions(9.4, [far], {}, NOW)).toHaveLength(0);
+    // A Stretch: 1.2 below the team number. 9.4 is ABOVE this team's floor
+    // (8.8), which the old rule called in range and nudged.
+    const stretch = school({ slug: "middlebury", shortName: "Middlebury", minCompetitiveUTR: 8.8, avgRosterUTR: 10.6 });
+    expect(buildTodayActions(9.4, [stretch], {}, NOW)).toHaveLength(0);
+  });
+
+  it("a checked roster is judged on its exact average, never its median", () => {
+    // Average 9.97, median 10.4. At 9.50 the average is 0.47 away (a Good
+    // match) and the median 0.90 away (a Stretch): only the average nudges.
+    const checked = school({ slug: "checked", shortName: "Checked", minCompetitiveUTR: 9.4, avgRosterUTR: 10.4, utrRange: checkedRange({}) });
+    const actions = buildTodayActions(9.5, [checked], {}, NOW);
+    expect(actions).toHaveLength(1);
+    expect(actions[0].description).toBe("Your UTR today (9.50) is 0.47 below the team average of 9.97.");
+    // And the other way round: average 10.4, median 9.97. The median would
+    // nudge at 9.50; the average (0.90 away) does not.
+    const high = school({ slug: "high", avgRosterUTR: 9.97, utrRange: checkedRange({ middle: 9.97, mean: 10.4 }) });
+    expect(buildTodayActions(9.5, [high], {}, NOW)).toHaveLength(0);
+  });
+
+  it("the sentence states the gap and never a label word", () => {
+    // The pill on the school's row is judged on the Plan UTR or the estimate
+    // and may read differently, so this line names no label of its own.
+    const schools = [
+      school({ slug: "est", shortName: "Est", avgRosterUTR: 9.8 }),
+      school({ slug: "avg", shortName: "Avg", avgRosterUTR: 10.4, utrRange: checkedRange({}) }),
+      school({ slug: "above", shortName: "Above", avgRosterUTR: 9.0 }),
+    ];
+    const actions = buildTodayActions(9.5, schools, {}, NOW);
+    expect(actions).toHaveLength(3);
+    for (const a of actions) {
+      expect(a.description).toMatch(/^Your UTR today \(9\.50\) is /);
+      expect(a.description).not.toMatch(/Safe bet|Good match|Stretch|Long shot|Likely|Target|Reach|in range|competitive range|floor/i);
+    }
+  });
+
+  it("the homepage's example Today card is this function's output for Emory women's at 9.90", () => {
+    // components/seeded/home/seeded-home-view.tsx hard-codes the example
+    // card's sentence. It is pinned to the code here: if the legacy catalog's
+    // estimate for Emory changes, or the wording does, this fails the build
+    // instead of the homepage going stale.
+    const emoryW = extraSchools.find((s) => s.slug === "emory-w")!;
+    expect(emoryW).toBeDefined();
+    const actions = buildTodayActions(9.9, [emoryW], {}, NOW);
+    expect(actions).toHaveLength(1);
+    const [action] = actions;
+    expect(action.kind).toBe("email");
+    expect(action.title).toBe("Email the Emory coach");
+
+    const home = readFileSync("components/seeded/home/seeded-home-view.tsx", "utf8");
+    // The card under that title, and the sentence inside it, read from the
+    // source: the title and the body are one <ProductShotAction>.
+    const card = home.match(/<ProductShotAction\s+title="Email the Emory coach"\s+body="([^"]*)"/);
+    expect(card, "the homepage's example Emory card").not.toBeNull();
+    expect(card![1]).toBe(action.description);
+    expect(home).toContain(`body="${action.description}"`);
   });
 
   it("surfaces an overdue follow-up for a contacted school with no reply after 10+ days", () => {

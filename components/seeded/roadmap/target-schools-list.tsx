@@ -144,10 +144,12 @@ export function TargetSchoolsList({
             planUtr: onPlan ? judging.utr : null,
           });
           const range = schoolUtrRange(s);
-          // "0.3 below the team average", never a signed "+0.3 to their
-          // roster average" (A-007; it could print "+0.0"). The band picks
-          // which line matters; teamLineRelation says which side.
-          const band = reportBandBySlug?.get(s.slug) ?? explanation.band;
+          // "0.47 below the team average of 9.97", never a signed "+0.3 to
+          // their roster average" (A-007; it could print "+0.0"): the gap
+          // the label was decided by (teamGapPhrase).
+          // The report's label or none: never one classified here on a
+          // different rating from the gap printed under it.
+          const band = reportBand ?? "unverified";
           const gapLabel = targetRowGapSentence(judging, s, band);
 
           return (
@@ -204,9 +206,10 @@ export function TargetSchoolsList({
                 youBasis={judging ? ratingBasisLabel(judging.basis) : null}
               />
               <p className="text-xs text-stone">
-                {gapLabel}
-                {/* The next tier and its line; no pace verdict (D2). */}
-                {explanation.nextBand && nextTierSuffix(explanation.nextBand)}
+                {/* The gap, then the next label and the rating it starts at; no
+                    pace verdict (D2). One sentence: "… of 10.30 · Good match
+                    at 9.80." (it read "… of 10.3. · Good match at …"). */}
+                {explanation.nextBand && reportBand ? `${gapLabel.replace(/\.$/, "")}${nextTierSuffix(explanation.nextBand)}.` : gapLabel}
               </p>
             </li>
           );

@@ -142,8 +142,8 @@ export function diagnosticProjection(input: {
 
 /**
  * The onboarding diagnostic's whole fit report: its projection, and the
- * bands judged at exactly that number, by the one rule the app uses: the
- * rating's distance to each team's floor and middle (Niran, D2,
+ * labels judged at exactly that number, by the one rule the app uses: the
+ * rating's gap to the team number on each school's row (Niran,
  * 2026-11-30). The answered past ratings set the projection's pace; they
  * decide no label.
  */
@@ -153,7 +153,7 @@ export function buildDiagnosticFitReport(input: {
   yearAgoUtr?: number | null;
   graduationYear: number;
   gender: PlayerGender;
-  schools: Pick<SchoolLite, "slug" | "minCompetitiveUTR" | "avgRosterUTR">[];
+  schools: Pick<SchoolLite, "slug" | "avgRosterUTR" | "utrRange">[];
   view?: FitView;
   now?: Date;
 }): { projection: DiagnosticProjection; report: FitReport } | null {

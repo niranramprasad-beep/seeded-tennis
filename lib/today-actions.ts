@@ -6,7 +6,7 @@
 // scores a tournament a family types in by hand, not a live calendar.
 import { formatPlayerUtr, plural } from "@/lib/utils";
 import type { SchoolLite } from "@/lib/types";
-import { classifySchoolFit, fitBasis } from "@/lib/school-fit";
+import { classifySchoolFit, fitBasis, teamGapPhrase } from "@/lib/school-fit";
 import type { OutreachStatusMapDated } from "@/lib/db/outreach";
 import { localDateKey, parseLocalDate } from "@/lib/time";
 
@@ -49,16 +49,18 @@ export function buildTodayActions(
     const fit = classifySchoolFit(fitBasis(playerUtr), school);
 
     if (!entry) {
-      // Neither a Stretch (below the floor by 1.0 or less) nor a Long shot
-      // (more than 1.0 below) is ready for a coach email yet — only Good
-      // match / Safe bet schools get the nudge.
+      // Judged on TODAY's rating, by the one rule (classifySchoolFit): a
+      // coach reads the rating a player has now, so the nudge waits until
+      // today's rating is no more than 0.5 below the team average. The
+      // sentence states that gap and no label — the pill on this school's
+      // row is judged on the Plan UTR or the estimate and may read better.
       if (fit === "target" || fit === "likely") {
         emails.push({
           id: `email-${school.slug}`,
           kind: "email",
           school,
           title: `Email the ${school.shortName} coach`,
-          description: `Your UTR (${formatPlayerUtr(playerUtr)}) is inside ${school.shortName}'s competitive range.`,
+          description: `Your UTR today (${formatPlayerUtr(playerUtr)}) is ${teamGapPhrase(playerUtr, school)}.`,
           minutes: 10,
         });
       }

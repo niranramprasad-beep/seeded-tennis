@@ -7,6 +7,81 @@ Newest first.
 
 ---
 
+## 2026-11-30 — The fit label is the gap to the team number on the row (Niran's brief)
+
+Niran, 2026-11-30: "Today the label is decided by a team's floor and middle,
+but the row shows the team average. Estimated teams have guessed floors far
+below their shown estimate, so 'est. 10.5' and 'avg 10.5' get different
+labels for the same player." The new rule, for every team, checked or
+estimated: compare the player's number to the team number shown on the row
+(the exact mean for a checked team, the estimate for the rest). At or above
+it is a Safe bet; up to 0.5 below, a Good match; more than 0.5 and up to 1.5
+below, a Stretch; more than 1.5 below, a Long shot. The player's number is
+the Plan UTR if one is saved, otherwise the estimate; parents use the
+estimate. **This replaces the floor-based plan rule (2026-11-29), the
+no-plan rule (D2, below) and decisions D1 ("Safe bet on the middle, leave as
+is") and D2.** Calls made inside it:
+
+- **"The number shown on the row" is taken literally.** `teamFitNumber`
+  reads the team number through the row's own formatter (a mean to two
+  decimals, an estimate to one) and `fitGap` subtracts the player's rating
+  as printed (two decimals), in whole hundredths. So the two promises hold
+  exactly, not approximately: same shown number, same label; a higher shown
+  number, never a better label (`lib/fit-gap-rule.test.ts`). It also means
+  the gap in a sentence is the subtraction a reader can do from the two
+  numbers on screen, and 10.6 − 9.1 is 1.5, not 1.4999999999999996.
+- **Both bounds are inclusive**: exactly 0.5 below is a Good match, exactly
+  1.5 below a Stretch ("up to").
+- **A checked roster stored without an average** (a range from before
+  migration 056) does not merge into the catalog any more
+  (`lib/catalog/merge.ts` rule 5): its row could only show its median as
+  "12.xx", and two "12.xx" rows could get two labels. The school keeps its
+  estimate or stays out. None exists: all 202 current ranges on production
+  and on staging carry a mean (checked 2026-11-30). `teamFitNumber` still
+  has a median branch for a team that arrives another way; it says only the
+  side ("below the middle of the team's roster (12.xx)"), names no next
+  step and draws no line, because an exact distance to a median would give
+  one player's rating away (independent verifier, 2026-11-30).
+- **Floors, middles and tops are still stored and still drawn.** The range
+  bar and its tooltip are unchanged, as asked; the compare drawer still
+  lists them. They decide no label, and no sentence says they do.
+- **"Fit (best first)" sorts by the signed gap, smallest first**: the team
+  the rating clears by the most, down to the team furthest above it. Since
+  the label is a function of the same gap, the rows also run Safe bet → Long
+  shot. "Gap (closest first)" sorts by the size of the gap.
+- **Every explanation states the gap, then the label**, in Niran's words:
+  "Your plan UTR (9.50 by summer 2027) is 0.47 below the team average of
+  9.97. Good match." It dropped the "a realistic shot / not a realistic
+  shot" tail of 2026-11-27 to match his example. An unchecked team reads
+  "… below the estimated team average of 10.5. Good match (est.)." plus the
+  estimate sentence; the pill keeps "est.".
+- **"What would move it" goes one label up**, to the rating that label
+  starts at (`labelStartsAt`): Long shot → Stretch at the team number − 1.5,
+  Stretch → Good match at − 0.5, Good match → Safe bet at the team number.
+  It used to send both Stretch and Long shot to the floor. A checked team's
+  line prints exactly (it is derived from the average, which already
+  prints); an estimate's as "est. 10.0".
+- **Today's "Email the coach" nudge still judges TODAY's rating**, by the
+  same function. A coach reads the rating a player has now; nudging on a
+  Plan UTR would tell a 6.0 player with an 11.0 plan to email teams
+  averaging 11. Its sentence states today's gap and no label, so it cannot
+  contradict the pill on the same school (judged on the plan or estimate).
+- **The parent dashboard's chart line** was "where target schools start"
+  (the lowest target floor). It is now "A Good match starts at": 0.5 below
+  the lowest team number on the child's list, with the captions reworded.
+- **The tournament checker** does not use school fit; nothing changed there.
+- **What the rule costs, measured on production (2026-11-30):** on 33 of the
+  202 checked teams (10 men's, 23 women's) a player rated below that team's
+  lowest reliable rostered player is now a Good match (26 counting every
+  listed rating, reliable or not), because the lowest player sits within 0.5
+  of the average. Under the floor rule a Good match was by definition at or
+  above the lower quartile. Label counts before and after are in
+  `docs/archive/ROADMAP_HISTORY.md`.
+- **Undo**: revert the PR; the floor fields were never removed from the
+  data, so the old rule needs no migration either way.
+
+---
+
 ## 2026-11-30 — Without a Plan UTR, the same 1.0 rule on the estimate (Niran, D2)
 
 Niran, 2026-11-30 (D2 of the overnight sweep's decisions): "With no Plan

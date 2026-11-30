@@ -1,54 +1,47 @@
-// Buckets a school into a fit band for a given player — the one place this
-// math happens (see lib/time.ts for the equivalent pattern around grade
-// math). Shared by the homepage's live fit-calculator preview, onboarding's
-// fit report, the Schools browser, School Profile, and Today's action list;
-// all of them should always agree.
+// Gives a school a fit label for a given player — the one place this math
+// happens (see lib/time.ts for the equivalent pattern around grade math).
+// Shared by the homepage's live fit-calculator preview, onboarding's fit
+// report, the Schools browser, School Profile, compare, Plan, Today and the
+// parent screens; all of them always agree.
 //
 // ---------------------------------------------------------------------
-// WHAT'S REAL vs APPROXIMATED (read this before changing the thresholds)
+// THE RULE (Niran, 2026-11-30) — read this before changing the thresholds
 // ---------------------------------------------------------------------
-// The real methodology (see /methodology) is a 4-band model: Safe bet /
-// Good match / Stretch / Long shot (internal keys likely / target / reach /
-// out-of-range), judged on ONE rating — the basis — against two team lines:
-//   at or above the middle                 = Safe bet
-//   at or above the floor                  = Good match
-//   below the floor by STRETCH_GAP_UTR (1.0) or less = Stretch
-//   more than STRETCH_GAP_UTR below the floor        = Long shot
-// The same rule for every basis (Niran, 2026-11-29 for a Plan UTR; D2,
-// 2026-11-30 for the estimate and today's rating). Which rating is the basis
-// — the Plan UTR, the estimate for the summer before senior year, or today's
-// rating — is lib/fit.ts's decision, not this file's. No projection decides
-// any label: until 2026-11-30, without a Plan UTR, Stretch vs Long shot was
-// decided by projecting the logged history to the summer before senior year,
-// so a player with three or more ratings almost never saw a Stretch.
+// One number for the player, one number for the team, and the gap between
+// them. The team number is THE ONE PRINTED ON THE SCHOOL'S ROW
+// (`teamFitNumber`): a checked roster's exact average (`utrRange.mean`,
+// "Team avg 9.97"), an unchecked team's estimate (`avgRosterUTR`,
+// "Team est. 10.5"). The gap is team number − player number:
+//   0 or less (at or above the team number)   = Safe bet
+//   more than 0, up to GOOD_MATCH_GAP_UTR 0.5 = Good match
+//   more than 0.5, up to STRETCH_GAP_UTR 1.5  = Stretch
+//   more than 1.5                             = Long shot
+// (internal keys likely / target / reach / out-of-range). The same rule for
+// every team, checked or estimated, and for every rating fit is judged on.
+// Which rating that is — the Plan UTR, the estimate for the summer before
+// senior year, or today's rating — is lib/fit.ts's decision, not this
+// file's. Nothing is projected here and no history is read.
 //
-// Fully real today:
-//   - Both boundaries read straight from each school's real
-//     `avgRosterUTR` (middle) / `minCompetitiveUTR` (floor).
+// Both numbers are compared AS PRINTED (the player's to two decimals, a
+// checked average to two, an estimate to one), in whole hundredths. So two
+// teams whose rows show the same number always get the same label, a higher
+// team number never gets a better label, and the gap a sentence states
+// ("0.47 below the team average of 9.97") is the subtraction a reader can do
+// from the two numbers on screen.
 //
-// Approximated / honestly incomplete, because the school data model
-// (lib/types.ts's School/SchoolLite) only carries TWO real UTR reference
-// points per school — `minCompetitiveUTR` and `avgRosterUTR` — not a real
-// per-player roster:
-//   - There is no real "high" value. `schoolUtrRange()` below mirrors the
-//     gap below the average to above it as the most defensible symmetric
-//     estimate from data we actually have — it is NOT a recorded team
-//     maximum. Every caller that displays it captions it as a plain numeric
-//     range ("team 8.8–10.6"), never as a verified high, so it doesn't
-//     overclaim.
-//   - There are no per-player reliability flags, no real roster-verified
-//     date, no real Confidence (High/Medium/Low), and no real
-//     players-leaving count. None of those are fabricated anywhere in this
-//     file or its callers — where the product needs them, it shows "Not
-//     tracked" (see DataChip usage in the Schools browser / School Profile)
-//     instead of making a number up.
+// What this replaced: until 2026-11-30 the label was decided by the team's
+// floor and middle (`minCompetitiveUTR`, and `avgRosterUTR` as a median)
+// while the row showed the average. An estimated team's guessed floor sat
+// far below its shown estimate, so "est. 10.5" and "avg 10.5" gave the same
+// player different labels. The floor, middle and top are still real data —
+// the range bar draws them — but they decide no label.
 import type { SchoolLite, PlayerGender } from "@/lib/types";
 import type { FitBand } from "@/components/seeded/ui/fit-badge";
 import type { UtrDataPoint } from "@/lib/utr-projection";
 import { getSummerBeforeGradeYear, formatDate, localDateKey } from "@/lib/time";
 import { academicTier } from "@/lib/school-academics";
 import { regionForState } from "@/lib/school-regions";
-import { formatPlayerUtr, formatTeamEstimate, formatTeamUtr } from "@/lib/utils";
+import { formatPlayerUtr, formatTeamAverage, formatTeamEstimate, formatTeamUtr } from "@/lib/utils";
 import { seniorSummerPhase, seniorSummerVerb } from "@/lib/senior-summer";
 
 export type SchoolFitBand = Exclude<FitBand, "unverified">;
@@ -101,32 +94,14 @@ export function summerBeforeSeniorYear(graduationYear: number): Date {
  * stories at once — "0 programs in range", "Reach 37", "20 by junior year".
  * Every one of those numbers was individually correct.
  *
- * It carries the rating and nothing else (D2, 2026-11-30): the label
- * depends only on this rating and the team's floor and middle. It used to
- * carry the logged history that split Stretch from Long shot, and a `plan`
- * flag that switched the gap rule on; every basis now uses the gap rule.
+ * It carries the rating and nothing else: the label depends only on this
+ * rating and the team number printed on the school's row (teamFitNumber).
  */
 declare const FIT_BASIS_BRAND: unique symbol;
 
 export interface FitBasis {
   readonly [FIT_BASIS_BRAND]: true;
   readonly utr: number;
-}
-
-/**
- * How far below a team's floor the judged rating may sit and still be a
- * Stretch, in UTR: 1.0 or less below is a Stretch, more than 1.0 below is a
- * Long shot. Inclusive: exactly 1.0 below is a Stretch. One rule for every
- * basis — the Plan UTR (Niran, 2026-11-29) and, with no plan, the estimate
- * or today's rating (Niran, D2, 2026-11-30).
- */
-export const STRETCH_GAP_UTR = 1.0;
-
-/** True when `utr` is no more than STRETCH_GAP_UTR below `floor`. Compared
- *  with a tiny tolerance: 10.6 − 9.6 is 0.9999999999999996 in floating
- *  point, and a floor typed as 10.60 must not flip on that. */
-function withinStretchGap(utr: number, floor: number): boolean {
-  return floor - utr <= STRETCH_GAP_UTR + 1e-9;
 }
 
 /**
@@ -139,20 +114,91 @@ export function fitBasis(utr: number): FitBasis {
   return { utr } as unknown as FitBasis;
 }
 
+/** How far below the team number a rating may sit and still be a Good
+ *  match, in UTR. Inclusive: exactly 0.5 below is a Good match. */
+export const GOOD_MATCH_GAP_UTR = 0.5;
+
+/** How far below the team number a rating may sit and still be a Stretch.
+ *  Inclusive: exactly 1.5 below is a Stretch; more is a Long shot. */
+export const STRETCH_GAP_UTR = 1.5;
+
+/** What a team must carry to be given a label: the two fields its row's
+ *  number is read from. A checked roster has `utrRange`; an unchecked team
+ *  has only Seeded's estimate in `avgRosterUTR`. */
+export interface FitTeam {
+  avgRosterUTR: number;
+  utrRange?: { mean: number | null };
+}
+
+export interface TeamFitNumber {
+  /** The number fit is judged against, exactly as the row prints it. */
+  value: number;
+  /**
+   * "average": a checked roster's exact mean (utrRange.mean), two decimals.
+   * "estimate": an unchecked team's estimate (avgRosterUTR), one decimal.
+   * "middle": a checked roster stored without a mean (a range from before
+   *   migration 056). The catalog merge refuses such a range
+   *   (lib/catalog/merge.ts rule 5), so no screen reaches this; it is here
+   *   so a team that arrives another way is still judged on a real number
+   *   (its median) and no sentence prints an exact distance to it — that
+   *   would give one player's rating away.
+   */
+  kind: "average" | "estimate" | "middle";
+  /** The number as a sentence may print it: "9.97", "10.5", "12.xx". */
+  text: string;
+}
+
 /**
- * THE fit rule. The label depends only on the basis rating and the team's
- * floor (`minCompetitiveUTR`) and middle (`avgRosterUTR`) — nothing is
- * projected, and no history is read (lib/fit-band-consistency.test.ts pins
- * that).
+ * THE team number a label is judged against: the one on the school's row
+ * (lib/fit-copy.ts schoolsListTeamLine prints the same three cases). Read
+ * through the row's own formatter, so what is compared is what is shown.
  */
-export function classifySchoolFit(
-  basis: FitBasis,
-  school: Pick<SchoolLite, "minCompetitiveUTR" | "avgRosterUTR">
-): SchoolFitBand {
-  const utr = basis.utr;
-  if (utr >= school.avgRosterUTR) return "likely";
-  if (utr >= school.minCompetitiveUTR) return "target";
-  return withinStretchGap(utr, school.minCompetitiveUTR) ? "reach" : "out-of-range";
+export function teamFitNumber(school: FitTeam): TeamFitNumber {
+  if (!school.utrRange) {
+    const text = formatTeamEstimate(school.avgRosterUTR);
+    return { value: Number(text), kind: "estimate", text };
+  }
+  const mean = school.utrRange.mean;
+  if (mean != null) {
+    const text = formatTeamAverage(mean);
+    return { value: Number(text), kind: "average", text };
+  }
+  return { value: school.avgRosterUTR, kind: "middle", text: formatTeamUtr(school.avgRosterUTR) };
+}
+
+/** A rating in whole hundredths, read from the two decimals it prints at
+ *  (formatPlayerUtr), so the comparison can never differ from the screen
+ *  and 10.6 − 9.6 is exactly 100, not 99.99999999999996. */
+function hundredths(value: number): number {
+  return Math.round(Number(value.toFixed(2)) * 100);
+}
+
+/**
+ * The gap fit is judged on: team number − rating, in UTR, to two decimals.
+ * Positive = the rating is below the team number; zero or negative = at or
+ * above it. Every screen that prints or sorts by a gap reads it here.
+ */
+export function fitGap(utr: number, school: FitTeam): number {
+  return (hundredths(teamFitNumber(school).value) - hundredths(utr)) / 100;
+}
+
+/** The label for a gap (fitGap). The four thresholds, in one place. */
+export function fitBandForGap(gap: number): SchoolFitBand {
+  const g = Math.round(gap * 100);
+  if (g <= 0) return "likely";
+  if (g <= Math.round(GOOD_MATCH_GAP_UTR * 100)) return "target";
+  if (g <= Math.round(STRETCH_GAP_UTR * 100)) return "reach";
+  return "out-of-range";
+}
+
+/**
+ * THE fit rule. The label depends only on the basis rating and the team
+ * number printed on the school's row — nothing is projected, no history is
+ * read, and no floor or middle enters it (lib/fit-band-consistency.test.ts
+ * and lib/fit-gap-rule.test.ts pin that).
+ */
+export function classifySchoolFit(basis: FitBasis, school: FitTeam): SchoolFitBand {
+  return fitBandForGap(fitGap(basis.utr, school));
 }
 
 export interface FitCounts {
@@ -162,10 +208,7 @@ export interface FitCounts {
   outOfRange: number;
 }
 
-export function countSchoolFits(
-  basis: FitBasis,
-  schools: Pick<SchoolLite, "minCompetitiveUTR" | "avgRosterUTR">[]
-): FitCounts {
+export function countSchoolFits(basis: FitBasis, schools: FitTeam[]): FitCounts {
   const counts: FitCounts = { reach: 0, target: 0, likely: 0, outOfRange: 0 };
   for (const school of schools) {
     const fit = classifySchoolFit(basis, school);
@@ -203,8 +246,8 @@ export function utrToPct(utr: number): number {
 // ---------------------------------------------------------------------
 // FULL EXPLANATION OBJECT — "why this band" for a given player + school
 // ---------------------------------------------------------------------
-// Everything below builds on classifySchoolFit above (same band, same real
-// school fields) to answer "why" in plain language,
+// Everything below builds on classifySchoolFit above (same label, same team
+// number) to answer "why" in plain language,
 // with real numbers wherever one exists and an honest "not tracked" where
 // one doesn't. Shown on the Schools table's expanded row, School Profile's
 // "Why this band" card, and Plan's target-schools list — all three read
@@ -214,7 +257,7 @@ export function utrToPct(utr: number): number {
  * plain-language yardstick for the "UTR/year needed" read (point 5 of the
  * redesign spec). Not a hard cap like the realistic UTR ceiling
  * (lib/config/recruiting.ts); a player can genuinely beat it. It decides no
- * label: classifySchoolFit reads only the rating and the team's lines. */
+ * label: classifySchoolFit reads only the rating and the team number. */
 export const REALISTIC_UTR_IMPROVEMENT_PER_YEAR = { min: 0.5, max: 1.5 };
 
 /**
@@ -304,8 +347,8 @@ export type SchoolFitPace =
  * already in the top band (Likely has no higher band to move into). */
 export interface NextBandChange {
   targetBand: SchoolFitBand;
-  /** The exact real UTR value (the school's own floor or median) that
-   * crossing would move the player into `targetBand`. */
+  /** The rating that would make this `targetBand`: the team number for a
+   * Safe bet, 0.5 below it for a Good match, 1.5 below it for a Stretch. */
   utrNeeded: number;
   /** utrNeeded - playerUtr. Always > 0 — band logic guarantees the player
    * is below this boundary whenever a NextBandChange exists. */
@@ -313,9 +356,10 @@ export interface NextBandChange {
   /** ISO "summer before senior year" date — the date the roadmap and the
    * estimate are built around. */
   byDate: string;
-  /** `utrNeeded` as a screen may print it: banded for a checked roster
-   *  ("10.xx"), our estimate to one decimal and labelled for an unchecked
-   *  team ("est. 10.6"). Never the exact team number. */
+  /** `utrNeeded` as a screen prints it: exact for a checked roster's
+   *  average ("9.47"), one decimal and labelled for an unchecked team's
+   *  estimate ("est. 10.0"), a whole number for a checked roster stored
+   *  without an average ("11.xx"). */
   line: string;
   /** One sentence: the line, the date, and the tier it would make. No pace
    *  verdict (D2, 2026-11-30): the label says whether a school is a
@@ -331,10 +375,10 @@ export interface SchoolFitExplanation {
   /** Point 2: one plain sentence with real numbers — or an honest
    * "haven't logged a UTR yet" sentence instead of guessing one. */
   summary: string;
-  /** Point 3: real arithmetic, both signed (negative = already above that
-   * line). Null only when there's no real player UTR to subtract from. */
-  gapToFloor: number | null;
-  gapToMedian: number | null;
+  /** Point 3: today's rating against the team number on the row (fitGap):
+   * positive = below it, zero or negative = at or above. Null only when
+   * there's no real player UTR to subtract. */
+  gap: number | null;
   /** Point 4. */
   pace: SchoolFitPace;
   /** Points 5 + 6. Null when the player is already Likely (nothing higher
@@ -356,25 +400,68 @@ export interface SchoolFitExplanation {
   timing: string;
 }
 
-/** The team line a next tier turns on, as a screen may print it: banded for
- *  a checked roster, "est." and one decimal for an unchecked team. */
-function teamLineText(utrNeeded: number, school: Pick<SchoolLite, "utrRange">): string {
-  // An unchecked team's line is our estimate (null for a checked roster).
-  const estimatedNeeded = school.utrRange ? null : utrNeeded;
-  return estimatedNeeded != null ? `est. ${formatTeamEstimate(estimatedNeeded)}` : formatTeamUtr(utrNeeded);
+/**
+ * Where a rating sits against the team number, in words, with the gap:
+ * "0.47 below the team average of 9.97", "0.30 above the team average of
+ * 9.97", "at the team average of 9.97"; for an unchecked team "0.50 below
+ * the estimated team average of 10.5". THE phrase every fit explanation
+ * states (Niran, 2026-11-30), and the same subtraction classifySchoolFit
+ * makes (fitGap), so the label beside it always agrees.
+ *
+ * A checked roster stored without an average shows its median as a whole
+ * number, so that one case says only the side: "below the middle of the
+ * team's roster (12.xx)".
+ */
+export function teamGapPhrase(utr: number, school: FitTeam): string {
+  const team = teamFitNumber(school);
+  const gap = fitGap(utr, school);
+  if (team.kind === "middle") {
+    return `${gap > 0 ? "below" : "at or above"} the middle of the team's roster (${team.text})`;
+  }
+  const noun = team.kind === "estimate" ? "the estimated team average" : "the team average";
+  if (gap === 0) return `at ${noun} of ${team.text}`;
+  return `${Math.abs(gap).toFixed(2)} ${gap > 0 ? "below" : "above"} ${noun} of ${team.text}`;
+}
+
+/** How far below the team number each label starts, in UTR: the rating
+ *  that would make a school that label is the team number minus this. */
+const LABEL_STARTS_BELOW: Record<Exclude<SchoolFitBand, "out-of-range">, number> = {
+  likely: 0,
+  target: GOOD_MATCH_GAP_UTR,
+  reach: STRETCH_GAP_UTR,
+};
+
+/** The label one step better, or null for a Safe bet. */
+const NEXT_LABEL_UP: Record<SchoolFitBand, Exclude<SchoolFitBand, "out-of-range"> | null> = {
+  likely: null,
+  target: "likely",
+  reach: "target",
+  "out-of-range": "reach",
+};
+
+/**
+ * The lowest rating that gets `band` at this team — the team number for a
+ * Safe bet, 0.5 below it for a Good match, 1.5 below for a Stretch — and
+ * how a screen prints it (same precision as the team number itself).
+ */
+export function labelStartsAt(
+  band: Exclude<SchoolFitBand, "out-of-range">,
+  school: FitTeam
+): { utr: number; text: string } {
+  const team = teamFitNumber(school);
+  const utr = (hundredths(team.value) - Math.round(LABEL_STARTS_BELOW[band] * 100)) / 100;
+  const text =
+    team.kind === "average" ? formatTeamAverage(utr) : team.kind === "estimate" ? `est. ${formatTeamEstimate(utr)}` : formatTeamUtr(utr);
+  return { utr, text };
 }
 
 /**
- * "What would move it": the team line the next tier turns on, the date,
- * and the tier — for every basis, with no pace verdict (D2, 2026-11-30).
- *
- * It used to measure the climb from TODAY's rating and grade that pace
- * against the 1.5-a-year cap, so a Long shot (its estimate more than 1.0
- * below the floor) could read "The pace that takes is within our planning
- * limit", and a Stretch "more than our planning limit" plus alternatives —
- * the same next step as a Long shot (independent verifier, PR #104). The
- * label already says whether a school is a realistic shot; this only names
- * what would change it.
+ * "What would move it": the rating that would make this school the next
+ * label up, the date, and that label — for every basis, with no pace
+ * verdict (D2, 2026-11-30: the label already says whether a school is a
+ * realistic shot; this only names what would change it). One step at a
+ * time: a Long shot's next label is Stretch, a Stretch's Good match, a Good
+ * match's Safe bet.
  *
  * A Plan UTR keeps its own words ("A plan UTR at or above …"). Once the
  * summer before senior year has begun there is no date left to name, and
@@ -382,28 +469,29 @@ function teamLineText(utrNeeded: number, school: Pick<SchoolLite, "utrRange">): 
  */
 function computeNextBandChange(
   band: SchoolFitBand,
-  /** The rating the gap is measured from: the plan when the tier was judged
-   *  on one, else today's rating. */
+  /** The rating the gap is measured from: the plan when the label was
+   *  judged on one, else today's rating. */
   fromUtr: number,
-  school: Pick<SchoolLite, "minCompetitiveUTR" | "avgRosterUTR" | "utrRange">,
+  school: FitTeam,
   now: Date,
   milestone: Date,
-  /** Whose band — a parent reads "would make this a Good match for Avery". */
+  /** Whose label — a parent reads "would make this a Good match for Avery". */
   who: string | null,
   onPlan: boolean
 ): NextBandChange | null {
-  if (band === "likely") return null; // already the top band — nothing higher to move into
+  const targetBand = NEXT_LABEL_UP[band];
+  if (targetBand == null) return null; // already a Safe bet — nothing better to move into
+  // A roster judged on its median (no stored average) has no line a screen
+  // may print: "9.xx" names neither the rating needed nor one the reader can
+  // tell from their own (independent verifier, 2026-11-30). No next step.
+  if (teamFitNumber(school).kind === "middle") return null;
 
-  // Both Stretch and Long shot sit below the team floor; crossing it is what
-  // moves either one into Good match. Good match crosses the middle.
-  const targetBand: SchoolFitBand = band === "target" ? "likely" : "target";
-  const utrNeeded = targetBand === "likely" ? school.avgRosterUTR : school.minCompetitiveUTR;
-  const gap = Math.round((utrNeeded - fromUtr) * 100) / 100;
-  // Already past the line that would move the band (the band was judged on
-  // a rating below this one): there is nothing to name.
+  const { utr: utrNeeded, text: line } = labelStartsAt(targetBand, school);
+  const gap = (hundredths(utrNeeded) - hundredths(fromUtr)) / 100;
+  // Already past the line that would move the label (it was judged on a
+  // rating below this one): there is nothing to name.
   if (gap <= 0) return null;
   const byDate = localDateKey(milestone);
-  const line = teamLineText(utrNeeded, school);
   const label = SCHOOL_FIT_BAND_LABEL[targetBand];
 
   if (onPlan) {
@@ -419,8 +507,6 @@ function computeNextBandChange(
       message: `The summer before senior year ${seniorSummerVerb(seniorSummerPhase(milestone.getFullYear(), now))}, so there's no runway left to close the gap to ${label}.`,
     };
   }
-  // The team line banded (or "est." for our estimate), never an exact
-  // distance to it (Niran, 2026-11-27).
   return { targetBand, utrNeeded, gap, byDate, line, message: `Reaching ${line} by ${formatDate(milestone)} would make this a ${label} for ${who ?? "you"}.` };
 }
 
@@ -428,8 +514,8 @@ function computeNextBandChange(
  * Up to `limit` real catalog schools — never invented — with similar
  * academics (same lib/school-academics.ts tier) or region (same
  * lib/school-regions.ts region) as `school`, that the player is
- * realistically positioned for RIGHT NOW (Target or Likely — no future
- * pace required). Ranked: matches both academics and region first, then
+ * realistically positioned for RIGHT NOW (Good match or Safe bet — no
+ * future pace required). Ranked: matches both academics and region first, then
  * either alone, closest US News ranking as the tiebreaker.
  */
 export function findAlternativeSchools(
@@ -507,9 +593,9 @@ export interface SchoolFitExplanationInput {
  * The full "why this band" explanation for one player + school — band,
  * summary sentence, real gaps, real pace projection, what would move the
  * player up a band, and (only when nothing realistic can) real alternative
- * schools. Every number traces back to the school's real
- * minCompetitiveUTR/avgRosterUTR, the player's real currentUTR, and (where
- * supplied) their real UTR history — nothing here is invented.
+ * schools. Every number traces back to the team number on the school's row
+ * (teamFitNumber) and the player's real currentUTR — nothing here is
+ * invented.
  *
  * `playerUtr` is `number | null` (not just `number`, unlike
  * classifySchoolFit) so a caller can honestly represent "no real UTR
@@ -540,8 +626,7 @@ export function explainSchoolFit(
         : who
         ? `${who} hasn't logged a UTR yet, so there's nothing real to compare to ${school.shortName}'s roster.`
         : `You haven't logged a UTR yet, so there's nothing real to compare to ${school.shortName}'s roster.`,
-      gapToFloor: null,
-      gapToMedian: null,
+      gap: null,
       pace: { status: "no-player-utr" },
       nextBand: null,
       unreachable: false,
@@ -555,27 +640,12 @@ export function explainSchoolFit(
   const now = input.now ?? new Date();
   const band = input.band ?? classifySchoolFit(fitBasis(playerUtr), school);
 
-  const gapToFloor = Math.round((school.minCompetitiveUTR - playerUtr) * 100) / 100;
-  const gapToMedian = Math.round((school.avgRosterUTR - playerUtr) * 100) / 100;
-
-  // `gapToFloor <= 0` covers equality too, and "already above ... floor of
-  // 9.4" when the player IS 9.4 is simply wrong — it showed on the Johns
-  // Hopkins row next to "Gap to team floor: 0.0".
+  // Today's rating against the team number on the row, with the gap: "You're
+  // 9.50 today, 0.47 below the team average of 9.97." The player's own
+  // rating at two decimals, never rounded (C10).
+  const gap = fitGap(playerUtr, school);
   const youAre = who ? `${who} is` : "You're";
-  // The below-floor sentence used to read "X's lowest reliable player is
-  // 11.2", which describes a roster Seeded does not have. It is the team's
-  // estimated competitive floor, and says so.
-  // The player's own rating: two decimals, never rounded (C10). 5.95 read
-  // "You're 6.0 today" here.
-  const mine = formatPlayerUtr(playerUtr);
-  const summary =
-    // Team numbers as whole numbers (2026-11-27). "Exactly at the floor"
-    // would give the floor away to a reader who knows their own UTR.
-    gapToFloor <= 0
-      ? `${youAre} ${mine} today, at or above ${school.shortName}'s competitive floor (${formatTeamUtr(school.minCompetitiveUTR)}).`
-      : school.utrRange
-        ? `${school.shortName}'s floor (the lower quartile of its checked roster) is ${formatTeamUtr(school.minCompetitiveUTR)}. ${youAre} ${mine} today.`
-        : `${school.shortName}'s estimated competitive floor is ${formatTeamUtr(school.minCompetitiveUTR)}. ${youAre} ${mine} today.`;
+  const summary = `${youAre} ${formatPlayerUtr(playerUtr)} today, ${teamGapPhrase(playerUtr, school)}.`;
 
   const milestone = summerBeforeSeniorYear(input.graduationYear);
   // ONE projection: the fit report's (see SchoolFitPace). Nothing here
@@ -600,8 +670,7 @@ export function explainSchoolFit(
   return {
     band,
     summary,
-    gapToFloor,
-    gapToMedian,
+    gap,
     pace,
     nextBand,
     unreachable,
@@ -614,9 +683,8 @@ export function explainSchoolFit(
 
 // ---------------------------------------------------------------------
 // GOAL PACE — whole-roadmap version of computeNextBandChange's per-school
-// pace check, used by /plan's goal-pace warning (buildRoadmap's goalUTR is
-// the highest minCompetitiveUTR among the player's real target schools, or
-// a default fallback with no targets — either way, this just asks "is the
+// pace check, used by /plan's goal-pace warning (the goal is the plan the
+// player set — this just asks "is the
 // REQUIRED pace to close player -> goal by senior summer realistic?" using
 // the exact same REALISTIC_UTR_IMPROVEMENT_PER_YEAR yardstick and
 // summerBeforeSeniorYear milestone every other pace read in this file uses.
@@ -664,84 +732,16 @@ export function computeGoalPace(
 // the player set) and the planning cap, both of which live there.
 
 // ---------------------------------------------------------------------
-// "CLOSEST SCHOOLS TO YOU" — real catalog schools ranked by real UTR
-// distance to the player's actual level, for /plan's "Closest schools to
-// you" section (point 4 of the redesign spec). Distance is measured
-// against each school's real avgRosterUTR (its actual roster level, the
-// most honest single number for "how close is this program to where I
-// really am" — minCompetitiveUTR alone would surface schools whose FLOOR
-// is close even if their roster plays well above the player, which reads
-// as a worse recommendation, not a better one).
+// "CLOSEST SCHOOLS TO YOU" — real catalog schools ranked by the gap fit is
+// judged on, for /plan's "Closest schools to you" section. The ranking
+// itself is lib/fit.ts closestSchoolsFromReport, read off the fit report.
 // ---------------------------------------------------------------------
 
 export interface ClosestSchoolResult {
   school: SchoolLite;
-  /** avgRosterUTR - playerUtr. Signed: negative means the player is
-   * already above that roster's average. */
+  /** fitGap: team number − the judging rating. Signed: negative means the
+   * player is already above the team number. */
   gap: number;
-  /** Same classifySchoolFit band every other fit chip on the page uses —
-   * reused here, never recomputed with different logic. */
+  /** The fit report's label for the school — never classified again. */
   band: SchoolFitBand;
-}
-
-/**
- * The `limit` real schools (default 5) in `catalog` with the smallest
- * ABSOLUTE real UTR gap to `playerUtr` — ties broken by distance to the
- * competitive floor as a secondary signal. `catalog` is expected to
- * already be filtered to the player's own recruiting gender (callers
- * already have that filtered list — e.g. roadmap-view.tsx's
- * `pickerSchools` — rather than this function re-deriving it and needing
- * a Gender/programGenderFor import of its own).
- */
-export function closestSchoolsByUtrGap(
-  playerUtr: number,
-  catalog: SchoolLite[],
-  limit = 5
-): ClosestSchoolResult[] {
-  return catalog
-    .map((school) => ({
-      school,
-      gap: Math.round((school.avgRosterUTR - playerUtr) * 100) / 100,
-      band: classifySchoolFit(fitBasis(playerUtr), school),
-    }))
-    .sort(
-      (a, b) =>
-        Math.abs(a.gap) - Math.abs(b.gap) ||
-        Math.abs(a.school.minCompetitiveUTR - playerUtr) - Math.abs(b.school.minCompetitiveUTR - playerUtr)
-    )
-    .slice(0, limit);
-}
-
-/**
- * Gap from a rating to a team's floor and average, positive = below.
- * Every screen that prints "Gap to team average" computes it here, against
- * the rating that judged the band (the projected one before the summer
- * before senior year) — the school page used today's rating while /schools
- * used the projection, so Penn read −0.5 on one and +3.0 on the other
- * (independent verifier, 2026-11-16).
- */
-export function fitGaps(
-  utr: number,
-  school: Pick<SchoolLite, "minCompetitiveUTR" | "avgRosterUTR">
-): { gapToFloor: number; gapToMedian: number } {
-  return {
-    gapToFloor: Math.round((school.minCompetitiveUTR - utr) * 100) / 100,
-    gapToMedian: Math.round((school.avgRosterUTR - utr) * 100) / 100,
-  };
-}
-
-/** Where a band puts the rating relative to the team — what the band
- *  means, not a synonym for it. "Likely" is at or above the team average,
- *  which is inside the drawn range, so it is never "above range". */
-export function bandPositionLabel(band: FitBand): string {
-  switch (band) {
-    case "likely":
-      return "At or above team average";
-    case "target":
-      return "Between floor and average";
-    case "unverified":
-      return "No UTR logged";
-    default:
-      return "Below the floor";
-  }
 }

@@ -1,5 +1,5 @@
-// "How many Target/Likely programs would a sample player see?" for the
-// phase-1 import report. Bands come from countBands() in lib/fit.ts — the
+// "How many Good match / Safe bet programs would a sample player see?" for the
+// phase-1 import report. Labels come from countBands() in lib/fit.ts — the
 // one fit path — and imported programs reach it ONLY through
 // bandableRange(), so an unrated program is never counted in any band.
 //
@@ -35,7 +35,7 @@ export function coverageTable(
     const ofGender = programs.filter((p) => p.gender === gender);
     const bandable = ofGender
       .map((p) => bandableRange(p, now))
-      .filter((r): r is Pick<SchoolLite, "minCompetitiveUTR" | "avgRosterUTR"> => r !== null);
+      .filter((r): r is NonNullable<ReturnType<typeof bandableRange>> => r !== null);
     for (const utr of utrs) {
       const counts = countBands(bandable, utr);
       rows.push({
@@ -55,7 +55,7 @@ export function coverageTable(
  * ranges are all "Unverified estimate" (UTR_RANGE_SOURCE_LABEL). Shown
  * beside the imported numbers for context, labelled as such. */
 export function legacyCoverageTable(
-  schools: Pick<SchoolLite, "gender" | "minCompetitiveUTR" | "avgRosterUTR">[],
+  schools: Pick<SchoolLite, "gender" | "avgRosterUTR" | "utrRange">[],
   utrs: readonly number[] = COVERAGE_SAMPLE_UTRS
 ): { utr: number; gender: "men" | "women"; programs: number; target: number; likely: number }[] {
   const rows = [];

@@ -4,10 +4,10 @@
 //
 // The slider always drives the fit by substituting its hypothetical value
 // for the rating fit is judged on — never a forked copy of that math (see
-// lib/school-fit.ts). Since D2 (Niran, 2026-11-30) a label depends only on
-// that rating and the team's floor and middle, so a what-if needs no
-// projection input at all. Until then the below-the-floor Stretch / Long
-// shot split was decided from a projected history, and this file built a
+// lib/school-fit.ts). A label depends only on that rating and the team
+// number on the school's row (Niran, 2026-11-30), so a what-if needs no
+// projection input at all. Until D2 the Stretch / Long shot split was
+// decided from a projected history, and this file built a
 // synthetic one for each hypothetical (whatIfProjectionFor, deleted with
 // the split), and so was realisticPaceProjectionFor, the homepage's
 // synthetic line, once nothing read it. syntheticUtrHistoryFor stays: its

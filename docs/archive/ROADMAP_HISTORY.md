@@ -14,6 +14,48 @@ Never edit or delete an older entry; correct it with a newer one.
 
 *(Entries after 2026-11-22 go here, newest first, above the snapshot.)*
 
+**2026-11-30 — The fit label is the gap to the team number on the row (Niran's brief; branch `claude/fit-gap-to-shown-number`; no migration).**
+The label was decided by a team's floor and middle while the row showed its
+average, so "est. 10.5" and "avg 10.5" gave one player two labels. Now, for
+every team: the player's number (Plan UTR, else the estimate; parents the
+estimate) against the number on the row (a checked roster's exact mean, an
+unchecked team's estimate): at or above = Safe bet, up to 0.5 below = Good
+match, more than 0.5 and up to 1.5 below = Stretch, more = Long shot
+(`teamFitNumber`, `fitGap`, `classifySchoolFit`). It replaces the
+floor-based plan rule, the no-plan rule (D2, the entry below) and D1. One
+function on Schools, the school page, compare, Plan, Today, the home
+calculator, the pre-auth report and the parent screens; the tournament
+checker never used school fit. "Fit (best first)" sorts by the gap. Every
+explanation states the gap ("0.47 below the team average of 9.97. Good
+match."); estimated teams keep "est.". The range bar is unchanged.
+`lib/fit-gap-rule.test.ts`: same shown number, same label; a higher number,
+never a better label. /methodology and the docs are rewritten.
+
+Label counts on production's catalog (232 teams: 202 checked, 30 estimated;
+snapshot 2026-11-30), judged rating fixed at each UTR, Safe bet / Good match
+/ Stretch / Long shot:
+
+| | UTR | Before | After |
+|---|---|---|---|
+| Men (108) | 5 | 0 / 0 / 0 / 108 | 0 / 0 / 0 / 108 |
+| Men | 7 | 0 / 0 / 0 / 108 | 0 / 0 / 0 / 108 |
+| Men | 9 | 0 / 0 / 4 / 104 | 0 / 0 / 3 / 105 |
+| Men | 11 | 8 / 15 / 29 / 56 | 8 / 13 / 36 / 51 |
+| Women (124) | 5 | 0 / 0 / 0 / 124 | 0 / 0 / 0 / 124 |
+| Women | 7 | 0 / 1 / 21 / 102 | 1 / 3 / 19 / 101 |
+| Women | 9 | 38 / 15 / 53 / 18 | 37 / 25 / 48 / 14 |
+| Women | 11 | 121 / 3 / 0 / 0 | 121 / 2 / 1 / 0 |
+
+The 30 estimated teams moved down, as intended (their guessed floors no
+longer hand out Good matches): men at 11, Good match 9 → 4; women at 9,
+8 → 2. The checked teams moved up a little, because a mean sits about 0.26
+above a lower quartile on average and the Good match window is 0.5: women
+at 9, Good match 7 → 23. On 33 of the 202 checked teams (10 men's, 23
+women's) a player below that team's lowest reliable rostered player is now
+a Good match (26 counting every listed rating): the lowest player is within
+0.5 of the average. Also fixed on the way: a parent's expanded Schools row
+asked the parent for a UTR instead of explaining the child's fit.
+
 **2026-11-30 — Without a Plan UTR, the same 1.0 rule on the estimate (Niran, D2; branch `claude/fit-estimate-gap`; no migration).**
 Every label is now one rating against the team's floor and middle: Stretch
 = 1.0 or less below the floor, Long shot = more (`STRETCH_GAP_UTR`, renamed

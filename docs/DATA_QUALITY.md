@@ -114,8 +114,11 @@ school page, Plan's target list, the pre-auth table, the range bar tooltip):
 it is the mean of all the reliable ratings, so it is no one player's. The
 stored `middle` is a median, not a mean, so it is never shown as the average.
 Floor, middle and top stay whole numbers: each equals one player's rating.
-Fit is still judged on the floor and the middle (DECISIONS 2026-11-29;
-`lib/fit-words.test.ts` guards which number may print exactly).
+Since 2026-11-30 fit is judged on this average (for an unchecked team, on
+its estimate): the label is the gap between the player's number and the team
+number on the row (DECISIONS 2026-11-30). So an exact gap to the average
+prints too; an exact distance to a floor, middle or top still never does
+(`lib/fit-words.test.ts` guards which number may print exactly).
 
 An **unchecked** team (no `utrRange`) has none of those numbers: its
 `avgRosterUTR` / `minCompetitiveUTR` are Seeded's own legacy estimates, no
@@ -123,8 +126,8 @@ player's rating. Since 2026-11-29 the Schools list prints that estimate to
 one decimal with an "est." label, "Team est. 10.5" (`formatTeamEstimate`,
 `schoolsListTeamLine`), the compare drawer's "(est.)" rows do the same, and
 so do the range bar's hover tooltip ("Floor est. 9.5 · Average est. 10.5 ·
-Top of range est. 11.5") and the school page's comparison sentence
-("estimated range (floor est. 9.0, middle est. 10.2)").
+Top of range est. 11.5") and every fit sentence ("0.50 below the estimated
+team average of 10.5. Good match (est.).").
 Banding an estimate "10.xx" would present a guess as a read roster figure.
 The guard allows `formatTeamEstimate` only on those two fields.
 
@@ -153,8 +156,11 @@ uses it.
 ## How unreliable UTRs distort outputs
 - **Team averages:** one missing or inflated top player moves a 6-player
   average by ~0.3–0.5.
-- **Team floor (`minCompetitiveUTR`):** the Target/Reach boundary. A wrong
-  floor flips bands directly.
+- **Team average / estimate (`utrRange.mean`, else `avgRosterUTR`):** the
+  one number every fit label is judged on since 2026-11-30. A wrong average
+  moves labels directly: 0.1 of error moves every boundary by 0.1.
+- **Team floor (`minCompetitiveUTR`):** drawn on the range bar only. It
+  decides no label since 2026-11-30.
 - **Today actions / recommendations:** built on bands, so they inherit every
   error.
 - **Probability:** Seeded shows bands, never percentages. Keep it that way.

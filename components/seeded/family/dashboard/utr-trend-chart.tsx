@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { targetFloorText, type UtrChartModel } from "@/lib/parent-dashboard";
+import type { UtrChartModel } from "@/lib/parent-dashboard";
 import { formatPlayerUtr, formatTeamUtr, formatUtrEstimate } from "@/lib/utils";
 import { CHART_LINE_NAMES } from "@/lib/chart-legend";
 
@@ -68,7 +68,7 @@ export function UtrTrendChart({ model, ariaLabel }: { model: UtrChartModel; aria
   const todayY = y(model.today.utr);
   const endX = proj ? x(proj.end) : null;
   const endY = proj ? y(proj.value) : null;
-  const floorY = model.targetFloor != null ? y(model.targetFloor) : null;
+  const floorY = model.targetStart != null ? y(model.targetStart) : null;
   const monthLabel = (d: Date) => `${SHORT_MONTH[d.getMonth()]} ${narrow ? `’${String(d.getFullYear()).slice(2)}` : d.getFullYear()}`;
   // Keep the floor label clear of the top edge, and today's value label
   // clear of the floor label (they meet on a phone).
@@ -125,8 +125,8 @@ export function UtrTrendChart({ model, ariaLabel }: { model: UtrChartModel; aria
               fontFamily={LABEL_FONT}
               fill="rgb(var(--c-clay-tint-text))"
             >
-              {narrow ? "Targets start" : "Target schools start at"}{" "}
-              <tspan fontFamily={NUMBER_FONT}>{targetFloorText(model.targetFloor as number, model.targetFloorEstimated)}</tspan>
+              {narrow ? "Good match from" : "A Good match starts at"}{" "}
+              <tspan fontFamily={NUMBER_FONT}>{model.targetStartText}</tspan>
             </text>
           </g>
         )}
@@ -197,7 +197,7 @@ export function UtrTrendLegend({ showEstimate, showFloor }: { showEstimate: bool
           <svg width="22" height="8" aria-hidden>
             <line x1="1" x2="21" y1="4" y2="4" stroke="rgb(var(--c-leaf))" strokeWidth="1.5" strokeDasharray="6 5" />
           </svg>
-          Target schools start
+          A Good match starts
         </li>
       )}
     </ul>
