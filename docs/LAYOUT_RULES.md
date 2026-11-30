@@ -68,7 +68,8 @@ This changes no number: UTR display rules stay where they are
 `PILL_BASE` (`components/seeded/ui/pill.tsx`): 24 tall, 10 side padding,
 12 semibold, 14 icon, never wraps. `Pill`, `FitBadge`, `DataChip` and
 `EstimateChip` all use it. In a table column a pill takes the column's fixed
-pill width (`PILL_COLUMN_WIDTH`, 120) so every pill in the column is the same
+pill width (`PILL_COLUMN_WIDTH`, 144: the longest is "Good match est.", a
+fit label on a team whose roster isn't checked) so every pill in the column is the same
 width and none is clipped. At most two pills in a row (Figma 03).
 
 ### 5b. Choices: one look

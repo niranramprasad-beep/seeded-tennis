@@ -56,9 +56,9 @@ export function ClosestSchoolsCard({ results, isStarred, onToggleStar, judging }
             </div>
             <div className="flex shrink-0 items-center gap-2">
               <span className="text-[13px] text-stone">
-                <NumText text={teamLineRelation(judging.utr, school.avgRosterUTR, school.utrRange ? "middle" : "average")} />
+                <NumText text={teamLineRelation(judging.utr, school.avgRosterUTR, school.utrRange ? "middle" : "average", !school.utrRange)} />
               </span>
-              <FitBadge band={band} className={PILL_COLUMN_WIDTH} />
+              <FitBadge band={band} plan={judging.basis.kind === "plan"} estimated={!school.utrRange} className={PILL_COLUMN_WIDTH} />
             </div>
           </li>
         ))}

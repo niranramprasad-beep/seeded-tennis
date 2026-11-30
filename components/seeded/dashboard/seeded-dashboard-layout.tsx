@@ -304,7 +304,7 @@ export function SeededDashboardLayout({
                   <Link href={`/schools/${s.slug}`} className="inline-flex min-h-11 min-w-0 flex-1 items-center truncate text-ink hover:text-grass sm:min-h-6 sm:flex-none">
                     {s.shortName}
                   </Link>
-                  {fitReport?.bandBySlug.get(s.slug) && <FitBadge band={fitReport.bandBySlug.get(s.slug)!} className={PILL_COLUMN_WIDTH} />}
+                  {fitReport?.bandBySlug.get(s.slug) && <FitBadge band={fitReport.bandBySlug.get(s.slug)!} plan={fitReport.utr.source === "plan"} estimated={!s.utrRange} className={PILL_COLUMN_WIDTH} />}
                 </li>
               ))}
             </ul>

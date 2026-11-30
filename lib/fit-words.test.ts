@@ -97,19 +97,35 @@ describe("fitComparisonSentence — the real comparison, said plainly", () => {
   const plan: JudgingRating = { utr: 11.5, basis: { kind: "plan", year: 2027 } };
   const est: JudgingRating = { utr: 8.7, basis: { kind: "estimate", year: 2027 } };
 
-  it("one sentence per tier, naming the rating, the range and whether it is a realistic shot", () => {
+  it("one sentence per tier, naming the rating, the line the tier turns on and whether it is a realistic shot (Niran, 2026-11-30)", () => {
     expect(fitComparisonSentence(plan, checked, "likely")).toBe(
-      "Your plan UTR (11.50 by summer 2027) is at or above the middle of Fake U's UTR range (10.xx–12.xx). Safe bet: a realistic shot."
+      "Your plan UTR (11.50 by summer 2027) is at or above the middle of Fake U's roster (11.xx). Safe bet: a realistic shot."
     );
     expect(fitComparisonSentence({ ...plan, utr: 10.6 }, checked, "target")).toBe(
-      "Your plan UTR (10.60 by summer 2027) is inside Fake U's UTR range (10.xx–12.xx). Good match: a realistic shot."
+      "Your plan UTR (10.60 by summer 2027) is at or above the floor of Fake U's roster (10.xx). Good match: a realistic shot."
     );
     expect(fitComparisonSentence(est, checked, "reach")).toBe(
-      "Your estimated UTR (8.7 by summer 2027) is below Fake U's UTR range (10.xx–12.xx). Stretch: not a realistic shot yet. It would take a climb to the floor by the summer before senior year."
+      "Your estimated UTR (8.7 by summer 2027) is below the floor of Fake U's roster (10.xx). Stretch: not a realistic shot yet. It would take a climb to the floor by the summer before senior year."
     );
     expect(fitComparisonSentence(est, checked, "out-of-range", "Avery")).toBe(
-      "Avery's estimated UTR (8.7 by summer 2027) is below Fake U's UTR range (10.xx–12.xx). Long shot: not a realistic shot by the summer before senior year at the pace we plan with."
+      "Avery's estimated UTR (8.7 by summer 2027) is below the floor of Fake U's roster (10.xx). Long shot: not a realistic shot by the summer before senior year at the pace we plan with."
     );
+  });
+
+  it("a Plan UTR below the floor says the 1.0 bound it was judged on, never a pace (Niran, 2026-11-30)", () => {
+    expect(fitComparisonSentence({ ...plan, utr: 9.5 }, checked, "reach")).toBe(
+      "Your plan UTR (9.50 by summer 2027) is below the floor of Fake U's roster (10.xx) by 1.0 or less. Stretch: close, not a realistic shot yet."
+    );
+    expect(fitComparisonSentence({ ...plan, utr: 9.2 }, checked, "out-of-range")).toBe(
+      "Your plan UTR (9.20 by summer 2027) is more than 1.0 below the floor of Fake U's roster (10.xx). Long shot: not a realistic shot on this plan."
+    );
+  });
+
+  it("a label on an unchecked team says it is based on an estimate (Niran, 2026-11-30)", () => {
+    for (const band of ["likely", "target", "reach", "out-of-range"] as const) {
+      expect(fitComparisonSentence(est, estimated, band)).toMatch(/based on our estimate of the team's range/);
+      expect(fitComparisonSentence(est, checked, band)).not.toMatch(/estimate of the team's range/);
+    }
   });
 
   it("Stretch promises no pace of the player's own: with fewer than three ratings it rests on the planning cap (verifier HIGH 2)", () => {
@@ -125,15 +141,17 @@ describe("fitComparisonSentence — the real comparison, said plainly", () => {
     }
   });
 
-  it("an unchecked team: the estimated floor and middle to one decimal, labelled, never a drawn top (verifier MEDIUM; Niran, 2026-11-29)", () => {
+  it("an unchecked team: the estimated floor or middle to one decimal, labelled, never a drawn top (verifier MEDIUM; Niran, 2026-11-29)", () => {
     const s = fitComparisonSentence(est, estimated, "target")!;
-    expect(s).toContain("Est U's estimated range (floor est. 9.0, middle est. 10.2)");
+    expect(s).toContain("Est U's floor (est. 9.0)");
+    expect(fitComparisonSentence(est, estimated, "likely")).toContain("Est U's middle (est. 10.2)");
     expect(s).not.toMatch(/\.xx/); // an estimate is not banded like a player's rating
     expect(s).not.toMatch(/11\.(4|xx)/); // the drawn top, avg + (avg − floor)
   });
 
-  it("a checked team's sentence still bands the floor and top (unchanged)", () => {
-    expect(fitComparisonSentence(est, checked, "reach")).toContain("Fake U's UTR range (10.xx–12.xx)");
+  it("a checked team's sentence bands its floor and never prints the top", () => {
+    expect(fitComparisonSentence(est, checked, "reach")).toContain("the floor of Fake U's roster (10.xx)");
+    expect(fitComparisonSentence(est, checked, "reach")).not.toMatch(/12\./);
   });
 
   it("no rating or no tier → null (the caller shows its own prompt)", () => {
@@ -207,7 +225,7 @@ const NOT_A_MEAN = /(low|high|middle|median|min|max|minCompetitiveUTR|avgRosterU
 const TEAM_ESTIMATE_CALL = /(?<!function )formatTeamEstimate\(([^()]*)\)/g; // calls, not the declaration
 // (The range bar's `estimatedFloor/Middle/Top` are its low/median/high
 // props only when the team is unchecked; the test below pins that.)
-const ESTIMATE_ARG = /\b(avgRosterUTR|minCompetitiveUTR|estimated(Floor|Middle|Top))\b/;
+const ESTIMATE_ARG = /\b(avgRosterUTR|minCompetitiveUTR|estimated(Floor|Middle|Top|Line|Needed))\b/;
 const NOT_AN_ESTIMATE = /(utrRange|\bmean\b|\b(low|high|middle|median|min|max)\b|range\.|targetFloor|utrWhole|\butr\b|currentUTR|currentUtr|\byou\b|judging)/;
 
 /** The checks above over one source text (comments stripped). */
@@ -308,6 +326,16 @@ describe("team numbers print as whole numbers only, except the average (Niran, 2
     expect(src).toMatch(/const estimatedTop = checked \? null : high;/);
     expect(src).toMatch(/Floor est\. \{formatTeamEstimate\(estimatedFloor!\)\} · Average est\. \{formatTeamEstimate\(estimatedMiddle!\)\}/);
     expect(src).toMatch(/Floor \{formatTeamUtr\(low!\)\} · Middle \{formatTeamUtr\(median!\)\}/);
+  });
+
+  it("the gap line's and next-tier line's estimates are set only for an unchecked team (2026-11-30)", () => {
+    expect(readFileSync("lib/fit-copy.ts", "utf8")).toMatch(/const estimatedLine = estimated \? line : null;/);
+    expect(readFileSync("lib/school-fit.ts", "utf8")).toMatch(/const estimatedNeeded = school\.utrRange \? null : utrNeeded;/);
+    // Every caller decides `estimated` from the team itself.
+    const copy = readFileSync("lib/fit-copy.ts", "utf8");
+    for (const call of copy.match(/teamLineRelation\((?!\s*rating)[^;]*?\)(?=[`;,\n])/g) ?? []) {
+      expect(call, call).toMatch(/!school\.utrRange\)|!input\.checked\)/);
+    }
   });
 
   it("no file formats a team's floor, middle, top or a gap to one any other way, and formatTeamAverage only ever takes a mean", () => {

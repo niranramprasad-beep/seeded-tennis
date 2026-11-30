@@ -184,7 +184,7 @@ export function TargetSchoolsList({
                     {s.shortName}
                   </Link>
                 </div>
-                <FitBadge band={band} className={PILL_COLUMN_WIDTH} />
+                <FitBadge band={band} plan={judging?.basis.kind === "plan"} estimated={!s.utrRange} className={PILL_COLUMN_WIDTH} />
               </div>
               <RangeBar
  checked={Boolean(s.utrRange)}

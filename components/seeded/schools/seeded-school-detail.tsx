@@ -135,6 +135,7 @@ export function SeededSchoolDetail({ school, programType, allSchools, roster }: 
     ...explanationInput,
     band: reportBand,
     estimate: report?.utr ?? null,
+    judgedOnPlan: report?.utr.source === "plan",
   });
   // The gaps, the chip and the range bar's marker all use the rating that
   // judged the band — the same one the /schools row shows — so the two pages
@@ -181,12 +182,9 @@ export function SeededSchoolDetail({ school, programType, allSchools, roster }: 
   const paceSentence = ownPace != null ? ` ${Whose} pace: ${formatPacePerYear(ownPace)}.` : "";
   const paceDescription =
     judging?.source === "plan"
-      ? `Judged on ${whose} plan UTR: ${formatPlayerUtr(judging.value)} by ${projectionTargetLabel(judging.year)}.` +
-        (pace.status === "ready" && pace.loggedPaceReachesFloor === true
-          ? ` At the pace we plan with, ${whose} logged ratings reach this team's floor.`
-          : pace.status === "ready" && pace.loggedPaceReachesFloor === false
-            ? ` At the pace we plan with, ${whose} logged ratings don't reach this team's floor.`
-            : "") +
+      ? // A Plan UTR is judged on itself, all four tiers (Niran, 2026-11-30):
+        // no logged pace decides Stretch or Long shot, so none is claimed.
+        `Judged on ${whose} plan UTR: ${formatPlayerUtr(judging.value)} by ${projectionTargetLabel(judging.year)}.` +
         paceSentence
       : pace.status !== "ready"
       ? subjectFirst
@@ -223,6 +221,8 @@ export function SeededSchoolDetail({ school, programType, allSchools, roster }: 
         <h2 className={seededPanelHeading}>{subjectFirst ? `${subjectFirst}'s chances here` : "Your chances here"}</h2>
         <FitBadge
           band={explanationInput.ratingHidden && explanation.band === "unverified" ? "locked" : explanation.band}
+          plan={judging?.source === "plan"}
+          estimated={!school.utrRange}
         />
       </div>
       {/* The real comparison, said plainly as a realistic shot or not

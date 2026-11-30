@@ -557,8 +557,10 @@ header. Still open:
 - ~~**The /schools list still prints "Not tracked" chips**~~ — done
   2026-11-29 (PR #74 blanks Academics/Data; PR #76 fills Openings with "N
   leaving", blank without class data).
-- **With a Plan UTR set, Stretch can be empty (found 2026-11-29, Niran's run
-  list item 6).** Fit is judged at the Plan UTR, but Stretch vs Long shot is
+- ~~**With a Plan UTR set, Stretch can be empty (found 2026-11-29, Niran's run
+  list item 6).**~~ Done 2026-11-30: a Plan UTR now judges all four tiers,
+  Stretch = 1.0 or less below the floor (DECISIONS 2026-11-30). Kept below
+  for the record. Fit is judged at the Plan UTR, but Stretch vs Long shot is
   decided by TODAY's rating carried at most 1.5 a year to the summer before
   senior year (`classifySchoolFit`, /methodology "Why at most 1.5 a year").
   When the Plan UTR is at or above that carried rating, every floor above the

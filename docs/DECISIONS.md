@@ -7,6 +7,42 @@ Newest first.
 
 ---
 
+## 2026-11-30 — A Plan UTR judges all four tiers (Niran's overnight brief)
+
+Niran, 2026-11-30: "when a Plan UTR is set, all four labels come from the
+plan … Stretch: plan below the floor by 1.0 UTR or less; Long shot: plan
+more than 1.0 below the floor. With no Plan UTR, keep today's rule."
+Calls made inside it:
+
+- **"1.0 or less" is inclusive.** Exactly 1.0 below the floor is a Stretch,
+  compared with a 1e-9 tolerance so 10.6 − 9.6 in floating point doesn't
+  flip it (`PLAN_STRETCH_GAP_UTR`, `planWithinStretchGap`).
+- **The consistency test holds the rule as written, with one stated
+  exception.** "A team with a higher floor never gets a better label" is
+  true for Good match / Stretch / Long shot, which turn on the floor. Safe
+  bet turns on the middle, so a higher-floor team with a LOWER middle can be
+  a Safe bet while a lower-floor, higher-middle team is a Good match. The
+  test allows exactly that case and nothing else, and also checks that a
+  team at least as high on both lines is never better. Removing the case
+  needs a product call (written up in the morning report).
+- **"est." on the pill.** A label on a team with no checked roster reads
+  "Good match est." (screen readers: ", based on an estimate"); its tooltip
+  and the expanded row say the label is based on our estimate of the team's
+  range. `PILL_COLUMN_WIDTH` widened so the longest one fits.
+- **The expanded row names the deciding line**: the middle for Safe bet,
+  the floor otherwise, banded for a checked roster ("the floor of X's
+  roster (9.xx)") and to one decimal labelled for an estimate. A plan
+  Stretch says "by 1.0 or less", a plan Long shot "more than 1.0 below": a
+  bound, never the exact distance. The sentence no longer prints the
+  team's top.
+- **The school page's Pace row claims no pace for a plan-judged tier.** It
+  said "at the pace we plan with, your logged ratings reach this team's
+  floor" for a Stretch, which is no longer what a plan Stretch means.
+
+Undo: revert the PR. No migration, no stored data.
+
+---
+
 ## 2026-11-29 — Layout rules; the Schools list first (Niran's design run)
 
 Niran, 2026-11-29: "Make it look like one designed product … one logo style

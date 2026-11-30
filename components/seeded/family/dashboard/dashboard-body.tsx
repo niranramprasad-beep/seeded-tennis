@@ -266,7 +266,7 @@ export function DashboardBody({
                 {model.targets.rows.slice(0, TARGET_ROWS_SHOWN).map((r) => (
                   <li key={r.slug} className="flex items-center justify-between gap-3 border-b border-line py-2.5 text-sm last:border-0">
                     <span className="min-w-0 truncate text-ink">{r.name}</span>
-                    <FitBadge band={r.band} />
+                    <FitBadge band={r.band} estimated={r.estimated} />
                   </li>
                 ))}
               </ul>

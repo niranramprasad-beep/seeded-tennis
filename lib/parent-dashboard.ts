@@ -690,16 +690,19 @@ export interface TargetRow {
   name: string;
   /** "unverified" renders as "No UTR yet". */
   band: SchoolFitBand | "unverified";
+  /** The team's roster is not checked: the label rests on our estimate. */
+  estimated: boolean;
 }
 
 function targetRows(
-  schools: Pick<SchoolLite, "slug" | "shortName">[],
+  schools: Pick<SchoolLite, "slug" | "shortName" | "utrRange">[],
   report: Pick<FitReport, "bandBySlug"> | null
 ): TargetRow[] {
   return schools.map((s) => ({
     slug: s.slug,
     name: s.shortName,
     band: report?.bandBySlug.get(s.slug) ?? "unverified",
+    estimated: !s.utrRange,
   }));
 }
 
@@ -727,7 +730,7 @@ export function buildParentDashboard(input: {
   currentUtr: number | null;
   utrEntries: { utr: number; recordedAt: string }[];
   fitReport: FitReport | null;
-  targetSchools: Pick<SchoolLite, "slug" | "shortName" | "minCompetitiveUTR">[];
+  targetSchools: Pick<SchoolLite, "slug" | "shortName" | "minCompetitiveUTR" | "utrRange">[];
   budgetSummary: Pick<SeasonBudgetSummary, "totalBudget" | "spent" | "entriesSpent" | "travelSpent" | "campsSpent">;
   /** The CHILD's events (next event, "Check"). */
   childEntries: TournamentEntry[];

@@ -13,6 +13,12 @@
 // weighted regression) to the summer before senior year, and checking
 // whether that projection would close the gap to the team's floor.
 //
+// With a Plan UTR set (Niran, 2026-11-30), all four come from the plan:
+// at or above the middle = Safe bet; at or above the floor = Good match;
+// below the floor by PLAN_STRETCH_GAP_UTR (1.0) or less = Stretch; more
+// than that = Long shot. Nothing is projected: the plan is already the
+// number for the summer before senior year. Without one, the rule below.
+//
 // Fully real today:
 //   - The Likely/Target boundary (team median) and Target/Reach-or-below
 //     boundary (team floor) — both read straight from each school's real
@@ -56,7 +62,7 @@ import { getSummerBeforeGradeYear, formatDate, localDateKey } from "@/lib/time";
 import { REALISTIC_UTR_CEILING } from "@/lib/config/recruiting";
 import { academicTier } from "@/lib/school-academics";
 import { regionForState } from "@/lib/school-regions";
-import { formatPlayerUtr, formatTeamUtr } from "@/lib/utils";
+import { formatPlayerUtr, formatTeamEstimate, formatTeamUtr } from "@/lib/utils";
 import { seniorSummerPhase, seniorSummerVerb } from "@/lib/senior-summer";
 
 export type SchoolFitBand = Exclude<FitBand, "unverified">;
@@ -137,6 +143,30 @@ export interface FitBasis {
   readonly [FIT_BASIS_BRAND]: true;
   readonly utr: number;
   readonly projection?: SchoolFitProjectionInput;
+  /**
+   * True when `utr` is the player's Plan UTR. All four tiers then come from
+   * the plan alone (Niran, 2026-11-30): below the floor, the plan's own
+   * distance to it splits Stretch from Long shot (PLAN_STRETCH_GAP_UTR), and
+   * `projection` is never read. Before, the plan judged Safe bet and Good
+   * match while today's rating grown at 1.5 a year judged Stretch versus
+   * Long shot, so a 9.50 plan read Good match at an estimated 10.5 team and
+   * Long shot at a checked team averaging 9.97, with Stretch always 0.
+   */
+  readonly plan?: true;
+}
+
+/**
+ * With a Plan UTR, how far below a team's floor the plan may sit and still be
+ * a Stretch, in UTR (Niran, 2026-11-30): 1.0 or less below is a Stretch, more
+ * than 1.0 below is a Long shot. Inclusive: exactly 1.0 below is a Stretch.
+ */
+export const PLAN_STRETCH_GAP_UTR = 1.0;
+
+/** True when `planUtr` is no more than PLAN_STRETCH_GAP_UTR below `floor`.
+ *  Compared with a tiny tolerance: 10.6 − 9.6 is 0.9999999999999996 in
+ *  floating point, and a floor typed as 10.60 must not flip on that. */
+function planWithinStretchGap(planUtr: number, floor: number): boolean {
+  return floor - planUtr <= PLAN_STRETCH_GAP_UTR + 1e-9;
 }
 
 /**
@@ -145,8 +175,13 @@ export interface FitBasis {
  * fails the build if anything else calls it. (The brand stops an accidental
  * direct call from compiling; the test stops a deliberate one.)
  */
-export function fitBasis(utr: number, projection?: SchoolFitProjectionInput): FitBasis {
-  return { utr, projection } as unknown as FitBasis;
+export function fitBasis(
+  utr: number,
+  projection?: SchoolFitProjectionInput,
+  opts: { plan?: boolean } = {}
+): FitBasis {
+  // A plan basis never carries a projection: nothing about it is projected.
+  return (opts.plan ? { utr, plan: true } : { utr, projection }) as unknown as FitBasis;
 }
 
 export function classifySchoolFit(
@@ -157,6 +192,10 @@ export function classifySchoolFit(
   const projection = basis.projection;
   if (playerUtr >= school.avgRosterUTR) return "likely";
   if (playerUtr >= school.minCompetitiveUTR) return "target";
+
+  // A Plan UTR is already the number for the summer before senior year, so
+  // its own gap to the floor decides; no rating is grown (Niran, 2026-11-30).
+  if (basis.plan) return planWithinStretchGap(playerUtr, school.minCompetitiveUTR) ? "reach" : "out-of-range";
 
   // Below the team floor: whether this is a closeable Reach or a genuine
   // Out-of-range depends on projecting the player's REAL improvement pace
@@ -429,7 +468,7 @@ export interface SchoolFitExplanation {
 function computeNextBandChange(
   band: SchoolFitBand,
   playerUtr: number,
-  school: Pick<SchoolLite, "minCompetitiveUTR" | "avgRosterUTR">,
+  school: Pick<SchoolLite, "minCompetitiveUTR" | "avgRosterUTR" | "utrRange">,
   now: Date,
   milestone: Date,
   /** Whose band — a parent reads "would move Avery into Likely". */
@@ -463,6 +502,8 @@ function computeNextBandChange(
 
   const requiredPaceUtrPerYear = Math.round((gap / yearsRemaining) * 100) / 100;
   const paceRead = paceReadFor(requiredPaceUtrPerYear);
+  // An unchecked team's line is our estimate (null for a checked roster).
+  const estimatedNeeded = school.utrRange ? null : utrNeeded;
   // Compared with OUR planning rule, never with what "most players" do —
   // Seeded has no data on that (A-008).
   // Same stretch band and words as the goal banner (1.45–1.55 a year).
@@ -485,7 +526,9 @@ function computeNextBandChange(
     // exact pace needed, times the years left, plus the reader's own UTR
     // would give the team's exact number back (Niran, 2026-11-27).
     // `requiredPaceUtrPerYear` stays on the object for the logic.
-    message: `Reaching ${formatTeamUtr(utrNeeded)} by ${formatDate(milestone)} would make this a ${SCHOOL_FIT_BAND_LABEL[targetBand]} for ${who ?? "you"}. The pace that takes is ${readPhrase}. ${PLANNING_RULE_SENTENCE}`,
+    // An unchecked team's line is our estimate: one decimal, labelled, as
+    // the row's sentence prints it (never banded like a player's rating).
+    message: `Reaching ${estimatedNeeded != null ? `est. ${formatTeamEstimate(estimatedNeeded)}` : formatTeamUtr(utrNeeded)} by ${formatDate(milestone)} would make this a ${SCHOOL_FIT_BAND_LABEL[targetBand]} for ${who ?? "you"}. The pace that takes is ${readPhrase}. ${PLANNING_RULE_SENTENCE}`,
   };
 }
 
@@ -562,6 +605,9 @@ export interface SchoolFitExplanationInput {
   /** The fit report's rating at the summer before senior year
    * (`report.utr`). The Pace row prints exactly this. */
   estimate?: { value: number; isProjected: boolean } | null;
+  /** The band was judged on the player's Plan UTR: no logged pace stands
+   *  behind a Stretch or Long shot, so the Pace row claims none. */
+  judgedOnPlan?: boolean;
 }
 
 /** Three or more logged ratings — the minimum for a trend (lib/utr-
@@ -663,7 +709,11 @@ export function explainSchoolFit(
         projectedUTR: estimate.value,
         byDate: localDateKey(milestone),
         isProjected: estimate.isProjected,
-        loggedPaceReachesFloor: band === "reach" ? (hasLoggedTrend(history) ? true : null) : band === "out-of-range" ? false : null,
+        // A plan-judged band says nothing about the logged pace (Niran,
+        // 2026-11-30): the caller passes `judgedOnPlan` and gets null.
+        loggedPaceReachesFloor: input.judgedOnPlan
+          ? null
+          : band === "reach" ? (hasLoggedTrend(history) ? true : null) : band === "out-of-range" ? false : null,
       };
 
   const nextBand = computeNextBandChange(band, playerUtr, school, now, milestone, who);

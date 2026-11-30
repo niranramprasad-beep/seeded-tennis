@@ -1,4 +1,5 @@
-import { FIT_BAND_RULE, FIT_RANGE_RULE, FitBadge, type FitBand } from "@/components/seeded/ui/fit-badge";
+import { FIT_BAND_RULE, FIT_BAND_RULE_PLAN, FIT_ESTIMATE_SUFFIX, FIT_RANGE_RULE, FitBadge, type FitBand } from "@/components/seeded/ui/fit-badge";
+import { PLAN_STRETCH_GAP_UTR } from "@/lib/school-fit";
 import { RangeBar } from "@/components/seeded/ui/range-bar";
 import { seededButtonVariants } from "@/components/seeded/ui/button";
 import { utrToPct } from "@/lib/school-fit";
@@ -79,7 +80,7 @@ const DATA_SOURCE_ROWS: { label: string; body: string }[] = [
 // The legend's words are the pill's tooltip words (FIT_BAND_RULE in
 // components/seeded/ui/fit-badge.tsx), worded to classifySchoolFit — one
 // place, so the legend and the pills cannot drift apart.
-const FIT_BAND_ROWS: FitBand[] = ["likely", "target", "reach", "out-of-range"];
+const FIT_BAND_ROWS: Exclude<FitBand, "unverified">[] = ["likely", "target", "reach", "out-of-range"];
 
 export function SeededMethodologyView() {
   return (
@@ -164,6 +165,11 @@ export function SeededMethodologyView() {
                 your own setting, so a parent&apos;s screens judge fit on the estimate instead.
               </p>
               <p className="text-stone">
+                With a plan UTR set, all four labels come from it and nothing is projected: it is already the
+                number for the summer before senior year. A team you&apos;re below is a Stretch when your plan UTR is
+                {" "}{PLAN_STRETCH_GAP_UTR.toFixed(1)} or less below its floor, and a Long shot when it is more than that (section 5).
+              </p>
+              <p className="text-stone">
                 With no plan UTR set, and until the summer before senior year, the rating that decides your fit is a
                 projection to June 1 of that summer. If you&apos;ve logged a rating from about 5 to 13 months ago, it carries your own pace
                 forward from that rating (the one closest to a year ago, otherwise the one closest to 6 months ago),
@@ -180,8 +186,8 @@ export function SeededMethodologyView() {
                 <strong className="text-ink">Why at most 1.5 a year.</strong> We plan with at most 1.5 UTR a year.
                 That&apos;s our planning rule, not a measured average &mdash; Seeded has no data on how fast junior
                 players improve. A few months of fast gains can be followed by a long flat stretch, so when your own
-                pace is faster than 1.5 a year, the estimate uses the slower number. The same cap decides
-                whether a team you&apos;re below is a Stretch or a Long shot. Your pace is shown one way everywhere:
+                pace is faster than 1.5 a year, the estimate uses the slower number. With no plan UTR set, the same
+                cap decides whether a team you&apos;re below is a Stretch or a Long shot. Your pace is shown one way everywhere:
                 UTR gained a year since the rating that set it, to two decimals, like &ldquo;+1.45 a year&rdquo;.
               </p>
             </Section>
@@ -249,7 +255,31 @@ export function SeededMethodologyView() {
                   </div>
                 ))}
               </div>
+              <p className="mt-5 text-stone">
+                <strong className="text-ink">With a plan UTR set,</strong> the same four labels are judged on your plan
+                UTR alone:
+              </p>
+              <div className="mt-3 rounded-card border border-line bg-card">
+                {FIT_BAND_ROWS.map((band, i) => (
+                  <div
+                    key={band}
+                    className={cn(
+                      "grid grid-cols-[120px_minmax(0,1fr)] items-center gap-6 px-5 py-4",
+                      i > 0 && "border-t border-line"
+                    )}
+                  >
+                    <FitBadge band={band} plan className="justify-self-start" />
+                    <span className="text-[15px] leading-[1.5] text-ink">{FIT_BAND_RULE_PLAN[band]}</span>
+                  </div>
+                ))}
+              </div>
               <p className="mt-3 text-stone">{FIT_RANGE_RULE}</p>
+              <p className="mt-3 text-stone">
+                A label on a team whose roster hasn&apos;t been checked rests on our estimate of its range, and says so:
+                the pill reads &ldquo;{FIT_ESTIMATE_SUFFIX}&rdquo; after the label, and the school&apos;s row says the label is
+                based on an estimate. Each school&apos;s row also prints the line its label turns on: the middle for a
+                Safe bet, the floor for the other three.
+              </p>
               <p className="mt-3 text-stone">
                 Nothing else changes your fit. Players leaving, academics and your preferences don&apos;t factor
                 in &mdash; each school page says so under &ldquo;Your chances here&rdquo;.
