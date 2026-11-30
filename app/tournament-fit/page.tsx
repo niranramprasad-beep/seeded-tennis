@@ -3,7 +3,9 @@ import { Suspense } from "react";
 import { SeededTournamentFitView } from "@/components/seeded/tournament-fit/seeded-tournament-fit-view";
 
 export const metadata: Metadata = {
-  title: "Tournament Fit Finder — Seeded",
+  // The name the nav, ⌘K and /methodology use; the tab had an older name
+  // (Niran, 2026-11-29).
+  title: "Tournament checker — Seeded",
   description:
     "Decide if a tournament is worth entering. Seeded weighs the draw strength against your UTR, the cost per match, and the travel — then gives a clear verdict.",
 };
