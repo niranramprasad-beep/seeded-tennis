@@ -282,8 +282,8 @@ export function SeededMethodologyView() {
                 gap its label came from, like &ldquo;0.47 below the team average of 9.97. Good match.&rdquo; The
                 &ldquo;Fit (best first)&rdquo; sort on the Schools list orders teams by that gap, smallest first.
               </p>
-              {/* Niran, 2026-11-30. True only with migration 057 on the database
-                  (HANDOFF §J Step 33): the row asks it, and shows nothing without it. */}
+              {/* Niran, 2026-11-30. The row asks the database (migration 057, on
+                  production since 2026-11-30) and shows nothing if it cannot. */}
               <p className="mt-3 text-stone">
                 A Good match is measured against the team average, so on some hand-checked teams it can still be
                 below every player on the roster whose rating is reliable. When it is, the school&apos;s row and page

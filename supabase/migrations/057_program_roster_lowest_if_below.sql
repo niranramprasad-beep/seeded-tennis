@@ -1,10 +1,10 @@
 -- 057_program_roster_lowest_if_below.sql
 --
 -- STATUS: written 2026-11-30 (Niran's decision the same day: "Exact, in the
--- database"). Applied to staging 2026-11-30. NOT on production yet: it runs
--- there on Niran's go (docs/HANDOFF.md §J Step 33). The code that calls it
--- treats a missing function as "no line", so the code and this migration can
--- reach production in either order.
+-- database"). Applied to staging 2026-11-30 and to PRODUCTION 2026-11-30
+-- 23:02 UTC (Niran's go; verify and results in docs/HANDOFF.md §J Step 33),
+-- before the code that calls it merged (PR #107). That code treats a missing
+-- function as "no line", so neither order could break a page.
 --
 -- ===========================================================================
 -- Why

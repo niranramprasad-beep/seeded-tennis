@@ -3405,11 +3405,22 @@ average it returns NULL on all 202; NULL for an unknown slug and a NULL
 rating; `anon` cannot execute it, `authenticated` can; definer with
 `search_path=""`; `authenticated` still cannot select `program_roster.utr`.
 
-**PRODUCTION: NOT RUN. Waits for Niran's go, in writing, in the turn it is
-run.** A function only: no table, column, policy, grant on a table or row
-changes, so there is nothing to back up. Run it before the PR that shows the
-line merges: the code treats a missing function as "no line", but
-/methodology would describe a line that cannot appear.
+**RUN ON PRODUCTION 2026-11-30 23:02 UTC (Niran's go, in writing: "Yes, run
+and merge", with `verify` green on PR #107).** Applied through the Supabase
+MCP as one migration (ledger `20261130230212
+057_program_roster_lowest_if_below`). Pre-flight: ledger ended at 056, no
+such function, 244 ranges, 1,842 roster rows. Verified after, with the query
+in step 3: 202 teams, 33 with a window, and 0 wrong answers in every check
+(just below the lowest, at the lowest, 0.51 below the average, at the
+average, and teams with no window); NULL for an unknown slug; `anon` cannot
+execute it, `authenticated` can; definer with `search_path=""`;
+`authenticated` still cannot select `program_roster.utr`; still 244 ranges
+and 1,842 roster rows. PR #107 merged right after.
+
+(Before the run:) A function only: no table, column, policy, grant on a
+table or row changes, so there is nothing to back up. Run it before the PR
+that shows the line merges: the code treats a missing function as "no line",
+but /methodology would describe a line that cannot appear.
 
 1. Pre-flight, as postgres on `tfpjssmhiptbwigarxpx`:
    ```sql

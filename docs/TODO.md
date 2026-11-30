@@ -539,13 +539,6 @@ header. Still open:
    (deterministically the first to join), and Settings says "Reports show
    one player for now".
 
-### Waiting on Niran (2026-11-30)
-
-- **Run migration 057 on production** (`program_roster_lowest_if_below()`,
-  a function only; HANDOFF §J Step 33), then merge the PR that shows "Below
-  everyone on this roster today (lowest 9.xx)." Until 057 is there the line
-  never shows.
-
 ### Found while replacing the fit rule (2026-11-30)
 
 - **`closestSchoolsFromReport` measures from `report.utr.value` in every

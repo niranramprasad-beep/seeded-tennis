@@ -44,7 +44,8 @@ every reliable player, NULL otherwise. Calls made inside it:
 - **A missing function is "no line".** The loader returns null on any error,
   so the code and the migration can reach production in either order; the
   /methodology sentence is the one thing that is untrue until 057 is there,
-  so 057 goes first (HANDOFF §J Step 33).
+  so 057 went first: production 2026-11-30 23:02 UTC on Niran's go (HANDOFF
+  §J Step 33).
 - **Undo:** `drop function public.program_roster_lowest_if_below(text,
   numeric);` and revert the PR.
 

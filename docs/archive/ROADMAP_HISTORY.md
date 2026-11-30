@@ -14,7 +14,7 @@ Never edit or delete an older entry; correct it with a newer one.
 
 *(Entries after 2026-11-22 go here, newest first, above the snapshot.)*
 
-**2026-11-30 — "Below everyone on this roster today (lowest 9.xx)." (Niran; branch `claude/below-roster-line`; migration 057, staging only so far).**
+**2026-11-30 — "Below everyone on this roster today (lowest 9.xx)." (Niran; branch `claude/below-roster-line`, PR #107; migration 057, on staging and production).**
 A Good match on a checked team whose number is below every reliable player
 on its roster keeps its label and adds that line on the expanded Schools row
 and the school page. The comparison needs the lowest player's exact rating,
@@ -28,7 +28,9 @@ than 0.5 below the average, and at or above the average return NULL on all
 Seen on a local preview against staging as a fake player moved to 11.03:
 Creighton men's (avg 11.53) reads Good match with the line, Georgetown
 (11.50) Good match without it, Duquesne Safe bet, Emory "(est.)" without it.
-Production has not been touched; Step 33 in HANDOFF §J is the runbook.
+Production: 057 applied 2026-11-30 23:02 UTC on Niran's go ("Yes, run and
+merge"), the same all-teams check giving 202 / 33 / 0 wrong; Step 33 in
+HANDOFF §J has the run.
 
 **2026-11-30 — The fit label is the gap to the team number on the row (Niran's brief; branch `claude/fit-gap-to-shown-number`; no migration).**
 The label was decided by a team's floor and middle while the row showed its

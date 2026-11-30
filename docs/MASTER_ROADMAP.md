@@ -20,12 +20,10 @@ Status lines are claims about live systems. Re-check the source each one names.
 - **Week of 2026-11-24:** Herdy is the main developer. Niran is away.
 - **Production** is seededtennis.com, deployed from `main`. Everything through
   PR #61 is live. Gate was green on 2026-11-24 (170 test files, 2,744 tests).
-- **Database, pending:** 057 (`program_roster_lowest_if_below()`, a function
-  only, for the "Below everyone on this roster today" line) is on staging
-  since 2026-11-30 and waits for Niran's go on production (HANDOFF §J Step
-  33). The line shows nothing until it is there.
-- **Database:** every migration through 056 is on production (056,
-  `team_ranges.mean`, applied 2026-11-29 on Niran's go, §J Step 32). Check
+- **Database:** every migration through 057 is on production (057,
+  `program_roster_lowest_if_below()`, a function only, for the "Below
+  everyone on this roster today" line, applied 2026-11-30 on Niran's go, §J
+  Step 33; 056, `team_ranges.mean`, 2026-11-29, §J Step 32). Check
   `list_migrations` on `tfpjssmhiptbwigarxpx`, not this line. Runbook:
   [`HANDOFF.md`](HANDOFF.md) §J.
 - **Catalog:** phase 1 is on in production, fed by the owner's College Tennis
