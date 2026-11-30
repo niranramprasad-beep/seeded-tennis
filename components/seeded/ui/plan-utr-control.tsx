@@ -182,7 +182,11 @@ export function PlanUtrControl({
         </SeededButton>
         {canOfferEstimate && (
           <SeededButton variant="secondary" onClick={() => void save(estimate as number)} disabled={saving}>
-            Use my estimate (<span className="font-mono tabular-nums">{formatTargetUtr(estimate as number)}</span>)
+            {/* One flex child: the button's 8px gap put spaces inside the
+                brackets, "( 8.20 )" (Niran, 2026-11-29). */}
+            <span>
+              Use my estimate (<span className="font-mono tabular-nums">{formatTargetUtr(estimate as number)}</span>)
+            </span>
           </SeededButton>
         )}
         {saved != null && (
