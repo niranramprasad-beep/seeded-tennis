@@ -171,6 +171,8 @@ Status lines are claims about live systems. Re-check the source each one names.
   fit."
 - **Player estimates (2026-11-30, D6):** a player's estimated rating prints
   two decimals on every screen ("8.20"); team estimates stay one ("est. 9.4").
+- **D6 follow-up (2026-11-30):** the onboarding sidebar's typed ratings print
+  two decimals too.
 - **Staging** (`gnlcpnsweqbtwpaqhqqg`) has the same schema and, since
   2026-11-29, the same 202 programs, rosters and staff as production (the
   import ran there first). Local dev and Preview read it.
