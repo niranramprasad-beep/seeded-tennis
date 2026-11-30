@@ -7,6 +7,49 @@ Newest first.
 
 ---
 
+## 2026-11-30 — "Below everyone on this roster today": decided in the database (Niran)
+
+Niran, after the gap rule's report (33 of 202 checked teams give Good match
+to a player below the team's lowest reliable rostered player): "when a
+checked team's label is Good match but the player's number is below that
+team's lowest reliable rostered player, add one line to the expanded row and
+the school page: 'Below everyone on this roster today (lowest 9.xx).' Keep
+the label. Banded number only."
+
+The app cannot make that comparison: since 055 no client reads a roster
+player's exact rating, only its whole number, and on whole numbers the line
+could show on 3 of the 33 teams (the windows average 0.12 UTR wide). Asked
+how it should decide, Niran chose **"Exact, in the database"** over whole
+numbers only, one decimal, or dropping it. Migration 057 adds
+`program_roster_lowest_if_below(p_slug, p_utr)`: the lowest reliable
+rating's whole number when `p_utr` is a Good match for the team and below
+every reliable player, NULL otherwise. Calls made inside it:
+
+- **What it gives away, accepted by Niran:** the point where the line
+  appears and disappears is that one player's rating, so someone who nudges
+  their number a hundredth at a time can pin it. Kept small three ways: the
+  function answers only inside the Good match window (average − 0.5 up to
+  the average), so it says nothing for the 169 teams whose lowest player is
+  further down; EXECUTE is granted to `authenticated` only; and it returns
+  the banded number.
+- **The 0.5 is in the SQL.** It is `GOOD_MATCH_GAP_UTR`;
+  `lib/fit-below-roster.test.ts` fails the build if they differ. Change the
+  constant and the function together.
+- **"The player's number" is the one the label was judged on** (Plan UTR,
+  else the estimate, else today's; the estimate for a parent), so the line
+  can never describe a different number from the pill. "Today" in the
+  sentence is the roster's date, as Niran wrote it.
+- **Reliable ratings only**, with a profile link: the same players the team
+  average is made of. A lower unreliable rating does not stop the line.
+- **A missing function is "no line".** The loader returns null on any error,
+  so the code and the migration can reach production in either order; the
+  /methodology sentence is the one thing that is untrue until 057 is there,
+  so 057 goes first (HANDOFF §J Step 33).
+- **Undo:** `drop function public.program_roster_lowest_if_below(text,
+  numeric);` and revert the PR.
+
+---
+
 ## 2026-11-30 — The fit label is the gap to the team number on the row (Niran's brief)
 
 Niran, 2026-11-30: "Today the label is decided by a team's floor and middle,

@@ -19,6 +19,7 @@ import {
 } from "@/lib/family-view";
 import { loadFamilyPlanStatus, type FamilyPlanStatus } from "@/lib/db/family-plan";
 import { useFitReport } from "@/lib/hooks/use-fit-report";
+import { useBelowRosterLine } from "@/lib/hooks/use-below-roster";
 import { formatPacePerYear, projectionTargetLabel } from "@/lib/fit";
 import { fitComparisonSentence, judgingRatingFor, rangeCaption, ratingBasisLabel, teamRangeCaption, todayRatingFor, whyBandGapLines } from "@/lib/fit-copy";
 import { ProjectionNote } from "@/components/seeded/ui/projection-note";
@@ -152,6 +153,9 @@ export function SeededSchoolDetail({ school, programType, allSchools, roster }: 
   // judging rating's own gap is the fit sentence above it, so the row never
   // repeats that sentence (it did, word for word, when judged on today).
   const todayGapLines = whyBandGapLines(judgingRating, todayRatingFor(subjectUtr), school, subjectWho);
+  // A Good match below every reliable player on this roster says so (Niran,
+  // 2026-11-30). The label stays; the database decides (migration 057).
+  const belowRoster = useBelowRosterLine(school, reportBand, judgingRating);
   const range = schoolUtrRange(school);
 
   // One text-and-star control uses the shared target mechanism, including
@@ -234,6 +238,11 @@ export function SeededSchoolDetail({ school, programType, allSchools, roster }: 
       </p>
       {/* A parent's label is judged on the estimate, not the player's Plan
           UTR (D3), so it can differ from what the player sees. */}
+      {belowRoster && explanation.band === "target" && (
+        <p className="mb-3 text-sm text-stone">
+          <NumText text={belowRoster} />
+        </p>
+      )}
       {isParent && explanation.band !== "unverified" && (
         <p className="mb-3 text-sm text-stone">{PARENT_FIT_BASIS_LINE}</p>
       )}

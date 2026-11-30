@@ -14,6 +14,22 @@ Never edit or delete an older entry; correct it with a newer one.
 
 *(Entries after 2026-11-22 go here, newest first, above the snapshot.)*
 
+**2026-11-30 — "Below everyone on this roster today (lowest 9.xx)." (Niran; branch `claude/below-roster-line`; migration 057, staging only so far).**
+A Good match on a checked team whose number is below every reliable player
+on its roster keeps its label and adds that line on the expanded Schools row
+and the school page. The comparison needs the lowest player's exact rating,
+which no client reads (055), so migration 057 adds
+`program_roster_lowest_if_below(p_slug, p_utr)`: it answers only inside the
+Good match window, only to signed-in callers, and only with the whole
+number. Staging, 2026-11-30: 202 teams, 33 with a window; just below the
+lowest rating returns its whole number on all 33; at the lowest rating, more
+than 0.5 below the average, and at or above the average return NULL on all
+202; `anon` cannot execute it; `program_roster.utr` is still unreadable.
+Seen on a local preview against staging as a fake player moved to 11.03:
+Creighton men's (avg 11.53) reads Good match with the line, Georgetown
+(11.50) Good match without it, Duquesne Safe bet, Emory "(est.)" without it.
+Production has not been touched; Step 33 in HANDOFF §J is the runbook.
+
 **2026-11-30 — The fit label is the gap to the team number on the row (Niran's brief; branch `claude/fit-gap-to-shown-number`; no migration).**
 The label was decided by a team's floor and middle while the row showed its
 average, so "est. 10.5" and "avg 10.5" gave one player two labels. Now, for

@@ -13,6 +13,7 @@
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { publicClient } from "./programs";
+import { getSupabase } from "@/lib/supabase/client";
 
 /** A roster row on the server, before it is handed to the page. Since 055
  *  the loader fills `utr` with the WHOLE number program_roster_page()
@@ -148,4 +149,33 @@ export async function loadProgramRosterPage(programSlug: string | undefined): Pr
         }))
         .sort((a, b) => Number(b.isHead) - Number(a.isHead) || a.name.localeCompare(b.name));
   return { players: sortRoster(players).map(toRosterPlayer), staff: members };
+}
+
+/**
+ * "Below everyone on this roster today" (migration 057; Niran, 2026-11-30).
+ *
+ * Asks the database whether `utr` — the number a fit label was judged on —
+ * is a Good match for the program AND below every reliable rated player on
+ * its roster. Returns that lowest player's WHOLE number when it is, null
+ * otherwise. The comparison needs the exact rating, which no client may read
+ * (055), so it is made in program_roster_lowest_if_below() and only the
+ * banded answer comes back.
+ *
+ * Signed-in callers only: the function is granted to `authenticated`, so
+ * this uses the session client, not the public one. Null — never a throw —
+ * when there is no session, no program, the function is not on the database
+ * yet, or the read fails: the screen then shows no line, as before.
+ */
+export async function loadRosterLowestIfBelow(programSlug: string | undefined, utr: number | null | undefined): Promise<number | null> {
+  if (!programSlug || utr == null || !Number.isFinite(utr) || utr <= 0) return null;
+  const client = getSupabase() as unknown as SupabaseClient | null;
+  if (!client) return null;
+  const { data, error } = await client.rpc("program_roster_lowest_if_below", {
+    p_slug: programSlug,
+    // As printed (two decimals), like the label's own comparison (fitGap).
+    p_utr: Number(utr.toFixed(2)),
+  });
+  if (error || data === null || data === undefined) return null;
+  const whole = Number(data);
+  return Number.isInteger(whole) && whole >= 1 ? whole : null;
 }

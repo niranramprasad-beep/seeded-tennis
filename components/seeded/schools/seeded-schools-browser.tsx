@@ -21,6 +21,7 @@ import { sortSchoolsForSeeded, SEEDED_SORT_LABEL, type SeededSchoolSort } from "
 import { isEditableTarget } from "@/lib/keyboard-shortcuts";
 import { usePlanGoal } from "@/lib/hooks/use-plan-goal";
 import { useFitReport } from "@/lib/hooks/use-fit-report";
+import { useBelowRosterLine } from "@/lib/hooks/use-below-roster";
 import { ProjectionNote } from "@/components/seeded/ui/projection-note";
 import {
   missingPlayerUtrPhrase,
@@ -438,6 +439,16 @@ export function SeededSchoolsBrowser({
     // always matches the pills.
     return sortSchoolsForSeeded(filtered, safeSort, judgingUtr ?? effectiveUtr);
   }, [ranked, region, chip, safeSort, hasFit, effectiveUtr, judgingUtr, bandFor, savedSlugs]);
+
+  // The one expanded row's "Below everyone on this roster today" line (Niran,
+  // 2026-11-30): a Good match whose rating is below every reliable player on
+  // that roster. Asked for the expanded row only, and only when its label is
+  // Good match on a checked team (useBelowRosterLine); the database decides.
+  const expandedSchool = useMemo(
+    () => (expandedSlug ? (visible.find((s) => s.slug === expandedSlug) ?? null) : null),
+    [expandedSlug, visible]
+  );
+  const expandedBelowRoster = useBelowRosterLine(expandedSchool, expandedSchool ? bandFor(expandedSchool) : null, judging);
 
   // A materially different list (a filter/sort change) invalidates
   // whatever row the keyboard highlight was pointing at.
@@ -1024,6 +1035,13 @@ export function SeededSchoolsBrowser({
                           "… is 0.47 below the team average of 9.97. Good
                           match." (Niran, 2026-11-30). */}
                       <p>{fitComparisonSentence(judging, s, fit, judgingWho) ?? explanation.summary}</p>
+                      {/* A Good match below every reliable player on the
+                          roster says so; the label stays (2026-11-30). */}
+                      {fit === "target" && expandedBelowRoster && (
+                        <p className="mt-1.5 text-stone">
+                          <NumText text={expandedBelowRoster} />
+                        </p>
+                      )}
                       {/* Today's gap too, when the label was judged on the
                           plan or the estimate (final-check A1/A2). */}
                       {whyBandGapLines(judging, rowTodayUtr, s, judgingWho).map((line, i) => (

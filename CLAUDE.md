@@ -3,7 +3,7 @@
 ## Current state (2026-11-26)
 - Production is seededtennis.com. `main` auto-deploys to it with no staging gate. Old branches live on as `archive/<name>` tags.
 - **Herdy's branches (`herdy-work`, `herdy-colours`, any he creates) are his. Never touch them.** No delete, merge, rebase, push, PR close or conflict fix, and never in a "clean up branches" sweep (Niran, 2026-11-22). If your work conflicts with his, adapt your branch or tell Niran.
-- Production database: every migration through **056** (`team_ranges.mean`, applied 2026-11-29 14:50 UTC on Niran's go, HANDOFF §J Step 32). Check `list_migrations` on `tfpjssmhiptbwigarxpx`, not this line.
+- Production database: every migration through **056** (`team_ranges.mean`, applied 2026-11-29 14:50 UTC on Niran's go, HANDOFF §J Step 32). Check `list_migrations` on `tfpjssmhiptbwigarxpx`, not this line. **057** (`program_roster_lowest_if_below()`, a function only) is on STAGING since 2026-11-30 and NOT on production: it runs there on Niran's go (HANDOFF §J Step 33), before the PR that mentions it on /methodology merges.
 - Catalog phase 1 is ON in production (`NEXT_PUBLIC_CATALOG_PHASE1_ENABLED=true`). Fed by the owner's College Tennis UTR Database sheet: 202 D1 programs in 10 conferences (ACC, SEC, Big Ten, Big 12, American, Big East, Atlantic 10, ASUN, Big Sky, Big South) with a sourced range (floor = lower quartile, middle = median), 202 Program Info rows, 1,842 roster players, 506 staff (imported 2026-11-29; HANDOFF §J Step 31). 20 sheet teams are held (19 under 5 reliable ratings, Pittsburgh women no roster). The sheet feeds the one catalog (`lib/catalog/merge.ts`).
 - `School.city/state/usNewsRanking` can be null ("Not tracked"). Render UTR numbers with `utrSourceLabel()` / `teamRangeNote()`, never the bare estimate label.
 - Staging `gnlcpnsweqbtwpaqhqqg` has the same schema and, since 2026-11-29, the same 202 programs, rosters and staff as production. `.env.local` and Vercel Preview point at it.
@@ -81,7 +81,14 @@ pre-redesign commits that never landed — don't merge it.
   gap and then the label ("0.47 below the team average of 9.97. Good
   match.", `teamGapPhrase` / `fitComparisonSentence`); a label on an
   unchecked team keeps its "est." mark (`FitBadge estimated`). "Fit (best
-  first)" sorts by that gap, smallest first (`lib/school-sort.ts`). No pace
+  first)" sorts by that gap, smallest first (`lib/school-sort.ts`). A Good
+  match on a checked team whose rating is below every reliable player on its
+  roster keeps its label and adds one line on the expanded Schools row and
+  the school page, "Below everyone on this roster today (lowest 9.xx)."
+  (Niran, 2026-11-30). The database decides (`program_roster_lowest_if_below`,
+  migration 057: signed-in callers only, only inside the Good match window,
+  the whole number only); no client reads a roster player's exact rating
+  (`lib/fit-below-roster.test.ts`). No pace
   verdict sits beside a label: "What would move it" names the rating the
   next label up starts at (`labelStartsAt`) and the date only; "Consider
   instead" alternatives only on a Long shot.
@@ -239,7 +246,7 @@ this list in sync with `docs/MASTER_ROADMAP.md`.
   Supabase vars. Two env files are tracked (`.env.example`,
   `.env.local.example`) and hold placeholders only. Re-run the two greps for the
   project refs rather than trusting this file.
-- Every repo migration through 056 is on production. Check `list_migrations`.
+- Every repo migration through 056 is on production; 057 is on staging only until Niran's go (HANDOFF §J Step 33). Check `list_migrations`.
   Order, per-step verify and pasteable rollbacks: `docs/HANDOFF.md` §J.
 - 035 is not optional (without it 032/033 break every profile write and 034
   breaks `delete_my_account()`). 036 does not ship without 037, 038 and 039.
