@@ -1,7 +1,7 @@
 import type { SchoolLite } from "@/lib/types";
 import type { BandCounts, FitReport, RecruitingTimeUtr } from "@/lib/fit";
 import { PLANNING_PACE_CAP_PER_YEAR, formatPacePerYear, isUsableUtr, projectionTargetLabel } from "@/lib/fit";
-import { SCHOOL_FIT_BAND_LABEL as SCHOOL_FIT_LABELS, STRETCH_GAP_UTR, schoolUtrRange } from "@/lib/school-fit";
+import { GOOD_MATCH_GAP_UTR, SCHOOL_FIT_BAND_LABEL as SCHOOL_FIT_LABELS, STRETCH_GAP_UTR, fitGap, teamGapPhrase, type FitTeam } from "@/lib/school-fit";
 import { formatPlayerUtr, formatTeamAverage, formatTeamEstimate, formatTeamUtr, formatTeamUtrRange, formatUtrEstimate, formatUtrFor, hasRealUtr, plural, pluralNoun } from "@/lib/utils";
 
 // The words that sit next to the fit counts — the homepage calculator's
@@ -29,33 +29,33 @@ function inRangeCount(counts: Pick<BandCounts, "target" | "likely">): number {
 export interface ClosestProgram {
   slug: string;
   name: string;
-  /** The program's estimated range floor minus the player's UTR, > 0. */
+  /** fitGap: the program's team number minus the player's UTR. Always more
+   *  than GOOD_MATCH_GAP_UTR — anything nearer is already in range. */
   gap: number;
+  /** "0.80 below the team average of 10.20" (teamGapPhrase). */
+  relation: string;
 }
 
 /**
- * The program whose ESTIMATED range starts nearest above `utr`: the smallest
- * positive gap from the rating to the floor of the range the fit code uses
- * (schoolUtrRange().min, i.e. minCompetitiveUTR). Programs with no usable
- * range are skipped — a range is never invented to fill one in — and a
- * program whose floor is at or below the rating is already in range, so it
- * is not "closest". Ties go to the name first alphabetically, so the answer
- * does not depend on catalogue order. Null without a real UTR.
+ * The program nearest to being in range for `utr`: the smallest gap (fitGap,
+ * the team number on the row minus the rating) that is still more than
+ * GOOD_MATCH_GAP_UTR, so the program is a Stretch or a Long shot. A program
+ * with no usable team number is skipped — one is never invented to fill it
+ * in. Ties go to the name first alphabetically, so the answer does not
+ * depend on catalogue order. Null without a real UTR.
  */
 export function closestProgramAbove(
   utr: number | null | undefined,
-  schools: readonly Pick<SchoolLite, "slug" | "shortName" | "minCompetitiveUTR" | "avgRosterUTR">[]
+  schools: readonly (Pick<SchoolLite, "slug" | "shortName"> & FitTeam)[]
 ): ClosestProgram | null {
   if (!hasRealUtr(utr)) return null;
   let best: ClosestProgram | null = null;
   for (const school of schools) {
-    if (!Number.isFinite(school.minCompetitiveUTR) || !Number.isFinite(school.avgRosterUTR)) continue;
-    if (school.minCompetitiveUTR <= 0 || school.avgRosterUTR <= 0) continue;
-    const floor = schoolUtrRange(school).min;
-    const gap = Math.round((floor - utr) * 100) / 100;
-    if (gap <= 0) continue;
+    if (!Number.isFinite(school.avgRosterUTR) || school.avgRosterUTR <= 0) continue;
+    const gap = fitGap(utr, school);
+    if (gap <= GOOD_MATCH_GAP_UTR) continue;
     if (!best || gap < best.gap || (gap === best.gap && school.shortName.localeCompare(best.name) < 0)) {
-      best = { slug: school.slug, name: school.shortName, gap };
+      best = { slug: school.slug, name: school.shortName, gap, relation: teamGapPhrase(utr, school) };
     }
   }
   return best;
@@ -64,13 +64,14 @@ export function closestProgramAbove(
 
 /**
  * "None of our 24 women's programs are in range at 9.40 yet. Closest:
- * Florida, about +1.2 away (estimate)." Null without a real UTR — the no-UTR
- * screens keep their own honest prompt and never get this sentence.
+ * Florida, 0.80 below the team average of 10.20." Null without a real UTR —
+ * the no-UTR screens keep their own honest prompt and never get this
+ * sentence.
  *
- * `utr` is TODAY's rating, and the screens using this count today's bands.
+ * `utr` is the rating `closest` was measured from.
  */
 export function nothingInRangeSentence(input: {
-  /** The programs the bands were judged over — the real catalogue count. */
+  /** The programs the labels were judged over — the real catalogue count. */
   programCount: number;
   /** "women's" / "men's" when that list is one gender's programs. */
   programLabel?: string | null;
@@ -82,9 +83,7 @@ export function nothingInRangeSentence(input: {
   const noun = programLabel ? `${programLabel} ${pluralNoun(programCount, "program", "programs")}` : pluralNoun(programCount, "program", "programs");
   const none = `None of our ${programCount} ${noun} ${programCount === 1 ? "is" : "are"} in range at ${formatPlayerUtr(utr)} yet.`;
   if (!closest) return none;
-  // The team's floor as a whole number, never the exact distance to it: that
-  // plus the reader's own UTR gives the floor back (2026-11-27).
-  return `${none} Closest: ${closest.name}, floor ${formatTeamUtr(utr + closest.gap)}.`;
+  return `${none} Closest: ${closest.name}, ${closest.relation}.`;
 }
 
 /** "See my 3 schools in range" / "See my 1 school in range" — in range =
@@ -131,7 +130,7 @@ export function heroFitCta(input: {
   counts: BandCounts | null | undefined;
   projectedYear?: number | null;
   utr: number | null | undefined;
-  schools: readonly Pick<SchoolLite, "slug" | "shortName" | "minCompetitiveUTR" | "avgRosterUTR">[];
+  schools: readonly (Pick<SchoolLite, "slug" | "shortName"> & FitTeam)[];
   programLabel?: string | null;
 }): HeroFitCta {
   const { counts, utr, schools, projectedYear } = input;
@@ -226,7 +225,7 @@ function headlineProjects(report: Pick<FitReport, "recruitingInRange" | "utr">):
  * nothing is in range today AND the headline would add no projection
  * (nothing by the summer either, or no projection at all): then the
  * homepage hero's zero sentence — the catalogue count, the closest
- * program and its gap, labelled an estimate (nothingInRangeSentence, the
+ * program and its gap to the team average (nothingInRangeSentence, the
  * same helper heroFitCta uses). It used to read "Today, 0 programs are in
  * range." over "By summer 2027: 0 Target and 0 Likely." and "0 today → 0".
  * `zero.utr` is TODAY's rating, as nothingInRangeSentence requires.
@@ -258,54 +257,47 @@ export function defaultFitTab(counts: Pick<BandCounts, "reach" | "target" | "lik
   return "target";
 }
 
-/** What an empty band tab says, in words (A4) — what the band means and
- *  that no program in the list is in it at this rating. */
+/** What an empty label tab says, in words (A4) — the label's rule (the gap
+ *  to the team average, lib/school-fit.ts) and that no program in the list
+ *  has it at this rating. */
 export function emptyBandSentence(band: FitTabBand): string {
+  const good = GOOD_MATCH_GAP_UTR.toFixed(1);
+  const stretch = STRETCH_GAP_UTR.toFixed(1);
   switch (band) {
     case "target":
-      return "No program has this rating between its floor and its middle.";
+      return `No program is a Good match: no team average is above this rating by ${good} or less.`;
     case "likely":
-      return "No program has this rating at or above its middle.";
-    // The tier's rule, said the same way as the pill's (STRETCH_GAP_UTR;
-    // Niran, D2, 2026-11-30): no pace enters either.
+      return "No program is a Safe bet: this rating is below every team average.";
     case "reach":
-      return `No program is a Stretch: none has its floor above this rating by ${STRETCH_GAP_UTR.toFixed(1)} or less.`;
+      return `No program is a Stretch: no team average is above this rating by more than ${good} and up to ${stretch}.`;
     case "out-of-range":
-      return `No program is a Long shot: no floor is more than ${STRETCH_GAP_UTR.toFixed(1)} above this rating.`;
+      return `No program is a Long shot: no team average is more than ${stretch} above this rating.`;
   }
 }
 
 /**
- * Where a rating sits against a team line, in words (A-007):
- * "0.3 below the team average", "0.04 above the team floor", "at the team
- * average".
+ * The RANGE BAR's tooltip words, and only that: which side of the team's
+ * drawn middle the marker sits on — "below the team middle (9.xx)". It
+ * describes the picture; it decides and explains no label (the label's own
+ * sentence is teamGapPhrase, the gap to the team average).
  *
- * Takes the two numbers, not a signed gap, so no call site can flip the
- * sign. "at" ONLY when they are equal — the same `>=` comparison
- * classifySchoolFit makes, so the band chip beside it ("Below the floor",
- * "Between floor and average", "At or above team average") always agrees:
- * rating < line ⇔ "below". (Equality allows 1e-9 of floating-point noise, far
- * under any rating's precision — a drawn average is (min + max) / 2.)
+ * "middle" is a checked roster's median (lib/catalog/merge.ts); "average"
+ * the legacy estimate's. The line prints as a whole number, never the exact
+ * distance to it (a median is one player's rating; Niran, 2026-11-27), or to
+ * one decimal and labelled "est." for an unchecked team's estimate.
  */
-/** "middle" is a checked roster's median (lib/catalog/merge.ts); "average"
- *  the legacy estimate's. */
-export function teamLineRelation(
+function teamLineRelation(
   rating: number,
   line: number,
-  which: "average" | "floor" | "middle",
-  /** The line is an unchecked team's estimate: printed to one decimal and
-   *  labelled ("est. 9.4"), never banded like a player's rating, so the
-   *  row's gap line and its sentence print the same number (Niran,
-   *  2026-11-29; found 2026-11-29, "est. 9.4" above "9.xx"). */
+  which: "average" | "middle",
   estimated = false
 ): string {
-  // The side of the line, and the line as a whole number — never the exact
-  // distance, which plus the reader's own UTR gives the team number back
-  // (Niran, 2026-11-27: team numbers are whole numbers on screen). `>=`
-  // is classifySchoolFit's own comparison, so the tier chip always agrees.
   const estimatedLine = estimated ? line : null;
   const shown = estimatedLine != null ? `est. ${formatTeamEstimate(estimatedLine)}` : formatTeamUtr(line);
-  return `${rating >= line - 1e-9 ? "at or above" : "below"} the team ${which} (${shown})`;
+  // An estimate is compared as printed (one decimal), like the label's own
+  // rule (teamFitNumber), so the tooltip's side never contradicts the label.
+  const compared = estimatedLine != null ? Number(formatTeamEstimate(estimatedLine)) : line;
+  return `${rating >= compared - 1e-9 ? "at or above" : "below"} the team ${which} (${shown})`;
 }
 
 // ---------------------------------------------------------------------
@@ -364,25 +356,19 @@ function capitalizeFirst(text: string): string {
 }
 
 /**
- * "You 8.20 today: 2.3 below the team average" — a gap sentence that says
- * which rating it measured. `lines` picks which team lines, in order. Null
- * without a real rating.
+ * "You 8.20 today: 1.77 below the team average of 9.97" — the gap fit is
+ * judged on (teamGapPhrase), said with the rating it was measured from.
+ * Null without a real rating.
  */
 export function teamGapSentence(
   value: number | null | undefined,
   basis: RatingBasis,
-  school: Pick<SchoolLite, "minCompetitiveUTR" | "avgRosterUTR" | "utrRange">,
-  opts: { who?: string; lines?: readonly ("floor" | "average")[] } = {}
+  school: FitTeam,
+  opts: { who?: string } = {}
 ): string | null {
   const head = ratingWithBasis(value, basis, opts.who ?? "You");
   if (head == null || !hasRealUtr(value)) return null;
-  const lines = opts.lines ?? (["floor", "average"] as const);
-  const parts = lines.map((which) =>
-    which === "floor"
-      ? teamLineRelation(value, school.minCompetitiveUTR, "floor", !school.utrRange)
-      : teamLineRelation(value, school.avgRosterUTR, school.utrRange ? "middle" : "average", !school.utrRange)
-  );
-  return `${head}: ${parts.join(" · ")}`;
+  return `${head}: ${teamGapPhrase(value, school)}`;
 }
 
 // ---------------------------------------------------------------------
@@ -393,10 +379,10 @@ export function teamGapSentence(
 // another — and a source regex was all that held it. Nine mutations of that
 // wiring survived, the original A1 bug among them. Every screen now asks
 // these pure functions, and lib/final-check-a.test.ts tests them with the
-// what-if / estimate / today / sentinel cases.
+// plan / estimate / today / sentinel cases.
 // ---------------------------------------------------------------------
 
-/** The rating the bands on a screen were judged on, and which one it is. */
+/** The rating the labels on a screen were judged on, and which one it is. */
 export interface JudgingRating {
   utr: number;
   basis: RatingBasis;
@@ -422,59 +408,34 @@ export function todayRatingFor(currentUtr: number | null | undefined): number | 
 }
 
 /**
- * The gap lines under "Your chances here" (/schools' expanded row): the
- * judging rating's gap, then today's gap when the judging rating is not
- * today's.
+ * The line under the fit sentence on /schools' expanded row and on the
+ * school page (its "UTR" row): today's gap,
+ * when the label was judged on a different rating (the plan or the
+ * estimate) — "You 8.20 today: 1.77 below the team average of 9.97". The
+ * judging rating's own gap is the fit sentence above it
+ * (fitComparisonSentence), so it is not repeated here. Empty when the label
+ * was judged on today's rating.
  */
 export function whyBandGapLines(
   judging: JudgingRating | null,
   todayUtr: number | null,
-  school: Pick<SchoolLite, "minCompetitiveUTR" | "avgRosterUTR" | "utrRange">,
+  school: FitTeam,
   who = "You"
 ): string[] {
-  const lines: string[] = [];
-  if (judging) {
-    const head = teamGapSentence(judging.utr, judging.basis, school, { who });
-    if (head) lines.push(head);
-  }
-  if (todayUtr != null && hasRealUtr(todayUtr) && judging?.basis.kind !== "today") {
-    const today = teamGapSentence(todayUtr, { kind: "today" }, school, { who });
-    if (today) lines.push(today);
-  }
-  return lines;
+  if (todayUtr == null || !hasRealUtr(todayUtr) || !judging || judging.basis.kind === "today") return [];
+  const today = teamGapSentence(todayUtr, { kind: "today" }, school, { who });
+  return today ? [today] : [];
 }
 
-/** One target row's gap on /plan: the team line the tier turns on,
- *  measured from the judging rating and labelled with it. */
+/** One target row's gap on /plan: the judging rating against the team
+ *  average, labelled with which rating it is. */
 export function targetRowGapSentence(
   judging: JudgingRating | null,
-  school: Pick<SchoolLite, "minCompetitiveUTR" | "avgRosterUTR" | "utrRange">,
+  school: FitTeam,
   band: string | null | undefined
 ): string {
-  const sentence =
-    judging && band && band !== "unverified"
-      ? teamGapSentence(judging.utr, judging.basis, school, {
-          lines: band === "likely" || band === "target" ? ["average"] : ["floor"],
-        })
-      : null;
+  const sentence = judging && band && band !== "unverified" ? teamGapSentence(judging.utr, judging.basis, school) : null;
   return sentence ? `${sentence}.` : "Log a UTR to see your gap.";
-}
-
-/** The school page's UTR row: the judging gap, today's rating when the
- *  judging one is not today's, and the chip's basis suffix. */
-export function schoolPageUtrRow(
-  judging: JudgingRating,
-  todayUtr: number | null,
-  school: Pick<SchoolLite, "minCompetitiveUTR" | "avgRosterUTR" | "utrRange">,
-  who = "You"
-): { description: string; chipSuffix: string } {
-  const head = teamGapSentence(judging.utr, judging.basis, school, { who });
-  const today =
-    judging.basis.kind !== "today" && todayUtr != null ? ratingWithBasis(todayUtr, { kind: "today" }, who) : null;
-  return {
-    description: `${head ?? ""}.${today ? ` ${today}.` : ""}`,
-    chipSuffix: judging.basis.kind === "today" ? "" : ` ${ratingBasisLabel(judging.basis)}`,
-  };
 }
 
 /** "Team 9.xx–11.xx" ("Team 8.xx" when floor and top share a whole number), plus " · average 10.34" for a checked roster with a
@@ -518,7 +479,7 @@ export function closestSchoolsMeasuredFrom(judging: JudgingRating | null): strin
 }
 
 /** The range bar tooltip's second line: "You 8.7 by summer 2027, estimate ·
- *  1.8 below the team average". */
+ *  below the team middle (9.xx)". The bar's own words (teamLineRelation). */
 export function rangeBarYouLine(input: {
   youLabel: string;
   you: number;
@@ -533,16 +494,16 @@ export function rangeBarYouLine(input: {
 }
 
 // ---------------------------------------------------------------------
-// THE FIT, SAID AS THE COMPARISON IT IS (2026-11-27)
+// THE FIT, SAID AS THE COMPARISON IT IS
 //
-// Every fit explanation leads with the real comparison — the rating fit
-// was judged on against that team's actual UTR range — and says plainly
-// whether that is a realistic shot. It replaced "Why this band" and the
-// word "band" on every screen (Niran, 2026-11-27). The tier name in the
-// sentence is the pill's own (SCHOOL_FIT_BAND_LABEL), so they never differ.
+// Every fit explanation states the comparison that decided the label — the
+// rating fit was judged on, its gap to the team average on the school's
+// row — and then the label (Niran, 2026-11-30): "0.47 below the team average
+// of 9.97. Good match." The label name is the pill's own
+// (SCHOOL_FIT_BAND_LABEL), so they never differ. Never the word "band".
 // ---------------------------------------------------------------------
 
-/** "Your plan UTR (11.50 by summer 2027)" · "Your estimated UTR (9.4 by
+/** "Your plan UTR (11.50 by summer 2027)" · "Your estimated UTR (9.40 by
  *  summer 2027)" · "Your UTR (9.40)" — and "Avery's …" for a parent. */
 function judgingSubject(judging: JudgingRating, who = "You"): string {
   const whose = who === "You" ? "Your" : `${who}'s`;
@@ -552,73 +513,43 @@ function judgingSubject(judging: JudgingRating, who = "You"): string {
   return `${whose} UTR (${value})`;
 }
 
+/** The label as a sentence names it: the pill's words, with the pill's
+ *  "est." mark on a team whose roster isn't checked — "Good match (est.)". */
+export function fitLabelText(band: "likely" | "target" | "reach" | "out-of-range", estimated: boolean): string {
+  return estimated ? `${SCHOOL_FIT_LABELS[band]} (est.)` : SCHOOL_FIT_LABELS[band];
+}
+
 /**
- * "Your plan UTR (11.50 by summer 2027) is inside Duke's UTR range
- * (10.4–12.1). Good match: a realistic shot."
+ * "Your plan UTR (9.50 by summer 2027) is 0.47 below the team average of
+ * 9.97. Good match."
  *
- * Null without a judging rating or a tier (no rating logged): the caller
- * shows its own honest prompt. `band` must be the report's tier for this
- * school, so the sentence can never disagree with the pill beside it.
+ * Null without a judging rating or a label (no rating logged): the caller
+ * shows its own honest prompt. `band` must be the report's label for this
+ * school, so the sentence can never disagree with the pill beside it; the
+ * gap is the one that label was decided by (teamGapPhrase).
  *
- * Only a hand-checked team has a real range top; for every other team the
- * sentence names the estimated floor and middle it has, never the drawn top
- * (verifier MEDIUM 6), each to one decimal and labelled "est." because they
- * are Seeded's estimates, not players' ratings (Niran, 2026-11-29). Stretch
- * and Long shot say only the rule that decided them — the rating's distance
- * below the floor, STRETCH_GAP_UTR — for every rating, never a pace (Niran,
- * D2, 2026-11-30; until then only a plan's sentences did).
+ * An unchecked team's number is our estimate: "0.50 below the estimated
+ * team average of 10.5. Good match (est.)." plus FIT_ESTIMATE_SENTENCE.
  */
 export function fitComparisonSentence(
   judging: JudgingRating | null,
-  school: Pick<SchoolLite, "shortName" | "minCompetitiveUTR" | "avgRosterUTR" | "utrRange">,
+  school: FitTeam,
   band: "likely" | "target" | "reach" | "out-of-range" | "unverified" | null | undefined,
   who = "You"
 ): string | null {
   if (!judging || !band || band === "unverified") return null;
-  // The line the label turns on, printed so the label and the row agree
-  // (Niran, 2026-11-29): the middle for Safe bet, the floor for the other
-  // three. A checked roster's line is banded ("9.xx"); an unchecked team's is
-  // our estimate, to one decimal and labelled.
-  const checked = school.utrRange != null;
-  const floor = checked
-    ? `the floor of ${school.shortName}'s roster (${formatTeamUtr(school.minCompetitiveUTR)})`
-    : `${school.shortName}'s floor (est. ${formatTeamEstimate(school.minCompetitiveUTR)})`;
-  const middle = checked
-    ? `the middle of ${school.shortName}'s roster (${formatTeamUtr(school.avgRosterUTR)})`
-    : `${school.shortName}'s middle (est. ${formatTeamEstimate(school.avgRosterUTR)})`;
-  // A label on an unchecked team says it rests on an estimate.
-  const estimateNote = checked ? "" : ` ${FIT_ESTIMATE_SENTENCE}`;
-  const subject = judgingSubject(judging, who);
-  const isPlan = judging.basis.kind === "plan";
-  const gap = STRETCH_GAP_UTR.toFixed(1);
-  let sentence: string;
-  switch (band) {
-    case "likely":
-      sentence = `${subject} is at or above ${middle}. ${SCHOOL_FIT_LABELS.likely}: a realistic shot.`;
-      break;
-    case "target":
-      sentence = `${subject} is at or above ${floor}. ${SCHOOL_FIT_LABELS.target}: a realistic shot.`;
-      break;
-    // Every rating is judged on its own distance to the floor (Niran,
-    // 2026-11-29 for a plan; D2, 2026-11-30 for the estimate and today), so
-    // the sentences say that distance's bound, never a pace.
-    case "reach":
-      sentence = `${subject} is below ${floor} by ${gap} or less. ${SCHOOL_FIT_LABELS.reach}: close, not a realistic shot yet.`;
-      break;
-    case "out-of-range":
-      sentence = `${subject} is more than ${gap} below ${floor}. ${SCHOOL_FIT_LABELS["out-of-range"]}: not a realistic shot${isPlan ? " on this plan" : ""}.`;
-      break;
-  }
-  return `${sentence}${estimateNote}`;
+  const estimated = school.utrRange == null;
+  const sentence = `${judgingSubject(judging, who)} is ${teamGapPhrase(judging.utr, school)}. ${fitLabelText(band, estimated)}.`;
+  return estimated ? `${sentence} ${FIT_ESTIMATE_SENTENCE}` : sentence;
 }
 
 /** Said after every label on a team whose roster is not checked. */
-export const FIT_ESTIMATE_SENTENCE = "This label is based on our estimate of the team's range: its roster hasn't been checked.";
+export const FIT_ESTIMATE_SENTENCE = "This label is based on our estimate of the team's average: its roster hasn't been checked.";
 
 /**
- * The next step beside a /plan target row: the tier above and the team line
- * it turns on — " · Good match at est. 10.6", " · Safe bet at 11.xx". `line`
- * is NextBandChange.line (banded, or "est." for our estimate).
+ * The next step beside a /plan target row: the label above and the rating
+ * it starts at — " · Good match at est. 10.0", " · Safe bet at 9.97". `line`
+ * is NextBandChange.line (exact for a checked average, "est." for ours).
  *
  * No pace verdict (D2, 2026-11-30: the label decides realism). It said
  * "won't realistically close by Jun 1, 2028" beside a Good match (Niran's

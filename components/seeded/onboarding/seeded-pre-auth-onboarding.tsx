@@ -5,7 +5,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import type { Gender, SchoolLite } from "@/lib/types";
 import { programGenderFor } from "@/lib/types";
-import { schoolUtrRange, utrToPct } from "@/lib/school-fit";
+import { schoolUtrRange, teamFitNumber, utrToPct } from "@/lib/school-fit";
 import { buildDiagnosticFitReport, projectionTargetLabel, type FitView } from "@/lib/fit";
 import {
   SEE_ALL_PROGRAMS,
@@ -87,7 +87,7 @@ export function DiagnosticFitReport({
     () =>
       filtered
         .filter((s) => report?.bandBySlug.get(s.slug) === tab)
-        .sort((a, b) => a.minCompetitiveUTR - b.minCompetitiveUTR),
+        .sort((a, b) => teamFitNumber(a).value - teamFitNumber(b).value),
     [filtered, report, tab]
   );
 

@@ -82,7 +82,7 @@ function Hero({ schools }: { schools: SchoolLite[] }) {
         {/* A-035: says what the comparison is against — our estimated
             range — and how many teams, counted from the catalogue. */}
         <p className="text-base leading-[1.5] text-[rgb(var(--c-court-text)/0.85)]">
-          Your UTR against the range for {schools.length} college teams &mdash; a hand-checked roster where we
+          Your UTR against the team average for {schools.length} college teams &mdash; a hand-checked roster&apos;s where we
           have one, our estimate where we don&apos;t &mdash; each one a Safe bet, Good match, Stretch or Long shot.
         </p>
         {/* The card sits ON the court: the lines start just above it and
@@ -118,7 +118,7 @@ function HeroCopy({ teamCount }: { teamCount: number }) {
           qualifier from the spreadsheet sync (2026-11-22) and the
           catalogue-derived count stay (A-035). */}
       <p className="mt-5 hidden max-w-[520px] text-lg leading-[1.55] text-[rgb(var(--c-court-text)/0.85)] lg:block">
-        Your UTR against the range for {teamCount} college teams &mdash; a hand-checked roster where we
+        Your UTR against the team average for {teamCount} college teams &mdash; a hand-checked roster&apos;s where we
         have one, our estimate where we don&apos;t &mdash; each one a Safe bet, Good match, Stretch or Long shot.
       </p>
       <div className="mt-7 hidden flex-wrap gap-3 lg:flex">
@@ -577,7 +577,9 @@ function ProductShot() {
             <div className="min-w-0 flex-[999_1_420px] p-5 sm:p-7">
               {/* Mirrors what /today renders: its heading and the three real
                   action kinds in lib/today-actions.ts (email, follow-up,
-                  check-in), worded as the code words them. It used to show
+                  check-in), worded as the code words them: the email line is
+                  what buildTodayActions prints for Emory women's at 9.90
+                  (lib/today-actions.test.ts pins it). It used to show
                   "Skip the L5 on Nov 22 — 2 better events within 3 hours",
                   an action /today has never produced, under a caption
                   calling this "the real Today screen". */}
@@ -585,7 +587,7 @@ function ProductShot() {
               <div className="flex flex-col gap-2.5">
                 <ProductShotAction
                   title="Email the Emory coach"
-                  body="Your UTR (9.40) is inside Emory's competitive range."
+                  body="Your UTR today (9.90) is 0.40 below the estimated team average of 10.3."
                   time="10 min"
                   cta="Open draft"
                   primary
@@ -749,11 +751,11 @@ function MethodAndFounder() {
               "a confidence level". None of the four is what the code does
               — see the note at the top of seeded-methodology-view.tsx. */}
           <li>
-            Each team has a UTR range: from a hand check of its official roster against players&apos; UTR
+            Each team has an average UTR: from a hand check of its official roster against players&apos; UTR
             profiles where we&apos;ve done one (shown with the date), otherwise our estimate, labelled as one.
           </li>
           <li>
-            We place you on that range &mdash; at your projected rating for the
+            We compare you with that average &mdash; at your projected rating for the
             summer before senior year, labelled as an estimate. Top D1 programs often decide
             earlier.
           </li>

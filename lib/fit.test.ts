@@ -33,6 +33,9 @@ import type { SchoolLite } from "./types";
 // are the same player, which is worth knowing rather than papering over.
 const NOW = new Date("2026-11-14T12:00:00");
 
+// Unchecked teams: `avgRosterUTR` is the estimate the school's row shows, and
+// the one number a label is judged against (Niran, 2026-11-30). The floor
+// (`minCompetitiveUTR`) is on every school and decides nothing here.
 function school(over: Partial<SchoolLite> & { slug: string }): SchoolLite {
   return {
     id: over.slug,
@@ -97,15 +100,17 @@ describe("Class of 2031, UTR 9 — the case that read as 'all reaches'", () => {
   it("no longer shows every program as a reach", () => {
     // The brief's acceptance criterion, as a number rather than a feeling.
     const catalog = [
-      school({ slug: "a", minCompetitiveUTR: 9.5, avgRosterUTR: 10.5 }),
-      school({ slug: "b", minCompetitiveUTR: 10.5, avgRosterUTR: 11.5 }),
-      school({ slug: "c", minCompetitiveUTR: 11.5, avgRosterUTR: 12.2 }),
-      school({ slug: "d", minCompetitiveUTR: 8.0, avgRosterUTR: 9.0 }),
+      school({ slug: "a", avgRosterUTR: 10.5 }),
+      school({ slug: "b", avgRosterUTR: 11.5 }),
+      school({ slug: "c", avgRosterUTR: 12.2 }),
+      school({ slug: "d", avgRosterUTR: 9.0 }),
     ];
     const today = countBands(catalog, 9);
     const atRecruiting = countBands(catalog, p.normal);
 
-    // Today: one likely, the rest out of reach in some form.
+    // Today: one Safe bet (9.0, level with the rating), one Stretch (10.5,
+    // exactly 1.5 above it) and two Long shots.
+    expect(today).toEqual({ likely: 1, target: 0, reach: 1, outOfRange: 2 });
     expect(today.likely + today.target).toBe(1);
     // By the summer before senior year every one of them is in play.
     expect(atRecruiting.likely + atRecruiting.target).toBe(4);
@@ -132,9 +137,12 @@ describe("Class of 2027, UTR 11 — a senior", () => {
   });
 
   it("leaves every band unchanged", () => {
-    const catalog = [school({ slug: "a", minCompetitiveUTR: 11.5, avgRosterUTR: 12.5 })];
+    const catalog = [school({ slug: "a", avgRosterUTR: 12.5 })];
     const rows = compareSchoolBands(catalog, 11, p);
+    expect(rows[0].today).toBe("reach"); // exactly 1.5 below the 12.5 on the row
     expect(rows[0].today).toBe(rows[0].projected);
+    expect(rows[0].projectedSlow).toBe(rows[0].today);
+    expect(rows[0].projectedFast).toBe(rows[0].today);
     expect(rows[0].improves).toBe(false);
   });
 });
@@ -151,10 +159,12 @@ describe("Class of 2028, UTR 6 — a junior at this date", () => {
   });
 
   it("does not pretend a 5-point gap closes", () => {
-    const reach = school({ slug: "far", minCompetitiveUTR: 11, avgRosterUTR: 12 });
-    const rows = compareSchoolBands([reach], 6, p);
+    const far = school({ slug: "far", avgRosterUTR: 11 });
+    const rows = compareSchoolBands([far], 6, p);
     expect(rows[0].projected).not.toBe("likely");
     expect(rows[0].projected).not.toBe("target");
+    // 6.5 by June against 11.0: 4.5 below, a Long shot at every pace.
+    expect(rows[0]).toMatchObject({ today: "out-of-range", projected: "out-of-range", projectedFast: "out-of-range", improves: false });
   });
 });
 
@@ -171,10 +181,12 @@ describe("Class of 2029, UTR 6 — a sophomore", () => {
   });
 
   it("does not pretend one year closes a five-point gap", () => {
-    const reach = school({ slug: "far", minCompetitiveUTR: 11, avgRosterUTR: 12 });
-    const rows = compareSchoolBands([reach], 6, p);
+    const far = school({ slug: "far", avgRosterUTR: 11 });
+    const rows = compareSchoolBands([far], 6, p);
     expect(rows[0].projected).not.toBe("likely");
     expect(rows[0].projected).not.toBe("target");
+    // 7.5 by June 2028 against 11.0: 3.5 below, still a Long shot.
+    expect(rows[0]).toMatchObject({ today: "out-of-range", projected: "out-of-range", improves: false });
   });
 });
 
@@ -207,8 +219,9 @@ describe("missing or impossible UTR", () => {
   });
 
   it("leaves bands on today's rating when there is no projection", () => {
-    const catalog = [school({ slug: "a", minCompetitiveUTR: 9, avgRosterUTR: 10 })];
+    const catalog = [school({ slug: "a", avgRosterUTR: 10 })];
     const rows = compareSchoolBands(catalog, 9.5, null);
+    expect(rows[0].today).toBe("target"); // exactly 0.5 below the 10.0 on the row
     expect(rows[0].projected).toBe(rows[0].today);
     expect(rows[0].improves).toBe(false);
   });
@@ -233,18 +246,19 @@ describe("the comparison a school row renders", () => {
   it("marks the schools the trajectory actually moves", () => {
     const p = project(8, 2031)!; // ~3.55 yr at normal pace -> 11.5
     const catalog = [
-      school({ slug: "moves", minCompetitiveUTR: 10, avgRosterUTR: 11 }),
-      school({ slug: "already", minCompetitiveUTR: 6, avgRosterUTR: 7 }),
+      school({ slug: "moves", avgRosterUTR: 11 }),
+      school({ slug: "already", avgRosterUTR: 7 }),
     ];
     const rows = compareSchoolBands(catalog, 8, p);
-    expect(rows.find((r) => r.slug === "moves")!.improves).toBe(true);
+    // 3.0 below the 11.0 on the row today; at or above it at 11.5.
+    expect(rows.find((r) => r.slug === "moves")).toMatchObject({ today: "out-of-range", projected: "likely", improves: true });
     // Already "likely" today — a projection cannot improve on it.
     expect(rows.find((r) => r.slug === "already")!.improves).toBe(false);
   });
 
   it("exposes slow and fast for the expanded row", () => {
     const p = project(7, 2030)!;
-    const rows = compareSchoolBands([school({ slug: "a", minCompetitiveUTR: 9, avgRosterUTR: 10 })], 7, p);
+    const rows = compareSchoolBands([school({ slug: "a", avgRosterUTR: 10 })], 7, p);
     expect(rows[0]).toHaveProperty("projectedSlow");
     expect(rows[0]).toHaveProperty("projectedFast");
   });
@@ -268,9 +282,10 @@ describe("the numbers are deterministic", () => {
 });
 
 describe("one rating on one date gets one band (verifier H1, 2026-11-16)", () => {
-  // Floors spread from just above to far above the projected rating.
-  const schools = [9, 10, 11, 12, 12.5, 13, 13.5, 14, 15].map((floor, i) =>
-    school({ slug: `s${i}`, minCompetitiveUTR: floor, avgRosterUTR: floor + 1.2 })
+  // Team numbers spread from below to far above the projected rating (11.5).
+  // Each team's floor sits 1.2 under its number; no label reads it.
+  const schools = [9, 10, 11, 11.5, 11.6, 12, 12.1, 12.5, 13, 13.1, 13.5, 14, 15].map((number, i) =>
+    school({ slug: `s${i}`, avgRosterUTR: number, minCompetitiveUTR: number - 1.2 })
   );
   // A logged trend of about 0.8/yr: slower than the 1.0/yr assumption.
   const history = [
@@ -295,23 +310,38 @@ describe("one rating on one date gets one band (verifier H1, 2026-11-16)", () =>
     // the two views must still agree at that number.
     expect(projected.utr.source).toBe("logged-pace");
     const chosen = buildFitReport({ ...base, planUtr: projected.utr.value })!;
-    // The same rating against the same lines, by the same rule (a Plan UTR
-    // since 2026-11-29, the estimate since D2, 2026-11-30): one band, all
-    // four tiers.
+    // The same rating against the same team numbers, by the same rule (a
+    // Plan UTR since 2026-11-29, the estimate since D2, 2026-11-30): one
+    // band, all four tiers.
     for (const s of schools) {
       expect(chosen.bandBySlug.get(s.slug), s.slug).toBe(projected.bandBySlug.get(s.slug));
     }
+    expect(new Set(projected.bandBySlug.values()).size).toBe(4);
   });
 
   it("does not grow the rating past the summer before senior year to manufacture Stretches", () => {
     const projected = buildFitReport({ ...base, view: "recruiting" })!;
-    // Below the floor, only the estimate's own distance to it counts: 1.0
-    // or less is a Stretch, more is a Long shot. No further growth enters.
+    // Below a team's number, only the estimate's own gap to it counts: up to
+    // 0.5 is a Good match, up to 1.5 a Stretch, more a Long shot (Niran,
+    // 2026-11-30; it was 1.0 below the floor). No further growth enters.
     const v = projected.utr.value;
-    for (const s of schools.filter((x) => x.minCompetitiveUTR > v)) {
-      expect(projected.bandBySlug.get(s.slug), s.slug).toBe(s.minCompetitiveUTR - v <= 1.0 + 1e-9 ? "reach" : "out-of-range");
+    expect(v).toBe(11.5);
+    const hundredths = (x: number) => Math.round(x * 100);
+    for (const s of schools) {
+      const gap = hundredths(s.avgRosterUTR) - hundredths(v);
+      const expected = gap <= 0 ? "likely" : gap <= 50 ? "target" : gap <= 150 ? "reach" : "out-of-range";
+      expect(projected.bandBySlug.get(s.slug), `${s.slug} (${s.avgRosterUTR})`).toBe(expected);
     }
-    expect(projected.counts.outOfRange).toBeGreaterThan(0);
+    // 11.5 and under; 11.6 and 12; 12.1, 12.5 and 13; 13.1 and over.
+    expect(projected.counts).toEqual({ likely: 4, target: 2, reach: 3, outOfRange: 4 });
+  });
+
+  it("no floor moves a label: the same teams with every floor moved give the same report rows", () => {
+    const projected = buildFitReport({ ...base, view: "recruiting" })!;
+    for (const shift of [-3, 0.7, 2.5]) {
+      const moved = schools.map((s) => ({ ...s, minCompetitiveUTR: s.minCompetitiveUTR + shift }));
+      expect(buildFitReport({ ...base, schools: moved, view: "recruiting" })!.rows, String(shift)).toEqual(projected.rows);
+    }
   });
 });
 

@@ -25,6 +25,14 @@ describe("the Example dashboard is internally consistent", () => {
     expect(rows).toBe(model.budget.total.spent);
   });
 
+  it("the target schools show a mix under the gap rule, not three of one label (2026-11-30)", () => {
+    // With the old example numbers the gap rule made the preview read "None
+    // of the 3 are in range yet." — a paywall picture of an empty result.
+    expect(model.targets.rows.map((r) => r.band)).toEqual(["target", "reach", "out-of-range"]);
+    expect(model.targets.sentence).toBe("1 of 3 is in range.");
+    expect(model.chartCaption).not.toMatch(/still short|is below/);
+  });
+
   it("Camps is the sum of its rows; Entries + Travel is theirs plus the entered tournaments", () => {
     expect(byKey.get("camps")).toBe(rowsIn("Camps"));
     expect((byKey.get("entries") ?? 0) + (byKey.get("travel") ?? 0)).toBe(

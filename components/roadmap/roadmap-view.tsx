@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import type { RoadmapYear, SchoolLite } from "@/lib/types";
 import { programGenderFor } from "@/lib/types";
+import { teamFitNumber } from "@/lib/school-fit";
 import { usePlayer } from "@/lib/context/player-context";
 import { usePlanGoal, type UsePlanGoalResult } from "@/lib/hooks/use-plan-goal";
 import { AuthGate } from "@/components/shared/auth-gate";
@@ -55,7 +56,7 @@ function RoadmapInner({ schools }: { schools: SchoolLite[] }) {
     const g = programGenderFor(player.gender);
     return schools
       .filter((s) => s.gender === g)
-      .sort((a, b) => b.avgRosterUTR - a.avgRosterUTR);
+      .sort((a, b) => teamFitNumber(b).value - teamFitNumber(a).value);
   }, [schools, player.gender]);
 
   return (

@@ -220,7 +220,7 @@ export function schoolRangeNote(school: Pick<School, "utrRange">): string {
   // floor and top equal one player's rating, so they stay whole numbers
   // (Niran, 2026-11-29).
   return school.utrRange.mean != null
-    ? `${school.utrRange.source}, ${formatIsoDate(school.utrRange.sourceDate)}. Average = the mean of the reliable ratings, shown exactly. Floor = lower quartile, middle = median (the Safe bet line), top = highest, each shown as a whole number.`
+    ? `${school.utrRange.source}, ${formatIsoDate(school.utrRange.sourceDate)}. Average = the mean of the reliable ratings, shown exactly: the number your fit label is judged on. Floor = lower quartile, middle = median, top = highest, each shown as a whole number.`
     : `${school.utrRange.source}, ${formatIsoDate(school.utrRange.sourceDate)}. Floor = lower quartile, middle = median, top = highest, each shown as a whole number.`;
 }
 

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { mergeCatalog, shortSchoolName } from "./merge";
 import type { ImportedProgram, TeamRange } from "./programs";
 import type { School } from "@/lib/types";
-import { classifySchoolFit, fitBasis } from "@/lib/school-fit";
+import { classifySchoolFit, fitBasis, teamFitNumber } from "@/lib/school-fit";
 import { teamRangeNote, schoolRangeNote, utrSourceLabel, UTR_RANGE_SOURCE_LABEL } from "@/lib/db/schools";
 
 const NOW = new Date(2026, 10, 22);
@@ -72,7 +72,9 @@ describe("mergeCatalog — the spreadsheet sync", () => {
     expect(s.city).toBe("Nashville");
     expect(s.minCompetitiveUTR).toBe(12.94);
     expect(s.avgRosterUTR).toBe(13.34);
-    expect(s.utrRange).toMatchObject({ low: 12.94, middle: 13.34, high: 13.86, sourceDate: "2026-11-22" });
+    // The average travels with the range: it is the number on the school's
+    // row and the one its label is judged on (rule 4).
+    expect(s.utrRange).toMatchObject({ low: 12.94, middle: 13.34, high: 13.86, mean: 13.07, sourceDate: "2026-11-22" });
     expect(s.utrRange!.source).toMatch(/^Hand-curated from public sources: College Tennis UTR Database/);
     expect(mergedProgramSlugs.has("vanderbilt-university-men")).toBe(true);
     // The legacy array itself is not mutated.
@@ -85,7 +87,7 @@ describe("mergeCatalog — the spreadsheet sync", () => {
       id: "p2",
       slug: "university-of-alabama-men",
       school: "University of Alabama",
-      ranges: [range({ low: 12.5, middle: 12.63, high: 13.26 })],
+      ranges: [range({ low: 12.5, middle: 12.63, high: 13.26, mean: 12.81 })],
     });
     const { schools } = mergeCatalog([legacy], [bama], NOW);
     expect(schools).toHaveLength(2);
@@ -97,6 +99,7 @@ describe("mergeCatalog — the spreadsheet sync", () => {
     expect(added.state).toBeNull();
     expect(added.minCompetitiveUTR).toBe(12.5);
     expect(added.avgRosterUTR).toBe(12.63);
+    expect(added.utrRange!.mean).toBe(12.81);
 
     const withInfo = mergeCatalog(
       [legacy],
@@ -144,15 +147,73 @@ describe("mergeCatalog — the spreadsheet sync", () => {
     }
   });
 
-  it("rule 4: the band uses exactly the merged floor and middle (one fit-band path)", () => {
+  // Until 2026-11-30 this read "the band uses exactly the merged floor and
+  // middle". The merge still STORES the sheet's floor and median (rule 2),
+  // but neither decides a label any more (Niran, 2026-11-30): a school is
+  // labelled from the one number on its row — a checked roster's exact
+  // average, an unchecked team's estimate — and the gap to it.
+  it("rule 4: a merged school is labelled from its average (utrRange.mean), not its median or its floor", () => {
     const s = mergeCatalog([legacy], [program()], NOW).schools[0];
-    const basis = (utr: number) => fitBasis(utr);
-    // Under the OLD estimate 12.0 was Target (floor 11.4); against the
-    // checked roster's floor 12.94 it is not.
-    expect(classifySchoolFit(basis(12.0), legacy)).toBe("target");
-    expect(classifySchoolFit(basis(12.0), s)).not.toBe("target");
-    expect(classifySchoolFit(basis(13.34), s)).toBe("likely");
-    expect(classifySchoolFit(basis(13.0), s)).toBe("target");
+    const label = (utr: number, school: Parameters<typeof classifySchoolFit>[1]) => classifySchoolFit(fitBasis(utr), school);
+    // Floor 12.94, median 13.34, average 13.07.
+    expect(teamFitNumber(s)).toEqual({ value: 13.07, kind: "average", text: "13.07" });
+
+    // The median and the average straddle each threshold here, so every
+    // line fails if the median (avgRosterUTR) is read instead of the mean:
+    //   rating   to the average   to the median
+    //   13.07    0.00 Safe bet    0.27 Good match
+    //   12.70    0.37 Good match  0.64 Stretch
+    //   11.70    1.37 Stretch     1.64 Long shot
+    expect(label(13.07, s)).toBe("likely");
+    expect(label(12.7, s)).toBe("target");
+    expect(label(11.7, s)).toBe("reach");
+    // The four labels at their edges, all measured from 13.07.
+    expect(label(13.06, s)).toBe("target");
+    expect(label(12.57, s)).toBe("target"); // exactly 0.50 below
+    expect(label(12.56, s)).toBe("reach");
+    expect(label(11.57, s)).toBe("reach"); // exactly 1.50 below
+    expect(label(11.56, s)).toBe("out-of-range");
+    // The floor decides nothing: 12.60 is BELOW this roster's floor (12.94),
+    // which used to make it a Stretch; it is 0.47 below the average.
+    expect(label(12.6, s)).toBe("target");
+
+    // Moving only the average moves the label; the floor and median do not.
+    const withMean = (mean: number) => mergeCatalog([legacy], [program({ ranges: [range({ mean })] })], NOW).schools[0];
+    expect(label(13.0, withMean(13.0))).toBe("likely");
+    expect(label(13.0, withMean(13.5))).toBe("target");
+    expect(label(13.0, withMean(13.51))).toBe("reach");
+    const sameMean = mergeCatalog([legacy], [program({ ranges: [range({ low: 12.2, middle: 13.8 })] })], NOW).schools[0];
+    for (const utr of [13.07, 12.7, 12.57, 12.56, 11.57, 11.56]) expect(label(utr, sameMean)).toBe(label(utr, s));
+  });
+
+  it("rule 4: an unchecked legacy school is labelled from its estimate (avgRosterUTR), not its guessed floor", () => {
+    const label = (utr: number) => classifySchoolFit(fitBasis(utr), legacy);
+    // No utrRange: the row shows "Team est. 12.6", and that is the number.
+    expect(teamFitNumber(legacy)).toEqual({ value: 12.6, kind: "estimate", text: "12.6" });
+    expect(label(12.6)).toBe("likely");
+    expect(label(12.1)).toBe("target"); // exactly 0.50 below
+    expect(label(12.09)).toBe("reach");
+    expect(label(11.1)).toBe("reach"); // exactly 1.50 below
+    expect(label(11.09)).toBe("out-of-range");
+    // 12.0 is above the legacy floor (11.4), which the old rule called a
+    // Good match. It is 0.60 below the estimate: a Stretch.
+    expect(label(12.0)).toBe("reach");
+
+    // The same team once the sheet's roster is merged in is judged on the
+    // roster's average instead, and the estimate is gone from its row.
+    const s = mergeCatalog([legacy], [program()], NOW).schools[0];
+    expect(classifySchoolFit(fitBasis(12.6), s)).toBe("target"); // 0.47 below 13.07
+    expect(classifySchoolFit(fitBasis(12.0), s)).toBe("reach"); // 1.07 below
+  });
+
+  it("rule 4: a merged range stored without an average falls back to its median, and prints no exact number", () => {
+    // A range from before migration 056 (none on production): the row shows
+    // the median as a whole number, so the label is judged on the median.
+    const s = mergeCatalog([legacy], [program({ ranges: [range({ mean: null })] })], NOW).schools[0];
+    expect(s.utrRange!.mean).toBeNull();
+    expect(teamFitNumber(s)).toEqual({ value: 13.34, kind: "middle", text: "13.xx" });
+    expect(classifySchoolFit(fitBasis(13.34), s)).toBe("likely");
+    expect(classifySchoolFit(fitBasis(13.07), s)).toBe("target"); // 0.27 below the median
   });
 
   it("one team, one row: two programs for one legacy school, or two added copies of one team, collapse", () => {

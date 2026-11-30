@@ -138,7 +138,8 @@ export function TeamRangeAdmin() {
         <fieldset>
           <legend className={label}>Team UTR range</legend>
           <p className="mt-1 text-xs text-stone">
-            Low is the competitive floor (the Good match line), middle the team median (the Safe bet line).
+            Low is the lower quartile, middle the team median, high the top rating: the range the bar draws. Fit
+            labels are judged on the team average, which only the sheet import stores.
           </p>
           <div className="mt-2 grid grid-cols-3 gap-3">
             <NumberField id="tr-low" text="Low" value={low} onChange={setLow} />

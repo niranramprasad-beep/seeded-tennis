@@ -539,13 +539,26 @@ header. Still open:
    (deterministically the first to join), and Settings says "Reports show
    one player for now".
 
+### Found while replacing the fit rule (2026-11-30)
+
+- **`closestSchoolsFromReport` measures from `report.utr.value` in every
+  view (lib/fit/bands.ts).** A report built with `view: "today"` for a
+  player who still has a projection labels on today's rating but would rank
+  /plan's "Closest schools" from the estimate. Latent: its one caller uses
+  the default view. Fix when a screen gives /plan a today view: carry the
+  judged rating on the report.
+- **A parent whose child has no visible rating still reads "Add your UTR to
+  compare. Enter my UTR" in an expanded Schools row.** The row now explains
+  the child's fit when there is a rating; the no-rating words are still the
+  player's.
+
 ### Overnight sweep 2026-11-29: decisions waiting for Niran
 
 Found in Niran's overnight contradiction sweep (staging, a disposable player
 and parent; PRs #91–#98 fixed the clear bugs). Each needs a product call, so
 none was changed.
 
-- **Decided 2026-11-30 (Niran: leave as is).** Was: **Safe bet is judged on the middle, so a higher floor can get a better
+- **Gone 2026-11-30 (the gap rule: no floor or middle decides a label, so a higher team number can never get a better one; DECISIONS 2026-11-30, top entry).** Earlier the same day Niran had said leave as is. Was: **Safe bet is judged on the middle, so a higher floor can get a better
   label.** With a Plan UTR, a team with a higher floor but a lower middle can
   be a Safe bet while a lower-floor, higher-middle team is a Good match.
   Measured on the production men's catalog: plan 9.50 → 0 such pairs; 10.50
@@ -555,9 +568,10 @@ none was changed.
   (e.g. plan at or above the middle AND at least X above the floor).
 - ~~**Without a Plan UTR, Stretch is almost always empty for a player with
   3+ logged ratings.**~~ **DECIDED and DONE 2026-11-30 (Niran, D2): "With no
-  Plan UTR, use the same 1.0 rule on the player's estimate."** Every label is
-  now one rating's distance to the floor and middle (`STRETCH_GAP_UTR`); no
-  projection decides a label (DECISIONS 2026-11-30). Was: the split
+  Plan UTR, use the same 1.0 rule on the player's estimate."** Superseded
+  later that day by the gap rule (one rating against the team number on the
+  row: 0.5 and 1.5 below; DECISIONS 2026-11-30, top entry); still no
+  projection decides a label. Was: the split
   re-projected the same capped trend to the same date as the estimate, so a
   below-floor school was nearly always a Long shot (a 5.90 player with 9
   ratings, no plan: Stretch 0 of 109 men's).

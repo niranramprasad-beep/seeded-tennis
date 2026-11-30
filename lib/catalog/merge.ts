@@ -24,9 +24,10 @@
 //   3. Any other rated program joins the catalog under its own slug, with
 //      the location from Program Info or null ("Not tracked"), and no US
 //      News rank (null: the sheet has none, and none is invented).
-//   4. Nothing is guessed: the floor is the range's low (lower quartile) and
-//      the middle its middle (median), exactly as bandableRange() hands
-//      classifySchoolFit — one fit-band path.
+//   4. Nothing is guessed: the floor is the range's low (lower quartile),
+//      the middle its middle (median), and `utrRange.mean` its mean — the
+//      number the row shows and classifySchoolFit judges (2026-11-30), the
+//      same one bandableRange() hands it. One fit path.
 
 import type { Division, School } from "@/lib/types";
 import { legacyMatchFor, schoolNameKey } from "./legacy-match";

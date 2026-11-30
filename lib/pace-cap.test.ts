@@ -96,18 +96,27 @@ describe("recruitingTimeUtr plans with the cap", () => {
   });
 });
 
-describe("a hot streak moves no label: Stretch / Long shot is the rating's 1.0 gap (D2, 2026-11-30)", () => {
-  const sch = (slug: string, floor: number) =>
-    ({ id: slug, slug, name: slug, shortName: slug, minCompetitiveUTR: floor, avgRosterUTR: floor + 1 }) as unknown as SchoolLite;
+describe("a hot streak moves no label: every label is the rating's gap to the team number (Niran, 2026-11-30)", () => {
+  // Unchecked teams: the row shows `number` (the estimate), and that is what
+  // the label is judged against. The floor is carried and never read.
+  const sch = (slug: string, number: number) =>
+    ({ id: slug, slug, name: slug, shortName: slug, minCompetitiveUTR: number - 1, avgRosterUTR: number }) as unknown as SchoolLite;
   // Three logged ratings on a hot streak: +3 a year.
   const hot = [pt(2025, 11, 19, 5), pt(2026, 5, 19, 6.5), pt(2026, 11, 19, 8)];
+  // What the capped pace plans for the summer before senior year, as the
+  // estimate prints it: 11.8. The streak itself would be capped only by the
+  // men's ceiling, 14.
+  const capPlan = Math.round((8 + PLANNING_PACE_CAP_PER_YEAR * YEARS) * 10) / 10;
+  const r1 = (v: number) => Math.round(v * 10) / 10;
 
-  it("today's view: today's rating's own distance to the floor, whatever the streak", () => {
-    const capPlan = 8 + PLANNING_PACE_CAP_PER_YEAR * YEARS; // ~11.8
+  it("today's view: today's rating's own gap to the team number, whatever the streak", () => {
     const schools = [
-      sch("between", Math.round((capPlan + 1.5) * 10) / 10), // below the streak, above the cap
-      sch("reachable", Math.round((capPlan - 0.5) * 10) / 10), // the capped pace reaches it
-      sch("near", 8.9), // 0.9 above today's 8.0
+      sch("between", r1(capPlan + 1.5)), // under the streak, above the cap
+      sch("reachable", r1(capPlan - 0.5)), // the capped pace clears it
+      sch("stretch", 9.5), // exactly 1.5 above today's 8.0
+      sch("just-over", 9.6), // 1.6 above
+      sch("near", 8.5), // exactly 0.5 above
+      sch("level", 8.0),
     ];
     const r = buildFitReport({
       ...base,
@@ -115,23 +124,39 @@ describe("a hot streak moves no label: Stretch / Long shot is the rating's 1.0 g
       view: "today",
       projectionInput: { utrHistory: hot, graduationYear: 2030, gender: "male", now: NOW },
     })!;
-    // Both far floors are more than 1.0 above today's 8.0: Long shots, the
-    // streak and the cap notwithstanding.
+    // Both far team numbers are more than 1.5 above today's 8.0: Long shots,
+    // the streak and the cap notwithstanding.
     expect(r.bandBySlug.get("between")).toBe("out-of-range");
     expect(r.bandBySlug.get("reachable")).toBe("out-of-range");
-    expect(r.bandBySlug.get("near")).toBe("reach");
+    expect(r.bandBySlug.get("just-over")).toBe("out-of-range");
+    expect(r.bandBySlug.get("stretch")).toBe("reach");
+    expect(r.bandBySlug.get("near")).toBe("target");
+    expect(r.bandBySlug.get("level")).toBe("likely");
+    // ...and the same labels with no history at all.
+    const none = buildFitReport({ ...base, schools, view: "today" })!;
+    for (const s of schools) expect(none.bandBySlug.get(s.slug), s.slug).toBe(r.bandBySlug.get(s.slug));
   });
 
-  it("the recruiting view: the capped estimate's distance, never the streak's", () => {
-    const capPlan = 8 + PLANNING_PACE_CAP_PER_YEAR * YEARS; // ~11.8
-    const between = sch("between", Math.round((capPlan + 1.5) * 10) / 10); // within 1.0 of the streak, 1.5 above the cap
+  it("the recruiting view: the capped estimate's gap, never the streak's", () => {
+    const schools = [
+      sch("between", r1(capPlan + 1.6)), // the streak clears it; 1.6 above the cap
+      sch("stretch", r1(capPlan + 1.5)), // exactly 1.5 above the cap
+      sch("good", r1(capPlan + 0.5)), // exactly 0.5 above the cap
+      sch("safe", capPlan),
+    ];
     const r = buildFitReport({
       ...base,
-      schools: [between],
+      schools,
       projectionInput: { utrHistory: hot, graduationYear: 2030, gender: "male", now: NOW },
     })!;
     expect(r.view).toBe("recruiting");
-    expect(r.utr.value).toBeLessThanOrEqual(Math.round(capPlan * 10) / 10 + 1e-9);
+    expect(r.utr.value).toBe(capPlan);
+    // The streak is kept as an upside that clears every one of these teams...
+    expect(r.utr.upside!.value).toBeGreaterThanOrEqual(r1(capPlan + 1.6));
+    // ...and labels none of them.
     expect(r.bandBySlug.get("between")).toBe("out-of-range");
+    expect(r.bandBySlug.get("stretch")).toBe("reach");
+    expect(r.bandBySlug.get("good")).toBe("target");
+    expect(r.bandBySlug.get("safe")).toBe("likely");
   });
 });

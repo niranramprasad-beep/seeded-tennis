@@ -16,6 +16,7 @@ import {
 } from "./programs";
 import { assertSafeImportTarget, projectRefFromJwtKey, projectRefFromUrl } from "./import-target";
 import { assemblePrograms, CATALOG_PAGE_SIZE, loadImportedProgramsResult, selectAllRows, teamRangeInputError } from "@/lib/db/programs";
+import { teamFitNumber } from "@/lib/school-fit";
 
 const NOW = new Date(2026, 10, 19, 12); // local 2026-11-19
 
@@ -66,8 +67,20 @@ describe("no range, no level — the gate", () => {
     expect(rangeDisplay(p, NOW)).toMatchObject({ headline: LEVEL_NOT_RATED, rated: false, sourceLine: null });
   });
 
-  it("a current, sourced range is bandable as floor = low, middle = middle", () => {
-    expect(bandableRange(program({ ranges: [range()] }), NOW)).toEqual({ minCompetitiveUTR: 6, avgRosterUTR: 7 });
+  // Until 2026-11-30 the gate handed fit math a floor and a middle and
+  // nothing else. It now also hands over the roster's AVERAGE, which is the
+  // number on the program's row and the only one a label is judged on
+  // (Niran, 2026-11-30; lib/school-fit.ts teamFitNumber). The floor (low)
+  // and median (middle) still travel, but decide no label.
+  it("a current, sourced range is bandable: it carries the average the label is judged on", () => {
+    const bandable = bandableRange(program({ ranges: [range()] }), NOW);
+    expect(bandable).toEqual({ minCompetitiveUTR: 6, avgRosterUTR: 7, utrRange: { mean: 7.1 } });
+    expect(teamFitNumber(bandable!)).toEqual({ value: 7.1, kind: "average", text: "7.10" });
+    // A range stored without an average (a history row, or one the sheet's
+    // importer did not write) says so, and is judged on its median instead.
+    const noMean = bandableRange(program({ ranges: [range({ mean: null })] }), NOW);
+    expect(noMean).toEqual({ minCompetitiveUTR: 6, avgRosterUTR: 7, utrRange: { mean: null } });
+    expect(teamFitNumber(noMean!)).toEqual({ value: 7, kind: "middle", text: "7.xx" });
   });
 
   it("a range over a year old is shown, greyed, and kept out of bands", () => {
@@ -169,7 +182,7 @@ describe("dates do not move with the time zone", () => {
 });
 
 describe("coverage counts only rated programs", () => {
-  it("with no ranges at all, every sample player sees zero Target/Likely from imports", () => {
+  it("with no ranges at all, every sample player sees zero Good match / Safe bet from imports", () => {
     const rows = coverageTable([program(), program({ gender: "men" })], NOW);
     expect(rows).toHaveLength(6);
     for (const r of rows) {
@@ -179,20 +192,64 @@ describe("coverage counts only rated programs", () => {
     }
   });
 
-  it("bands a rated program through the one fit path", () => {
+  // `target` = Good match (0.5 or less below the team number), `likely` =
+  // Safe bet (at or above it). The team number of an imported program is its
+  // roster's average, range.mean (Niran, 2026-11-30).
+  it("labels a rated program through the one fit path, from its average", () => {
+    // Floor 6, median 7, average 7.1.
     const rated = program({ ranges: [range({ low: 6, middle: 7, high: 8 })] });
     const rows = coverageTable([rated, program()], NOW);
     const w = (utr: number) => rows.find((r) => r.gender === "women" && r.utr === utr)!;
-    expect(w(5)).toMatchObject({ target: 0, likely: 0, ratedPrograms: 1, unratedPrograms: 1 });
-    expect(w(7)).toMatchObject({ target: 0, likely: 1 }); // at the middle = Likely
+    expect(w(5)).toMatchObject({ target: 0, likely: 0, ratedPrograms: 1, unratedPrograms: 1 }); // 2.10 below
+    // 7 is AT the median, which used to make it a Safe bet. It is 0.10 below
+    // the average: a Good match.
+    expect(w(7)).toMatchObject({ target: 1, likely: 0 });
     expect(w(9)).toMatchObject({ target: 0, likely: 1 });
-    expect(coverageTable([program({ ranges: [range({ low: 6.5, middle: 7.5 })] })], NOW).find((r) => r.gender === "women" && r.utr === 7)).toMatchObject({ target: 1, likely: 0 });
+
+    // The thresholds, measured from the average 7.1.
+    const edges = coverageTable([rated], NOW, [6.59, 6.6, 7.09, 7.1]);
+    const at = (utr: number) => edges.find((r) => r.gender === "women" && r.utr === utr)!;
+    expect(at(6.59)).toMatchObject({ target: 0, likely: 0 }); // 0.51 below: a Stretch
+    expect(at(6.6)).toMatchObject({ target: 1, likely: 0 }); // exactly 0.50 below
+    expect(at(7.09)).toMatchObject({ target: 1, likely: 0 });
+    expect(at(7.1)).toMatchObject({ target: 0, likely: 1 }); // at the average
   });
 
-  it("legacy coverage is computed from the catalog it is given", () => {
-    const rows = legacyCoverageTable([{ gender: "men", minCompetitiveUTR: 9.3, avgRosterUTR: 10 }]);
-    expect(rows.find((r) => r.gender === "men" && r.utr === 9)).toMatchObject({ programs: 1, target: 0, likely: 0 });
+  it("the average decides, where the median or the floor would have said otherwise", () => {
+    const at7 = (r: Partial<TeamRange>) =>
+      coverageTable([program({ ranges: [range(r)] })], NOW).find((row) => row.gender === "women" && row.utr === 7)!;
+    // Median 7.8 (0.80 away: a Stretch), average 7.4 (0.40 away: a Good match).
+    expect(at7({ low: 6.5, middle: 7.8, high: 8.4, mean: 7.4 })).toMatchObject({ target: 1, likely: 0 });
+    // Median 7.0 (a Safe bet), average 7.6 (0.60 away: a Stretch).
+    expect(at7({ low: 6.5, middle: 7.0, high: 9.2, mean: 7.6 })).toMatchObject({ target: 0, likely: 0 });
+    // Median 7.4 (a Good match), average 6.9 (at or above it: a Safe bet).
+    expect(at7({ low: 6.0, middle: 7.4, high: 7.9, mean: 6.9 })).toMatchObject({ target: 0, likely: 1 });
+    // A floor above the rating used to mean "not in range". 7 is below this
+    // floor (7.2) and 0.40 below the average: a Good match.
+    expect(at7({ low: 7.2, middle: 7.3, high: 8.0, mean: 7.4 })).toMatchObject({ target: 1, likely: 0 });
+    // Only a range with no average is judged on its median.
+    expect(at7({ low: 6.5, middle: 7.4, high: 8.4, mean: null })).toMatchObject({ target: 1, likely: 0 });
+    expect(at7({ low: 6.5, middle: 7.6, high: 8.4, mean: null })).toMatchObject({ target: 0, likely: 0 });
+  });
+
+  it("legacy coverage is computed from the catalog it is given, each unchecked school from its estimate", () => {
+    // No utrRange: the team number is the estimate, avgRosterUTR, at one
+    // decimal. 9 is 1.00 below "est. 10.0" (a Stretch) and 0.40 below
+    // "est. 9.4" (a Good match).
+    const rows = legacyCoverageTable([
+      { gender: "men", avgRosterUTR: 10 },
+      { gender: "men", avgRosterUTR: 9.4 },
+    ]);
+    expect(rows.find((r) => r.gender === "men" && r.utr === 9)).toMatchObject({ programs: 2, target: 1, likely: 0 });
+    expect(rows.find((r) => r.gender === "men" && r.utr === 7)).toMatchObject({ programs: 2, target: 0, likely: 0 });
     expect(rows.find((r) => r.gender === "women" && r.utr === 9)).toMatchObject({ programs: 0 });
+    // The estimate is compared as printed: 9.54 shows "est. 9.5", so 9 is
+    // exactly 0.50 below it (a Good match); 9.56 shows "est. 9.6" (a Stretch).
+    const printed = (avgRosterUTR: number) =>
+      legacyCoverageTable([{ gender: "men", avgRosterUTR }]).find((r) => r.gender === "men" && r.utr === 9)!;
+    expect(printed(9.54)).toMatchObject({ target: 1, likely: 0 });
+    expect(printed(9.56)).toMatchObject({ target: 0, likely: 0 });
+    expect(printed(9.0)).toMatchObject({ target: 0, likely: 1 });
   });
 });
 

@@ -18,8 +18,11 @@ import type { SchoolLite } from "@/lib/types";
 const NOW = new Date(2026, 10, 18, 10);
 
 const SCHOOLS = [
-  { slug: "example-a", shortName: "School A", name: "School A", minCompetitiveUTR: 7.6, avgRosterUTR: 8.8 },
-  { slug: "example-b", shortName: "School B", name: "School B", minCompetitiveUTR: 8.1, avgRosterUTR: 9.3 },
+  // Example team estimates chosen so the preview shows a mix under the gap
+  // rule (2026-11-30): against the example player's summer estimate, a Good
+  // match, a Stretch and a Long shot (lib/sample-dashboard-consistency.test.ts).
+  { slug: "example-a", shortName: "School A", name: "School A", minCompetitiveUTR: 7.4, avgRosterUTR: 8.2 },
+  { slug: "example-b", shortName: "School B", name: "School B", minCompetitiveUTR: 8.0, avgRosterUTR: 8.9 },
   { slug: "example-c", shortName: "School C", name: "School C", minCompetitiveUTR: 8.4, avgRosterUTR: 9.6 },
 ] as unknown as SchoolLite[];
 

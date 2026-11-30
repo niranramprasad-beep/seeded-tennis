@@ -24,7 +24,7 @@ import { summerBeforeSeniorYear } from "@/lib/school-fit";
  */
 export function useFitReport(input: {
   player: Pick<Player, "currentUTR" | "graduationYear" | "gender">;
-  schools: Pick<SchoolLite, "slug" | "minCompetitiveUTR" | "avgRosterUTR">[];
+  schools: Pick<SchoolLite, "slug" | "avgRosterUTR" | "utrRange">[];
   view?: FitView;
   /**
    * "plan" (the default): judge fit on the player's stored Plan UTR while

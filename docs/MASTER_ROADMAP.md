@@ -59,15 +59,15 @@ Status lines are claims about live systems. Re-check the source each one names.
   prints to two decimals on the Schools list caption and compare table, the
   school page (tile, range bar caption and tooltip, range note), Plan's
   target list and the pre-auth table. The stored middle is a median, so it
-  was never the average. Floor, middle and top stay whole numbers; fit is
-  still judged on the floor and the middle. DECISIONS 2026-11-29;
+  was never the average. Floor, middle and top stay whole numbers; since
+  2026-11-30 fit is judged on this average. DECISIONS 2026-11-29;
   `lib/fit-words.test.ts` says which number may print exactly.
 - **Unchecked teams' estimates print as estimates (2026-11-29, Niran):** a
   team with no checked roster carries Seeded's own legacy estimate, not any
   player's rating, so the Schools list no longer bands it "Team 10.xx" like a
   roster number. It reads "Team est. 10.5" (one decimal, labelled;
   `formatTeamEstimate`, `schoolsListTeamLine`), and the compare drawer's
-  "Avg roster UTR (est.)" / "Min competitive UTR (est.)" rows print the same
+  "Team average UTR (est.)" / "Team floor UTR (est.)" rows (renamed 2026-11-30) print the same
   way. Checked teams still read "Team avg 10.60" (`formatTeamAverage`,
   `team_ranges.mean`). Fit labels and fit math are untouched.
   `lib/fit-words.test.ts` allows `formatTeamEstimate` only on the two legacy
@@ -130,7 +130,20 @@ Status lines are claims about live systems. Re-check the source each one names.
   the US News "Default" order; without a fit it still falls back to Default.
   The saved sort moved to a new localStorage field so the old auto-saved
   "default" is ignored once (Niran, 2026-11-28).
-- **One rule for all four tiers, on every rating (2026-11-30, Niran, D2):**
+- **The fit label is the gap to the number on the row (2026-11-30, Niran's
+  brief):** one rating against the team number the school's row shows — a
+  checked roster's exact average, an unchecked team's estimate
+  (`teamFitNumber`). At or above = Safe bet, up to 0.5 below = Good match,
+  up to 1.5 below = Stretch, more = Long shot (`classifySchoolFit`,
+  `fitGap`), on the Plan UTR when it applies, else the summer estimate or
+  today's rating; parents on the estimate. Floors and middles decide
+  nothing (the range bar still draws them). Same shown number, same label;
+  a higher number, never a better label (`lib/fit-gap-rule.test.ts`).
+  Every explanation states the gap ("0.47 below the team average of 9.97.
+  Good match."), "Fit (best first)" sorts by it, and /methodology says it.
+  It replaced the floor-and-middle rule below, D1 and D2. DECISIONS
+  2026-11-30 (top entry).
+- **(Superseded later on 2026-11-30 by the entry above.) One rule for all four tiers, on every rating (Niran, D2):**
   Safe bet = at or above the middle, Good match = at or above the floor,
   Stretch = 1.0 or less below the floor, Long shot = more than 1.0 below
   (`classifySchoolFit`, `STRETCH_GAP_UTR`), judged on the Plan UTR when it

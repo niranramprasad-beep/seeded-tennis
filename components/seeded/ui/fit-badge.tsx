@@ -1,6 +1,6 @@
 import { Check, HelpCircle, Lock, Minus, Target, TrendingUp, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { SCHOOL_FIT_BAND_LABEL, STRETCH_GAP_UTR, type SchoolFitBand } from "@/lib/school-fit";
+import { GOOD_MATCH_GAP_UTR, SCHOOL_FIT_BAND_LABEL, STRETCH_GAP_UTR, type SchoolFitBand } from "@/lib/school-fit";
 import { PILL_BASE } from "./pill";
 import { FIT_ESTIMATE_SENTENCE } from "@/lib/fit-copy";
 
@@ -13,18 +13,14 @@ import { FIT_ESTIMATE_SENTENCE } from "@/lib/fit-copy";
 // its own band→label or band→colour table, or writes a band label as a pill.
 //
 // The words follow the rule the code applies (lib/school-fit.ts
-// classifySchoolFit), not the other way round: Likely = at or above the
-// team's avgRosterUTR; Target = at or above its minCompetitiveUTR; Reach =
-// below that floor by STRETCH_GAP_UTR (1.0) or less; Out of range = more
-// than that below it. One rule for every rating fit is judged on — the Plan
-// UTR, the estimate, today's (Niran, D2, 2026-11-30); until then, with no
-// plan, a projection of the logged ratings decided Reach vs Out of range.
-// Since 2026-11-22 (the spreadsheet sync,
-// lib/catalog/merge.ts) a team's floor and middle come from one of two
-// places: for a hand-checked official roster, the lower quartile and median
-// of its reliable singles UTRs; for every other team, our hand-entered
-// estimates. The rules below say "floor" and "middle", and FIT_RANGE_RULE
-// says which is which. A band is never a percent.
+// classifySchoolFit), not the other way round. One comparison: the rating
+// fit is judged on against the team average shown on the school's row — a
+// hand-checked roster's exact average, or our estimate for every other team
+// (Niran, 2026-11-30). At or above it = Safe bet; up to GOOD_MATCH_GAP_UTR
+// (0.5) below = Good match; more than that and up to STRETCH_GAP_UTR (1.5)
+// below = Stretch; more = Long shot. The same rule for every team and for
+// every rating — the Plan UTR, the estimate, today's. FIT_TEAM_AVERAGE_RULE
+// says where the team average comes from. A label is never a percent.
 
 export type FitBand = "reach" | "target" | "likely" | "out-of-range" | "unverified";
 /** What a pill can show: a band, or "locked" — the player HAS a rating the
@@ -44,17 +40,17 @@ export const FIT_BAND_LABEL: Record<FitPillState, string> = {
   locked: "Locked — Family plan",
 };
 
-/** THE rule behind each tier, in one sentence, worded to classifySchoolFit:
- *  the same rule for every rating fit is judged on (Niran, D2, 2026-11-30),
- *  so the only word that changes is the rating's name. Nothing projected
- *  enters it. */
+/** THE rule behind each label, in one sentence, worded to classifySchoolFit:
+ *  the same rule for every rating fit is judged on, so the only word that
+ *  changes is the rating's name. Nothing projected enters it. */
 function fitBandRules(rating: string): Record<SchoolFitBand, string> {
-  const gap = STRETCH_GAP_UTR.toFixed(1);
+  const good = GOOD_MATCH_GAP_UTR.toFixed(1);
+  const stretch = STRETCH_GAP_UTR.toFixed(1);
   return {
-    likely: `${rating} is at or above the middle of the team's range.`,
-    target: `${rating} is inside the team's range: at or above the floor of the team's range, below its middle.`,
-    reach: `${rating} is below the floor of the team's range by ${gap} or less.`,
-    "out-of-range": `${rating} is more than ${gap} below the floor of the team's range.`,
+    likely: `${rating} is at or above the team average.`,
+    target: `${rating} is below the team average by ${good} or less.`,
+    reach: `${rating} is below the team average by more than ${good}, up to ${stretch}.`,
+    "out-of-range": `${rating} is more than ${stretch} below the team average.`,
   };
 }
 
@@ -62,7 +58,7 @@ function fitBandRules(rating: string): Record<SchoolFitBand, string> {
  *  methodology legend both read it. */
 export const FIT_BAND_RULE: Record<FitPillState, string> = {
   ...fitBandRules("Your rating"),
-  unverified: "No rating logged yet, so there is nothing to compare with the team's range.",
+  unverified: "No rating logged yet, so there is nothing to compare with the team average.",
   locked: "The player has a rating; this plan hides it. The Family plan shows how they fit.",
 };
 
@@ -71,7 +67,7 @@ export const FIT_BAND_RULE: Record<FitPillState, string> = {
 export const FIT_BAND_RULE_PLAN: Record<SchoolFitBand, string> = fitBandRules("Your plan UTR");
 
 /** Said on every label for a team whose roster has not been checked: its
- *  floor and middle are our estimates (Niran, 2026-11-29). One sentence,
+ *  team average is our estimate (Niran, 2026-11-29). One sentence,
  *  shared with the expanded row (lib/fit-copy.ts). */
 const FIT_ESTIMATE_NOTE = FIT_ESTIMATE_SENTENCE;
 
@@ -86,12 +82,11 @@ export function fitBadgeTitle(band: FitPillState, opts: { plan?: boolean; estima
   return opts.estimated && isBand ? `${rule} ${FIT_ESTIMATE_NOTE}` : rule;
 }
 
-/** What "floor" and "middle" are (methodology section 1). Two sources since
- *  2026-11-22: hand-checked official rosters, and our estimates for every
- *  other team. Changed in the same commit as FIT_BAND_RULE, when checked
- *  ranges started feeding bands (lib/catalog/merge.ts). */
-export const FIT_RANGE_RULE =
-  "Where a team's official roster has been hand-checked against each player's UTR profile (the school says “Roster checked” and the date), the floor is the lower quartile and the middle the median of the reliable singles ratings. Every other team's floor and middle are our estimates from section 1: entered by hand, with no published source or check date, and labelled an estimate wherever they appear.";
+/** What "the team average" is (methodology section 2). Two sources: a
+ *  hand-checked official roster's exact average, and our estimate for every
+ *  other team. Changed in the same commit as FIT_BAND_RULE. */
+export const FIT_TEAM_AVERAGE_RULE =
+  "The team average is the number on the school's row. Where a team's official roster has been hand-checked against each player's UTR profile (the school says “Roster checked” and the date), it is the exact average of the reliable singles ratings, “Team avg”. Every other team's is our estimate from section 1, “Team est.”: entered by hand, with no published source or check date, and its label says “est.”.";
 
 // Pixel-exact to DesignSystem.dc.html's ".chip" base + fit-band colors.
 export const FIT_BAND_TONE: Record<FitPillState, string> = {
@@ -133,7 +128,7 @@ export function FitBadge({
   /** Fit was judged on the player's Plan UTR: the tooltip says the plan rule. */
   plan?: boolean;
   /** The team's roster is not checked (no `utrRange`): the label is based on
-   *  our estimate of its range, and says so (Niran, 2026-11-29). */
+   *  our estimate of its average, and says so (Niran, 2026-11-29). */
   estimated?: boolean;
 }) {
   const isBand = band !== "unverified" && band !== "locked";

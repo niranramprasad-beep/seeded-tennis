@@ -78,8 +78,9 @@ the size it should move into the database:
   program over time; the newest verified one is current.
 - RLS: readable by everyone, writable only by the service role (a curator
   tool or a reviewed import), never by clients.
-- `lib/fit.ts` and `lib/school-fit.ts` already band by floor and middle and
-  need no new maths. They need the `level` enum (NAIA/JUCO aren't divisions
+- `lib/fit.ts` and `lib/school-fit.ts` label a team by the gap to its
+  average (`team_ranges.mean`, 056; since 2026-11-30, no longer by floor and
+  middle) and need no new maths. They need the `level` enum (NAIA/JUCO aren't divisions
   today), and filters on /schools need the new levels.
 - `UTR_RANGE_SOURCE_LABEL` ("Unverified estimate") becomes per-range: the
   real source and date where one exists, the old label only for the 68

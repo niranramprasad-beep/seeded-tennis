@@ -5,9 +5,8 @@
 //
 // 1. A program with no usable team range has NO level. It reads "Level not
 //    rated yet" and bandableRange() returns null, so it can never be handed
-//    to classifySchoolFit — never Target, never Likely, never a band at all.
-//    (CLAUDE.md: "Never pass undefined as the projection"; the same spirit
-//    applies to the school side: no invented floor, no invented middle.)
+//    to classifySchoolFit — never a Good match, never a Safe bet, never a
+//    label at all: no invented team number.
 // 2. A range is shown only with its source and date, and a range older than
 //    RANGE_STALE_AFTER_DAYS is shown greyed and kept out of bands
 //    (DATA_QUALITY.md: stale = show, don't compute).
@@ -133,17 +132,18 @@ function validRange(r: TeamRange): boolean {
 }
 
 /**
- * THE GATE. The only way an imported program reaches fit math. Returns the
- * two reference points classifySchoolFit reads, from a current, sourced,
- * non-stale range — or null, and the caller must leave the program out of
- * every band and every count.
+ * THE GATE. The only way an imported program reaches fit math. Returns what
+ * classifySchoolFit reads — the team's average (`utrRange.mean`, the number
+ * on its row; the median stands in for a range stored without one) — from a
+ * current, sourced, non-stale range, or null, and the caller must leave the
+ * program out of every label and every count.
  */
 export function bandableRange(
   program: Pick<ImportedProgram, "ranges">,
   now: Date
-): Pick<SchoolLite, "minCompetitiveUTR" | "avgRosterUTR"> | null {
+): (Pick<SchoolLite, "minCompetitiveUTR" | "avgRosterUTR"> & { utrRange: { mean: number | null } }) | null {
   const range = bandableTeamRange(program, now);
-  return range ? { minCompetitiveUTR: range.low, avgRosterUTR: range.middle } : null;
+  return range ? { minCompetitiveUTR: range.low, avgRosterUTR: range.middle, utrRange: { mean: range.mean } } : null;
 }
 
 /** The same gate as bandableRange(), returning the whole range (with its

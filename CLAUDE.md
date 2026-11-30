@@ -38,7 +38,7 @@ pre-redesign commits that never landed — don't merge it.
 - Update `docs/MASTER_ROADMAP.md` in the same commit as the work: status, new findings, NEXT 10.
 - Before modifying auth/authorization, read the live policies (`pg_policies`) and the 022 trigger. Never replace RLS with a client-side check — `AuthGate`/`PaidGate` are cosmetic.
 - Run `rm -rf .next && npx tsc --noEmit && npm run lint && npx vitest run` before saying something works.
-- Use one fit-band path: every label comes from `buildFitReport` → `classifySchoolFit`, one rating against the team's floor and middle; no projection decides a label (Niran, D2, 2026-11-30).
+- Use one fit path: every label comes from `buildFitReport` → `classifySchoolFit`, the gap between one rating and the team number shown on the school's row (`teamFitNumber`); no floor, middle or projection decides a label (Niran, 2026-11-30).
 - Show "Not tracked" for missing data — except on school pages, where an untracked field is left out instead (Niran, 2026-11-27), and in tables, where an empty cell is the one quiet dash, `<EmptyCell />` (read aloud as "Not tracked"; Niran, 2026-11-29, `docs/LAYOUT_RULES.md`). Show the source and date next to any roster number.
 - Follow `docs/LAYOUT_RULES.md` on every screen: one spacing and type scale, data numbers in JetBrains Mono (`<Num>` / `<NumText>`), one pill size (`PILL_BASE`), one line per table row, one school tile style.
 - Keep secrets out of code, docs, logs, screenshots, and commits. Names only.
@@ -63,32 +63,44 @@ pre-redesign commits that never landed — don't merge it.
   2026-11-27), per `/methodology`, in `lib/school-fit.ts`. Never say "band"
   to a player. Fit is judged on the player's stored Plan UTR
   (`planGoalUtr`) while it applies, else the estimate (or today's rating
-  in the today view and once the summer before senior year has begun). **One
-  rule for all four, on whichever rating judges fit**: at or above the middle
-  = Safe bet, at or above the floor = Good match, 1.0 or less below the
-  floor = Stretch (`STRETCH_GAP_UTR`), more = Long shot. Nothing projected
-  decides a label: the plan since 2026-11-29, the estimate and today's rating
-  since D2 (Niran, 2026-11-30; before that a projection of the logged ratings
-  split Stretch from Long shot without a plan). The label decides realism:
-  no pace verdict sits beside it ("What would move it" names the line and the
-  date only; "Consider instead" alternatives only on a Long shot). A label on an
-  unchecked team says it rests on an estimate (`FitBadge estimated`), and the
-  expanded row prints the line the label turns on (`fitComparisonSentence`).
-  `lib/fit-plan-labels.test.ts` holds the rules and the consistency check.
+  in the today view and once the summer before senior year has begun); a
+  parent's screens use the estimate. **One rule for every team, checked or
+  estimated (Niran, 2026-11-30)**: the gap between that rating and the team
+  number SHOWN ON THE ROW — a checked roster's exact average
+  (`utrRange.mean`), an unchecked team's estimate (`avgRosterUTR`), read by
+  `teamFitNumber`. At or above it = Safe bet, up to 0.5 below = Good match
+  (`GOOD_MATCH_GAP_UTR`), more than 0.5 and up to 1.5 below = Stretch
+  (`STRETCH_GAP_UTR`), more = Long shot. Both numbers are compared as
+  printed, in hundredths (`fitGap`). So two teams showing the same number
+  always get the same label and a higher number never gets a better one
+  (`lib/fit-gap-rule.test.ts`). **A team's floor, middle and top decide no
+  label**; they are what the range bar draws. Nothing projected decides a
+  label either. It replaced the floor-and-middle rule (and the 1.0 gap of
+  D2, and D1's "Safe bet on the middle"), under which "est. 10.5" and "avg
+  10.5" gave one player two labels. Every explanation sentence states the
+  gap and then the label ("0.47 below the team average of 9.97. Good
+  match.", `teamGapPhrase` / `fitComparisonSentence`); a label on an
+  unchecked team keeps its "est." mark (`FitBadge estimated`). "Fit (best
+  first)" sorts by that gap, smallest first (`lib/school-sort.ts`). No pace
+  verdict sits beside a label: "What would move it" names the rating the
+  next label up starts at (`labelStartsAt`) and the date only; "Consider
+  instead" alternatives only on a Long shot.
 - **College players' UTRs and a team's floor, middle and top show as whole
   numbers only ("12.xx"); a team's AVERAGE shows exactly ("11.42")**: roster
   ratings are cut on the server (`lib/db/roster.ts`), floor/middle/top print
-  through `formatTeamUtr`, and no screen prints an exact distance to a team
-  line. The average is `utrRange.mean` (`team_ranges.mean`, migration 056:
+  through `formatTeamUtr`, and no screen prints an exact distance to a floor,
+  middle or top. The average is `utrRange.mean` (`team_ranges.mean`, migration 056:
   the arithmetic mean of the reliable ratings, no one player's rating), the
   stored "middle" is a MEDIAN and never stands in for it, and it prints only
   through `formatTeamAverage`. The player's own numbers stay exact (Niran,
-  2026-11-27 and 2026-11-29; `lib/fit-words.test.ts`). Fit is still judged
-  on the floor and the middle, not the average. An UNCHECKED team (no
+  2026-11-27 and 2026-11-29; `lib/fit-words.test.ts`). Fit is judged on the
+  average (2026-11-30), so an exact gap to the average, and the ratings the
+  labels start at (average − 0.5, − 1.5), print too; an exact distance to a
+  floor, middle or top still never does. An UNCHECKED team (no
   `utrRange`) has no roster numbers, only Seeded's legacy estimate: the
-  Schools list, the range bar tooltip and the school page's comparison
-  sentence print it to one decimal and labelled, "Team est. 10.5" / "floor
-  est. 9.0" (`formatTeamEstimate`, only ever on `avgRosterUTR` /
+  Schools list, every fit sentence and the range bar tooltip print it to one
+  decimal and labelled, "Team est. 10.5" / "the estimated team average of
+  10.5" / "Floor est. 9.0" (`formatTeamEstimate`, only ever on `avgRosterUTR` /
   `minCompetitiveUTR` or the range bar's unchecked-only
   `estimatedFloor/Middle/Top`), never banded like a roster number (Niran,
   2026-11-29).
@@ -209,12 +221,15 @@ this list in sync with `docs/MASTER_ROADMAP.md`.
   need the draw's average UTR; there is no level-to-UTR table.
 
 **Fit**
-- A label depends only on the basis rating and the team's floor and middle:
-  `fitBasis(utr)` takes the rating alone and `classifySchoolFit` reads no
-  history, projection or pace (`lib/fit-band-consistency.test.ts`). It
-  replaced "never pass `undefined` as the projection" (D2, 2026-11-30). A
-  higher floor never gets a better label, on plan, estimate and today bases
-  alike (`lib/fit-plan-labels.test.ts`).
+- A label depends only on the basis rating and the team number on the
+  school's row: `fitBasis(utr)` takes the rating alone, and
+  `classifySchoolFit` reads `teamFitNumber(school)` and nothing else — no
+  floor, middle, history, projection or pace
+  (`lib/fit-band-consistency.test.ts`, `lib/fit-gap-rule.test.ts`). Same
+  shown number, same label; a higher shown number, never a better label —
+  on plan, estimate and today bases alike. A function that hands a team to
+  the classifier must pass `utrRange` through: a checked team stripped of it
+  would be judged as an estimate on its median.
 - With no Plan UTR set, the estimate plans with min(own pace,
   `PLANNING_PACE_CAP_PER_YEAR` = 1.5/yr), in `lib/fit/pace.ts`. A set Plan
   UTR judges fit as typed (`activePlanUtr`, DECISIONS 2026-11-27).

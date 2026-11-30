@@ -312,6 +312,10 @@ export function SeededSchoolsBrowser({
   // a 8.20 player, final-check A1).
   const todayUtr: number | null = todayRatingFor(effectiveUtr);
   const hasFit = report != null;
+  // The TODAY rating the expanded row explains: the viewer's own, or the
+  // child's for a parent (who has none). A parent's expanded row used to say
+  // "Add your UTR to compare" beside a label judged on their child's rating.
+  const rowTodayUtr: number | null = viewingAsParent ? todayRatingFor(playerFacts.currentUtr) : todayUtr;
 
   const bandFor = useCallback(
     (s: School): SchoolFitBand | null => report?.bandBySlug.get(s.slug) ?? null,
@@ -321,12 +325,14 @@ export function SeededSchoolsBrowser({
   // The full catalog (explainSchoolFit only needs it for its
   // alternative-school suggestion). The tier itself is the report's, passed
   // per row, so the expanded row never disagrees with the chip above it.
+  const explanationGradYear = viewingAsParent ? (playerFacts.graduationYear ?? player.graduationYear) : player.graduationYear;
   const explanationInput = useMemo(
     () => ({
-      graduationYear: player.graduationYear,
+      graduationYear: explanationGradYear,
       catalog: allSchools,
+      subjectName,
     }),
-    [player.graduationYear, allSchools]
+    [explanationGradYear, allSchools, subjectName]
   );
 
   // A school's profile page links here with ?compare={slug}&gender={gender}
@@ -427,9 +433,10 @@ export function SeededSchoolsBrowser({
       else if (hasFit && chip !== "all" && bandFor(s) !== chip) return false;
       return true;
     });
-    // Gap and band from the report — the rating that judged the chips on
-    // these rows and the chips themselves — so the order matches them.
-    return sortSchoolsForSeeded(filtered, safeSort, judgingUtr ?? effectiveUtr, bandFor);
+    // Ordered by the gap the labels were decided by: the team number on the
+    // row minus the report's rating (lib/school-fit.ts fitGap), so the order
+    // always matches the pills.
+    return sortSchoolsForSeeded(filtered, safeSort, judgingUtr ?? effectiveUtr);
   }, [ranked, region, chip, safeSort, hasFit, effectiveUtr, judgingUtr, bandFor, savedSlugs]);
 
   // A materially different list (a filter/sort change) invalidates
@@ -855,8 +862,8 @@ export function SeededSchoolsBrowser({
               // and a "closest schools" list that was just the catalogue's
               // five weakest programs — both measured against the sentinel.
               const explanation =
-                expanded && hasUtr
-                  ? explainSchoolFit(todayUtr, s, {
+                expanded && hasFit && rowTodayUtr != null
+                  ? explainSchoolFit(rowTodayUtr, s, {
                       ...explanationInput,
                       band: fit ?? undefined,
                       // A plan-judged tier gets a plan-worded next step, no pace read.
@@ -1001,7 +1008,7 @@ export function SeededSchoolsBrowser({
                         <EmptyCell label="Not checked" />
                       ))}</span>}
                   </div>
-                  {expanded && !hasUtr && (
+                  {expanded && !explanation && (
                     <div className="border-b border-line bg-cream/40 px-[18px] py-4 text-sm text-stone last:border-b-0">
                       <p className="m-0">
                         Add your UTR to compare.{" "}
@@ -1013,15 +1020,13 @@ export function SeededSchoolsBrowser({
                   )}
                   {expanded && explanation && (
                     <div className="border-b border-line bg-cream/40 px-[18px] py-4 text-sm text-ink last:border-b-0">
-                      {/* The real comparison first, said plainly as a
-                          realistic shot or not (2026-11-27) — the rating fit
-                          was judged on against this team's range. */}
+                      {/* The comparison that decided the label, with its gap:
+                          "… is 0.47 below the team average of 9.97. Good
+                          match." (Niran, 2026-11-30). */}
                       <p>{fitComparisonSentence(judging, s, fit, judgingWho) ?? explanation.summary}</p>
-                      {/* "1.2 below the team floor · 0.3 above the team
-                          average" (A-007), not a signed gap — saying WHICH
-                          rating: the one fit used (plan or estimate), then
-                          today's when that differs (final-check A1/A2). */}
-                      {whyBandGapLines(judging, todayUtr, s, judgingWho).map((line, i) => (
+                      {/* Today's gap too, when the label was judged on the
+                          plan or the estimate (final-check A1/A2). */}
+                      {whyBandGapLines(judging, rowTodayUtr, s, judgingWho).map((line, i) => (
                         <p key={i} className={i === 0 ? "mt-1.5 text-stone" : "mt-1 text-stone"}>
                           {line}
                         </p>
@@ -1136,6 +1141,13 @@ export function SeededSchoolsBrowser({
                 <p className="mt-1 text-xs text-stone-light">
                   {[s.conference, s.division, placeLine(s)].filter(Boolean).join(" · ")}
                 </p>
+                {/* The gap the label came from, the same sentence as the
+                    list's expanded row. */}
+                {fit && judging ? (
+                  <p className="mt-2 text-sm text-stone">
+                    <NumText text={fitComparisonSentence(judging, s, fit, judgingWho) ?? ""} />
+                  </p>
+                ) : null}
                 <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
                   {/* A checked team's exact average (a mean, 056) prints in
                       full; its median and floor stay whole numbers. An
@@ -1148,11 +1160,11 @@ export function SeededSchoolsBrowser({
                       <dd className="text-right font-mono tabular-nums text-ink">{formatTeamAverage(s.utrRange.mean)}</dd>
                     </>
                   )}
-                  <dt className="text-stone-light">{s.utrRange ? "Team middle UTR (median)" : "Avg roster UTR (est.)"}</dt>
+                  <dt className="text-stone-light">{s.utrRange ? "Team middle UTR (median)" : "Team average UTR (est.)"}</dt>
                   <dd className="text-right font-mono tabular-nums text-ink">
                     {s.utrRange ? formatTeamUtr(s.avgRosterUTR) : formatTeamEstimate(s.avgRosterUTR)}
                   </dd>
-                  <dt className="text-stone-light">{s.utrRange ? "Team floor UTR (lower quartile)" : "Min competitive UTR (est.)"}</dt>
+                  <dt className="text-stone-light">{s.utrRange ? "Team floor UTR (lower quartile)" : "Team floor UTR (est.)"}</dt>
                   <dd className="text-right font-mono tabular-nums text-ink">
                     {s.utrRange ? formatTeamUtr(s.minCompetitiveUTR) : formatTeamEstimate(s.minCompetitiveUTR)}
                   </dd>

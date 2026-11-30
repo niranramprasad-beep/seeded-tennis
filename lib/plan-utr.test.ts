@@ -50,9 +50,18 @@ describe("activePlanUtr — when the plan judges fit", () => {
 });
 
 describe("buildFitReport judges on the plan, and every screen can tell", () => {
-  const school = (slug: string, floor: number, avg: number) =>
-    ({ id: slug, slug, name: slug, shortName: slug, minCompetitiveUTR: floor, avgRosterUTR: avg }) as unknown as SchoolLite;
-  const schools = [school("a", 9, 10), school("b", 10.4, 11.2), school("c", 12, 13)];
+  // Unchecked teams: `number` is the estimate on the school's row, the one
+  // number a label is judged against (Niran, 2026-11-30). Each floor is set
+  // where the old floor-and-middle rule would have answered differently.
+  const school = (slug: string, number: number, floor: number) =>
+    ({ id: slug, slug, name: slug, shortName: slug, minCompetitiveUTR: floor, avgRosterUTR: number }) as unknown as SchoolLite;
+  const schools = [
+    school("a", 10, 9), // the plan is above it
+    school("b", 11.1, 10.9), // exactly 0.5 above the plan
+    school("c", 11.2, 10.4), // 0.6 above the plan (its floor is under it)
+    school("d", 12.1, 10.5), // exactly 1.5 above the plan
+    school("e", 13, 12),
+  ];
   const report = buildFitReport({ currentUtr: 9, graduationYear: 2029, gender: "male", schools, planUtr: 10.6, now: NOW })!;
 
   it("the plan is the judging rating, as given", () => {
@@ -61,6 +70,15 @@ describe("buildFitReport judges on the plan, and every screen can tell", () => {
     expect(report.utr.year).toBe(summerBeforeSeniorYear(2029).getFullYear());
     expect(report.bandBySlug.get("a")).toBe("likely");
     expect(report.bandBySlug.get("b")).toBe("target");
+    expect(report.bandBySlug.get("c")).toBe("reach");
+    expect(report.bandBySlug.get("d")).toBe("reach");
+    expect(report.bandBySlug.get("e")).toBe("out-of-range");
+  });
+  it("today's 9.00 judges nothing while the plan applies: both views are the plan's", () => {
+    // On today's rating "a" would be a Stretch (1.0 below) and "b" a Long shot.
+    expect(report.todayCounts).toEqual(report.recruitingCounts);
+    expect(report.counts).toEqual({ likely: 1, target: 1, reach: 2, outOfRange: 1 });
+    for (const row of report.rows) expect(row.todayBand, row.slug).toBe(row.recruitingBand);
   });
   it("its label says 'your plan', never 'estimate' or 'today'", () => {
     const judging = judgingRatingFor({ report })!;
