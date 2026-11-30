@@ -15,7 +15,7 @@
 // /methodology ("Tournament checker") states this rule in plain words.
 
 import { MAX_BUDGET_EXPENSE_USD } from "@/lib/budget-limits";
-import { formatPlayerUtr } from "@/lib/utils";
+import { formatDrawUtr, formatPlayerUtr } from "@/lib/utils";
 
 export const UTR_MIN = 1;
 export const UTR_MAX = 16.5;
@@ -283,7 +283,7 @@ export function evaluateTournamentFit(input: FitInput): FitResult {
   if (band === "in-range") {
     reasons.push({
       tone: "positive",
-      text: `The field (avg UTR ${drawUtr.toFixed(1)}) sits right in your improvement zone — wins over similarly or slightly higher-rated players move your UTR the most.`,
+      text: `The field (avg UTR ${formatDrawUtr(drawUtr)}) sits right in your improvement zone — wins over similarly or slightly higher-rated players move your UTR the most.`,
     });
   } else if (band === "stretch") {
     reasons.push({

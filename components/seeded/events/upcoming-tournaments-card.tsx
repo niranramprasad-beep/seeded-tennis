@@ -10,7 +10,7 @@ import { EmptyState } from "@/components/seeded/ui/empty-state";
 import { AddToCalendarButton } from "@/components/seeded/ui/add-to-calendar-button";
 import { tournamentIcsEvent } from "@/lib/ics-items";
 import { Pill, type PillTone } from "@/components/seeded/ui/pill";
-import { cn, formatPlayerUtr, formatUtrEstimate, hasRealUtr } from "@/lib/utils";
+import { cn, formatDrawUtr, formatPlayerUtr, hasRealUtr } from "@/lib/utils";
 import { formatShortDate } from "@/lib/time";
 
 // Same "border + bg + text" chip language as FitBadge and the checker's
@@ -232,7 +232,7 @@ function locationLine(t: TournamentEntry): string {
   } else if (t.distanceMiles != null) {
     parts.push(`${t.distanceMiles} mi`);
   }
-  if (t.drawUtr != null) parts.push(`draw avg ${formatUtrEstimate(t.drawUtr)}`);
+  if (t.drawUtr != null) parts.push(`draw avg ${formatDrawUtr(t.drawUtr)}`);
   return parts.join(" · ");
 }
 

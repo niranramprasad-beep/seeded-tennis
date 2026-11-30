@@ -42,9 +42,9 @@ describe("formatPlayerUtr — always two decimals", () => {
     expect(utrInputValue(0)).toBe("");
   });
 
-  it("estimates keep one decimal, and formatUtrFor picks by what the number is", () => {
-    expect(formatUtrEstimate(7.5)).toBe("7.5");
-    expect(formatUtrFor(7.5, true)).toBe("7.5");
+  it("a player's estimate prints two decimals too (Niran, 2026-11-30, D6); formatUtrFor picks by what the number is", () => {
+    expect(formatUtrEstimate(7.5)).toBe("7.50");
+    expect(formatUtrFor(7.5, true)).toBe("7.50");
     expect(formatUtrFor(5.95, false)).toBe("5.95");
   });
 });

@@ -14,6 +14,14 @@ Never edit or delete an older entry; correct it with a newer one.
 
 *(Entries after 2026-11-22 go here, newest first, above the snapshot.)*
 
+**2026-11-30 — A player's estimated rating prints two decimals, everywhere (branch `claude/player-utr-two-decimals`; no migration).**
+Niran's decision D6. The same summer estimate printed "8.2" (ProjectionNote,
+the parent dashboard, the fit sentences, the plan chart's end label) and
+"8.20" (the "Use my estimate" button). `formatUtrEstimate` now prints two
+decimals; the estimate is still rounded to 0.1 where it is made. Team
+estimates stay one decimal (`formatTeamEstimate`), and a tournament draw's
+average keeps one through the new `formatDrawUtr`. DECISIONS 2026-11-30.
+
 **2026-11-30 — The home calculator's tiles show the summer estimate, the same counts as the line under them (branch `claude/home-tiles-summer`; no migration).**
 Niran's decision D5. The tiles were today's counts ("Stretch 37 · Good match
 18 · Safe bet 56") under "By summer 2027, est.: 98 in range". The tiles, the

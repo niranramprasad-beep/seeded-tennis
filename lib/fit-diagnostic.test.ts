@@ -45,7 +45,7 @@ describe("diagnosticProjection", () => {
     expect(p.value).toBe(Math.round((8 + months / 12) * 10) / 10);
     expect(p.value).toBe(10.5);
     expect(p.isEstimate).toBe(true);
-    expect(p.display).toBe("10.5");
+    expect(p.display).toBe("10.50");
     expect(p.note).toBe("At your logged pace (+1.00 a year since November 2025).");
     expect(p.recruiting.low).toBe(p.value);
     expect(p.recruiting.high).toBe(p.value);
@@ -72,7 +72,7 @@ describe("diagnosticProjection", () => {
     expect(p.basis).toBe("typical-growth");
     expect(p.value).toBe(typical.normal);
     expect(p.value).toBe(11.8);
-    expect(p.display).toBe("11.8");
+    expect(p.display).toBe("11.80");
     expect(p.isEstimate).toBe(true);
     expect(p.note).toBe(projectionAssumptionLabel("normal"));
     expect(p.note).toBe("Uses our default assumption of 1.0 UTR a year.");

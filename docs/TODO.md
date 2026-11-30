@@ -577,7 +577,8 @@ none was changed.
   2027, est.: 98 in range" (74 today). The chip means the team ranges; the
   tiles say nothing about which date. Options: label the tiles "Today", or
   show the summer counts.
-- **The same estimate prints two ways:** "8.2" (ProjectionNote, parent
+- **Done 2026-11-30 (Niran: player ratings always two decimals; team
+  estimates one).** Was: **the same estimate prints two ways:** "8.2" (ProjectionNote, parent
   dashboard, "Fit uses your estimated UTR … 8.2") and "8.20" (the "Use my
   estimate (8.20)" button, `formatTargetUtr`). Both follow written rules
   (DECISIONS 2026-11-18; `formatTargetUtr`). Pick one for this number.
