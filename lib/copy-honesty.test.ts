@@ -88,6 +88,12 @@ const BANNED: { pattern: RegExp; why: string; allow?: string[] }[] = [
     why: "the struck yearly amount is 12 monthly payments, never a former price",
   },
   {
+    // The pricing table sold a slider the Plan UTR replaced on 2026-11-27
+    // (PR #64; Niran's sweep, 2026-11-29).
+    pattern: /What-if UTR slider/i,
+    why: "the what-if slider is gone; the Plan UTR replaced it",
+  },
+  {
     pattern: /Rosters verified/i,
     why: "no roster has been verified and no verification date is stored",
   },
