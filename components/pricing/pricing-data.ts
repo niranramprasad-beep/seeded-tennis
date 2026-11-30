@@ -216,7 +216,10 @@ export const COMPARE_FEATURES: Record<GatedFeature, { group: CompareGroup; rows:
 export const ALWAYS_FREE_FEATURES: { group: CompareGroup; label: string }[] = [
   { group: "Schools", label: "Every school page" },
   { group: "Schools", label: "Your fit report" },
-  { group: "Schools", label: "What-if UTR slider on the school list" },
+  // The "what if" slider was replaced by the Plan UTR on 2026-11-27 (PR #64);
+  // the row still named the slider (Niran's sweep, 2026-11-29). Ungated:
+  // any signed-in player with a UTR can set one.
+  { group: "Schools", label: "Plan UTR that sets your fit on every screen" },
   { group: "Planning", label: "Tournament fit checker" },
 ];
 
