@@ -6,8 +6,7 @@
 // scores a tournament a family types in by hand, not a live calendar.
 import { formatPlayerUtr, plural } from "@/lib/utils";
 import type { SchoolLite } from "@/lib/types";
-import { classifySchoolFit,
-  fitBasis, type SchoolFitProjectionInput } from "@/lib/school-fit";
+import { classifySchoolFit, fitBasis } from "@/lib/school-fit";
 import type { OutreachStatusMapDated } from "@/lib/db/outreach";
 import { localDateKey, parseLocalDate } from "@/lib/time";
 
@@ -39,8 +38,7 @@ export function buildTodayActions(
   playerUtr: number,
   targetSchools: SchoolLite[],
   outreach: OutreachStatusMapDated,
-  now: Date = new Date(),
-  projection?: SchoolFitProjectionInput
+  now: Date = new Date()
 ): TodayAction[] {
   const emails: TodayAction[] = [];
   const followups: TodayAction[] = [];
@@ -48,12 +46,12 @@ export function buildTodayActions(
 
   for (const school of targetSchools) {
     const entry = outreach[school.slug];
-    const fit = classifySchoolFit(fitBasis(playerUtr, projection), school);
+    const fit = classifySchoolFit(fitBasis(playerUtr), school);
 
     if (!entry) {
-      // Neither "reach" (not yet competitive) nor "out-of-range" (the gap
-      // won't close in time at the player's real pace) is ready for a
-      // coach email yet — only target/likely schools get the nudge.
+      // Neither a Stretch (below the floor by 1.0 or less) nor a Long shot
+      // (more than 1.0 below) is ready for a coach email yet — only Good
+      // match / Safe bet schools get the nudge.
       if (fit === "target" || fit === "likely") {
         emails.push({
           id: `email-${school.slug}`,

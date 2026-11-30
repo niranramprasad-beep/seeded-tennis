@@ -160,9 +160,7 @@ describe("every screen shows the same conservative number and the same bands", (
           expect(one.utr).toEqual(report.utr);
           expect(one.bandBySlug.get(sch.slug), sch.slug).toBe(bands[sch.slug]);
           const explanation = explainSchoolFit(s.currentUtr, sch, {
-            utrHistory: utrHistoryFromEntries(s.entries),
             graduationYear: s.graduationYear,
-            gender: s.gender,
             now: NOW,
             band: one.bandBySlug.get(sch.slug),
             estimate: one.utr,
@@ -231,12 +229,9 @@ describe("every screen shows the same conservative number and the same bands", (
         expect(diag.value).toBe(value);
         const built = buildDiagnosticFitReport({ todayUtr: s.currentUtr, ...s.diagnostic, ...subject(s), schools: CATALOG })!;
         expect(built.report.utr.value).toBe(value);
-        for (const sch of CATALOG) {
-          const b = built.report.bandBySlug.get(sch.slug);
-          // Likely / Target come from the number alone, so they must match.
-          if (bands[sch.slug] === "target" || bands[sch.slug] === "likely") expect(b, sch.slug).toBe(bands[sch.slug]);
-          else expect(["reach", "out-of-range"], sch.slug).toContain(b);
-        }
+        // Every label comes from the number alone (D2, 2026-11-30): the same
+        // number, the same four labels.
+        for (const sch of CATALOG) expect(built.report.bandBySlug.get(sch.slug), sch.slug).toBe(bands[sch.slug]);
       });
     });
   }
@@ -267,10 +262,10 @@ describe("the fast recent jump (owner's audit) in numbers", () => {
     expect(report.bandBySlug.get("flip-a")).not.toBe("target");
     expect(report.bandBySlug.get("flip-b")).not.toBe("target");
     expect(report.bandBySlug.get("mid")).toBe("target"); // 7.6 floor: within the plan
-    // ...and the Reach / Out-of-range split plans with the cap too: no
-    // logged trend is carried past 8.1 by June 2028, so neither is a Reach.
-    expect(report.bandBySlug.get("flip-a")).toBe("out-of-range");
-    expect(report.bandBySlug.get("flip-b")).toBe("out-of-range");
+    // ...they are judged on the capped 8.1, not the 8.9 upside: 0.2 and 0.5
+    // below the floor, so a Stretch (1.0 or less below; D2, 2026-11-30).
+    expect(report.bandBySlug.get("flip-a")).toBe("reach");
+    expect(report.bandBySlug.get("flip-b")).toBe("reach");
   });
 
   it("the onboarding diagnostic shows the same upside wording for its own answers", () => {

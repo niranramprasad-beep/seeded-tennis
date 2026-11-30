@@ -7,15 +7,22 @@
 // Long shot, and Stretch was always 0. Safe bet / Good match were judged on
 // the plan, Stretch / Long shot on today's rating grown at 1.5 a year.
 //
+// Since D2 (Niran, 2026-11-30) the same 1.0 rule judges the estimate and
+// today's rating when no plan is set: "without a Plan UTR" catches the old
+// no-plan engine, where a projection of the logged ratings split Stretch
+// from Long shot and a player with three or more ratings almost never saw a
+// Stretch.
+//
 // What guards what: "a Plan UTR judges all four labels" catches that bug
 // (it fails on the old engine). "labels are consistent with the team lines"
 // is the owner's property — a higher floor never gets a better label — which
-// any floor-split rule satisfies, so it guards future rules, not this bug.
-// "the words around a plan label" stop the row's other lines from reading
-// today's pace beside a plan-judged label (independent verifier).
+// any floor-split rule satisfies, so it guards future rules, not this bug;
+// it runs on plan, estimate and today bases alike. "the words around a plan
+// label" stop the row's other lines from reading today's pace beside a
+// plan-judged label (independent verifier).
 import { describe, expect, it } from "vitest";
 import { buildFitReport } from "./fit";
-import { PLAN_STRETCH_GAP_UTR, explainSchoolFit, type SchoolFitBand } from "./school-fit";
+import { STRETCH_GAP_UTR, explainSchoolFit, type SchoolFitBand } from "./school-fit";
 import type { SchoolLite } from "./types";
 import { mensD1Schools } from "./db/schools-data-mens";
 import { womensD1Schools } from "./db/schools-data-womens";
@@ -68,7 +75,7 @@ describe("a Plan UTR judges all four labels", () => {
   });
 
   it("Stretch when 1.0 or less below the floor, Long shot when more", () => {
-    expect(PLAN_STRETCH_GAP_UTR).toBe(1.0);
+    expect(STRETCH_GAP_UTR).toBe(1.0);
     const r = planReport(9.5, schools);
     expect(r.bandBySlug.get("just-below")).toBe("reach");
     expect(r.bandBySlug.get("one-below")).toBe("reach");
@@ -105,6 +112,78 @@ describe("a Plan UTR judges all four labels", () => {
   });
 });
 
+describe("without a Plan UTR, the same 1.0 rule on the rating the view carries (Niran, D2, 2026-11-30)", () => {
+  // A steady logged climb (made-up numbers): three ratings, so the old engine
+  // projected them to the summer before senior year to split Stretch from
+  // Long shot — and almost nothing was ever a Stretch.
+  const LOGGED = [
+    { date: new Date("2025-11-29T12:00:00"), utr: 7.6 },
+    { date: new Date("2026-05-29T12:00:00"), utr: 7.9 },
+    { date: new Date("2026-11-20T12:00:00"), utr: 8.2 },
+  ];
+  const report = (view?: "today" | "recruiting", schools: Team[] = SCHOOLS, history = LOGGED) =>
+    buildFitReport({
+      currentUtr: 8.2,
+      graduationYear: 2029,
+      gender: "male",
+      schools,
+      view,
+      projectionInput: { utrHistory: history, graduationYear: 2029, gender: "male", now: NOW },
+      now: NOW,
+    })!;
+  // The rule written out, independently of classifySchoolFit.
+  const expected = (rating: number, t: Team): SchoolFitBand =>
+    rating >= t.avgRosterUTR ? "likely" : rating >= t.minCompetitiveUTR ? "target" : t.minCompetitiveUTR - rating <= 1.0 + 1e-9 ? "reach" : "out-of-range";
+  const SCHOOLS = [
+    team("today-safe", 7.0, 8.0),
+    team("today-good", 8.0, 9.0),
+    team("today-just-below", 8.21, 9.0),
+    team("today-one-below", 9.2, 10.0), // exactly 1.0 below today's 8.2
+    team("today-just-over-one", 9.21, 10.0),
+    team("far", 11.5, 12.5),
+  ];
+
+  it("the today view: today's rating, the 1.0 rule", () => {
+    const r = report("today");
+    expect(r.view).toBe("today");
+    for (const t of SCHOOLS) expect(r.bandBySlug.get(t.slug), t.slug).toBe(expected(8.2, t));
+    expect(r.bandBySlug.get("today-one-below")).toBe("reach");
+    expect(r.bandBySlug.get("today-just-over-one")).toBe("out-of-range");
+  });
+
+  it("the recruiting view: the summer estimate, the same rule", () => {
+    const r = report("recruiting");
+    expect(r.utr.source).not.toBe("plan");
+    expect(r.utr.isProjected).toBe(true);
+    for (const t of SCHOOLS) expect(r.bandBySlug.get(t.slug), t.slug).toBe(expected(r.utr.value, t));
+  });
+
+  it("a player with three or more logged ratings sees a Stretch", () => {
+    // The reported problem: on the old engine every below-floor team for this
+    // player read Long shot. 9.2 is 1.0 above today's rating.
+    expect(report("today").counts.reach).toBeGreaterThan(0);
+    expect(report("recruiting").counts.reach).toBeGreaterThan(0);
+  });
+
+  it("the history moves the estimate, never the line a label turns on", () => {
+    const hot = [
+      { date: new Date("2025-11-29T12:00:00"), utr: 5.6 },
+      { date: new Date("2026-05-29T12:00:00"), utr: 6.9 },
+      { date: new Date("2026-11-20T12:00:00"), utr: 8.2 },
+    ];
+    // Today: one rating, one set of labels, whatever the history.
+    for (const h of [LOGGED, hot, []]) {
+      const r = report("today", SCHOOLS, h);
+      for (const t of SCHOOLS) expect(r.bandBySlug.get(t.slug)).toBe(expected(8.2, t));
+    }
+    // Recruiting: the label is the estimate's, whatever estimate the history gave.
+    for (const h of [LOGGED, hot, []]) {
+      const r = report("recruiting", SCHOOLS, h);
+      for (const t of SCHOOLS) expect(r.bandBySlug.get(t.slug)).toBe(expected(r.utr.value, t));
+    }
+  });
+});
+
 describe("labels are consistent with the team lines", () => {
   // Deterministic pseudo-random teams with middle >= floor.
   function rng(seed: number) {
@@ -120,7 +199,8 @@ describe("labels are consistent with the team lines", () => {
 
   const reports = (schools: Team[]) => [
     ...[7.0, 8.2, 9.5, 10.75, 12.3].map((plan) => ({ name: `plan ${plan}`, r: planReport(plan, schools) })),
-    // No Plan UTR: today's rule, with and without a logged history.
+    // No Plan UTR: the same rule on the estimate (default view) and on
+    // today's rating (the today view), with and without a logged history.
     {
       name: "estimate, logged history",
       r: buildFitReport({ currentUtr: 8.2, graduationYear: 2029, gender: "male", schools, projectionInput: { utrHistory: HISTORY.map((h, i) => ({ ...h, utr: 7.4 + i * 0.4 })), graduationYear: 2029, gender: "male", now: NOW }, now: NOW })!,
@@ -128,6 +208,14 @@ describe("labels are consistent with the team lines", () => {
     {
       name: "estimate, one rating",
       r: buildFitReport({ currentUtr: 8.2, graduationYear: 2029, gender: "male", schools, projectionInput: { utrHistory: [{ date: new Date("2026-11-29T12:00:00"), utr: 8.2 }], graduationYear: 2029, gender: "male", now: NOW }, now: NOW })!,
+    },
+    {
+      name: "estimate, no history",
+      r: buildFitReport({ currentUtr: 8.2, graduationYear: 2029, gender: "male", schools, now: NOW })!,
+    },
+    {
+      name: "today's rating, logged history",
+      r: buildFitReport({ currentUtr: 8.2, graduationYear: 2029, gender: "male", schools, view: "today", projectionInput: { utrHistory: HISTORY.map((h, i) => ({ ...h, utr: 7.4 + i * 0.4 })), graduationYear: 2029, gender: "male", now: NOW }, now: NOW })!,
     },
   ];
 
@@ -172,19 +260,18 @@ describe("the words around a plan label read the plan, not today's pace (verifie
       minCompetitiveUTR: floor, avgRosterUTR: middle,
       utrRange: { low: floor, middle, high: middle + 1, mean: null, source: "x", sourceUrl: null, sourceDate: "2026-11-25" },
     }) as unknown as SchoolLite;
-  const input = { graduationYear: 2029, gender: "male" as const, now: NOW, utrHistory: HISTORY };
+  const input = { graduationYear: 2029, now: NOW };
 
-  it("a plan Long shot gets no 'within our planning limit' and no alternatives", () => {
+  it("a plan Long shot names the plan that would move it, with no pace read; it is a Long shot, so unreachable (D2)", () => {
     // Today 8.00, plan 8.50, floor 9.8: more than 1.0 below on the plan.
     const school = checked(9.8, 10.6);
     const band = planReport(8.5, [team("x", 9.8, 10.6)]).bandBySlug.get("x");
     expect(band).toBe("out-of-range");
     const ex = explainSchoolFit(8.0, school, { ...input, band, planUtr: 8.5 });
-    expect(ex.nextBand!.paceRead).toBe("judged-on-plan");
     expect(ex.nextBand!.message).toBe("A plan UTR at or above 9.xx would make this a Good match.");
     expect(ex.nextBand!.message).not.toMatch(/pace|planning limit/);
-    expect(ex.unreachable).toBe(false);
-    expect(ex.alternatives).toEqual([]);
+    // The label decides realism (D2, 2026-11-30): a Long shot on any basis.
+    expect(ex.unreachable).toBe(true);
     expect(ex.pace).toEqual({ status: "no-estimate" });
   });
 
@@ -193,12 +280,13 @@ describe("the words around a plan label read the plan, not today's pace (verifie
     expect(band).toBe("reach");
     const ex = explainSchoolFit(6.0, checked(10.0, 10.8), { ...input, band, planUtr: 9.5 });
     expect(ex.unreachable).toBe(false);
-    expect(ex.nextBand!.paceRead).toBe("judged-on-plan");
+    expect(ex.alternatives).toEqual([]);
+    expect(ex.nextBand!.message).toBe("A plan UTR at or above 10.xx would make this a Good match.");
   });
 
-  it("without a plan the pace read is unchanged", () => {
+  it("without a plan, the same: no pace read, Long shot unreachable", () => {
     const ex = explainSchoolFit(6.0, checked(10.0, 10.8), { ...input, band: "out-of-range" });
-    expect(ex.nextBand!.paceRead).not.toBe("judged-on-plan");
+    expect(ex.nextBand!.message).toBe("Reaching 10.xx by Jun 1, 2028 would make this a Good match for you.");
     expect(ex.unreachable).toBe(true);
   });
 });

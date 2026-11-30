@@ -72,19 +72,9 @@ export function SeededDashboardLayout({
   // Holding the page until the roster has answered lets both appear at once.
   const { isLoading: rosterLoading } = useSWR<FamilyRosterMember[]>("family-roster", () => loadFamilyRoster());
 
-  // actualPoints already carries the player's real UTR history (or the
-  // single current-UTR fallback point when there's none yet — see
-  // dashboard-view.tsx), so the full 4-band projection is real here, not
-  // fabricated: a lone fallback point still fails computeUtrProjection's
-  // 3-point minimum and classifySchoolFit falls back to "reach" honestly.
-  const projection = useMemo(
-    () => ({ utrHistory: actualPoints, graduationYear: player.graduationYear, gender: player.gender, now }),
-    [actualPoints, player.graduationYear, player.gender, now]
-  );
-
   const actions = useMemo(
-    () => buildTodayActions(player.currentUTR, targetSchools, outreach ?? {}, now, projection),
-    [player.currentUTR, targetSchools, outreach, now, projection]
+    () => buildTodayActions(player.currentUTR, targetSchools, outreach ?? {}, now),
+    [player.currentUTR, targetSchools, outreach, now]
   );
   const thisWeek = useMemo(
     () => buildThisWeekItems(targetSchools, outreach ?? {}, now),

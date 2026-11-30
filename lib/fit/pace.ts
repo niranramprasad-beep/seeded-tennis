@@ -50,10 +50,11 @@ export { formatPacePerYear };
  * fails the build if it returns.
  *
  * ONE CONSTANT. Every rule that projects a rating reads it: recruitingTimeUtr
- * (bands, the onboarding diagnostic), projectedUtrOn, projectionReachDate,
- * and the Reach / Out-of-range split (buildFitReport passes it to
- * classifySchoolFit). Mutation-tested: changing it or removing the min()
- * fails lib/pace-cap.test.ts and lib/fit-pace-shapes.test.ts.
+ * (the estimate that bands are judged on, the onboarding diagnostic),
+ * projectedUtrOn and projectionReachDate. It decides no label by itself
+ * (D2, 2026-11-30: the Stretch / Long shot split it used to cap is now the
+ * rating's 1.0 gap to the floor). Mutation-tested: changing it or removing
+ * the min() fails lib/pace-cap.test.ts and lib/fit-pace-shapes.test.ts.
  */
 export const PLANNING_PACE_CAP_PER_YEAR = 1.5;
 

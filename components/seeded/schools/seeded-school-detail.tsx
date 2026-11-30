@@ -112,21 +112,20 @@ export function SeededSchoolDetail({ school, programType, allSchools, roster }: 
   );
   const explanationInput = useMemo(
     () => ({
-      utrHistory: (utrEntries ?? []).map((e) => ({ date: parseLocalDate(e.recordedAt), utr: e.utr })),
       graduationYear: subject.graduationYear,
-      gender: subject.gender,
       catalog: allSchools,
       subjectName: subjectFirst,
       ratingHidden: statsLocked === true && subjectUtr == null,
     }),
-    [utrEntries, subject.graduationYear, subject.gender, allSchools, subjectFirst, statsLocked, subjectUtr]
+    [subject.graduationYear, allSchools, subjectFirst, statsLocked, subjectUtr]
   );
 
   // The fit card waits for WHO (a parent's family roster) and for the
-  // logged history that splits Reach from Out of range. Rendering before
-  // either arrived judged the parent's own empty profile, then the child;
-  // and banded Reach, then Out of range — visible as rows vanishing and
-  // reappearing (measured CLS 0.13 at 320 for persona f).
+  // logged history the summer estimate's pace reads (useFitReport shares
+  // this SWR key). Rendering before either arrived judged the parent's own
+  // empty profile, then the child; and judged one estimate, then another —
+  // visible as rows vanishing and reappearing (measured CLS 0.13 at 320 for
+  // persona f).
   const fitReady =
     (!isParent || (familyMembersData !== undefined && plan !== undefined)) && utrEntries !== undefined;
 
@@ -169,9 +168,10 @@ export function SeededSchoolDetail({ school, programType, allSchools, roster }: 
   // C8: this row used to extend a regression through the logged ratings
   // and print "8.5 by Jun 1, 2028" two lines above the ProjectionNote's
   // "7.5 for summer 2028" — two projections for one date. It now prints the
-  // report's estimate (the same number), and says what the logged pace
-  // means for THIS school's band in words: that is what splits Reach from
-  // Out of range, and it never needs a second number.
+  // report's estimate (the same number). It no longer says whether the
+  // logged pace reaches this team's floor (D2, 2026-11-30): that sentence
+  // was read off the label when a projection split Stretch from Long shot,
+  // and no pace decides a label now.
   const whose = subjectFirst ? `${subjectFirst}'s` : "your";
   const Whose = subjectFirst ? `${subjectFirst}'s` : "Your";
   const pace = explanation.pace;
@@ -183,8 +183,7 @@ export function SeededSchoolDetail({ school, programType, allSchools, roster }: 
   const paceSentence = ownPace != null ? ` ${Whose} pace: ${formatPacePerYear(ownPace)}.` : "";
   const paceDescription =
     judging?.source === "plan"
-      ? // A Plan UTR is judged on itself, all four tiers (Niran, 2026-11-29):
-        // no logged pace decides Stretch or Long shot, so none is claimed.
+      ? // A Plan UTR is judged on itself, all four tiers (Niran, 2026-11-29).
         `Judged on ${whose} plan UTR: ${formatPlayerUtr(judging.value)} by ${projectionTargetLabel(judging.year)}.` +
         paceSentence
       : pace.status !== "ready"
@@ -193,17 +192,7 @@ export function SeededSchoolDetail({ school, programType, allSchools, roster }: 
         : "Log a UTR to see your pace."
       : !pace.isProjected
         ? `Judged on ${whose} rating today, ${formatPlayerUtr(pace.projectedUTR)}: the summer before senior year ${seniorSummerVerb(seniorSummerPhase(parseLocalDate(pace.byDate).getFullYear()))}.`
-        : `Estimated ${formatUtrEstimate(pace.projectedUTR)} by ${formatDate(pace.byDate)}` +
-          (pace.loggedPaceReachesFloor === true
-            ? `; at the pace we plan with, ${whose} logged ratings reach this team's floor.`
-            : pace.loggedPaceReachesFloor === false
-              ? `; at the pace we plan with, ${whose} logged ratings don't reach this team's floor.`
-              : explanation.band === "reach" || explanation.band === "out-of-range"
-                ? subjectFirst
-                  ? `; with fewer than three logged ratings we plan with 1.5 UTR a year — three will show ${whose} own pace.`
-                  : "; with fewer than three logged ratings we plan with 1.5 UTR a year — log 3 to use your own pace."
-                : ".") +
-          paceSentence;
+        : `Estimated ${formatUtrEstimate(pace.projectedUTR)} by ${formatDate(pace.byDate)}.` + paceSentence;
 
   const fitSkeleton = (
     <div key="fit-skeleton" className="mt-6 grid gap-5 lg:grid-cols-2" aria-busy="true">

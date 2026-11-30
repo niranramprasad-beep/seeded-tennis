@@ -1,7 +1,7 @@
 import type { SchoolLite } from "@/lib/types";
 import type { BandCounts, FitReport, RecruitingTimeUtr } from "@/lib/fit";
 import { PLANNING_PACE_CAP_PER_YEAR, formatPacePerYear, isUsableUtr, projectionTargetLabel } from "@/lib/fit";
-import { PLAN_STRETCH_GAP_UTR, SCHOOL_FIT_BAND_LABEL as SCHOOL_FIT_LABELS, schoolUtrRange } from "@/lib/school-fit";
+import { SCHOOL_FIT_BAND_LABEL as SCHOOL_FIT_LABELS, STRETCH_GAP_UTR, schoolUtrRange } from "@/lib/school-fit";
 import { formatPlayerUtr, formatTeamAverage, formatTeamEstimate, formatTeamUtr, formatTeamUtrRange, formatUtrEstimate, formatUtrFor, hasRealUtr, plural, pluralNoun } from "@/lib/utils";
 
 // The words that sit next to the fit counts — the homepage calculator's
@@ -266,10 +266,12 @@ export function emptyBandSentence(band: FitTabBand): string {
       return "No program has this rating between its floor and its middle.";
     case "likely":
       return "No program has this rating at or above its middle.";
+    // The tier's rule, said the same way as the pill's (STRETCH_GAP_UTR;
+    // Niran, D2, 2026-11-30): no pace enters either.
     case "reach":
-      return "No program is a Stretch: none has a floor above this rating that the pace we plan with reaches by the summer before senior year.";
+      return `No program is a Stretch: none has its floor above this rating by ${STRETCH_GAP_UTR.toFixed(1)} or less.`;
     case "out-of-range":
-      return "No program is a Long shot: every floor above this rating is one the pace we plan with reaches by the summer before senior year.";
+      return `No program is a Long shot: no floor is more than ${STRETCH_GAP_UTR.toFixed(1)} above this rating.`;
   }
 }
 
@@ -561,9 +563,10 @@ function judgingSubject(judging: JudgingRating, who = "You"): string {
  * Only a hand-checked team has a real range top; for every other team the
  * sentence names the estimated floor and middle it has, never the drawn top
  * (verifier MEDIUM 6), each to one decimal and labelled "est." because they
- * are Seeded's estimates, not players' ratings (Niran, 2026-11-29). Stretch makes no promise about pace: with fewer than
- * three ratings logged, classifySchoolFit decides it on the planning cap,
- * not on a pace of the player's own (verifier HIGH 2; Niran, 2026-11-29).
+ * are Seeded's estimates, not players' ratings (Niran, 2026-11-29). Stretch
+ * and Long shot say only the rule that decided them — the rating's distance
+ * below the floor, STRETCH_GAP_UTR — for every rating, never a pace (Niran,
+ * D2, 2026-11-30; until then only a plan's sentences did).
  */
 export function fitComparisonSentence(
   judging: JudgingRating | null,
@@ -587,7 +590,7 @@ export function fitComparisonSentence(
   const estimateNote = checked ? "" : ` ${FIT_ESTIMATE_SENTENCE}`;
   const subject = judgingSubject(judging, who);
   const isPlan = judging.basis.kind === "plan";
-  const gap = PLAN_STRETCH_GAP_UTR.toFixed(1);
+  const gap = STRETCH_GAP_UTR.toFixed(1);
   let sentence: string;
   switch (band) {
     case "likely":
@@ -596,23 +599,14 @@ export function fitComparisonSentence(
     case "target":
       sentence = `${subject} is at or above ${floor}. ${SCHOOL_FIT_LABELS.target}: a realistic shot.`;
       break;
-    // A Plan UTR is judged on its own distance to the floor (Niran,
-    // 2026-11-29), so its sentences say that distance's bound, never a pace.
+    // Every rating is judged on its own distance to the floor (Niran,
+    // 2026-11-29 for a plan; D2, 2026-11-30 for the estimate and today), so
+    // the sentences say that distance's bound, never a pace.
     case "reach":
-      sentence = isPlan
-        ? `${subject} is below ${floor} by ${gap} or less. ${SCHOOL_FIT_LABELS.reach}: close, not a realistic shot yet.`
-        : // Judged on today's rating once the summer before senior year has
-          // begun: that date is gone, so the sentence doesn't name it.
-          judging.basis.kind === "today"
-          ? `${subject} is below ${floor}. ${SCHOOL_FIT_LABELS.reach}: not a realistic shot yet. It would take a climb to the floor.`
-          : `${subject} is below ${floor}. ${SCHOOL_FIT_LABELS.reach}: not a realistic shot yet. It would take a climb to the floor by the summer before senior year.`;
+      sentence = `${subject} is below ${floor} by ${gap} or less. ${SCHOOL_FIT_LABELS.reach}: close, not a realistic shot yet.`;
       break;
     case "out-of-range":
-      sentence = isPlan
-        ? `${subject} is more than ${gap} below ${floor}. ${SCHOOL_FIT_LABELS["out-of-range"]}: not a realistic shot on this plan.`
-        : judging.basis.kind === "today"
-          ? `${subject} is below ${floor}. ${SCHOOL_FIT_LABELS["out-of-range"]}: not a realistic shot at the pace we plan with.`
-          : `${subject} is below ${floor}. ${SCHOOL_FIT_LABELS["out-of-range"]}: not a realistic shot by the summer before senior year at the pace we plan with.`;
+      sentence = `${subject} is more than ${gap} below ${floor}. ${SCHOOL_FIT_LABELS["out-of-range"]}: not a realistic shot${isPlan ? " on this plan" : ""}.`;
       break;
   }
   return `${sentence}${estimateNote}`;
@@ -622,11 +616,16 @@ export function fitComparisonSentence(
 export const FIT_ESTIMATE_SENTENCE = "This label is based on our estimate of the team's range: its roster hasn't been checked.";
 
 /**
- * The pace read beside a target row, naming the tier it is about. It said
- * "won't realistically close by Jun 1, 2028" beside a Good match, which read
- * as if the Good match itself were out of reach; the gap it measured was the
- * one to the NEXT tier (Niran's sweep, 2026-11-29).
+ * The next step beside a /plan target row: the tier above and the team line
+ * it turns on — " · Good match at est. 10.6", " · Safe bet at 11.xx". `line`
+ * is NextBandChange.line (banded, or "est." for our estimate).
+ *
+ * No pace verdict (D2, 2026-11-30: the label decides realism). It said
+ * "won't realistically close by Jun 1, 2028" beside a Good match (Niran's
+ * sweep, 2026-11-29), then "Good match by …: realistic / not realistic at the
+ * pace we plan with", graded from today's rating, so a Long shot could read
+ * "realistic" and a Stretch "not realistic" (independent verifier, PR #104).
  */
-export function nextTierSuffix(next: "likely" | "target" | "reach" | "out-of-range", unreachable: boolean, byDate: string): string {
-  return ` · ${SCHOOL_FIT_LABELS[next]} by ${byDate}: ${unreachable ? "not realistic" : "realistic"} at the pace we plan with`;
+export function nextTierSuffix(next: { targetBand: "likely" | "target" | "reach" | "out-of-range"; line: string }): string {
+  return ` · ${SCHOOL_FIT_LABELS[next.targetBand]} at ${next.line}`;
 }

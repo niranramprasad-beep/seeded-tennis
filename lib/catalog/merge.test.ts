@@ -146,16 +146,7 @@ describe("mergeCatalog — the spreadsheet sync", () => {
 
   it("rule 4: the band uses exactly the merged floor and middle (one fit-band path)", () => {
     const s = mergeCatalog([legacy], [program()], NOW).schools[0];
-    const basis = (utr: number) =>
-      fitBasis(utr, {
-        utrHistory: [
-          { date: new Date(2026, 0, 1), utr },
-          { date: new Date(2026, 5, 1), utr },
-          { date: new Date(2026, 10, 1), utr },
-        ],
-        graduationYear: 2027,
-        now: NOW,
-      });
+    const basis = (utr: number) => fitBasis(utr);
     // Under the OLD estimate 12.0 was Target (floor 11.4); against the
     // checked roster's floor 12.94 it is not.
     expect(classifySchoolFit(basis(12.0), legacy)).toBe("target");

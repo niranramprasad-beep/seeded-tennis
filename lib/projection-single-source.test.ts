@@ -84,7 +84,6 @@ describe("one player + one date = one projected UTR, on every screen", () => {
         // The school page's Pace row prints explainSchoolFit's pace, handed report.utr.
         const explanation = explainSchoolFit(p.currentUtr, SCHOOL as never, {
           graduationYear: p.graduationYear,
-          gender: p.gender,
           now: NOW,
           band: report.bandBySlug.get(SCHOOL.slug),
           estimate: report.utr,

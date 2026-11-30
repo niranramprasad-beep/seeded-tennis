@@ -295,26 +295,23 @@ describe("one rating on one date gets one band (verifier H1, 2026-11-16)", () =>
     // the two views must still agree at that number.
     expect(projected.utr.source).toBe("logged-pace");
     const chosen = buildFitReport({ ...base, planUtr: projected.utr.value })!;
-    // Safe bet and Good match are the same rating against the same lines, so
-    // they still agree. Below the floor they answer different questions since
-    // 2026-11-29 (Niran): a Plan UTR is judged on its own distance to the
-    // floor (1.0 or less below = Stretch), the estimate on the logged pace.
-    const plan = projected.utr.value;
+    // The same rating against the same lines, by the same rule (a Plan UTR
+    // since 2026-11-29, the estimate since D2, 2026-11-30): one band, all
+    // four tiers.
     for (const s of schools) {
-      const est = projected.bandBySlug.get(s.slug)!;
-      const mine = chosen.bandBySlug.get(s.slug)!;
-      if (plan >= s.minCompetitiveUTR) expect(mine).toBe(est);
-      else expect(mine).toBe(s.minCompetitiveUTR - plan <= 1.0 ? "reach" : "out-of-range");
+      expect(chosen.bandBySlug.get(s.slug), s.slug).toBe(projected.bandBySlug.get(s.slug));
     }
   });
 
-  it("does not grow the rating past the summer before senior year to manufacture Reaches", () => {
+  it("does not grow the rating past the summer before senior year to manufacture Stretches", () => {
     const projected = buildFitReport({ ...base, view: "recruiting" })!;
-    // Every floor above the projected rating is above the logged pace too,
-    // so none of them is a closeable Reach.
-    for (const s of schools.filter((x) => x.minCompetitiveUTR > projected.utr.value)) {
-      expect(projected.bandBySlug.get(s.slug)).toBe("out-of-range");
+    // Below the floor, only the estimate's own distance to it counts: 1.0
+    // or less is a Stretch, more is a Long shot. No further growth enters.
+    const v = projected.utr.value;
+    for (const s of schools.filter((x) => x.minCompetitiveUTR > v)) {
+      expect(projected.bandBySlug.get(s.slug), s.slug).toBe(s.minCompetitiveUTR - v <= 1.0 + 1e-9 ? "reach" : "out-of-range");
     }
+    expect(projected.counts.outOfRange).toBeGreaterThan(0);
   });
 });
 

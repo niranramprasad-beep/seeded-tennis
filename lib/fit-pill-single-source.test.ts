@@ -6,9 +6,10 @@ import {
   FIT_BAND_ICON,
   FIT_BAND_LABEL,
   FIT_BAND_RULE,
+  FIT_BAND_RULE_PLAN,
   FIT_RANGE_RULE,
 } from "@/components/seeded/ui/fit-badge";
-import { classifySchoolFit, fitBasis, SCHOOL_FIT_BAND_LABEL } from "./school-fit";
+import { classifySchoolFit, fitBasis, SCHOOL_FIT_BAND_LABEL, STRETCH_GAP_UTR } from "./school-fit";
 import { PLANNING_PACE_CAP_PER_YEAR } from "./fit";
 import { HelpCircle, Lock } from "lucide-react";
 
@@ -103,20 +104,8 @@ describe("one fit pill", () => {
 
 describe("the pill's words match the rule the code applies", () => {
   const school = { minCompetitiveUTR: 9, avgRosterUTR: 10 };
-  const NOW = new Date(2026, 10, 22);
-  // A real three-point history (never an undefined projection — CLAUDE.md).
-  const history = (a: number, b: number, c: number) => [
-    { date: new Date(2026, 0, 1), utr: a },
-    { date: new Date(2026, 5, 1), utr: b },
-    { date: new Date(2026, 10, 1), utr: c },
-  ];
-  const projection = (h: ReturnType<typeof history>) => ({
-    utrHistory: h,
-    graduationYear: 2029,
-    now: NOW,
-    paceCapPerYear: PLANNING_PACE_CAP_PER_YEAR,
-  });
-  const basis = (utr: number, h = history(utr, utr, utr)) => fitBasis(utr, projection(h));
+  // The basis is the rating and nothing else (D2, 2026-11-30).
+  const basis = (utr: number) => fitBasis(utr);
 
   it("Likely starts AT the team's middle; Target starts AT its floor", () => {
     expect(classifySchoolFit(basis(10), school)).toBe("likely");
@@ -129,21 +118,24 @@ describe("the pill's words match the rule the code applies", () => {
     expect(FIT_BAND_RULE.target).toMatch(/below its middle/);
   });
 
-  it("Reach / Out of range name the projection, its cap and its date", () => {
-    for (const band of ["reach", "out-of-range"] as const) {
-      expect(FIT_BAND_RULE[band]).toMatch(/below the floor of the team's range/);
-      expect(FIT_BAND_RULE[band]).toContain(String(PLANNING_PACE_CAP_PER_YEAR));
-      expect(FIT_BAND_RULE[band]).toMatch(/summer before senior year/);
+  it("Reach / Out of range say the 1.0 gap below the floor, and no pace or date (D2)", () => {
+    const gap = STRETCH_GAP_UTR.toFixed(1);
+    expect(FIT_BAND_RULE.reach).toBe(`Your rating is below the floor of the team's range by ${gap} or less.`);
+    expect(FIT_BAND_RULE["out-of-range"]).toBe(`Your rating is more than ${gap} below the floor of the team's range.`);
+    // The plan's tooltip is the same rule, naming the plan.
+    for (const band of ["likely", "target", "reach", "out-of-range"] as const) {
+      expect(FIT_BAND_RULE_PLAN[band]).toBe(FIT_BAND_RULE[band].replace(/^Your rating/, "Your plan UTR"));
     }
-    // classifySchoolFit: with fewer than three real points the split runs
-    // today's rating at the planning cap (Niran, 2026-11-29) — both tooltips
-    // say so.
-    expect(FIT_BAND_RULE.reach).toMatch(/fewer than three ratings/);
-    expect(FIT_BAND_RULE["out-of-range"]).toMatch(/fewer than three ratings/);
-    // A flat 7.0 never reaches a 9.0 floor; a rising line capped at 1.5/yr
-    // from 8.6 does by summer 2028.
+    // No projection decides a label any more, so no tooltip may say one does.
+    for (const s of [...Object.values(FIT_BAND_RULE), ...Object.values(FIT_BAND_RULE_PLAN)]) {
+      expect(s).not.toMatch(/pace|summer|a year|projection|three ratings/i);
+      expect(s).not.toContain(String(PLANNING_PACE_CAP_PER_YEAR));
+    }
+    // 1.0 or less below the 9.0 floor is a Stretch; more is a Long shot —
+    // whatever the history behind the rating.
+    expect(classifySchoolFit(basis(8), school)).toBe("reach");
+    expect(classifySchoolFit(basis(7.99), school)).toBe("out-of-range");
     expect(classifySchoolFit(basis(7), school)).toBe("out-of-range");
-    expect(classifySchoolFit(basis(8.6, history(7.6, 8.1, 8.6)), school)).toBe("reach");
   });
 
   it("the range rule names BOTH sources that feed a band since the sheet sync", () => {

@@ -11,7 +11,6 @@ import { FitBadge } from "@/components/seeded/ui/fit-badge";
 import { PILL_COLUMN_WIDTH } from "@/components/seeded/ui/pill";
 import { RangeBar } from "@/components/seeded/ui/range-bar";
 import { StarButton } from "@/components/seeded/ui/star-button";
-import { formatDate } from "@/lib/time";
 import { cn, hasRealUtr } from "@/lib/utils";
 import { nextTierSuffix, ratingBasisLabel, targetRowGapSentence, type JudgingRating } from "@/lib/fit-copy";
 
@@ -206,10 +205,8 @@ export function TargetSchoolsList({
               />
               <p className="text-xs text-stone">
                 {gapLabel}
-                {/* A plan-judged tier reads no pace, so it makes no pace claim. */}
-                {explanation.nextBand &&
-                  explanation.nextBand.paceRead !== "judged-on-plan" &&
-                  nextTierSuffix(explanation.nextBand.targetBand, explanation.unreachable, formatDate(explanation.nextBand.byDate))}
+                {/* The next tier and its line; no pace verdict (D2). */}
+                {explanation.nextBand && nextTierSuffix(explanation.nextBand)}
               </p>
             </li>
           );

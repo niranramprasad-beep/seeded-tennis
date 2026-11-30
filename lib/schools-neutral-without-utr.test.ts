@@ -4,7 +4,6 @@ import { join } from "node:path";
 import { classifySchoolFit, countSchoolFits, fitBasis } from "@/lib/school-fit";
 import { hasRealUtr } from "@/lib/utils";
 import { emptyPlayer } from "@/lib/data/user";
-import { syntheticUtrHistoryFor } from "@/lib/what-if-utr";
 
 // P0 from the launch UI review: a logged-out visitor opening /schools was
 // shown "Reach 37 · Target 0 · Likely 0", every row banded "Reach", and
@@ -38,27 +37,19 @@ describe("the UTR sentinel is detectably wrong, which is why the guard exists", 
     expect(hasRealUtr(emptyPlayer.currentUTR)).toBe(false);
   });
 
-  it("classifying against the sentinel calls every program a Reach", () => {
-    const projection = {
-      utrHistory: syntheticUtrHistoryFor({ currentUTR: 0, targetUTR: 0, graduationYear: 2028 }),
-      graduationYear: 2028,
-    };
-    const counts = countSchoolFits(fitBasis(0, projection), SAMPLE);
-    // This is the bug, asserted: 0 is below every team floor, so the
-    // honest classifier honestly reports the whole catalogue as a Reach.
+  it("classifying against the sentinel calls every program a Long shot", () => {
+    const counts = countSchoolFits(fitBasis(0), SAMPLE);
+    // This is the bug, asserted: 0 is far below every team floor, so the
+    // honest classifier honestly reports the whole catalogue as below it.
     // That is a true answer to a meaningless question, and showing it to a
     // visitor is the thing being prevented.
     expect(counts.likely).toBe(0);
     expect(counts.target).toBe(0);
-    expect(counts.reach + counts.outOfRange).toBe(SAMPLE.length);
+    expect(counts.outOfRange).toBe(SAMPLE.length);
   });
 
   it("a real rating produces a spread of bands, so the guard is not hiding a broken classifier", () => {
-    const projection = {
-      utrHistory: syntheticUtrHistoryFor({ currentUTR: 10.5, targetUTR: 10.5, graduationYear: 2028 }),
-      graduationYear: 2028,
-    };
-    const bands = new Set(SAMPLE.map((s) => classifySchoolFit(fitBasis(10.5, projection), s)));
+    const bands = new Set(SAMPLE.map((s) => classifySchoolFit(fitBasis(10.5), s)));
     expect(bands.size).toBeGreaterThan(1);
   });
 });

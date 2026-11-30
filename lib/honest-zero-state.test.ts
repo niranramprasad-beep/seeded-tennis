@@ -18,9 +18,8 @@ import {
   nothingInRangeSentence,
   teamLineRelation,
 } from "./fit-copy";
-import { PACE_STRETCH_PHRASE, bandPositionLabel, explainSchoolFit, paceIsStretch } from "./school-fit";
+import { bandPositionLabel, explainSchoolFit } from "./school-fit";
 import { DEFAULT_GROWTH_LABEL, growthAssumptionLabel } from "./config/growth";
-import { realisticPaceProjectionFor } from "./what-if-utr";
 import { getSchoolsLite } from "./db/schools";
 import { codeOnly, readableSource } from "./testing/source-text";
 import type { SchoolLite } from "./types";
@@ -214,8 +213,8 @@ describe("heroFitCta — the homepage card never shows 0 / 0 / 0 or 'See my — 
     const NOW = new Date(2026, 10, 21, 12);
     const women = (await getSchoolsLite()).filter((s) => s.gender === "women");
     for (const utr of [7.5, 8, 9.4]) {
-      const projectionInput = realisticPaceProjectionFor({ currentUTR: utr, graduationYear: 2029, gender: "female", now: NOW });
-      const report = buildFitReport({ currentUtr: utr, graduationYear: 2029, gender: "female", schools: women, projectionInput, now: NOW })!;
+      // The homepage's inputs: the typed rating, no history.
+      const report = buildFitReport({ currentUtr: utr, graduationYear: 2029, gender: "female", schools: women, now: NOW })!;
       expect(report.view).toBe("recruiting");
       const cta = heroFitCta({ counts: report.counts, projectedYear: report.utr.year, utr, schools: women, programLabel: "women's" });
       if (report.recruitingInRange === 0) expect(cta.kind).toBe("zero");
@@ -480,29 +479,18 @@ describe("the planning rule replaces the growth claim (A-008)", () => {
     expect(growthAssumptionLabel("normal")).toBe("Uses our default assumption of 1.0 UTR a year.");
   });
 
-  it("the next-band line says 'a stretch' for the 1.45–1.55 pace", () => {
-    for (const [r, stretch] of [[1.44, false], [1.45, true], [1.5, true], [1.55, true], [1.56, false]] as const) {
-      expect(paceIsStretch(r), String(r)).toBe(stretch);
-    }
-    // 1.52 a year: floor 10.0, player 8.48, one year (June 2025 → June 2026).
-    // A checked roster, whose lines are banded (an unchecked team's estimate
-    // prints "est. 10.0", which is no player's rating; 2026-11-29).
+  it("the next-band line names the line and the date, never a pace verdict (D2, 2026-11-30)", () => {
+    // It used to grade the climb from today against our 1.5-a-year rule
+    // ("a stretch: right at our 1.5-a-year planning limit", "more than our
+    // planning limit"). The label decides realism now; this only says what
+    // would change it. A checked roster, whose lines are banded.
     const checkedSchool = { ...school("s", 10.0, 11.0), utrRange: { low: 10.0, middle: 11.0, high: 12.0, mean: null, source: "x", sourceUrl: null, sourceDate: "2026-11-25" } } as SchoolLite;
-    const ex = explainSchoolFit(8.48, checkedSchool, { graduationYear: 2027, now: new Date(2025, 5, 1, 12) });
-    expect(ex.nextBand!.requiredPaceUtrPerYear).toBe(1.52);
-    expect(ex.nextBand!.message).toContain(`The pace that takes is ${PACE_STRETCH_PHRASE}. ${PLANNING_RULE_SENTENCE}`);
-    // No exact pace: times the years left plus the player's UTR, it would give the floor back.
-    expect(ex.nextBand!.message).not.toMatch(/1\.52|10\.0\b/);
-    expect(ex.nextBand!.message).toMatch(/^Reaching 10\.xx by /);
-    expect(ex.nextBand!.message).not.toMatch(/more than our planning limit/);
-    // …and the same card does not also call it out of reach (round-2
-    // verifier): no "won't realistically close", no "Consider instead".
-    expect(ex.unreachable).toBe(false);
-    expect(ex.alternatives).toEqual([]);
-    // Just past the band (1.56) it is out of reach again.
-    const past = explainSchoolFit(8.44, school("s", 10.0, 11.0), { graduationYear: 2027, now: new Date(2025, 5, 1, 12) });
-    expect(past.nextBand!.requiredPaceUtrPerYear).toBe(1.56);
-    expect(past.unreachable).toBe(true);
-    expect(past.nextBand!.message).toContain("more than our planning limit");
+    for (const utr of [8.48, 8.44, 9.5]) {
+      const ex = explainSchoolFit(utr, checkedSchool, { graduationYear: 2027, now: new Date(2025, 5, 1, 12) });
+      expect(ex.nextBand!.message).toBe("Reaching 10.xx by Jun 1, 2026 would make this a Good match for you.");
+      expect(ex.nextBand!.message).not.toContain(PLANNING_RULE_SENTENCE);
+      // No exact team number: banded.
+      expect(ex.nextBand!.message).not.toMatch(/10\.0\b/);
+    }
   });
 });

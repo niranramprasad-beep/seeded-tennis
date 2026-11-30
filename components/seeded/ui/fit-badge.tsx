@@ -1,6 +1,6 @@
 import { Check, HelpCircle, Lock, Minus, Target, TrendingUp, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { PLAN_STRETCH_GAP_UTR, SCHOOL_FIT_BAND_LABEL, type SchoolFitBand } from "@/lib/school-fit";
+import { SCHOOL_FIT_BAND_LABEL, STRETCH_GAP_UTR, type SchoolFitBand } from "@/lib/school-fit";
 import { PILL_BASE } from "./pill";
 import { FIT_ESTIMATE_SENTENCE } from "@/lib/fit-copy";
 
@@ -15,11 +15,11 @@ import { FIT_ESTIMATE_SENTENCE } from "@/lib/fit-copy";
 // The words follow the rule the code applies (lib/school-fit.ts
 // classifySchoolFit), not the other way round: Likely = at or above the
 // team's avgRosterUTR; Target = at or above its minCompetitiveUTR; Reach =
-// below that floor but the planning projection (at most
-// PLANNING_PACE_CAP_PER_YEAR = 1.5 a year; with fewer than three ratings
-// logged, today's rating carried at exactly that cap) reaches it by the
-// summer before senior year; Out of range = the projection does not reach
-// it. Since 2026-11-22 (the spreadsheet sync,
+// below that floor by STRETCH_GAP_UTR (1.0) or less; Out of range = more
+// than that below it. One rule for every rating fit is judged on — the Plan
+// UTR, the estimate, today's (Niran, D2, 2026-11-30); until then, with no
+// plan, a projection of the logged ratings decided Reach vs Out of range.
+// Since 2026-11-22 (the spreadsheet sync,
 // lib/catalog/merge.ts) a team's floor and middle come from one of two
 // places: for a hand-checked official roster, the lower quartile and median
 // of its reliable singles UTRs; for every other team, our hand-entered
@@ -44,28 +44,31 @@ export const FIT_BAND_LABEL: Record<FitPillState, string> = {
   locked: "Locked — Family plan",
 };
 
+/** THE rule behind each tier, in one sentence, worded to classifySchoolFit:
+ *  the same rule for every rating fit is judged on (Niran, D2, 2026-11-30),
+ *  so the only word that changes is the rating's name. Nothing projected
+ *  enters it. */
+function fitBandRules(rating: string): Record<SchoolFitBand, string> {
+  const gap = STRETCH_GAP_UTR.toFixed(1);
+  return {
+    likely: `${rating} is at or above the middle of the team's range.`,
+    target: `${rating} is inside the team's range: at or above the floor of the team's range, below its middle.`,
+    reach: `${rating} is below the floor of the team's range by ${gap} or less.`,
+    "out-of-range": `${rating} is more than ${gap} below the floor of the team's range.`,
+  };
+}
+
 /** The rule behind each state, in one sentence: the pill's tooltip and the
- *  methodology legend both read it. Worded to classifySchoolFit. */
+ *  methodology legend both read it. */
 export const FIT_BAND_RULE: Record<FitPillState, string> = {
-  likely: "Your rating is at or above the middle of the team's range.",
-  target: "Your rating is inside the team's range: at or above the floor of the team's range, below its middle.",
-  reach:
-    "Your rating is below the floor of the team's range, but your pace so far (planned at no more than 1.5 UTR a year) gets you there by the summer before senior year. With fewer than three ratings logged, we plan with 1.5 UTR a year from today's rating.",
-  "out-of-range":
-    "Your rating is below the floor of the team's range, and your pace so far (planned at no more than 1.5 UTR a year) doesn't get you there by the summer before senior year. With fewer than three ratings logged, we plan with 1.5 UTR a year from today's rating.",
+  ...fitBandRules("Your rating"),
   unverified: "No rating logged yet, so there is nothing to compare with the team's range.",
   locked: "The player has a rating; this plan hides it. The Family plan shows how they fit.",
 };
 
-/** The same four rules when the rating is the player's Plan UTR (Niran,
- *  2026-11-29): all four come from the plan, and nothing is projected
- *  (lib/school-fit.ts classifySchoolFit, PLAN_STRETCH_GAP_UTR). */
-export const FIT_BAND_RULE_PLAN: Record<SchoolFitBand, string> = {
-  likely: "Your plan UTR is at or above the middle of the team's range.",
-  target: "Your plan UTR is at or above the floor of the team's range, below its middle.",
-  reach: `Your plan UTR is below the floor of the team's range by ${PLAN_STRETCH_GAP_UTR.toFixed(1)} or less.`,
-  "out-of-range": `Your plan UTR is more than ${PLAN_STRETCH_GAP_UTR.toFixed(1)} below the floor of the team's range.`,
-};
+/** The same rule, naming the rating when fit was judged on the player's Plan
+ *  UTR (the pill's `plan` tooltip). */
+export const FIT_BAND_RULE_PLAN: Record<SchoolFitBand, string> = fitBandRules("Your plan UTR");
 
 /** Said on every label for a team whose roster has not been checked: its
  *  floor and middle are our estimates (Niran, 2026-11-29). One sentence,

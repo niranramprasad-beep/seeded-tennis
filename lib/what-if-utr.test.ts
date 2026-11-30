@@ -4,7 +4,7 @@ import {
   computeMyPaceUTR,
   computePlusPaceUTR,
   resolveWhatIfDisplay,
-  whatIfProjectionFor,
+  syntheticUtrHistoryFor,
   WHAT_IF_HYPOTHETICAL_PACE_PER_YEAR,
 } from "./what-if-utr";
 import { computeUtrProjection, type UtrDataPoint } from "./utr-projection";
@@ -183,71 +183,32 @@ describe("resolveWhatIfDisplay", () => {
   });
 });
 
-describe("whatIfProjectionFor", () => {
+// whatIfProjectionFor() was deleted with the Stretch / Long shot projection
+// split (D2, 2026-11-30): a what-if needs no projection input any more. The
+// synthetic line it was built on stays (realisticPaceProjectionFor), so it
+// keeps its tests.
+describe("syntheticUtrHistoryFor", () => {
   // Grad year 2028 → senior-summer milestone is 2027-06-01, comfortably
   // ahead of `now`, so there is a real window to project across.
   const now = new Date("2026-01-01T00:00:00Z");
-  const real = {
-    utrHistory: [],
-    graduationYear: 2028,
-    gender: "male" as const,
-    now,
-  };
-  const hypothetical = { currentUTR: 5.8, hypotheticalUTR: 9 };
 
-  it("passes real history through for 'mine'", () => {
-    expect(whatIfProjectionFor("mine", real, hypothetical)).toBe(real);
-  });
-
-  // P1-FIT-1: these two returned `undefined`, which doesn't abstain — it
-  // makes classifySchoolFit answer "reach" for every school below the floor.
-  it("always returns a projection, so a band can be 'out-of-range'", () => {
-    for (const mode of ["plus1.5", "custom"] as const) {
-      const result = whatIfProjectionFor(mode, real, hypothetical);
-      expect(result).toBeDefined();
-      expect(result.utrHistory.length).toBeGreaterThanOrEqual(3);
-    }
-  });
-
-  it("builds a line that actually arrives at the hypothetical UTR", () => {
-    const result = whatIfProjectionFor("plus1.5", real, hypothetical);
-    const computed = computeUtrProjection(result.utrHistory);
+  it("builds three marked points on a line that arrives at the target UTR", () => {
+    const line = syntheticUtrHistoryFor({ currentUTR: 5.8, targetUTR: 9, graduationYear: 2028, now });
+    expect(line).toHaveLength(3);
+    expect(line.every((p) => p.synthetic)).toBe(true);
+    const computed = computeUtrProjection(line);
     expect(computed).not.toBeNull();
-    const atMilestone = computed!.predict(summerBeforeSeniorYear(2028));
-    expect(atMilestone).toBeCloseTo(9, 4);
+    expect(computed!.predict(summerBeforeSeniorYear(2028))).toBeCloseTo(9, 4);
   });
 
-  it("keeps the real grad year and gender — only the history is synthetic", () => {
-    const result = whatIfProjectionFor("custom", real, hypothetical);
-    expect(result.graduationYear).toBe(2028);
-    expect(result.gender).toBe("male");
-    expect(result.utrHistory).not.toBe(real.utrHistory);
+  it("represents a passed milestone as a flat line at the target", () => {
+    const line = syntheticUtrHistoryFor({ currentUTR: 5.8, targetUTR: 9, graduationYear: 2020, now });
+    expect(line.every((p) => p.utr === 9)).toBe(true);
+    expect(computeUtrProjection(line)!.predict(now)).toBeCloseTo(9, 4);
   });
 
-  it("never mutates or borrows the player's real entries", () => {
-    const withHistory = {
-      ...real,
-      utrHistory: [{ date: new Date("2025-06-01"), utr: 5.2 }],
-    };
-    const result = whatIfProjectionFor("plus1.5", withHistory, hypothetical);
-    expect(withHistory.utrHistory).toHaveLength(1);
-    expect(result.utrHistory.some((p) => p.utr === 5.2)).toBe(false);
-  });
-
-  it("represents a passed milestone as a flat line at the hypothetical", () => {
-    // Grad year 2020 — the senior-summer milestone is long gone, so there is
-    // no future window. classifySchoolFit evaluates at `now` in that case.
-    const past = { ...real, graduationYear: 2020 };
-    const result = whatIfProjectionFor("custom", past, hypothetical);
-    expect(result.utrHistory.every((p) => p.utr === 9)).toBe(true);
-    const computed = computeUtrProjection(result.utrHistory);
-    expect(computed!.predict(now)).toBeCloseTo(9, 4);
-  });
-
-  it("handles a downward hypothetical as honestly as an upward one", () => {
-    const downward = { currentUTR: 9, hypotheticalUTR: 6 };
-    const result = whatIfProjectionFor("custom", real, downward);
-    const computed = computeUtrProjection(result.utrHistory);
-    expect(computed!.predict(summerBeforeSeniorYear(2028))).toBeCloseTo(6, 4);
+  it("handles a downward target as honestly as an upward one", () => {
+    const line = syntheticUtrHistoryFor({ currentUTR: 9, targetUTR: 6, graduationYear: 2028, now });
+    expect(computeUtrProjection(line)!.predict(summerBeforeSeniorYear(2028))).toBeCloseTo(6, 4);
   });
 });

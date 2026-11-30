@@ -14,6 +14,22 @@ Never edit or delete an older entry; correct it with a newer one.
 
 *(Entries after 2026-11-22 go here, newest first, above the snapshot.)*
 
+**2026-11-30 — Without a Plan UTR, the same 1.0 rule on the estimate (Niran, D2; branch `claude/fit-estimate-gap`; no migration).**
+Every label is now one rating against the team's floor and middle: Stretch
+= 1.0 or less below the floor, Long shot = more (`STRETCH_GAP_UTR`, renamed
+from `PLAN_STRETCH_GAP_UTR`). The plan, the summer estimate and today's
+rating all use it; which rating each view judges is unchanged. The
+projection branch in `classifySchoolFit`, its "no projection → Stretch"
+fallback, `whatIfProjectionFor` and the Pace row's "your logged ratings
+reach this team's floor" are gone. A made-up no-plan player (class of 2028,
+four logged ratings 7.6 → 8.35) on the test catalog's 37 men's teams went
+from Long shot 37 to Stretch 2 · Long shot 35 (summer estimate 8.6).
+After the verifier's review, "What would move it" names only the line and
+the date (no "within our planning limit"), /plan's suffix reads " · Good
+match at est. 10.6", and alternatives show only on Long shots
+(`lib/fit-words.test.ts` guards a grid of players and floors).
+DECISIONS 2026-11-30.
+
 **2026-11-30 — The fit report's "Your profile so far" echoes a typed rating at two decimals (branch `claude/onboarding-utr-two-decimals`; no migration).**
 Found in the live check of D6: the onboarding sidebar echoed "UTR today 8.2"
 as typed beside "Projected UTR … 9.70". A usable typed rating now prints

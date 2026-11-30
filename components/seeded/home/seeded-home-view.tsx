@@ -8,7 +8,6 @@ import { FREE_TIER_TARGET_SCHOOL_LIMIT, type Gender, type SchoolLite } from "@/l
 import { getCurrentSchoolYear } from "@/lib/time";
 import { buildFitReport, isUsableUtr } from "@/lib/fit";
 import { heroFitCta } from "@/lib/fit-copy";
-import { realisticPaceProjectionFor } from "@/lib/what-if-utr";
 import { EstimateChip } from "@/components/seeded/ui/data-note";
 import { ChangeFigure } from "@/components/seeded/ui/change-figure";
 import { FIT_BAND_LABEL, FIT_BAND_RULE, FIT_BAND_TONE, FitBandIcon } from "@/components/seeded/ui/fit-badge";
@@ -174,19 +173,6 @@ function FitCalculatorCard({ schools, mobile = false }: { schools: SchoolLite[];
     () => schools.filter((s) => s.gender === gender),
     [schools, gender]
   );
-  // P1-FIT-4: same realistic-pace projection the pre-auth fit report uses,
-  // so the homepage counts and the /onboarding counts the visitor sees next
-  // are produced by one path and cannot disagree. Without it, every school
-  // below the team floor counted as Reach and "Out of range" was always 0.
-  const projection = useMemo(
-    () =>
-      realisticPaceProjectionFor({
-        currentUTR: utrNum,
-        graduationYear: gradYear,
-        gender: gender === "women" ? "female" : "male",
-      }),
-    [utrNum, gradYear, gender]
-  );
   // Same report the fit report itself uses, so the number this widget
   // promises on the homepage is the number /onboarding then shows. They
   // used to be computed two different ways from the same inputs.
@@ -199,9 +185,8 @@ function FitCalculatorCard({ schools, mobile = false }: { schools: SchoolLite[];
         graduationYear: gradYear,
         gender: gender === "women" ? "female" : "male",
         schools: filtered,
-        projectionInput: projection,
       }),
-    [utrNum, gradYear, gender, filtered, projection]
+    [utrNum, gradYear, gender, filtered]
   );
   // The tiles and the button come from one pure function (lib/fit-copy.ts):
   // never "0 / 0 / 0", never "See my — schools", and the button's number is

@@ -132,10 +132,13 @@ purpose and keys are in [DATABASE_SPEC.md](DATABASE_SPEC.md).
 
 ## 6. The fit engine
 
-- Four bands: **Likely / Target / Reach / Out of range**, explained on
+- Four tiers: **Safe bet / Good match / Stretch / Long shot** (internally
+  likely / target / reach / out-of-range), explained on
   [/methodology](https://seededtennis.com/methodology). One path:
-  `classifySchoolFit` in [`lib/school-fit.ts`](../lib/school-fit.ts), always
-  given a projection that can return "out-of-range"
+  `classifySchoolFit` in [`lib/school-fit.ts`](../lib/school-fit.ts), one
+  rating against the team's floor and middle — Stretch is 1.0 or less below
+  the floor, Long shot more (`STRETCH_GAP_UTR`; Niran, D2, 2026-11-30). No
+  projection decides a label
   ([`fit-band-consistency.test.ts`](../lib/fit-band-consistency.test.ts),
   [`fit-single-source.test.ts`](../lib/fit-single-source.test.ts)).
 - Bands plan with **min(the player's own pace, 1.5 UTR/year)**

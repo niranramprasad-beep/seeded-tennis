@@ -11,10 +11,8 @@
 
 import type { PlayerGender, SchoolLite } from "@/lib/types";
 import { parseLocalDate, shiftLocalMonths, toLocalDateString } from "@/lib/time";
-import { realisticPaceProjectionFor } from "@/lib/what-if-utr";
 import type { UtrDataPoint } from "@/lib/utr-projection";
 import { formatPlayerUtr, formatUtrEstimate } from "@/lib/utils";
-import type { SchoolFitProjectionInput } from "@/lib/school-fit";
 import { isUsableUtr } from "@/lib/fit/pace";
 import { seniorSummerTodayNote } from "@/lib/senior-summer";
 import {
@@ -144,13 +142,10 @@ export function diagnosticProjection(input: {
 
 /**
  * The onboarding diagnostic's whole fit report: its projection, and the
- * bands judged at exactly that number.
- *
- * Reach vs Out of range uses the three real answered ratings when all three
- * exist (today, ~6 and ~12 months ago — the "three logged ratings"
- * /methodology asks for). With fewer it falls back to the realistic-pace
- * line every pre-auth surface already uses (P1-FIT-4), rather than calling
- * every below-floor school a Reach.
+ * bands judged at exactly that number, by the one rule the app uses: the
+ * rating's distance to each team's floor and middle (Niran, D2,
+ * 2026-11-30). The answered past ratings set the projection's pace; they
+ * decide no label.
  */
 export function buildDiagnosticFitReport(input: {
   todayUtr: number | null | undefined;
@@ -165,31 +160,12 @@ export function buildDiagnosticFitReport(input: {
   const now = input.now ?? new Date();
   const projection = diagnosticProjection({ ...input, now });
   if (!projection) return null;
-  const today = projection.todayUtr;
-  const past = diagnosticPastRatings({ ...input, now });
-
-  const projectionInput: SchoolFitProjectionInput =
-    past.length === 2
-      ? {
-          utrHistory: [...past, { date: now, utr: today }],
-          graduationYear: input.graduationYear,
-          gender: input.gender,
-          now,
-        }
-      : realisticPaceProjectionFor({
-          currentUTR: today,
-          graduationYear: input.graduationYear,
-          gender: input.gender,
-          now,
-        });
-
   const report = buildFitReport({
-    currentUtr: today,
+    currentUtr: projection.todayUtr,
     graduationYear: input.graduationYear,
     gender: input.gender,
     schools: input.schools,
     view: input.view,
-    projectionInput,
     recruitingUtr: projection.recruiting,
     now,
   });

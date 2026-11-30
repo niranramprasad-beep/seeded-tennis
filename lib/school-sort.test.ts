@@ -65,9 +65,12 @@ describe("sortSchoolsForSeeded", () => {
     expect(sorted).toEqual(["far-reach", "close-target", "likely"]);
   });
 
-  it("'fit' honestly falls back to Reach (never Out-of-range) with no projection", () => {
-    const belowFloor = [school({ slug: "below", minCompetitiveUTR: 15, avgRosterUTR: 16 })];
-    const sorted = sortSchoolsForSeeded(belowFloor, "fit", 5);
-    expect(sorted).toHaveLength(1);
+  it("'fit' with no report band classifies by the same rule (D2: the 1.0 gap below the floor)", () => {
+    const belowFloor = [
+      school({ slug: "far", minCompetitiveUTR: 15, avgRosterUTR: 16 }), // 10 below: Long shot
+      school({ slug: "near", minCompetitiveUTR: 5.5, avgRosterUTR: 6.5 }), // 0.5 below: Stretch
+    ];
+    const sorted = sortSchoolsForSeeded(belowFloor, "fit", 5).map((s) => s.slug);
+    expect(sorted).toEqual(["near", "far"]);
   });
 });
