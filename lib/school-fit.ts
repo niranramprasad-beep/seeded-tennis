@@ -749,7 +749,7 @@ export function explainSchoolFit(
         byDate: localDateKey(milestone),
         isProjected: estimate.isProjected,
         // A plan-judged band says nothing about the logged pace (Niran,
-        // 2026-11-29): the caller passes `judgedOnPlan` and gets null.
+        // 2026-11-29): the caller passes `planUtr` and gets null.
         loggedPaceReachesFloor: input.planUtr != null
           ? null
           : band === "reach" ? (hasLoggedTrend(history) ? true : null) : band === "out-of-range" ? false : null,
