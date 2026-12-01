@@ -200,9 +200,12 @@ describe("one stored value, read by every fit screen", () => {
     // The resting card: no slider, no box, one button.
     const resting = src.slice(src.indexOf("if (!open) {"), src.indexOf("return (", src.indexOf("if (!open) {") + 40));
     expect(resting).toMatch(/Plan UTR <span className="font-mono tabular-nums">\{formatPlayerUtr\(saved\)\}<\/span>/);
-    expect(resting).toMatch(/saved != null \? "Change plan UTR" : "Set your plan UTR"/);
+    // One button either way: "Change plan UTR" in the corner with a plan,
+    // "Set your plan UTR" (the primary) without.
+    expect(resting).toMatch(/saved != null \? \(\s*<SeededButton\s+variant="secondary"\s+onClick=\{openEditor\}\s+aria-label="Change plan UTR"[\s\S]*?\{"Change plan UTR"\}/);
+    expect(resting).toMatch(/saved == null \? \(\s*<div className="mt-3">\s*<SeededButton onClick=\{openEditor\}>\{"Set your plan UTR"\}/);
     expect(resting).not.toMatch(/type="range"|type="number"|Use my estimate|Clear/);
-    expect(resting.match(/<SeededButton/g)?.length).toBe(1);
+    expect(resting.match(/<SeededButton/g)?.length).toBe(2);
     // "Use my estimate" and "Clear" change the draft only; Cancel keeps the old plan.
     expect(src).toMatch(/onClick=\{\(\) => edit\(formatPlayerUtr\(estimate as number\)\)\}/);
     expect(src).toMatch(/setCleared\(true\);/);
@@ -224,5 +227,17 @@ describe("one stored value, read by every fit screen", () => {
     expect(readFileSync("components/seeded/schools/seeded-schools-browser.tsx", "utf8")).toMatch(
       /hasUtr && !viewingAsParent \? \(\s*<PlanUtrControl/
     );
+  });
+});
+
+describe("Plan milestones (Niran, 2026-11-30)", () => {
+  it("the Plan page draws the checkpoints as the milestone track, from planCheckpoints only", () => {
+    const layout = readFileSync("components/seeded/roadmap/seeded-roadmap-layout.tsx", "utf8");
+    expect(layout).toMatch(/<PlanMilestones checkpoints=\{checkpoints\} currentUtr=\{realUtr\} \/>/);
+    expect(layout).not.toMatch(/Quarterly UTR checkpoints/);
+    const src = readFileSync("components/seeded/roadmap/plan-milestones.tsx", "utf8");
+    expect(src).toMatch(/Milestones to/);
+    // Its numbers are the player's own; no team number reaches it.
+    expect(src).not.toMatch(/formatTeam|utrRange|avgRosterUTR/);
   });
 });

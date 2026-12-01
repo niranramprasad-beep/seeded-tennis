@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { Pencil } from "lucide-react";
 import { planGoalInputError } from "@/lib/fit";
 import { SeededButton } from "@/components/seeded/ui/button";
 import { cn, formatPlayerUtr, formatTargetUtr } from "@/lib/utils";
@@ -169,24 +170,44 @@ export function PlanUtrControl({
   if (!open) {
     return (
       <div className={cn("rounded-card border border-line bg-card p-[18px]", !loaded && "invisible", className)}>
-        <p className="text-[15px] font-semibold text-ink" aria-live="polite">
+        {/* With a plan saved, the plan is the card and "Change plan UTR" is
+            a small framed button in its top-right corner (Niran,
+            2026-11-30). With none, the one primary button sits below. */}
+        <div className="flex items-start justify-between gap-3">
+          <p className="min-w-0 text-[15px] font-semibold text-ink" aria-live="polite">
+            {saved != null ? (
+              <>
+                <span className="whitespace-nowrap">
+                  Plan UTR <span className="font-mono tabular-nums">{formatPlayerUtr(saved)}</span>
+                </span>{" "}
+                <span className={cn("font-normal text-stone", !reached && "whitespace-nowrap")}>
+                  {reached ? "· reached, so fit uses the estimate. Set a higher one." : `· ${when}`}
+                </span>
+              </>
+            ) : (
+              "No plan UTR set"
+            )}
+          </p>
           {saved != null ? (
-            <>
-              Plan UTR <span className="font-mono tabular-nums">{formatPlayerUtr(saved)}</span>{" "}
-              <span className="font-normal text-stone">
-                {reached ? "· reached, so fit uses the estimate. Set a higher one." : `· ${when}`}
-              </span>
-            </>
-          ) : (
-            "No plan UTR set"
-          )}
-        </p>
-        {help}
-        <div className="mt-3">
-          <SeededButton onClick={openEditor}>
-            {saved != null ? "Change plan UTR" : "Set your plan UTR"}
-          </SeededButton>
+            <SeededButton
+              variant="secondary"
+              onClick={openEditor}
+              aria-label="Change plan UTR"
+              className="-mt-1 shrink-0 gap-1.5 px-3 text-sm sm:min-h-9"
+            >
+              {/* "Change" on a phone so the plan keeps its line. */}
+              <Pencil className="h-3.5 w-3.5" aria-hidden />
+              <span className="sm:hidden">Change</span>
+              <span className="hidden sm:inline">{"Change plan UTR"}</span>
+            </SeededButton>
+          ) : null}
         </div>
+        {help}
+        {saved == null ? (
+          <div className="mt-3">
+            <SeededButton onClick={openEditor}>{"Set your plan UTR"}</SeededButton>
+          </div>
+        ) : null}
         {justSaved ? (
           <p role="status" className="mt-2 text-sm text-stone">
             Saved. Your screens now use it.

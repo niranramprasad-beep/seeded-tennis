@@ -26,6 +26,12 @@ Status lines are claims about live systems. Re-check the source each one names.
   slider, "Use my estimate", "Clear", Save, Cancel) changes nothing until
   Save; Cancel keeps the old plan. Fit logic and storage unchanged
   (`components/seeded/ui/plan-utr-control.tsx`, `lib/plan-utr.test.ts`).
+  Later the same evening: "Change plan UTR" moved to the card's top-right
+  corner as a small framed button ("Change" with a pencil on phones), and
+  /plan's checkpoint strip became a milestone track
+  (`components/seeded/roadmap/plan-milestones.tsx`): one rail, "Next" and
+  "Plan" marked, each step's gain, and a bar per milestone rising to the
+  plan. Same `planCheckpoints` numbers; nothing new decided.
 - **PR #80 closed unmerged (2026-11-30, Niran):** the canceling-past-period-end
   billing fix and its staging check script; last commit `f902f2b`, restore
   steps in TODO §3.
