@@ -9,6 +9,7 @@ import { seededLinkButtonClass } from "@/components/seeded/ui/button";
 import { EmptyState } from "@/components/seeded/ui/empty-state";
 import { Toast } from "@/components/seeded/ui/toast";
 import { PlanUtrControl } from "@/components/seeded/ui/plan-utr-control";
+import { PlanMilestones } from "@/components/seeded/roadmap/plan-milestones";
 import { DataNote } from "@/components/seeded/ui/data-note";
 import { PlanTrajectoryChart } from "./plan-trajectory-chart";
 import { TargetSchoolsList } from "./target-schools-list";
@@ -306,25 +307,9 @@ export function SeededRoadmapLayout({ player, targetSchools, pickerSchools, plan
         {/* The checkpoint line: where the player needs to be on the 1st of
             each quarter to reach the plan on time, on the same straight line
             the chart draws (lib/fit planCheckpoints). */}
-        {checkpoints.length > 0 && (
-          <div className="mt-4">
-            <h3 className="text-sm font-semibold text-ink">Checkpoints to {formatPlayerUtr(checkpoints[checkpoints.length - 1].utr)}</h3>
-            <ol className="mt-2 flex gap-2 overflow-x-auto pb-1" aria-label="Quarterly UTR checkpoints">
-              {checkpoints.map((c) => (
-                <li
-                  key={c.date.getTime()}
-                  className={cn(
-                    "flex min-w-[88px] shrink-0 flex-col rounded-lg border px-3 py-2",
-                    c.isPlan ? "border-grass bg-grass-50" : "border-line bg-card"
-                  )}
-                >
-                  <span className="text-xs text-stone">By {c.label}</span>
-                  <span className="font-mono text-[15px] font-semibold tabular-nums text-ink">{formatPlayerUtr(c.utr)}</span>
-                </li>
-              ))}
-            </ol>
-          </div>
-        )}
+        {/* Shown as a milestone track (Niran, 2026-11-30): a rail, "Next"
+            and "Plan" marked, each step's height the share of the climb. */}
+        {checkpoints.length > 0 && realUtr != null && <PlanMilestones checkpoints={checkpoints} currentUtr={realUtr} />}
         {/* THE realism note — shown here once, nowhere else. */}
         {realismNote && <DataNote className="mt-3">{realismNote}</DataNote>}
       </div>
