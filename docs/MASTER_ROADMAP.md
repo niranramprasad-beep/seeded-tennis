@@ -18,6 +18,12 @@ Status lines are claims about live systems. Re-check the source each one names.
 ## Status (2026-11-30)
 
 - **Week of 2026-11-24:** Herdy is the main developer. Niran is away.
+- **Homepage no longer bounces an unfinished signup (2026-12-01, Herdy):** a
+  signed-in player who has not finished onboarding stays on `/` instead of
+  being sent to `/today` and on to `/onboarding`. Onboarded players still go
+  to `/today`, parents to `/family`
+  (`components/home/authed-home-redirect.tsx`,
+  `lib/home-redirect-onboarding.test.ts`).
 - **Production** is seededtennis.com, deployed from `main`. Everything through
   PR #61 is live. Gate was green on 2026-11-24 (170 test files, 2,744 tests).
 - **Plan UTR is a deliberate setting (2026-11-30, Niran):** the card on
