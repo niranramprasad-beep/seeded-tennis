@@ -192,7 +192,22 @@ describe("one stored value, read by every fit screen", () => {
     const src = readFileSync("components/seeded/ui/plan-utr-control.tsx", "utf8");
     expect(src).toMatch(/type="range"[\s\S]*?onChange=\{\(e\) => edit\(/);
     expect(src).toMatch(/type="number"[\s\S]*?onChange=\{\(e\) => edit\(e\.target\.value\)\}/);
-    expect(src.match(/void save\(/g)?.length).toBe(4); // Save, Use my estimate, Clear (twice: form and no-plan message)
+    // Save (a number, or null after Clear) and the no-plan message's Clear.
+    expect(src.match(/void save\(/g)?.length).toBe(3);
+  });
+  it("a deliberate setting: the card shows the plan and one button; the editor saves only on Save (Niran, 2026-11-30)", () => {
+    const src = readFileSync("components/seeded/ui/plan-utr-control.tsx", "utf8");
+    // The resting card: no slider, no box, one button.
+    const resting = src.slice(src.indexOf("if (!open) {"), src.indexOf("return (", src.indexOf("if (!open) {") + 40));
+    expect(resting).toMatch(/Plan UTR <span className="font-mono tabular-nums">\{formatPlayerUtr\(saved\)\}<\/span>/);
+    expect(resting).toMatch(/saved != null \? "Change plan UTR" : "Set your plan UTR"/);
+    expect(resting).not.toMatch(/type="range"|type="number"|Use my estimate|Clear/);
+    expect(resting.match(/<SeededButton/g)?.length).toBe(1);
+    // "Use my estimate" and "Clear" change the draft only; Cancel keeps the old plan.
+    expect(src).toMatch(/onClick=\{\(\) => edit\(formatPlayerUtr\(estimate as number\)\)\}/);
+    expect(src).toMatch(/setCleared\(true\);/);
+    expect(src).toMatch(/const cancel = \(\) => \{\s*reset\(\);\s*setOpen\(false\);\s*\};/);
+    expect(src).toMatch(/>\s*Cancel\s*</);
   });
   it("Today's pill says 'in range at your plan UTR' when the tiers came from the plan", () => {
     expect(readFileSync("components/seeded/dashboard/seeded-dashboard-layout.tsx", "utf8")).toMatch(

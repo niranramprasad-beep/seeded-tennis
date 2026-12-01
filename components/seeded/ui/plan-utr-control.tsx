@@ -12,8 +12,10 @@ import { cn, formatPlayerUtr, formatTargetUtr } from "@/lib/utils";
  * judges on — Schools, Plan, Today, a school page, the tournament checker.
  * Saving it here updates all of them (one SWR key, optimistic).
  *
- * Nothing is saved until the player presses Save: the slider and the box
- * only change the draft, so dragging never rewrites the stored value.
+ * Nothing is saved until the player presses Save: the slider, the box, "Use
+ * my estimate" and "Clear" only change the draft, so dragging never rewrites
+ * the stored value. The editor is closed until "Change plan UTR" / "Set your
+ * plan UTR" opens it (Niran, 2026-11-30).
  * There is no default plan: the estimate is OFFERED ("Use my estimate"),
  * never applied on its own (PR D, D1).
  */
@@ -45,12 +47,20 @@ export function PlanUtrControl({
   className?: string;
 }) {
   const saved = planUtr ?? null;
+  // A deliberate setting (Niran, 2026-11-30): the card shows the saved plan
+  // and one button; the editor opens on that button, and NOTHING changes —
+  // not the stored plan, not a label anywhere — until Save. Cancel closes it
+  // and keeps the old plan. "Use my estimate" and "Clear" only change the
+  // draft.
+  const [open, setOpen] = useState(false);
   // The player's edit, or null while they have not touched it. Until then
   // the box shows the saved value, DERIVED — it arrives after the first
   // render (SWR) and can change on another screen, and a copy seeded on
   // mount would keep the stale one (the what-if panel's P1-FIT-2 lesson).
   const [edited, setEdited] = useState<string | null>(null);
-  const draft = edited ?? (saved != null ? formatPlayerUtr(saved) : "");
+  // "Clear" in the editor: the draft is "no plan" until Save stores that.
+  const [cleared, setCleared] = useState(false);
+  const draft = cleared ? "" : (edited ?? (saved != null ? formatPlayerUtr(saved) : ""));
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
   const [justSaved, setJustSaved] = useState(false);
@@ -58,7 +68,15 @@ export function PlanUtrControl({
   const when = `by June ${seniorSummerYear}`;
   const draftNum = Number(draft);
   const sliderValue = Number.isFinite(draftNum) && draft !== "" ? Math.min(maxUtr, Math.max(minUtr, draftNum)) : (currentUtr ?? minUtr);
-  const unchanged = saved != null && draft !== "" && Math.round(draftNum * 100) === Math.round(saved * 100);
+  const unchanged = cleared
+    ? saved == null
+    : saved != null && draft !== "" && Math.round(draftNum * 100) === Math.round(saved * 100);
+
+  const reset = () => {
+    setEdited(null);
+    setCleared(false);
+    setError("");
+  };
 
   const save = async (value: number | null) => {
     setSaving(true);
@@ -66,7 +84,8 @@ export function PlanUtrControl({
     setJustSaved(false);
     try {
       await onSave(value);
-      setEdited(null);
+      reset();
+      setOpen(false);
       setJustSaved(true);
     } catch {
       setError("That didn't save. Try again.");
@@ -76,6 +95,10 @@ export function PlanUtrControl({
   };
 
   const submit = () => {
+    if (cleared) {
+      void save(null);
+      return;
+    }
     const problem = planGoalInputError(draftNum, currentUtr);
     if (draft === "" || problem) {
       setError(problem ?? "Enter a UTR between 1.00 and 16.50.");
@@ -86,8 +109,20 @@ export function PlanUtrControl({
 
   const edit = (value: string) => {
     setEdited(value);
+    setCleared(false);
     setError("");
     setJustSaved(false);
+  };
+
+  const openEditor = () => {
+    reset();
+    setJustSaved(false);
+    setOpen(true);
+  };
+
+  const cancel = () => {
+    reset();
+    setOpen(false);
   };
 
   // A plan needs a real rating to plan from (activePlanUtr ignores one
@@ -123,27 +158,61 @@ export function PlanUtrControl({
   const canOfferEstimate =
     estimate != null && (saved == null || Math.round(estimate * 100) !== Math.round(saved * 100)) && planGoalInputError(estimate, currentUtr) == null;
 
+  const help = (
+    <p id={`${id}-help`} className="mt-1 text-sm text-stone">
+      The UTR you&apos;re aiming for {when}, the summer before senior year. Your Schools, Plan, Today and
+      tournament checker screens all use it. A parent&apos;s screens use your estimate.
+    </p>
+  );
+
+  // The resting card: the saved plan as the main thing, one button.
+  if (!open) {
+    return (
+      <div className={cn("rounded-card border border-line bg-card p-[18px]", !loaded && "invisible", className)}>
+        <p className="text-[15px] font-semibold text-ink" aria-live="polite">
+          {saved != null ? (
+            <>
+              Plan UTR <span className="font-mono tabular-nums">{formatPlayerUtr(saved)}</span>{" "}
+              <span className="font-normal text-stone">
+                {reached ? "· reached, so fit uses the estimate. Set a higher one." : `· ${when}`}
+              </span>
+            </>
+          ) : (
+            "No plan UTR set"
+          )}
+        </p>
+        {help}
+        <div className="mt-3">
+          <SeededButton onClick={openEditor}>
+            {saved != null ? "Change plan UTR" : "Set your plan UTR"}
+          </SeededButton>
+        </div>
+        {justSaved ? (
+          <p role="status" className="mt-2 text-sm text-stone">
+            Saved. Your screens now use it.
+          </p>
+        ) : null}
+      </div>
+    );
+  }
+
   return (
     <div className={cn("rounded-card border border-line bg-card p-[18px]", !loaded && "invisible", className)}>
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <label htmlFor={`${id}-input`} className="text-[15px] font-semibold text-ink">
-          Set your plan UTR
+          {saved != null ? "Change plan UTR" : "Set your plan UTR"}
         </label>
         <span className="text-[13px] text-stone" aria-live="polite">
           {saved != null ? (
             <>
-              Saved: <span className="font-mono tabular-nums text-ink">{formatPlayerUtr(saved)}</span>{" "}
-              {reached ? "· reached, so fit uses the estimate. Set a higher one." : when}
+              Saved: <span className="font-mono tabular-nums text-ink">{formatPlayerUtr(saved)}</span> {when}
             </>
           ) : (
             "No plan UTR set"
           )}
         </span>
       </div>
-      <p id={`${id}-help`} className="mt-1 text-sm text-stone">
-        The UTR you&apos;re aiming for {when}, the summer before senior year. Your Schools, Plan, Today and
-        tournament checker screens all use it. A parent&apos;s screens use your estimate.
-      </p>
+      {help}
 
       {/* One track: the native slider's own, tinted with accent-color. 44px
           tall for a thumb on a phone (board 23 rule 8). It moves the draft
@@ -169,19 +238,17 @@ export function PlanUtrControl({
           max={maxUtr}
           step={0.01}
           value={draft}
-          placeholder={currentUtr != null ? formatPlayerUtr(currentUtr) : "e.g. 10.50"}
+          placeholder={cleared ? "No plan" : currentUtr != null ? formatPlayerUtr(currentUtr) : "e.g. 10.50"}
           onChange={(e) => edit(e.target.value)}
           onKeyDown={(e) => {
             if (e.key === "Enter") submit();
+            if (e.key === "Escape") cancel();
           }}
           aria-describedby={`${id}-help`}
           className="h-11 w-[104px] rounded-md border border-input bg-card px-2 font-mono text-base text-ink focus:outline-none focus:ring-2 focus:ring-focus sm:h-9 sm:text-sm"
         />
-        <SeededButton onClick={submit} disabled={saving || unchanged}>
-          {saving ? "Saving…" : "Save plan UTR"}
-        </SeededButton>
         {canOfferEstimate && (
-          <SeededButton variant="secondary" onClick={() => void save(estimate as number)} disabled={saving}>
+          <SeededButton variant="secondary" onClick={() => edit(formatPlayerUtr(estimate as number))} disabled={saving}>
             {/* One flex child: the button's 8px gap put spaces inside the
                 brackets, "( 8.20 )" (Niran, 2026-11-29). */}
             <span>
@@ -190,18 +257,33 @@ export function PlanUtrControl({
           </SeededButton>
         )}
         {saved != null && (
-          <SeededButton variant="secondary" onClick={() => void save(null)} disabled={saving}>
+          <SeededButton
+            variant="secondary"
+            onClick={() => {
+              setCleared(true);
+              setEdited(null);
+              setError("");
+            }}
+            disabled={saving || cleared}
+          >
             Clear
           </SeededButton>
         )}
       </div>
+      {cleared ? (
+        <p className="mt-2 text-sm text-stone">Save to remove your plan UTR. Fit will use your estimate.</p>
+      ) : null}
+      <div className="mt-3 flex flex-wrap items-center gap-2">
+        <SeededButton onClick={submit} disabled={saving || unchanged}>
+          {saving ? "Saving…" : "Save"}
+        </SeededButton>
+        <SeededButton variant="secondary" onClick={cancel} disabled={saving}>
+          Cancel
+        </SeededButton>
+      </div>
       {error ? (
         <p role="alert" className="mt-2 text-sm text-error">
           {error}
-        </p>
-      ) : justSaved ? (
-        <p role="status" className="mt-2 text-sm text-stone">
-          Saved. Your screens now use it.
         </p>
       ) : null}
     </div>
