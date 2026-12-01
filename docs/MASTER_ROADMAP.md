@@ -20,6 +20,12 @@ Status lines are claims about live systems. Re-check the source each one names.
 - **Week of 2026-11-24:** Herdy is the main developer. Niran is away.
 - **Production** is seededtennis.com, deployed from `main`. Everything through
   PR #61 is live. Gate was green on 2026-11-24 (170 test files, 2,744 tests).
+- **Plan UTR is a deliberate setting (2026-11-30, Niran):** the card on
+  Schools and Plan shows "Plan UTR 9.47 · by June 2028" and one button,
+  "Change plan UTR" ("Set your plan UTR" with none saved). The editor (box,
+  slider, "Use my estimate", "Clear", Save, Cancel) changes nothing until
+  Save; Cancel keeps the old plan. Fit logic and storage unchanged
+  (`components/seeded/ui/plan-utr-control.tsx`, `lib/plan-utr.test.ts`).
 - **PR #80 closed unmerged (2026-11-30, Niran):** the canceling-past-period-end
   billing fix and its staging check script; last commit `f902f2b`, restore
   steps in TODO §3.
