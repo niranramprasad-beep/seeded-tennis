@@ -15,8 +15,19 @@ Status lines are claims about live systems. Re-check the source each one names.
 
 ---
 
-## Status (2026-11-30)
+## Status (2026-12-05)
 
+- **Exact team numbers leave no page (2026-12-05, Niran):** the catalog
+  every page is built from carries a checked team's floor, middle and top as
+  WHOLE numbers only (`lib/catalog/merge.ts`), `avgRosterUTR` is the exact
+  team average, the range bar runs between whole-number edges (floor rounded
+  down to top + 1) with its tick on the average
+  (`lib/school-fit.ts` `schoolRangeBar`), and the tooltip's side is judged
+  against the average. Labels unchanged (judged on the average since
+  2026-11-30). Guard: `lib/team-numbers-whole.test.ts`. Production's
+  `backup_import_20261129` schema (exact ratings) was dropped the same day
+  after a byte-verified disk backup (`~/seeded-data/backups/prod-2026-12-05/`).
+  The database lock and the roster-line change follow (TODO §2).
 - **Week of 2026-11-24:** Herdy is the main developer. Niran is away.
 - **Homepage no longer bounces an unfinished signup (2026-12-01, Herdy):** a
   signed-in player who has not finished onboarding stays on `/` instead of
@@ -266,15 +277,14 @@ Known and accepted, not blockers:
 
 Updated 2026-11-27. Previous lists are in `archive/ROADMAP_HISTORY.md`.
 
-1. **Exact team numbers in the page source (TODO §2).** Measured
-   2026-11-29: every checked team's exact floor, middle and top is in the
-   page source of /schools, /, /onboarding and every school page, and
-   `team_ranges.low/middle/high` are readable with the public key. TODO §2
-   has a four-stage plan (server fit proven by a golden test, a public school
-   shape, migration 057, standing guards) and three decisions for Niran (the
-   range bar, the signed-out oracle, the staging key for local dev). Also:
-   parents still see fit on the estimate, because the Plan UTR lives in the
-   player's own `user_settings` (TODO §4).
+1. **Exact team numbers (TODO §2), 2026-12-05 run.** Pages: done (whole
+   numbers only in the catalog, whole-number bar edges, tick on the
+   average). Still in this run: migration 058 (a public function returning
+   the average and whole numbers) and 059 (revoke `team_ranges.low`,
+   `middle`, `high` from `anon`/`authenticated`), then the roster line
+   (`program_roster_lowest_if_below`) on whole numbers. Also: parents still
+   see fit on the estimate, because the Plan UTR lives in the player's own
+   `user_settings` (TODO §4).
 2. **Family follow-ups.**
    - Settings → Family shows who approved whom and each parent's home family.
      This needs a new `family_members()` column, so 038's shape test and

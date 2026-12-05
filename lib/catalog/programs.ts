@@ -15,6 +15,7 @@
 //    final-year players have already finished.
 
 import type { SchoolDetails, SchoolLeaving, SchoolLite } from "@/lib/types";
+import { formatTeamAverage, formatTeamUtr, formatTeamUtrRange } from "@/lib/utils";
 import { currentSeasonStartYear, finalYearClass } from "./class-year";
 import type { CatalogDivision, CatalogGender } from "./roster-import";
 
@@ -157,12 +158,8 @@ export function bandableTeamRange(program: Pick<ImportedProgram, "ranges">, now:
   return range;
 }
 
-function utr(v: number): string {
-  return v.toFixed(2);
-}
-
 export interface RangeDisplay {
-  /** "Level not rated yet", or "Team UTR 5.50–7.20 · middle 6.40". */
+  /** "Level not rated yet", or "Team UTR 5.xx–7.xx · middle 6.xx · average 6.41". */
   headline: string;
   /** "Hand-curated from public sources: <source>, Nov 19, 2026" or null. */
   sourceLine: string | null;
@@ -178,7 +175,11 @@ export function rangeDisplay(program: Pick<ImportedProgram, "ranges">, now: Date
   }
   const stale = rangeIsStale(range, now);
   return {
-    headline: `Team UTR ${utr(range.low)}–${utr(range.high)} · middle ${utr(range.middle)}`,
+    // Whole numbers only (Niran, 2026-12-05): a floor, middle or top can be
+    // one player's rating. The exact average is the one exact team number.
+    headline:
+      `Team UTR ${formatTeamUtrRange(range.low, range.high)} · middle ${formatTeamUtr(range.middle)}` +
+      (range.mean != null ? ` · average ${formatTeamAverage(range.mean)}` : ""),
     sourceLine:
       `${RANGE_SOURCE_TYPE_LABEL[range.sourceType]}: ${range.source}, ${formatIsoDate(range.sourceDate)}` +
       (stale ? " — over a year old, so not used for fit" : ""),

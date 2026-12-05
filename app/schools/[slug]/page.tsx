@@ -102,7 +102,7 @@ export default async function SchoolDetailPage({
         }
       : {
           label: school.utrRange ? `Team middle UTR (${utrSourceShortLabel(school)})` : `Team average UTR (${utrSourceShortLabel(school)})`,
-          value: formatTeamUtr(school.avgRosterUTR),
+          value: formatTeamUtr(school.utrRange ? school.utrRange.middle : school.avgRosterUTR),
         },
     {
       label: school.utrRange ? `Team floor UTR (${utrSourceShortLabel(school)})` : `Team floor UTR (${utrSourceShortLabel(school)})`,

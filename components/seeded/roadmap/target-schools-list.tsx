@@ -5,7 +5,7 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 import { GripVertical, Search } from "lucide-react";
 import type { SchoolLite } from "@/lib/types";
-import { explainSchoolFit, schoolUtrRange, utrToPct, type SchoolFitBand, type SchoolFitExplanationInput } from "@/lib/school-fit";
+import { explainSchoolFit, schoolRangeBar, schoolUtrRange, utrToPct, type SchoolFitBand, type SchoolFitExplanationInput } from "@/lib/school-fit";
 import { DataNote } from "@/components/seeded/ui/data-note";
 import { FitBadge } from "@/components/seeded/ui/fit-badge";
 import { PILL_COLUMN_WIDTH } from "@/components/seeded/ui/pill";
@@ -144,6 +144,8 @@ export function TargetSchoolsList({
             planUtr: onPlan ? judging.utr : null,
           });
           const range = schoolUtrRange(s);
+          const bar = schoolRangeBar(s);
+
           // "0.47 below the team average of 9.97", never a signed "+0.3 to
           // their roster average" (A-007; it could print "+0.0"): the gap
           // the label was decided by (teamGapPhrase).
@@ -193,14 +195,14 @@ export function TargetSchoolsList({
               </div>
               <RangeBar
  checked={Boolean(s.utrRange)}
-                rangeStartPct={utrToPct(range.min)}
-                rangeEndPct={utrToPct(range.max)}
-                medianPct={utrToPct(s.avgRosterUTR)}
+                rangeStartPct={bar.rangeStartPct}
+                rangeEndPct={bar.rangeEndPct}
+                medianPct={bar.tickPct}
                 youPct={judging ? utrToPct(judging.utr) : null}
-                low={range.min}
-                median={s.avgRosterUTR}
+                low={bar.low}
+                median={bar.middle}
                 mean={s.utrRange?.mean}
-                high={range.max}
+                high={bar.high}
                 you={judging?.utr ?? null}
                 youIsEstimate={judging?.basis.kind === "estimate"}
                 youBasis={judging ? ratingBasisLabel(judging.basis) : null}
