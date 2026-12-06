@@ -144,6 +144,22 @@ export function SeededRoadmapLayout({ player, targetSchools, pickerSchools, plan
       (a, b) => parseLocalDate(b.recordedAt).getTime() - parseLocalDate(a.recordedAt).getTime()
     )[0];
   }, [utrEntries]);
+  // The profile card's UTR and pace tiles sit beside the chart, which plots
+  // every logged rating. A profile whose current_utr is empty but which has
+  // logged ratings read "Not tracked" beside a chart full of them (Niran,
+  // 2026-12-05). The tiles read the latest logged rating in that case. Display
+  // only: the plan, its checkpoints and the fit report still read
+  // player.currentUTR exactly as before.
+  const tileUtr = hasRealUtr(player.currentUTR) ? player.currentUTR : lastLoggedUtr?.utr ?? null;
+  const tilePacePerYear = useMemo(
+    () =>
+      hasRealUtr(player.currentUTR)
+        ? pacePerYear
+        : utrEntries && tileUtr != null
+          ? playerPacePerYear({ currentUtr: tileUtr, history: utrHistoryFromEntries(utrEntries) })
+          : null,
+    [player.currentUTR, pacePerYear, utrEntries, tileUtr]
+  );
   const contactedOrReplied = useMemo(() => {
     if (!outreach) return 0;
     return targetSchools.filter((s) => outreach[s.slug]).length;
@@ -258,7 +274,7 @@ export function SeededRoadmapLayout({ player, targetSchools, pickerSchools, plan
         </div>
         <div className="flex flex-wrap gap-7">
           <StatTile
-            value={formatUtrOrNotTracked(player.currentUTR)}
+            value={formatUtrOrNotTracked(tileUtr)}
             label={
               lastLoggedUtr
                 ? `UTR · self-reported ${formatShortDate(lastLoggedUtr.recordedAt)}`
@@ -266,7 +282,7 @@ export function SeededRoadmapLayout({ player, targetSchools, pickerSchools, plan
             }
           />
           <StatTile
-            value={pacePerYear === null ? "Not tracked" : formatPacePerYear(pacePerYear)}
+            value={tilePacePerYear === null ? "Not tracked" : formatPacePerYear(tilePacePerYear)}
             label="your pace"
           />
           {/* "0–0" is not a record (final-check A10). */}

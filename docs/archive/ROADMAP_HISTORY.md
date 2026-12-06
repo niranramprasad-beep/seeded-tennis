@@ -32,6 +32,7 @@ D1: `/` no longer takes the pre-session app frame (components/layout/app-shell.t
 D9: the CSP allows the Vercel toolbar hosts (script, connect, img, frame, style, font). Confirmed in Niran's browser: feedback.js present on /pricing and /schools, blocked (status 0) by script-src. The other error seen there once, "Invalid Refresh Token", was a dead saved session; supabase-js cleared it on that load.
 D10: program slugs that differ from their page slug are prerendered and redirect (`movedSchoolSlug`, page and metadata). Checked on a production build: the old URL lands on /schools/illinois-m; an unknown slug is still a 404.
 D7: /schools signed-out banner and expanded row ask to sign in; school pages already did.
+D11: Plan profile tiles fall back to the latest logged rating (display only).
 
 **2026-12-06 — Landing projection: the final rule (Niran; branch `claude/landing-projection-rule`; no migration).**
 `projectLandingUtr` (lib/landing-fit.ts) replaced current + 1.25 a year, cap
