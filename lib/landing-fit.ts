@@ -73,9 +73,14 @@ export function landingProjectionCaps(
 }
 
 export interface LandingProjection {
-  /** The projected rating, unrounded: what the fit rule judges. Print it
-   *  with formatLandingProjection (one decimal). */
+  /** The projected rating, unrounded. */
   value: number;
+  /** The rating the card prints AND the fit rule judges: `value` to one
+   *  decimal, never below today's rating (today's exact rating when nothing
+   *  changed). Judging the printed number keeps "projected 10.2" and a team
+   *  printed at 10.18 from disagreeing (the one fit rule compares numbers as
+   *  printed, lib/fit-gap-rule.test.ts). */
+  shown: number;
   /** yearsUntilCollege. */
   yearsLeft: number;
   /** The projection was held at the cap. */
@@ -111,7 +116,9 @@ export function projectLandingUtr(input: {
   }
   const capped = cap !== null && utr > cap && currentUtr < cap;
   const held = cap === null ? utr : Math.min(utr, cap);
-  return { value: Math.max(currentUtr, held), yearsLeft, capped, collegeYear: graduationYear };
+  const value = Math.max(currentUtr, held);
+  const shown = value === currentUtr ? currentUtr : Math.max(currentUtr, Math.round(value * 10) / 10);
+  return { value, shown, yearsLeft, capped, collegeYear: graduationYear };
 }
 
 /** "9.3": a landing projection as the card prints it. */
@@ -203,7 +210,7 @@ export function landingFit(input: {
   });
   if (!projection) return null;
   const report = buildFitReport({
-    currentUtr: projection.value,
+    currentUtr: projection.shown,
     graduationYear,
     gender,
     schools,
@@ -216,7 +223,7 @@ export function landingFit(input: {
   for (const school of schools) {
     const band = report.bandBySlug.get(school.slug);
     if (!band) continue;
-    rows.push({ school, band, gap: fitGap(projection.value, school) });
+    rows.push({ school, band, gap: fitGap(projection.shown, school) });
   }
   const inRange = report.todayCounts.likely + report.todayCounts.target;
   return {
@@ -238,5 +245,5 @@ export function formatLandingCurrent(utr: number): string {
 
 /** "Today 9.4 → fall 2028 projected 10.2": the card's one line of context. */
 export function landingContextLine(currentUtr: number, projection: LandingProjection): string {
-  return `Today ${formatLandingCurrent(currentUtr)} → fall ${projection.collegeYear} projected ${formatLandingProjection(projection.value)}`;
+  return `Today ${formatLandingCurrent(currentUtr)} → fall ${projection.collegeYear} projected ${formatLandingCurrent(projection.shown)}`;
 }

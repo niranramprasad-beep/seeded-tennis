@@ -23,7 +23,9 @@ picks up to two Safe bets at or below the projection and the rest above it,
 nearest first, returned in fit order. `landingCoverageNote` says "only
 Division 1" when every listed program is. `heroFitCta` and
 `inRangeButtonLabel` (lib/fit-copy.ts), unused since 2026-12-05, are deleted
-with their tests.
+with their tests. `LandingProjection.shown` (one decimal, never below today's
+rating) is what the card prints and what the fit rule judges: judging the
+unrounded value let "projected 10.2" sit beside a 10.18 team marked Good match.
 
 **2026-12-06 — Landing projection: the final rule (Niran; branch `claude/landing-projection-rule`; no migration).**
 `projectLandingUtr` (lib/landing-fit.ts) replaced current + 1.25 a year, cap

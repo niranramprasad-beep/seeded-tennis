@@ -28,7 +28,10 @@ Status lines are claims about live systems. Re-check the source each one names.
   the list is). New footnote: "Projection assumes players improve faster at
   lower UTRs and slower at higher ones…". The unused `heroFitCta` (the old
   homepage card's helper) is deleted with its tests, and its TODO item with
-  it. Guards: `lib/landing-fit.test.ts`, `lib/honest-zero-state.test.ts`.
+  it. The fit rule judges the projection as the card prints it (one decimal,
+  never below today's rating), so "projected 10.2" and a team averaging 10.18
+  cannot disagree. Guards: `lib/landing-fit.test.ts`,
+  `lib/honest-zero-state.test.ts`.
 - **Landing projection: the final rule (2026-12-06, Niran):** the home
   page fit card's projection now gains less as the rating rises: base =
   clamp(2.25 − UTR/6, 0.50, 1.5), men gain the base, women max(0.35, 0.70 ×

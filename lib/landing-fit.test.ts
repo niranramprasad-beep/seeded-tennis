@@ -131,10 +131,19 @@ describe("projectLandingUtr — the final rule (today 2026-12-05, caps 14 / 13)"
     expect(project("women", 7.91, 2030)).toEqual(project("women", 7.91, 2030));
   });
 
-  it("prints to one decimal; the rule judges the unrounded value", () => {
+  it("prints to one decimal, and the fit rule judges what is printed", () => {
     const p = project("women", 9.4, 2028)!;
     expect(Number(p.value.toFixed(1))).not.toBe(p.value);
+    expect(p.shown).toBe(10.2);
     expect(formatLandingProjection(p.value)).toBe("10.2");
+  });
+
+  it("what is printed is never below today's rating, and a past year prints today's rating as typed", () => {
+    expect(project("men", 9.47, 2025)!.shown).toBe(9.47);
+    // 9.44 + a sliver rounds to 9.4, below today: held at today's rating.
+    const sliver = projectLandingUtr({ currentUtr: 9.44, graduationYear: 2027, gender: "women", today: new Date(2027, 6, 31, 12), cap: 13 })!;
+    expect(sliver.value).toBeGreaterThan(9.44);
+    expect(sliver.shown).toBe(9.44);
   });
 
   it("no usable rating → null, never a default", () => {
@@ -169,11 +178,18 @@ describe("landingFit — the one fit rule, on the projected rating only", () => 
     const r = fit(6.0, 2029)!;
     const at = (utr: number) =>
       buildFitReport({ currentUtr: utr, graduationYear: 2029, gender: "female", schools, view: "today", now: DEC_5_2026 })!.todayCounts;
-    expect(r.counts).toEqual(at(r.projection.value));
+    expect(r.counts).toEqual(at(r.projection.shown));
     expect(formatLandingProjection(r.projection.value)).toBe("8.1");
     // 8.10 vs 8.0 = Safe bet; vs 8.4 (checked) = Good match; vs 9.3 = Stretch.
     expect(r.counts).toEqual({ likely: 2, target: 1, reach: 1, outOfRange: 1 });
     expect(Object.keys(r)).not.toContain("today");
+  });
+
+  it("a team printed between the exact and the printed projection gets the label the printed numbers say", () => {
+    // women 9.4 / 2028 → 10.157, printed 10.2. A checked team averaging
+    // 10.18 is at or below the printed 10.2: a Safe bet, as the screen reads.
+    const r = fit(9.4, 2028, [team("m", 10.18, { checked: true })])!;
+    expect(r.list[0].band).toBe("likely");
   });
 
   it("one line of context, with the real numbers", () => {
