@@ -54,8 +54,12 @@ export function ClosestSchoolsCard({ results, isStarred, onToggleStar, judging }
                 {school.shortName}
               </Link>
             </div>
-            <div className="flex shrink-0 items-center gap-2">
-              <span className="text-[13px] text-stone">
+            {/* Shrinks and wraps its sentence: the gap sentence ("0.20 below
+                the estimated team average of 10.5") is wider than a 390 phone
+                beside a pill, and shrink-0 pushed the whole Plan page
+                sideways (2026-12-06). */}
+            <div className="flex min-w-0 max-w-full items-center gap-2">
+              <span className="min-w-0 text-[13px] text-stone">
                 <NumText text={teamGapPhrase(judging.utr, school)} />
               </span>
               <FitBadge band={band} plan={judging.basis.kind === "plan"} estimated={!school.utrRange} className={PILL_COLUMN_WIDTH} />
