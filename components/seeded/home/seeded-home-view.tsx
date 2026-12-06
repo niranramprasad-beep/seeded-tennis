@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { heroButtonLabel, heroOutputNote, onboardingQueryFor, type CalculatorField } from "@/lib/home-calculator";
 import { Check, ChevronDown, Mail, Route, Trophy } from "lucide-react";
@@ -35,10 +35,10 @@ import { HeroBall } from "./hero-ball";
 // follows that same convention rather than introducing a new pattern.
 // Nothing on this page animates in: Reveal is a plain <div> since
 // PR-POLISH (2026-11-20), so every section is legible at first paint.
-export function SeededHomeView({ schools }: { schools: SchoolLite[] }) {
+export function SeededHomeView({ schools, renderedAt }: { schools: SchoolLite[]; renderedAt: string }) {
   return (
     <div className="text-ink">
-      <Hero schools={schools} />
+      <Hero schools={schools} renderedAt={renderedAt} />
       <TrustStrip />
       <WhatItDoes />
       <ProductShot />
@@ -61,7 +61,7 @@ const COURT_PRIMARY_CTA =
 const COURT_SECONDARY_CTA =
   "inline-flex min-h-[52px] items-center justify-center rounded-lg border-[1.5px] border-[rgb(var(--c-court-text)/0.6)] px-6 font-sans text-base font-semibold text-[rgb(var(--c-court-text))] hover:bg-[rgb(var(--c-court-text)/0.1)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--c-court-text))] focus-visible:ring-offset-2 focus-visible:ring-offset-[rgb(var(--c-court))]";
 
-function Hero({ schools }: { schools: SchoolLite[] }) {
+function Hero({ schools, renderedAt }: { schools: SchoolLite[]; renderedAt: string }) {
   return (
     <section className="relative isolate overflow-hidden bg-[rgb(var(--c-court))] text-[rgb(var(--c-court-text))]">
       {/* Desktop: the court fills the hero. On phones a full-bleed court is
@@ -81,7 +81,7 @@ function Hero({ schools }: { schools: SchoolLite[] }) {
         <HeroCopy teamCount={schools.length} />
       </div>
       <div className="hidden min-w-0 flex-[0.95_1_440px] lg:block">
-        <FitCalculatorCard schools={schools} />
+        <FitCalculatorCard schools={schools} renderedAt={renderedAt} />
       </div>
 
       {/* Mobile: compact hero + calculator card, matching MobileHome.dc.html.
@@ -99,7 +99,7 @@ function Hero({ schools }: { schools: SchoolLite[] }) {
             court green. */}
         <div className="relative mt-2">
           <CourtBackdrop className="pointer-events-none absolute -inset-x-6 -bottom-4 -top-10 -z-10 h-[calc(100%+3.5rem)] w-[calc(100%+3rem)] text-[rgb(var(--c-court-text)/0.28)]" />
-          <FitCalculatorCard schools={schools} mobile />
+          <FitCalculatorCard schools={schools} renderedAt={renderedAt} mobile />
         </div>
         <p className="mt-2 flex items-center justify-center gap-2 text-center text-xs text-[rgb(var(--c-court-text)/0.9)]">
           <TennisBall size={16} className="h-4 w-4 shrink-0" />
@@ -161,7 +161,15 @@ function gradYearOptions(): number[] {
 // data model has no academic-range field yet, so pretending GPA moved the
 // numbers would be exactly the kind of fabricated precision the redesign
 // is explicitly removing elsewhere. Flagged in the phase report, not hidden.
-function FitCalculatorCard({ schools, mobile = false }: { schools: SchoolLite[]; mobile?: boolean }) {
+function FitCalculatorCard({
+  schools,
+  renderedAt,
+  mobile = false,
+}: {
+  schools: SchoolLite[];
+  renderedAt: string;
+  mobile?: boolean;
+}) {
   const [utr, setUtr] = useState("9.4");
   const [gradYear, setGradYear] = useState(() => gradYearOptions()[1] ?? getCurrentSchoolYear());
   const [gender, setGender] = useState<Gender>("women");
@@ -176,6 +184,12 @@ function FitCalculatorCard({ schools, mobile = false }: { schools: SchoolLite[];
   const [touched, setTouched] = useState<ReadonlySet<CalculatorField>>(() => new Set());
   const touch = (field: CalculatorField) =>
     setTouched((prev) => (prev.has(field) ? prev : new Set(prev).add(field)));
+
+  // The projection counts from today. The first render uses the page's own
+  // render date so it matches the prerendered HTML (no hydration mismatch),
+  // then the visitor's date takes over.
+  const [today, setToday] = useState(() => new Date(renderedAt));
+  useEffect(() => setToday(new Date()), []);
 
   const utrNum = parseFloat(utr) || 0;
   const filtered = useMemo(
@@ -198,9 +212,9 @@ function FitCalculatorCard({ schools, mobile = false }: { schools: SchoolLite[];
         gender: gender === "women" ? "female" : "male",
         schools: filtered,
         programLabel: gender === "women" ? "women's" : "men's",
-        today: new Date(),
+        today,
       }),
-    [utrNum, gradYear, gender, filtered]
+    [utrNum, gradYear, gender, filtered, today]
   );
   const prompt = result ? null : utrNum > 0 ? UTR_RANGE_NOTE : "Add a UTR to see your counts.";
 

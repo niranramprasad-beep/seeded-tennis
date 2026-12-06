@@ -21,7 +21,10 @@ export default async function HomePage() {
   return (
     <>
       <AuthedHomeRedirect />
-      <SeededHomeView schools={schools} />
+      {/* The page is prerendered: its date is the build's. The fit card's
+          projection starts from it, so the first client render matches the
+          HTML, then moves to the visitor's own date. */}
+      <SeededHomeView schools={schools} renderedAt={new Date().toISOString()} />
     </>
   );
 }
