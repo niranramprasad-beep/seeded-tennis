@@ -324,6 +324,18 @@
     color-scheme: dark;
   }
 
+  /* Signed in, below lg, the app's top bar (components/seeded/layout/
+     sidebar.tsx, sticky, h-14) sits over the top 56px of the page. Reserve
+     it for anchor jumps and scrollIntoView, so a heading lands below the bar
+     instead of under it; each target's own scroll-mt still adds its gap.
+     (2026-12-05: /methodology's contents links and the outreach editor's
+     jump landed their headings under the bar on phones.) */
+  @media (max-width: 1023.98px) {
+    html[data-session] {
+      scroll-padding-top: 3.5rem;
+    }
+  }
+
   body {
     @apply bg-cream text-ink font-sans antialiased;
     font-feature-settings: "ss01", "cv01";
