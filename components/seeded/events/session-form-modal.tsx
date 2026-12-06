@@ -5,12 +5,15 @@ import type { TrainingSession } from "@/lib/db/training";
 import { SESSION_TYPES, sessionType } from "@/lib/training/session-types";
 import { MAX_SERIES_WEEKS } from "@/lib/training/calendar-interactions";
 import type { SessionFormValues } from "@/lib/hooks/use-events-calendar";
-import { SeededButton } from "@/components/seeded/ui/button";
+import { SeededButton, seededLinkButtonClass } from "@/components/seeded/ui/button";
 import { SeededDialog } from "@/components/seeded/ui/dialog";
 import { AddToCalendarButton } from "@/components/seeded/ui/add-to-calendar-button";
 import { sessionIcsEvent } from "@/lib/ics-items";
 import { localDateKey, parseLocalDate } from "@/lib/time";
 import { plural } from "@/lib/utils";
+
+// Plain-text delete: the ghost kind's shape and states, in the error colour.
+const DELETE_TEXT_BUTTON = seededLinkButtonClass("ghost", "text-error hover:bg-error-bg active:bg-error-bg");
 
 const fieldClass =
   "h-11 w-full rounded-lg border border-input bg-card px-3 text-base text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus";
@@ -96,7 +99,7 @@ export function SessionFormModal({
               <button
                 type="button"
                 onClick={() => onDelete("one")}
-                className="inline-flex min-h-11 items-center rounded-lg px-2 text-sm font-semibold text-error hover:bg-error-bg"
+                className={DELETE_TEXT_BUTTON}
               >
                 Delete
               </button>
@@ -104,7 +107,7 @@ export function SessionFormModal({
                 <button
                   type="button"
                   onClick={() => onDelete("series")}
-                  className="inline-flex min-h-11 items-center rounded-lg px-2 text-sm font-semibold text-error hover:bg-error-bg"
+                  className={DELETE_TEXT_BUTTON}
                 >
                   Delete series
                 </button>

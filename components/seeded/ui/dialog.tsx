@@ -129,12 +129,7 @@ export function ConfirmDialog({
           <SeededButton variant="secondary" onClick={onCancel} disabled={busy}>
             {cancelLabel}
           </SeededButton>
-          <SeededButton
-            variant="secondary"
-            onClick={onConfirm}
-            loading={busy}
-            className="border-error text-error hover:bg-error-bg"
-          >
+          <SeededButton variant="destructive" onClick={onConfirm} loading={busy}>
             {confirmLabel}
           </SeededButton>
         </>

@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { DeleteAccountDialog } from "./delete-account-dialog";
+import { SeededButton } from "@/components/seeded/ui/button";
 
 export function PrivacyCard({
   onDownloadEverything,
@@ -116,13 +117,9 @@ export function PrivacyCard({
               </p>
             )}
           </div>
-          <button
-            type="button"
-            onClick={() => setDialogOpen(true)}
-            className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-lg border border-error/50 bg-card px-[18px] text-[15px] font-semibold text-error transition-colors hover:bg-error-bg"
-          >
+          <SeededButton variant="destructive" className="shrink-0" onClick={() => setDialogOpen(true)}>
             Delete account
-          </button>
+          </SeededButton>
         </div>
       </div>
 
