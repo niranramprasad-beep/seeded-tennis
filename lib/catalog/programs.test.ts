@@ -119,7 +119,8 @@ describe("no range, no level — the gate", () => {
 
   it("shows the source and date beside the number", () => {
     const d = rangeDisplay(program({ ranges: [range({ sourceUrl: "https://example.com/x" })] }), NOW);
-    expect(d.headline).toBe("Team UTR 6.00–8.00 · middle 7.00");
+    // Whole numbers only (2026-12-05); the exact average when there is one.
+    expect(d.headline).toMatch(/^Team UTR 6\.xx–8\.xx · middle 7\.xx( · average \d+\.\d\d)?$/);
     expect(d.sourceLine).toBe("Hand-curated from public sources: Test source, Nov 1, 2026");
     expect(d.sourceUrl).toBe("https://example.com/x");
   });

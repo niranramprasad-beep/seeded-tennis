@@ -228,9 +228,64 @@ export function schoolUtrRange(
   school: Pick<SchoolLite, "minCompetitiveUTR" | "avgRosterUTR" | "utrRange">
 ): { min: number; max: number } {
   // A checked roster has a real top rating; use it rather than drawing one.
-  if (school.utrRange) return { min: school.utrRange.low, max: school.utrRange.high };
+  // Whole numbers only (2026-12-05): its floor and top print as "12.xx".
+  if (school.utrRange) return { min: Math.floor(school.utrRange.low), max: Math.floor(school.utrRange.high) };
   const spread = school.avgRosterUTR - school.minCompetitiveUTR;
   return { min: school.minCompetitiveUTR, max: school.avgRosterUTR + spread };
+}
+
+/** Everything a RangeBar draws for one school's team, in one place. */
+export interface SchoolRangeBar {
+  /** Filled range, 0–100 from the left. */
+  rangeStartPct: number;
+  rangeEndPct: number;
+  /** The tick: the team AVERAGE a checked team's label is judged on (its
+   *  exact mean), or an unchecked team's estimate. */
+  tickPct: number;
+  /** The tooltip's numbers: whole numbers for a checked roster, the
+   *  estimates for an unchecked team. */
+  low: number;
+  middle: number;
+  high: number;
+}
+
+/**
+ * The range bar for a school (Niran, 2026-12-05). A checked roster's bar
+ * runs between WHOLE-number edges — its floor rounded down to the top's
+ * whole number plus one ("11 to 14" for 11.xx–13.xx) — so no bar position
+ * carries an exact floor or top, which can be one player's rating. The
+ * tick marks the exact team average, the one exact team number (and the
+ * one the label is judged on). An unchecked team's bar is drawn from
+ * Seeded's own estimates, as before: they are no player's rating.
+ */
+export function schoolRangeBar(
+  school: Pick<SchoolLite, "minCompetitiveUTR" | "avgRosterUTR" | "utrRange">
+): SchoolRangeBar {
+  const r = school.utrRange;
+  if (r) {
+    const low = Math.floor(r.low);
+    const middle = Math.floor(r.middle);
+    const high = Math.floor(r.high);
+    return {
+      rangeStartPct: utrToPct(low),
+      rangeEndPct: utrToPct(high + 1),
+      // A checked range always has a mean (merge rule 5); the whole middle
+      // stands in only for a hand-built school without one.
+      tickPct: utrToPct(r.mean ?? middle),
+      low,
+      middle,
+      high,
+    };
+  }
+  const range = schoolUtrRange(school);
+  return {
+    rangeStartPct: utrToPct(range.min),
+    rangeEndPct: utrToPct(range.max),
+    tickPct: utrToPct(school.avgRosterUTR),
+    low: range.min,
+    middle: school.avgRosterUTR,
+    high: range.max,
+  };
 }
 
 // Fixed reference scale so every RangeBar on a page is visually comparable

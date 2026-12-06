@@ -10,7 +10,8 @@ interface RangeBarProps {
   /** Filled range, both 0–100, measured from the left edge. */
   rangeStartPct: number;
   rangeEndPct: number;
-  /** Median tick position, 0–100. */
+  /** The tick, 0–100: a checked team's exact average, an unchecked team's
+   *  estimate (lib/school-fit.ts schoolRangeBar). The name is historical. */
   medianPct: number;
   /** "You" dot position, 0–100. */
   /** Where the player sits on the bar, or null when they have no real UTR
@@ -58,8 +59,8 @@ interface RangeBarProps {
    *  tooltip says floor / middle / top, not "average". */
   checked?: boolean;
   /** A checked roster's exact team average (utrRange.mean, 056). Printed to
-   *  two decimals in the tooltip; the tick stays at the median (it
-   *  decides no label; the average does, since 2026-11-30). Omit or pass null when there is none. */
+   *  two decimals in the tooltip; the tick marks it (2026-12-05), and the
+   *  floor, middle and top beside it are whole numbers. Omit or pass null when there is none. */
   mean?: number | null;
   /** Which rating the dot is, in lib/fit-copy.ts ratingBasisLabel's words —
    *  "today", "by summer 2027, estimate", "by summer 2027, what-if". Printed
@@ -238,7 +239,7 @@ export function RangeBar({
                 {/* "0.3 below the team average", never a signed "gap" a
                     family has to decode (A-007). The helper takes (rating,
                     line) and decides the side itself. */}
-                {rangeBarYouLine({ youLabel, you: you!, youIsEstimate, youBasis, median: median!, checked })}
+                {rangeBarYouLine({ youLabel, you: you!, youIsEstimate, youBasis, median: median!, checked, mean })}
               </p>
             )}
             {hasRealYou && today != null && today > 0 && Math.abs(today - you!) > 0.05 && (

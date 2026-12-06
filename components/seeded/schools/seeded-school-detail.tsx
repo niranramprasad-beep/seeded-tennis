@@ -6,7 +6,7 @@ import useSWR from "swr";
 import { ArrowLeft, Star } from "lucide-react";
 import type { School } from "@/lib/types";
 import { usePlayer } from "@/lib/context/player-context";
-import { explainSchoolFit, schoolUtrRange, utrToPct } from "@/lib/school-fit";
+import { explainSchoolFit, schoolRangeBar, schoolUtrRange, utrToPct } from "@/lib/school-fit";
 import { StaffDirectoryHint } from "@/components/seeded/ui/staff-directory-hint";
 import { loadCoachOutreach } from "@/lib/db/outreach";
 import { loadUtrEntries, loadUtrEntriesFor } from "@/lib/db/plan";
@@ -157,6 +157,8 @@ export function SeededSchoolDetail({ school, programType, allSchools, roster }: 
   // 2026-11-30). The label stays; the database decides (migration 057).
   const belowRoster = useBelowRosterLine(school, reportBand, judgingRating);
   const range = schoolUtrRange(school);
+  const bar = schoolRangeBar(school);
+
 
   // One text-and-star control uses the shared target mechanism, including
   // the Free cap, optimistic update, Undo toast and rollback on failure.
@@ -296,9 +298,9 @@ export function SeededSchoolDetail({ school, programType, allSchools, roster }: 
       <div className="mt-4">
         <RangeBar
  checked={Boolean(school.utrRange)}
-          rangeStartPct={utrToPct(range.min)}
-          rangeEndPct={utrToPct(range.max)}
-          medianPct={utrToPct(school.avgRosterUTR)}
+          rangeStartPct={bar.rangeStartPct}
+          rangeEndPct={bar.rangeEndPct}
+          medianPct={bar.tickPct}
           youPct={judgingValue != null ? utrToPct(judgingValue) : null}
           caption={
             judgingValue != null
@@ -309,10 +311,10 @@ export function SeededSchoolDetail({ school, programType, allSchools, roster }: 
                 ? `${teamRangeCaption(range, school.utrRange?.mean)} · ${missingPlayerUtrPhrase(subjectFirst, statsLocked)}`
                 : `${teamRangeCaption(range, school.utrRange?.mean)} · add your UTR to compare`
           }
-          low={range.min}
-          median={school.avgRosterUTR}
+          low={bar.low}
+          median={bar.middle}
           mean={school.utrRange?.mean}
-          high={range.max}
+          high={bar.high}
           you={judgingValue}
           youIsEstimate={judging?.isProjected ?? false}
           youLabel={subjectWho}

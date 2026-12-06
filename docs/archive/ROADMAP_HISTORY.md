@@ -14,6 +14,22 @@ Never edit or delete an older entry; correct it with a newer one.
 
 *(Entries after 2026-11-22 go here, newest first, above the snapshot.)*
 
+**2026-12-05 — Exact team floors, middles and tops leave no page (Niran; branch `claude/exact-team-numbers-lockdown`; no migration in this PR).**
+Niran's goal: no visitor, signed in or not, can find a player's exact rating
+or a team's exact floor, middle or top; the exact team AVERAGE stays public.
+Measured before, on production `/schools` signed out: all 202 checked teams'
+`utrRange` carried exact floor/middle/top, and the bar positions were drawn
+from them. Now `mergeCatalog` floors the three and sets `avgRosterUTR` to the
+exact mean; `schoolRangeBar` draws whole-number edges (floor down, top's
+whole number + 1) with the tick on the average; the tooltip compares with
+the average; the imported-programs preview headline prints whole numbers.
+Checked locally against staging: /schools, /, /onboarding and five school
+pages, 0 of 579 distinctive exact values found, 202 of 202 checked teams
+whole (the same search on today's production /schools finds 765). The same
+day, before any code: the six catalog tables were backed up from production
+to `~/seeded-data/backups/prod-2026-12-05/` (md5 equal to the database's,
+per table) and `backup_import_20261129` was dropped on production.
+
 **2026-11-30 — PR #80 closed without merging (Niran; branch `claude/close-pr-80-note`; docs only).**
 Niran's instruction before the demo: close PR #80 (a `canceling` Whop
 membership past its known period end treated as Free, plus a staging billing

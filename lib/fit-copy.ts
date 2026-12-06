@@ -488,9 +488,20 @@ export function rangeBarYouLine(input: {
   median: number;
   /** A checked roster's middle is a median, not an average. */
   checked?: boolean;
+  /** A checked roster's exact average (utrRange.mean). When present the
+   *  line compares with it, the number the label is judged on, as printed
+   *  ("below the team average (11.42)"); the middle is only a whole number
+   *  since 2026-12-05, and a side judged against an exact middle would
+   *  give that middle away a hundredth at a time. */
+  mean?: number | null;
 }): string {
   const basis = input.youBasis ? ` ${input.youBasis}` : "";
-  return `${input.youLabel} ${formatUtrFor(input.you, input.youIsEstimate)}${basis} · ${teamLineRelation(input.you, input.median, input.checked ? "middle" : "average", !input.checked)}`;
+  const head = `${input.youLabel} ${formatUtrFor(input.you, input.youIsEstimate)}${basis}`;
+  if (input.checked && input.mean != null) {
+    const at = Math.round(Number(input.you.toFixed(2)) * 100) >= Math.round(Number(input.mean.toFixed(2)) * 100);
+    return `${head} · ${at ? "at or above" : "below"} the team average (${formatTeamAverage(input.mean)})`;
+  }
+  return `${head} · ${teamLineRelation(input.you, input.median, input.checked ? "middle" : "average", !input.checked)}`;
 }
 
 // ---------------------------------------------------------------------

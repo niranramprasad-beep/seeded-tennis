@@ -8,6 +8,7 @@ import type { Division, Gender, School } from "@/lib/types";
 import { usePlayer } from "@/lib/context/player-context";
 import {
   explainSchoolFit,
+  schoolRangeBar,
   schoolUtrRange,
   summerBeforeSeniorYear,
   utrToPct,
@@ -865,6 +866,8 @@ export function SeededSchoolsBrowser({
             {visible.map((s, index) => {
               const fit = bandFor(s);
               const range = schoolUtrRange(s);
+              const bar = schoolRangeBar(s);
+
               const expanded = expandedSlug === s.slug;
               // Only the currently-expanded row actually builds the full
               // explanation (real regression + alternatives lookup) — no
@@ -962,9 +965,9 @@ export function SeededSchoolsBrowser({
                     {showFitCol && (fit ? <FitBadge band={fit} plan={judgedOnPlan} estimated={!s.utrRange} className={PILL_COLUMN_WIDTH} /> : <EmptyCell label="No fit" />)}
                     <RangeBar
  checked={Boolean(s.utrRange)}
-                      rangeStartPct={utrToPct(range.min)}
-                      rangeEndPct={utrToPct(range.max)}
-                      medianPct={utrToPct(s.avgRosterUTR)}
+                      rangeStartPct={bar.rangeStartPct}
+                      rangeEndPct={bar.rangeEndPct}
+                      medianPct={bar.tickPct}
                       youPct={judgingUtr === null ? null : utrToPct(judgingUtr)}
                       // One readable line: "Team avg 13.07" for a checked
                       // roster, or "Team est. 10.5" for an unchecked team's
@@ -975,10 +978,10 @@ export function SeededSchoolsBrowser({
                       captionClassName="text-sm text-ink"
                       captionPlacement="side"
                       className={showFitCol ? "hidden sm:flex" : undefined}
-                      low={range.min}
-                      median={s.avgRosterUTR}
+                      low={bar.low}
+                      median={bar.middle}
                       mean={s.utrRange?.mean}
-                      high={range.max}
+                      high={bar.high}
                       you={judgingUtr}
                       youIsEstimate={report?.utr.isProjected ?? false}
                       youLabel={judgingWho}
@@ -1180,7 +1183,7 @@ export function SeededSchoolsBrowser({
                   )}
                   <dt className="text-stone-light">{s.utrRange ? "Team middle UTR (median)" : "Team average UTR (est.)"}</dt>
                   <dd className="text-right font-mono tabular-nums text-ink">
-                    {s.utrRange ? formatTeamUtr(s.avgRosterUTR) : formatTeamEstimate(s.avgRosterUTR)}
+                    {s.utrRange ? formatTeamUtr(s.utrRange.middle) : formatTeamEstimate(s.avgRosterUTR)}
                   </dd>
                   <dt className="text-stone-light">{s.utrRange ? "Team floor UTR (lower quartile)" : "Team floor UTR (est.)"}</dt>
                   <dd className="text-right font-mono tabular-nums text-ink">

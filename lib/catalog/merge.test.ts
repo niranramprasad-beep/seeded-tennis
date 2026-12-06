@@ -70,11 +70,13 @@ describe("mergeCatalog — the spreadsheet sync", () => {
     expect(s.slug).toBe("vanderbilt-m"); // saved targets keep working
     expect(s.usNewsRanking).toBe(18);
     expect(s.city).toBe("Nashville");
-    expect(s.minCompetitiveUTR).toBe(12.94);
-    expect(s.avgRosterUTR).toBe(13.34);
+    // Whole numbers only for the floor, middle and top; the exact average is
+    // the school's "average roster UTR" (rule 4, Niran 2026-12-05).
+    expect(s.minCompetitiveUTR).toBe(12);
+    expect(s.avgRosterUTR).toBe(13.07);
     // The average travels with the range: it is the number on the school's
     // row and the one its label is judged on (rule 4).
-    expect(s.utrRange).toMatchObject({ low: 12.94, middle: 13.34, high: 13.86, mean: 13.07, sourceDate: "2026-11-22" });
+    expect(s.utrRange).toMatchObject({ low: 12, middle: 13, high: 13, mean: 13.07, sourceDate: "2026-11-22" });
     expect(s.utrRange!.source).toMatch(/^Hand-curated from public sources: College Tennis UTR Database/);
     expect(mergedProgramSlugs.has("vanderbilt-university-men")).toBe(true);
     // The legacy array itself is not mutated.
@@ -97,8 +99,9 @@ describe("mergeCatalog — the spreadsheet sync", () => {
     expect(added.usNewsRanking).toBeNull();
     expect(added.city).toBeNull();
     expect(added.state).toBeNull();
-    expect(added.minCompetitiveUTR).toBe(12.5);
-    expect(added.avgRosterUTR).toBe(12.63);
+    expect(added.minCompetitiveUTR).toBe(12);
+    expect(added.avgRosterUTR).toBe(12.81);
+    expect(added.utrRange).toMatchObject({ low: 12, middle: 12, high: 13 });
     expect(added.utrRange!.mean).toBe(12.81);
 
     const withInfo = mergeCatalog(

@@ -5,7 +5,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import type { Gender, SchoolLite } from "@/lib/types";
 import { programGenderFor } from "@/lib/types";
-import { schoolUtrRange, teamFitNumber, utrToPct } from "@/lib/school-fit";
+import { schoolRangeBar, schoolUtrRange, teamFitNumber, utrToPct } from "@/lib/school-fit";
 import { buildDiagnosticFitReport, projectionTargetLabel, type FitView } from "@/lib/fit";
 import {
   fitLabelText,
@@ -302,6 +302,8 @@ export function DiagnosticFitReport({
                 ) : (
                   tabRows.map((s) => {
                     const range = schoolUtrRange(s);
+                    const bar = schoolRangeBar(s);
+
                     const row = report.rows.find((r) => r.slug === s.slug);
                     const projectedView = report.utr.isProjected && report.view === "recruiting";
                     // The dot sits where the row's band was judged: the
@@ -334,19 +336,19 @@ export function DiagnosticFitReport({
                         </div>
                         <RangeBar
  checked={Boolean(s.utrRange)}
-                          rangeStartPct={utrToPct(range.min)}
-                          rangeEndPct={utrToPct(range.max)}
-                          medianPct={utrToPct(s.avgRosterUTR)}
+                          rangeStartPct={bar.rangeStartPct}
+                          rangeEndPct={bar.rangeEndPct}
+                          medianPct={bar.tickPct}
                           youPct={utrToPct(judging)}
                           caption={
                             projectedView
                               ? `${ratingWithBasis(judging, basis, whoLabel)}${today != null ? ` · ${formatPlayerUtr(today)} today` : ""} · team ${formatTeamUtrRange(range.min, range.max)}${s.utrRange?.mean != null ? ` · average ${formatTeamAverage(s.utrRange.mean)}` : ""}`
                               : `${ratingWithBasis(judging, basis, whoLabel)} · team ${formatTeamUtrRange(range.min, range.max)}${s.utrRange?.mean != null ? ` · average ${formatTeamAverage(s.utrRange.mean)}` : ""}`
                           }
-                          low={range.min}
-                          median={s.avgRosterUTR}
+                          low={bar.low}
+                          median={bar.middle}
                           mean={s.utrRange?.mean}
-                          high={range.max}
+                          high={bar.high}
                           you={judging}
                           youLabel={whoLabel}
                           youBasis={ratingBasisLabel(basis)}

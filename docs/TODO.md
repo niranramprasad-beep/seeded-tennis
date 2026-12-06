@@ -133,6 +133,15 @@ Specifically needs a human with legal training:
 
 ### Exact team numbers are still in the page source (2026-11-27; measured and planned 2026-11-29)
 
+**2026-12-05 (Niran's run): pages done.** Since PR #106 a label needs only
+the team average, so the four-stage plan below shrank: the catalog now
+carries whole numbers only for a checked team's floor, middle and top, the
+range bar draws whole-number edges with its tick on the average (Niran's
+choice for the "range bar" decision below), and the signed-out oracle is
+gone (a label flips only at the average, which is public). Still open in
+the same run: the database read (a public function, then the revoke) and
+the roster line's exact comparison. Old text kept below for its reasoning.
+
 Team floors, middles and tops print only as whole numbers since 2026-11-27
 (the team average, a mean, prints exactly since 2026-11-29 on purpose), but
 the exact values still reach any visitor. **Measured on production,

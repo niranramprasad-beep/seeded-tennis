@@ -27,7 +27,10 @@
 //   4. Nothing is guessed: the floor is the range's low (lower quartile),
 //      the middle its middle (median), and `utrRange.mean` its mean — the
 //      number the row shows and classifySchoolFit judges (2026-11-30), the
-//      same one bandableRange() hands it. One fit path.
+//      same one bandableRange() hands it. One fit path. Since 2026-12-05
+//      the floor, middle and top are WHOLE numbers (floored) and
+//      `avgRosterUTR` is the exact mean (the school's "average roster
+//      UTR"): nothing exact but the average reaches a page (Niran).
 //   5. A range stored without an average (from before migration 056) does
 //      not merge: the fit label is judged on the average the row shows, and
 //      a row that could only show its median as "12.xx" would break "same
@@ -66,11 +69,22 @@ function sheetRange(p: ImportedProgram, now: Date): TeamRange | null {
   return range;
 }
 
+/** A checked roster's floor, middle and top as WHOLE numbers only (Niran,
+ * 2026-12-05): no page, payload or bar position may carry the exact value,
+ * because a top or a floor can be one college player's rating. The exact
+ * average (a mean of several ratings) is the one team number kept exactly.
+ * Floored here as well as in the database (migration 058's
+ * team_ranges_public()), so a caller that hands in exact numbers still
+ * ships none. */
+export function wholeTeamNumber(v: number): number {
+  return Math.floor(v);
+}
+
 function utrRangeOf(range: TeamRange): NonNullable<School["utrRange"]> {
   return {
-    low: range.low,
-    middle: range.middle,
-    high: range.high,
+    low: wholeTeamNumber(range.low),
+    middle: wholeTeamNumber(range.middle),
+    high: wholeTeamNumber(range.high),
     mean: range.mean,
     source: `${RANGE_SOURCE_TYPE_LABEL[range.sourceType]}: ${range.source}`,
     sourceUrl: range.sourceUrl,
@@ -109,8 +123,9 @@ export function mergeCatalog(legacy: readonly School[], imported: readonly Impor
       legacyTaken.add(match.slug);
       // rule 2
       const row = bySlug.get(match.slug)!;
-      row.minCompetitiveUTR = range.low;
-      row.avgRosterUTR = range.middle;
+      // Whole floor; the team's exact average (rule 5: never null here).
+      row.minCompetitiveUTR = wholeTeamNumber(range.low);
+      row.avgRosterUTR = range.mean!;
       row.utrRange = utrRangeOf(range);
       row.details = detailsOf(p) ?? row.details;
       row.rosterUrl = p.rosterUrl;
@@ -136,8 +151,8 @@ export function mergeCatalog(legacy: readonly School[], imported: readonly Impor
       division: p.division as Division,
       gender: p.gender,
       ...NEUTRAL_COLORS,
-      avgRosterUTR: range.middle,
-      minCompetitiveUTR: range.low,
+      avgRosterUTR: range.mean!,
+      minCompetitiveUTR: wholeTeamNumber(range.low),
       usNewsRanking: null,
       utrRange: utrRangeOf(range),
       details: detailsOf(p),
