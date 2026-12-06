@@ -6,11 +6,20 @@ import { heroButtonLabel, heroOutputNote, onboardingQueryFor, type CalculatorFie
 import { Check, ChevronDown, Mail, Route, Trophy } from "lucide-react";
 import { FREE_TIER_TARGET_SCHOOL_LIMIT, type Gender, type SchoolLite } from "@/lib/types";
 import { getCurrentSchoolYear } from "@/lib/time";
-import { buildFitReport, isUsableUtr } from "@/lib/fit";
-import { heroFitCta } from "@/lib/fit-copy";
+import { isUsableUtr } from "@/lib/fit";
+import type { BandCounts } from "@/lib/fit";
+import { UTR_RANGE_NOTE, schoolsListTeamLine } from "@/lib/fit-copy";
+import {
+  LANDING_PROJECTION_NOTE,
+  landingFit,
+  landingProjectedHeading,
+  landingTodayHeading,
+  type LandingFitResult,
+} from "@/lib/landing-fit";
 import { EstimateChip } from "@/components/seeded/ui/data-note";
 import { ChangeFigure } from "@/components/seeded/ui/change-figure";
-import { FIT_BAND_LABEL, FIT_BAND_RULE, FIT_BAND_TONE, FitBandIcon } from "@/components/seeded/ui/fit-badge";
+import { FIT_BAND_LABEL, FIT_BAND_ORDER, FIT_BAND_RULE, FIT_BAND_TONE, FitBadge, FitBandIcon } from "@/components/seeded/ui/fit-badge";
+import { NumText } from "@/components/seeded/ui/num";
 import { utrChange } from "@/lib/utr-percent";
 import { cn } from "@/lib/utils";
 import { Pill } from "@/components/seeded/ui/pill";
@@ -173,36 +182,27 @@ function FitCalculatorCard({ schools, mobile = false }: { schools: SchoolLite[];
     () => schools.filter((s) => s.gender === gender),
     [schools, gender]
   );
-  // Same report the fit report itself uses, so the number this widget
-  // promises on the homepage is the number /onboarding then shows. They
-  // used to be computed two different ways from the same inputs.
-  const report = useMemo(
+  // Two answers from the one fit rule (lib/landing-fit.ts, Niran,
+  // 2026-12-05): today's rating, and a simple projection to the fall the
+  // visitor starts college (1.25 UTR a year, capped at 13.0). Same
+  // thresholds, same team numbers, same "est." marks; only the rating
+  // differs. A 6.0 in the class of 2029 used to see only "None of our
+  // programs are in range" — nothing about where they could be by college.
+  const result = useMemo(
     () =>
-      buildFitReport({
+      landingFit({
         // Only a rating Postgres would accept (1–16.5): "25" is not a UTR,
-        // and the card says so (heroFitCta) instead of counting it.
+        // and the card says so instead of counting it.
         currentUtr: isUsableUtr(utrNum) ? utrNum : null,
         graduationYear: gradYear,
         gender: gender === "women" ? "female" : "male",
         schools: filtered,
+        programLabel: gender === "women" ? "women's" : "men's",
+        today: new Date(),
       }),
     [utrNum, gradYear, gender, filtered]
   );
-  // The tiles and the button come from one pure function (lib/fit-copy.ts):
-  // never "0 / 0 / 0", never "See my — schools", and the button's number is
-  // Good match + Safe bet, the count it names (A-001, A-002). They are the
-  // counts the fit report the button opens shows first — the summer estimate
-  // while one is projected — and the line under the tiles names that date
-  // (Niran, 2026-11-30, D5: the tiles were today's counts under a line giving
-  // the summer's).
-  const counts = report?.counts;
-  const cta = heroFitCta({
-    counts,
-    projectedYear: report && report.view === "recruiting" && report.utr.isProjected ? report.utr.year : null,
-    utr: utrNum,
-    schools: filtered,
-    programLabel: gender === "women" ? "women's" : "men's",
-  });
+  const prompt = result ? null : utrNum > 0 ? UTR_RANGE_NOTE : "Add a UTR to see your counts.";
 
   const query = onboardingQueryFor({ utr, gradYear: String(gradYear), gender, gpa }, touched);
 
@@ -260,6 +260,7 @@ function FitCalculatorCard({ schools, mobile = false }: { schools: SchoolLite[];
             ))}
           </select>
         </MiniField>
+        <LandingResults result={result} prompt={prompt} />
         <Link
           href={query ? `/onboarding?${query}` : "/onboarding"}
           className="flex min-h-[52px] items-center justify-center rounded-[10px] bg-grass font-sans text-base font-semibold text-on-primary hover:bg-grass-600"
@@ -334,47 +335,19 @@ function FitCalculatorCard({ schools, mobile = false }: { schools: SchoolLite[];
           />
         </MiniField>
       </div>
-      {cta.showCounts && counts ? (
-        <div className="mt-5 grid grid-cols-3 gap-2">
-          {/* Safe bet first, like every other list of the labels (D7). */}
-          <CountTile value={counts.likely} band="likely" />
-          <CountTile value={counts.target} band="target" />
-          <CountTile value={counts.reach} band="reach" />
-        </div>
-      ) : cta.kind === "no-utr" ? (
-        <p className="mt-5 text-sm text-stone">{cta.note}</p>
-      ) : null}
-      {cta.projectedNote && <p className="mt-2 text-xs text-stone">{cta.projectedNote}</p>}
-      {cta.kind === "zero" ? (
-        <div className="mt-4 text-sm text-ink">
-          <p className="m-0">{cta.sentence}</p>
-          {/* The zero state also leads to the visitor's own report — it
-              had only "See all programs" (final-check A13). */}
-          <div className="mt-2 flex flex-wrap gap-x-5">
-            <Link
-              href={query ? `/onboarding?${query}` : "/onboarding"}
-              className="inline-flex min-h-11 items-center font-semibold text-grass hover:text-grass-700 sm:min-h-6"
-            >
-              Get my fit report
-            </Link>
-            <Link
-              href={cta.link.href}
-              className="inline-flex min-h-11 items-center font-semibold text-grass hover:text-grass-700 sm:min-h-6"
-            >
-              {cta.link.label}
-            </Link>
-          </div>
-        </div>
-      ) : (
-        // Secondary on purpose (design system v2 rule 1): beside it, the hero
-        // copy's "Get my free fit report" is the screen's one green button.
-        <Link
-          href={query ? `/onboarding?${query}` : "/onboarding"}
-          className="mt-4 flex min-h-11 w-full items-center justify-center rounded-lg border border-input bg-card font-sans text-[15px] font-semibold text-ink hover:bg-subtle-hover"
-        >
-          {heroButtonLabel(cta.label, touched)}
-        </Link>
-      )}
+      <div className="mt-5">
+        <LandingResults result={result} prompt={prompt} />
+      </div>
+      {/* Secondary on purpose (design system v2 rule 1): beside it, the hero
+          copy's "Get my free fit report" is the screen's one green button.
+          It names no count: the fit report it opens judges the summer before
+          senior year, not this card's fall projection. */}
+      <Link
+        href={query ? `/onboarding?${query}` : "/onboarding"}
+        className="mt-4 flex min-h-11 w-full items-center justify-center rounded-lg border border-input bg-card font-sans text-[15px] font-semibold text-ink hover:bg-subtle-hover"
+      >
+        {heroButtonLabel("Get my full fit report", touched)}
+      </Link>
       <p className="mt-2.5 text-xs text-stone">{heroOutputNote(touched)}</p>
     </div>
   );
@@ -389,14 +362,65 @@ function MiniField({ label, children }: { label: string; children: React.ReactNo
   );
 }
 
-// Label, tint and icon from the one fit pill (components/seeded/ui/fit-badge.tsx).
-function CountTile({ value, band }: { value: number; band: "reach" | "target" | "likely" }) {
+// Label, tint and icon from the one fit pill (components/seeded/ui/fit-badge.tsx),
+// in the one order (FIT_BAND_ORDER: Safe bet first).
+const COUNT_KEY = { likely: "likely", target: "target", reach: "reach", "out-of-range": "outOfRange" } as const;
+
+function CountTiles({ counts }: { counts: BandCounts }) {
   return (
-    <div className={cn("rounded-lg border p-3", FIT_BAND_TONE[band])} title={FIT_BAND_RULE[band]}>
-      <div className="font-mono text-2xl font-semibold tabular-nums">{value}</div>
-      <div className="flex items-center gap-1 text-[13px] text-stone">
-        <FitBandIcon band={band} className="h-3 w-3" />
-        {FIT_BAND_LABEL[band]}
+    <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4">
+      {FIT_BAND_ORDER.map((band) => (
+        <div key={band} className={cn("rounded-lg border px-2.5 py-2", FIT_BAND_TONE[band])} title={FIT_BAND_RULE[band]}>
+          <div className="font-mono text-lg font-semibold leading-tight tabular-nums">{counts[COUNT_KEY[band]]}</div>
+          <div className="flex items-center gap-1 whitespace-nowrap text-xs text-stone">
+            <FitBandIcon band={band} className="h-3 w-3" />
+            {FIT_BAND_LABEL[band]}
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+// The card's two answers: today, and by the fall the visitor starts college,
+// with the nearest teams at the projection. Never empty: with nothing in
+// range it lists the closest teams by gap and says what the list covers.
+function LandingResults({ result, prompt }: { result: LandingFitResult | null; prompt: string | null }) {
+  if (!result) return <p className="m-0 text-sm text-stone">{prompt}</p>;
+  const { today, projected, coverageNote } = result;
+  return (
+    <div className="flex flex-col gap-4">
+      <div>
+        <p className="m-0 text-[13px] font-semibold text-ink">
+          <NumText text={landingTodayHeading(today.utr)} />
+        </p>
+        <CountTiles counts={today.counts} />
+      </div>
+      <div>
+        <p className="m-0 text-[13px] font-semibold text-ink">
+          <NumText text={landingProjectedHeading(projected.projection)} />
+        </p>
+        <CountTiles counts={projected.counts} />
+        <p className="mb-0 mt-3 text-xs font-semibold uppercase tracking-[0.08em] text-stone">
+          {projected.listKind === "in-range"
+            ? `Nearest in range · ${Math.min(projected.list.length, projected.listOf)} of ${projected.listOf}`
+            : "Closest teams by gap"}
+        </p>
+        <ul className="m-0 mt-1 list-none divide-y divide-line p-0">
+          {projected.list.map((row) => (
+            <li key={row.school.slug} className="flex min-h-10 items-center gap-3 py-1.5">
+              <span className="min-w-0 flex-1 truncate text-sm text-ink" title={`${row.school.name} · ${schoolsListTeamLine(row.school)}`}>
+                {row.school.shortName}
+              </span>
+              {/* Beside the name from 640 up; a phone row has room for the
+                  name and the pill only (one line per row, LAYOUT_RULES §4). */}
+              <NumText text={schoolsListTeamLine(row.school)} className="hidden shrink-0 text-xs text-stone sm:inline" />
+              <FitBadge band={row.band} estimated={!row.school.utrRange} className="shrink-0" />
+            </li>
+          ))}
+        </ul>
+        {coverageNote && <p className="mb-0 mt-2 text-xs leading-[1.5] text-stone">{coverageNote}</p>}
+        <p className="mb-0 mt-2 text-xs leading-[1.5] text-stone">{LANDING_PROJECTION_NOTE}</p>
       </div>
     </div>
   );

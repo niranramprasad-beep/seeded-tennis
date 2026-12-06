@@ -301,21 +301,24 @@ describe("heroFitCta — the homepage card never shows 0 / 0 / 0 or 'See my — 
 });
 
 describe("the screens render through these functions", () => {
-  it("the homepage card: the report's first-view counts through heroFitCta, no hand-built count text", () => {
+  it("the homepage card: today and the fall projection through landingFit, no hand-built count text", () => {
+    // Niran, 2026-12-05: the card shows two answers from the one fit rule,
+    // today's rating and a projection to the fall of college
+    // (lib/landing-fit.ts). Until then it showed the fit report's first-view
+    // counts through heroFitCta, and a 6.0 in the class of 2029 saw only the
+    // zero sentence.
     const f = "components/seeded/home/seeded-home-view.tsx";
     const src = codeOnly(f);
-    expect(src).toMatch(/const counts = report\?\.counts;/);
-    expect(src).toMatch(/heroFitCta\(\{\s*counts,/);
-    expect(src).toMatch(/projectedYear: report && report\.view === "recruiting" && report\.utr\.isProjected \? report\.utr\.year : null/);
-    expect(src).not.toMatch(/todayCounts/);
-    expect(src).toMatch(/\{cta\.projectedNote\}/);
-    expect(src).toMatch(/cta\.showCounts && counts \?/);
-    expect(src).toMatch(/\{heroButtonLabel\(cta\.label, touched\)\}/);
+    expect(src).toMatch(/landingFit\(\{/);
     expect(src).toMatch(/currentUtr: isUsableUtr\(utrNum\) \? utrNum : null/);
+    expect(src).toMatch(/<CountTiles counts=\{today\.counts\} \/>/);
+    expect(src).toMatch(/<CountTiles counts=\{projected\.counts\} \/>/);
+    expect(src).toMatch(/\{LANDING_PROJECTION_NOTE\}/);
+    expect(src).toMatch(/\{coverageNote && /);
+    // The button names no count: the report it opens judges another date.
+    expect(src).toMatch(/\{heroButtonLabel\("Get my full fit report", touched\)\}/);
     expect(src).not.toMatch(/See my \{/);
-    // The tiles are only reachable behind cta.showCounts.
-    const tiles = src.indexOf("<CountTile value={counts.reach}");
-    expect(src.lastIndexOf("cta.showCounts", tiles)).toBeGreaterThan(-1);
+    expect(src).not.toMatch(/buildFitReport|classifySchoolFit/);
   });
 
   it("the fit report: headline from fitReportHeadline, zero state from nothingInRangeSentence", () => {
