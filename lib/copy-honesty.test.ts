@@ -424,9 +424,9 @@ const BANNED: { pattern: RegExp; why: string; allow?: string[] }[] = [
   },
   {
     // A-001 / A-002. The homepage card read "0 / 0 / 0" with "See my —
-    // schools". The tiles and the button come from heroFitCta (tested in
-    // lib/honest-zero-state.test.ts); this keeps the literal spellings out
-    // of every file.
+    // schools". The card now comes from lib/landing-fit.ts (tested in
+    // lib/landing-fit.test.ts); this keeps the literal spellings out of
+    // every file.
     pattern: /See my (?:0|—|-|–) (?:schools|Target)|\b0 \/ 0 \/ 0\b|See my \{[^}]*\|\|\s*["']—["']\s*\}/i,
     why: "never a zero or a dash where the count goes — the zero state says what is closest instead (A-001, A-002)",
   },

@@ -6,8 +6,9 @@ import {
   landingYearlyGain,
   landingCoverageNote,
   landingFit,
-  landingProjectedHeading,
-  landingTodayHeading,
+  formatLandingCurrent,
+  landingContextLine,
+  nearestBothSides,
   projectLandingUtr,
   yearsUntilCollege,
 } from "./landing-fit";
@@ -130,10 +131,19 @@ describe("projectLandingUtr — the final rule (today 2026-12-05, caps 14 / 13)"
     expect(project("women", 7.91, 2030)).toEqual(project("women", 7.91, 2030));
   });
 
-  it("prints to one decimal; the rule judges the unrounded value", () => {
+  it("prints to one decimal, and the fit rule judges what is printed", () => {
     const p = project("women", 9.4, 2028)!;
     expect(Number(p.value.toFixed(1))).not.toBe(p.value);
+    expect(p.shown).toBe(10.2);
     expect(formatLandingProjection(p.value)).toBe("10.2");
+  });
+
+  it("what is printed is never below today's rating, and a past year prints today's rating as typed", () => {
+    expect(project("men", 9.47, 2025)!.shown).toBe(9.47);
+    // 9.44 + a sliver rounds to 9.4, below today: held at today's rating.
+    const sliver = projectLandingUtr({ currentUtr: 9.44, graduationYear: 2027, gender: "women", today: new Date(2027, 6, 31, 12), cap: 13 })!;
+    expect(sliver.value).toBeGreaterThan(9.44);
+    expect(sliver.shown).toBe(9.44);
   });
 
   it("no usable rating → null, never a default", () => {
@@ -159,46 +169,74 @@ describe("landingProjectionCaps — whole numbers from checked teams only", () =
   });
 });
 
-describe("landingFit — the one fit rule, run twice", () => {
+describe("landingFit — the one fit rule, on the projected rating only", () => {
   const schools = [team("a", 6.2), team("b", 8.0), team("c", 8.4, { checked: true }), team("d", 9.3), team("e", 12.0)];
+  const fit = (currentUtr: number | null, graduationYear: number, list: SchoolLite[] = schools) =>
+    landingFit({ currentUtr, graduationYear, gender: "female", schools: list, programLabel: "women's", today: DEC_5_2026, cap: 13 });
 
-  it("today and projected counts are buildFitReport's today counts for each rating", () => {
-    const r = landingFit({ currentUtr: 6.0, graduationYear: 2029, gender: "female", schools, programLabel: "women's", today: DEC_5_2026, cap: 13 })!;
+  it("the counts are buildFitReport's at the projected rating, and there is no today answer", () => {
+    const r = fit(6.0, 2029)!;
     const at = (utr: number) =>
       buildFitReport({ currentUtr: utr, graduationYear: 2029, gender: "female", schools, view: "today", now: DEC_5_2026 })!.todayCounts;
-    expect(r.today.counts).toEqual(at(6.0));
-    expect(r.projected.counts).toEqual(at(r.projected.projection.value));
-    expect(formatLandingProjection(r.projected.projection.value)).toBe("8.1");
-    expect(landingTodayHeading(r.today.utr)).toBe("Today (6.00)");
+    expect(r.counts).toEqual(at(r.projection.shown));
+    expect(formatLandingProjection(r.projection.value)).toBe("8.1");
     // 8.10 vs 8.0 = Safe bet; vs 8.4 (checked) = Good match; vs 9.3 = Stretch.
-    expect(r.projected.counts).toEqual({ likely: 2, target: 1, reach: 1, outOfRange: 1 });
+    expect(r.counts).toEqual({ likely: 2, target: 1, reach: 1, outOfRange: 1 });
+    expect(Object.keys(r)).not.toContain("today");
   });
 
-  it("lists in-range teams nearest the projected rating, and says nothing about coverage", () => {
-    const r = landingFit({ currentUtr: 6.0, graduationYear: 2029, gender: "female", schools, programLabel: "women's", today: DEC_5_2026, cap: 13 })!;
-    expect(r.projected.listKind).toBe("in-range");
-    expect(r.projected.list.map((x) => x.school.slug)).toEqual(["b", "c", "a"]);
-    expect(r.projected.listOf).toBe(3);
+  it("a team printed between the exact and the printed projection gets the label the printed numbers say", () => {
+    // women 9.4 / 2028 → 10.157, printed 10.2. A checked team averaging
+    // 10.18 is at or below the printed 10.2: a Safe bet, as the screen reads.
+    const r = fit(9.4, 2028, [team("m", 10.18, { checked: true })])!;
+    expect(r.list[0].band).toBe("likely");
+  });
+
+  it("one line of context, with the real numbers", () => {
+    const r = fit(9.4, 2028)!;
+    expect(landingContextLine(r.currentUtr, r.projection)).toBe("Today 9.4 → fall 2028 projected 10.2");
+    expect(formatLandingCurrent(6)).toBe("6.0");
+    expect(formatLandingCurrent(9.47)).toBe("9.47");
+  });
+
+  it("nearest in range: both sides of the projection, a mix of levels, never five Safe bets", () => {
+    const many = [...schools, team("f", 5.0), team("g", 7.0), team("h", 7.5), team("i", 7.8)];
+    const r = fit(6.0, 2029, many)!;
+    // Six Safe bets below 8.10; the list takes the two nearest and fills
+    // with the nearest above, in fit order.
+    expect(r.list.map((x) => x.school.slug)).toEqual(["i", "b", "c", "d", "e"]);
+    expect(r.list.map((x) => x.band)).toEqual(["likely", "likely", "target", "reach", "out-of-range"]);
     expect(r.coverageNote).toBeNull();
+  });
+
+  it("a short side's places go to the other (all Safe bets only when nothing is above)", () => {
+    const easy = [team("p", 5.0), team("q", 6.0), team("r", 7.0), team("s", 7.5), team("t", 8.0), team("u", 4.0)];
+    expect(fit(6.0, 2029, easy)!.list.map((x) => x.school.slug)).toEqual(["p", "q", "r", "s", "t"]);
   });
 
   it("never empty: nothing in range → the closest teams by gap and the coverage note", () => {
     const hard = [team("x", 12.0), team("y", 11.0), team("z", 13.5), team("w", 10.6, { division: "D3" })];
-    const r = landingFit({ currentUtr: 4.0, graduationYear: 2028, gender: "female", schools: hard, programLabel: "women's", today: DEC_5_2026, cap: 13 })!;
-    expect(r.projected.inRange).toBe(0);
-    expect(r.projected.listKind).toBe("closest");
-    expect(r.projected.list.map((x) => x.school.slug)).toEqual(["w", "y", "x", "z"]);
+    const r = fit(4.0, 2028, hard)!;
+    expect(r.inRange).toBe(0);
+    expect(r.list.map((x) => x.school.slug)).toEqual(["w", "y", "x", "z"]);
     expect(r.coverageNote).toBe(
       "Seeded covers mostly Division 1 right now: 3 of the 4 women's programs on our list are Division 1. Most Division 2, Division 3, NAIA and junior college teams are not on it yet."
     );
   });
 
-  it("the coverage note counts the catalogue, never a typed number", () => {
-    expect(landingCoverageNote([{ division: "D1" }, { division: "D1" }], "men's")).toMatch(/all 2 men's programs on our list are Division 1/);
+  it("the coverage note counts the catalogue, and says 'only' when it is all Division 1", () => {
+    expect(landingCoverageNote([{ division: "D1" }, { division: "D1" }], "men's")).toBe(
+      "Seeded only covers Division 1 right now: all 2 men's programs on our list are Division 1. Division 2, Division 3, NAIA and junior college teams are not on it yet."
+    );
+  });
+
+  it("nearestBothSides never returns more than the limit", () => {
+    const rows = schools.map((school, i) => ({ school, band: "likely" as const, gap: i - 2 }));
+    expect(nearestBothSides(rows, 3)).toHaveLength(3);
   });
 
   it("no usable rating → null", () => {
-    expect(landingFit({ currentUtr: 0, graduationYear: 2029, gender: "female", schools, programLabel: "women's", today: DEC_5_2026, cap: 13 })).toBeNull();
+    expect(fit(0, 2029)).toBeNull();
   });
 
   it("the assumption sentence", () => {

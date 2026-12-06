@@ -1,6 +1,6 @@
 import type { SchoolLite } from "@/lib/types";
 import type { BandCounts, FitReport, RecruitingTimeUtr } from "@/lib/fit";
-import { PLANNING_PACE_CAP_PER_YEAR, formatPacePerYear, isUsableUtr, projectionTargetLabel } from "@/lib/fit";
+import { PLANNING_PACE_CAP_PER_YEAR, formatPacePerYear, projectionTargetLabel } from "@/lib/fit";
 import { GOOD_MATCH_GAP_UTR, SCHOOL_FIT_BAND_LABEL as SCHOOL_FIT_LABELS, STRETCH_GAP_UTR, fitGap, teamGapPhrase, type FitTeam } from "@/lib/school-fit";
 import { formatPlayerUtr, formatTeamAverage, formatTeamEstimate, formatTeamUtr, formatTeamUtrRange, formatUtrEstimate, formatUtrFor, hasRealUtr, plural, pluralNoun } from "@/lib/utils";
 
@@ -20,11 +20,6 @@ import { formatPlayerUtr, formatTeamAverage, formatTeamEstimate, formatTeamUtr, 
 // definition (lib/fit.ts) and every count here uses it, so the homepage
 // button, the zero state and the fit report headline cannot disagree on what
 // the phrase means.
-
-/** Target + Likely — the one meaning of "in range" (FitReport.inRange). */
-function inRangeCount(counts: Pick<BandCounts, "target" | "likely">): number {
-  return counts.target + counts.likely;
-}
 
 export interface ClosestProgram {
   slug: string;
@@ -86,79 +81,10 @@ export function nothingInRangeSentence(input: {
   return `${none} Closest: ${closest.name}, ${closest.relation}.`;
 }
 
-/** "See my 3 schools in range" / "See my 1 school in range" — in range =
- * Good match + Safe bet. Only for a count of at least one — zero gets the
- * zero state instead. */
-export function inRangeButtonLabel(inRange: number): string {
-  return inRange === 1 ? "See my 1 school in range" : `See my ${inRange} schools in range`;
-}
-
 export const SEE_ALL_PROGRAMS = { label: "See all programs", href: "/schools" } as const;
 
 /** What the card says when the typed number is not a UTR at all. */
 export const UTR_RANGE_NOTE = "UTRs run from 1.00 to 16.50. Enter one in that range to see your counts.";
-
-export type HeroFitCta = (
-  /** No usable UTR typed: no counts, a plain button, and a prompt. */
-  | { kind: "no-utr"; showCounts: false; label: string; note: string }
-  /** At least one Good match or Safe bet in the counts shown. */
-  | { kind: "button"; showCounts: true; label: string }
-  /** Nothing in range in the counts shown: the zero sentence and a link to
-   *  every program. The tiles show only when some count is non-zero (never
-   *  0 / 0 / 0). */
-  | { kind: "zero"; showCounts: boolean; sentence: string; link: typeof SEE_ALL_PROGRAMS }
-) & {
-  /** "By summer 2028, est.: 8 in range." under the tiles when they are the
-   *  summer estimate, so the tiles say which date they are. Null otherwise. */
-  projectedNote: string | null;
-};
-
-/**
- * What the homepage calculator shows under its inputs (A-001, A-002): the
- * Safe bet / Good match / Stretch tiles or not, the button or the zero state,
- * and the line naming the tiles' date.
- *
- * `counts` are the counts the fit report the button opens shows first
- * (report.counts): the summer estimate while one is projected, today's once
- * the summer has begun. `projectedYear` is that summer's year when the counts
- * are the estimate, else null. The tiles, the button and the line all read
- * the same counts (Niran, 2026-11-30, D5): until then the tiles were today's
- * counts under a line giving the summer's, "Stretch 37 · Good match 18 · Safe
- * bet 56" over "By summer 2027, est.: 98 in range".
- */
-export function heroFitCta(input: {
-  counts: BandCounts | null | undefined;
-  projectedYear?: number | null;
-  utr: number | null | undefined;
-  schools: readonly (Pick<SchoolLite, "slug" | "shortName"> & FitTeam)[];
-  programLabel?: string | null;
-}): HeroFitCta {
-  const { counts, utr, schools, projectedYear } = input;
-  if (hasRealUtr(utr) && !isUsableUtr(utr)) {
-    return { kind: "no-utr", showCounts: false, label: "See my schools", note: UTR_RANGE_NOTE, projectedNote: null };
-  }
-  if (!counts || !hasRealUtr(utr)) {
-    return { kind: "no-utr", showCounts: false, label: "See my schools", note: "Add a UTR to see your counts.", projectedNote: null };
-  }
-  const inRange = inRangeCount(counts);
-  const showCounts = counts.reach + counts.target + counts.likely > 0;
-  const projectedNote =
-    projectedYear != null && showCounts ? `By ${projectionTargetLabel(projectedYear)}, est.: ${inRange} in range.` : null;
-  if (inRange > 0) return { kind: "button", showCounts: true, label: inRangeButtonLabel(inRange), projectedNote };
-  const sentence = nothingInRangeSentence({
-    programCount: schools.length,
-    programLabel: input.programLabel,
-    utr,
-    closest: closestProgramAbove(utr, schools),
-  }) as string;
-  return {
-    kind: "zero",
-    showCounts,
-    sentence,
-    link: SEE_ALL_PROGRAMS,
-    projectedNote,
-  };
-}
 
 /**
  * Where the headline's pace comes from, said in its parenthesis:
@@ -226,7 +152,7 @@ function headlineProjects(report: Pick<FitReport, "recruitingInRange" | "utr">):
  * (nothing by the summer either, or no projection at all): then the
  * homepage hero's zero sentence — the catalogue count, the closest
  * program and its gap to the team average (nothingInRangeSentence, the
- * same helper heroFitCta uses). It used to read "Today, 0 programs are in
+ * same helper the homepage card used). It used to read "Today, 0 programs are in
  * range." over "By summer 2027: 0 Target and 0 Likely." and "0 today → 0".
  * `zero.utr` is TODAY's rating, as nothingInRangeSentence requires.
  */

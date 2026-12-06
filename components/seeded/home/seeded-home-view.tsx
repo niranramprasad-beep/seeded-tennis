@@ -12,9 +12,8 @@ import { UTR_RANGE_NOTE, schoolsListTeamLine } from "@/lib/fit-copy";
 import {
   LANDING_PROJECTION_NOTE,
   type LandingGender,
+  landingContextLine,
   landingFit,
-  landingProjectedHeading,
-  landingTodayHeading,
   type LandingFitResult,
 } from "@/lib/landing-fit";
 import { EstimateChip } from "@/components/seeded/ui/data-note";
@@ -420,46 +419,38 @@ function CountTiles({ counts }: { counts: BandCounts }) {
   );
 }
 
-// The card's two answers: today, and by the fall the visitor starts college,
-// with the nearest teams at the projection. Never empty: with nothing in
-// range it lists the closest teams by gap and says what the list covers.
+// The card's answer: where the visitor could stand by the fall they start
+// college, judged on the projected rating only, with one line of context
+// (today → projected) and the nearest teams on both sides of it. Never
+// empty: with nothing in range it lists the closest teams by gap and says
+// what the list covers.
 function LandingResults({ result, prompt }: { result: LandingFitResult | null; prompt: string | null }) {
   if (!result) return <p className="m-0 text-sm text-stone">{prompt}</p>;
-  const { today, projected, coverageNote } = result;
+  const { currentUtr, projection, counts, inRange, list, coverageNote } = result;
   return (
-    <div className="flex flex-col gap-4">
-      <div>
-        <p className="m-0 text-[13px] font-semibold text-ink">
-          <NumText text={landingTodayHeading(today.utr)} />
-        </p>
-        <CountTiles counts={today.counts} />
-      </div>
-      <div>
-        <p className="m-0 text-[13px] font-semibold text-ink">
-          <NumText text={landingProjectedHeading(projected.projection)} />
-        </p>
-        <CountTiles counts={projected.counts} />
-        <p className="mb-0 mt-3 text-xs font-semibold uppercase tracking-[0.08em] text-stone">
-          {projected.listKind === "in-range"
-            ? `Nearest in range · ${Math.min(projected.list.length, projected.listOf)} of ${projected.listOf}`
-            : "Closest teams by gap"}
-        </p>
-        <ul className="m-0 mt-1 list-none divide-y divide-line p-0">
-          {projected.list.map((row) => (
-            <li key={row.school.slug} className="flex min-h-10 items-center gap-3 py-1.5">
-              <span className="min-w-0 flex-1 truncate text-sm text-ink" title={`${row.school.name} · ${schoolsListTeamLine(row.school)}`}>
-                {row.school.shortName}
-              </span>
-              {/* Beside the name from 640 up; a phone row has room for the
-                  name and the pill only (one line per row, LAYOUT_RULES §4). */}
-              <NumText text={schoolsListTeamLine(row.school)} className="hidden shrink-0 text-xs text-stone sm:inline" />
-              <FitBadge band={row.band} estimated={!row.school.utrRange} className="shrink-0" />
-            </li>
-          ))}
-        </ul>
-        {coverageNote && <p className="mb-0 mt-2 text-xs leading-[1.5] text-stone">{coverageNote}</p>}
-        <p className="mb-0 mt-2 text-xs leading-[1.5] text-stone">{LANDING_PROJECTION_NOTE}</p>
-      </div>
+    <div className="flex flex-col">
+      <p className="m-0 text-[13px] font-semibold text-ink">
+        <NumText text={landingContextLine(currentUtr, projection)} />
+      </p>
+      <CountTiles counts={counts} />
+      <p className="mb-0 mt-3 text-xs font-semibold uppercase tracking-[0.08em] text-stone">
+        {inRange > 0 ? "Nearest in range" : "Closest teams by gap"}
+      </p>
+      <ul className="m-0 mt-1 list-none divide-y divide-line p-0">
+        {list.map((row) => (
+          <li key={row.school.slug} className="flex min-h-10 items-center gap-3 py-1.5">
+            <span className="min-w-0 flex-1 truncate text-sm text-ink" title={`${row.school.name} · ${schoolsListTeamLine(row.school)}`}>
+              {row.school.shortName}
+            </span>
+            {/* Beside the name from 640 up; a phone row has room for the
+                name and the pill only (one line per row, LAYOUT_RULES §4). */}
+            <NumText text={schoolsListTeamLine(row.school)} className="hidden shrink-0 text-xs text-stone sm:inline" />
+            <FitBadge band={row.band} estimated={!row.school.utrRange} className="shrink-0" />
+          </li>
+        ))}
+      </ul>
+      {coverageNote && <p className="mb-0 mt-2 text-xs leading-[1.5] text-stone">{coverageNote}</p>}
+      <p className="mb-0 mt-2 text-xs leading-[1.5] text-stone">{LANDING_PROJECTION_NOTE}</p>
     </div>
   );
 }

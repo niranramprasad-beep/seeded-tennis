@@ -596,10 +596,6 @@ header. Still open:
   12.50). The label is then judged on the lower number while "today" reads
   better. Older than the gap rule; found by its verifier. /methodology says
   the estimate is "never below today's rating".
-- **The homepage zero sentence measures "Closest" from today's rating while
-  the tiles count the summer estimate** (lib/fit-copy.ts heroFitCta). Each
-  part says its date; a 6.50 visitor can read "Stretch 1" over "Closest: …
-  2.60 below". Decide whether the sentence should follow the tiles.
 - **A parent whose child has no visible rating still reads "Add your UTR to
   compare. Enter my UTR" in an expanded Schools row.** The row now explains
   the child's fit when there is a rating; the no-rating words are still the

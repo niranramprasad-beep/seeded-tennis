@@ -13,8 +13,6 @@ import {
   closestProgramAbove,
   fitReportHeadline,
   headlinePaceSource,
-  heroFitCta,
-  inRangeButtonLabel,
   nothingInRangeSentence,
   rangeBarYouLine,
 } from "./fit-copy";
@@ -193,126 +191,21 @@ describe("nothingInRangeSentence", () => {
   });
 });
 
-describe("heroFitCta — the homepage card never shows 0 / 0 / 0 or 'See my — schools'", () => {
-  const catalog = [school("near", 10.2, 11, "Florida"), school("far", 12, 13, "Stanford")];
-
-  it("an exhaustive sweep of small counts never yields a zero or a dash where the count goes", () => {
-    for (let r = 0; r <= 3; r++)
-      for (let t = 0; t <= 3; t++)
-        for (let l = 0; l <= 3; l++)
-          for (const utr of [9.4, 0, null, 25]) {
-            const cta = heroFitCta({ counts: counts(r, t, l), utr, schools: catalog });
-            if (cta.showCounts) expect(r + t + l, "tiles shown with 0 / 0 / 0").toBeGreaterThan(0);
-            const text = cta.kind === "zero" ? cta.sentence : cta.label;
-            expect(text).not.toMatch(/See my (?:0|—|-|–)(?:\s|$)|\b0 \/ 0 \/ 0\b|\bNaN\b|undefined/);
-            if (cta.kind === "button") {
-              expect(cta.label).toBe(inRangeButtonLabel(t + l));
-              expect(t + l).toBeGreaterThan(0);
-            }
-          }
-  });
-
-  it("the button counts Good match + Safe bet only — never Stretch", () => {
-    expect(heroFitCta({ counts: counts(9, 2, 1), utr: 9.4, schools: catalog })).toEqual({
-      kind: "button",
-      showCounts: true,
-      label: "See my 3 schools in range",
-      projectedNote: null,
-    });
-  });
-
-  it("singular: 'See my 1 school in range'", () => {
-    expect(inRangeButtonLabel(1)).toBe("See my 1 school in range");
-    expect(inRangeButtonLabel(2)).toBe("See my 2 schools in range");
-    expect(heroFitCta({ counts: counts(0, 0, 1), utr: 9.4, schools: catalog })).toMatchObject({
-      label: "See my 1 school in range",
-    });
-  });
-
-  it("all zero: no tiles, the zero sentence and 'See all programs' to /schools", () => {
-    expect(heroFitCta({ counts: counts(0, 0, 0, 2), utr: 9.4, schools: catalog, programLabel: "women's" })).toEqual({
-      kind: "zero",
-      showCounts: false,
-      sentence: "None of our 2 women's programs are in range at 9.40 yet. Closest: Florida, 1.60 below the estimated team average of 11.0.",
-      link: { label: "See all programs", href: "/schools" },
-      projectedNote: null,
-    });
-  });
-
-  it("Stretch only: the tiles stay (they are not all zero) but the button becomes the zero state", () => {
-    const cta = heroFitCta({ counts: counts(2, 0, 0), utr: 9.4, schools: catalog });
-    expect(cta.kind).toBe("zero");
-    expect(cta.showCounts).toBe(true);
-  });
-
-  it("no real UTR: no tiles, no zero sentence, a plain button and a prompt", () => {
-    for (const utr of [0, null, undefined, Number.NaN]) {
-      expect(heroFitCta({ counts: counts(0, 0, 0), utr, schools: catalog })).toEqual({
-        kind: "no-utr",
-        showCounts: false,
-        label: "See my schools",
-        note: "Add a UTR to see your counts.",
-        projectedNote: null,
-      });
-    }
-    expect(heroFitCta({ counts: null, utr: 9.4, schools: catalog }).kind).toBe("no-utr");
-  });
-
-  it("a number that is not a UTR (above 16.5, below 1) says what a UTR is, not 'Add a UTR'", () => {
-    for (const utr of [25, 16.51, 0.5]) {
-      const cta = heroFitCta({ counts: counts(0, 3, 5), utr, schools: catalog });
-      expect(cta).toMatchObject({ kind: "no-utr", showCounts: false, note: UTR_RANGE_NOTE });
-    }
-    expect(UTR_RANGE_NOTE).toBe("UTRs run from 1.00 to 16.50. Enter one in that range to see your counts.");
-    expect(heroFitCta({ counts: counts(0, 3, 5), utr: 16.5, schools: catalog }).kind).toBe("button");
-  });
-
-  it("the tiles, the button and the line under them read one set of counts (Niran, 2026-11-30, D5)", () => {
-    // Summer estimate: the line names the date and the same in-range count as the button.
-    expect(heroFitCta({ counts: counts(1, 2, 6), projectedYear: 2028, utr: 9.4, schools: catalog })).toMatchObject({
-      label: "See my 8 schools in range",
-      projectedNote: "By summer 2028, est.: 8 in range.",
-    });
-    // Today's counts (the summer has begun): no line.
-    expect(heroFitCta({ counts: counts(1, 2, 0), projectedYear: null, utr: 9.4, schools: catalog }).projectedNote).toBeNull();
-    // Only Stretch by the summer: the tiles show, the line says 0 in range, the zero state leads.
-    const zero = heroFitCta({ counts: counts(3, 0, 0), projectedYear: 2028, utr: 7.5, schools: catalog });
-    expect(zero.kind).toBe("zero");
-    expect(zero.projectedNote).toBe("By summer 2028, est.: 0 in range.");
-    // No tiles, no line.
-    expect(heroFitCta({ counts: counts(0, 0, 0, 2), projectedYear: 2028, utr: 7.5, schools: catalog }).projectedNote).toBeNull();
-  });
-
-  it("the card's counts are the fit report's first view, so the button promises what /onboarding opens on", async () => {
-    const NOW = new Date(2026, 10, 21, 12);
-    const women = (await getSchoolsLite()).filter((s) => s.gender === "women");
-    for (const utr of [7.5, 8, 9.4]) {
-      // The homepage's inputs: the typed rating, no history.
-      const report = buildFitReport({ currentUtr: utr, graduationYear: 2029, gender: "female", schools: women, now: NOW })!;
-      expect(report.view).toBe("recruiting");
-      const cta = heroFitCta({ counts: report.counts, projectedYear: report.utr.year, utr, schools: women, programLabel: "women's" });
-      if (report.recruitingInRange === 0) expect(cta.kind).toBe("zero");
-      else {
-        expect(cta).toMatchObject({ kind: "button", label: inRangeButtonLabel(report.recruitingInRange) });
-        expect(cta.projectedNote).toBe(`By summer ${report.utr.year}, est.: ${report.recruitingInRange} in range.`);
-      }
-    }
-  });
-});
-
 describe("the screens render through these functions", () => {
-  it("the homepage card: today and the fall projection through landingFit, no hand-built count text", () => {
-    // Niran, 2026-12-05: the card shows two answers from the one fit rule,
-    // today's rating and a projection to the fall of college
-    // (lib/landing-fit.ts). Until then it showed the fit report's first-view
-    // counts through heroFitCta, and a 6.0 in the class of 2029 saw only the
-    // zero sentence.
+  it("the homepage card: the fall projection through landingFit, no today row, no hand-built count text", () => {
+    // Niran, 2026-12-05: the card judges a projection to the fall of college
+    // (lib/landing-fit.ts). 2026-12-06: the "Today" row of four counts is
+    // gone; today's rating is one line of context. Before 2026-12-05 it
+    // showed the fit report's first-view counts, and a 6.0 in the class of
+    // 2029 saw only the zero sentence.
     const f = "components/seeded/home/seeded-home-view.tsx";
     const src = codeOnly(f);
     expect(src).toMatch(/landingFit\(\{/);
     expect(src).toMatch(/currentUtr: isUsableUtr\(utrNum\) \? utrNum : null/);
-    expect(src).toMatch(/<CountTiles counts=\{today\.counts\} \/>/);
-    expect(src).toMatch(/<CountTiles counts=\{projected\.counts\} \/>/);
+    expect(src).toMatch(/<CountTiles counts=\{counts\} \/>/);
+    expect(src.match(/<CountTiles /g)).toHaveLength(1);
+    expect(src).toMatch(/landingContextLine\(currentUtr, projection\)/);
+    expect(src).not.toMatch(/landingTodayHeading|today\.counts/);
     expect(src).toMatch(/\{LANDING_PROJECTION_NOTE\}/);
     expect(src).toMatch(/\{coverageNote && /);
     // The button names no count: the report it opens judges another date.
