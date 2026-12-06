@@ -546,6 +546,15 @@ html[data-session]:not([data-role="parent"]) .pre-session-parent-only {
 .pre-session-parent-text {
   display: none;
 }
+/* A browser with no saved session is signed out: its sentence, not the
+   player's (the /schools banner, 2026-12-05). */
+.pre-session-signedout-text {
+  display: contents;
+}
+html[data-session] .pre-session-signedout-text,
+html:not([data-session]) .pre-session-player-text {
+  display: none;
+}
 html[data-session][data-role="parent"] .pre-session-parent-text {
   display: contents;
 }

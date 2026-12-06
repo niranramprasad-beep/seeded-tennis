@@ -694,14 +694,24 @@ export function SeededSchoolsBrowser({
                   one (html[data-role], see globals.css) — otherwise the
                   parent's sentence arrived after hydration and re-wrapped the
                   banner (CLS 0.13 at 375). After the check, only the right one. */}
+              {/* A visitor with no account is asked to sign in, as on a
+                  school page (Niran, 2026-12-05): "Enter your UTR" asked
+                  them for a rating there is nowhere to keep yet. Before the
+                  check, a browser with no saved session shows that sentence
+                  (html:not([data-session]), globals.css). */}
               {!sessionChecked ? (
                 <>
+                  <span className="pre-session-signedout-text"><strong className="font-semibold">Sign in to see your fit.</strong></span>
                   <span className="pre-session-player-text"><strong className="font-semibold">Enter your UTR to see your fit.</strong></span>
                   <span className="pre-session-parent-text"><strong className="font-semibold">Your player&apos;s fit shows once they join.</strong></span>
                 </>
               ) : (
                 <strong className="font-semibold">
-                  {player.role === "parent" ? "Your player's fit shows once they join." : "Enter your UTR to see your fit."}
+                  {!isAuthed
+                    ? "Sign in to see your fit."
+                    : player.role === "parent"
+                      ? "Your player's fit shows once they join."
+                      : "Enter your UTR to see your fit."}
                 </strong>
               )}
             </p>
@@ -710,6 +720,12 @@ export function SeededSchoolsBrowser({
                 page's one green button (design system v2 rule 1). */}
             {!sessionChecked ? (
               <>
+                <span className="pre-session-signedout-text"><Link
+                  href="/login?next=/schools"
+                  className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-lg border border-input bg-card px-[18px] font-sans text-[15px] font-semibold text-ink hover:bg-subtle-hover"
+                >
+                  Sign in
+                </Link></span>
                 <span className="pre-session-player-text"><Link
                   href="/onboarding"
                   className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-lg border border-input bg-card px-[18px] font-sans text-[15px] font-semibold text-ink hover:bg-subtle-hover"
@@ -725,10 +741,10 @@ export function SeededSchoolsBrowser({
               </>
             ) : (
               <Link
-                href={player.role === "parent" ? "/family" : player.onboarded ? TODAY_UTR_HREF : "/onboarding"}
+                href={!isAuthed ? "/login?next=/schools" : player.role === "parent" ? "/family" : player.onboarded ? TODAY_UTR_HREF : "/onboarding"}
                 className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-lg border border-input bg-card px-[18px] font-sans text-[15px] font-semibold text-ink hover:bg-subtle-hover"
               >
-                {player.role === "parent" ? "Go to Family" : "Enter my UTR"}
+                {!isAuthed ? "Sign in" : player.role === "parent" ? "Go to Family" : "Enter my UTR"}
               </Link>
             )}
           </div>
@@ -1028,12 +1044,21 @@ export function SeededSchoolsBrowser({
                   </div>
                   {expanded && !explanation && (
                     <div className="border-b border-line bg-cream/40 px-[18px] py-4 text-sm text-stone last:border-b-0">
-                      <p className="m-0">
-                        Add your UTR to compare.{" "}
-                        <Link href={sessionChecked && player.onboarded ? TODAY_UTR_HREF : "/onboarding"} className="font-semibold text-grass underline underline-offset-4 hover:text-grass-700">
-                          Enter my UTR
-                        </Link>
-                      </p>
+                      {sessionChecked && !isAuthed ? (
+                        <p className="m-0">
+                          <Link href="/login?next=/schools" className="font-semibold text-grass underline underline-offset-4 hover:text-grass-700">
+                            Sign in
+                          </Link>{" "}
+                          to see your fit.
+                        </p>
+                      ) : (
+                        <p className="m-0">
+                          Add your UTR to compare.{" "}
+                          <Link href={sessionChecked && player.onboarded ? TODAY_UTR_HREF : "/onboarding"} className="font-semibold text-grass underline underline-offset-4 hover:text-grass-700">
+                            Enter my UTR
+                          </Link>
+                        </p>
+                      )}
                     </div>
                   )}
                   {expanded && explanation && (
