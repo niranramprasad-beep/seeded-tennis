@@ -32,7 +32,11 @@ Status lines are claims about live systems. Re-check the source each one names.
   range through `team_ranges_public()` (migration 058, on staging and
   production): whole numbers and the exact average only. Migration 059 then
   revokes `team_ranges.low`, `middle`, `high` and `mean` from `anon` and
-  `authenticated` (HANDOFF §J Steps 34–35).
+  `authenticated` (HANDOFF §J Steps 34–35). Both on production 2026-12-06.
+  Migration 060 (on production the same night): the "Below everyone on this
+  roster today" line now needs the player's number below the lowest
+  player's WHOLE number, so nudging a plan 0.01 at a time finds nothing.
+  The line now shows on 3 of 202 teams (33 before). HANDOFF §J Step 36.
 - **Week of 2026-11-24:** Herdy is the main developer. Niran is away.
 - **Homepage no longer bounces an unfinished signup (2026-12-01, Herdy):** a
   signed-in player who has not finished onboarding stays on `/` instead of
@@ -282,14 +286,13 @@ Known and accepted, not blockers:
 
 Updated 2026-11-27. Previous lists are in `archive/ROADMAP_HISTORY.md`.
 
-1. **Exact team numbers (TODO §2), 2026-12-05 run.** Pages: done (whole
-   numbers only in the catalog, whole-number bar edges, tick on the
-   average). Still in this run: migration 058 (a public function returning
-   the average and whole numbers) and 059 (revoke `team_ranges.low`,
-   `middle`, `high` from `anon`/`authenticated`), then the roster line
-   (`program_roster_lowest_if_below`) on whole numbers. Also: parents still
-   see fit on the estimate, because the Plan UTR lives in the player's own
-   `user_settings` (TODO §4).
+1. **Exact team numbers: closed 2026-12-06 (TODO §2).** Pages carry whole
+   numbers and the average only; `team_ranges.low/middle/high/mean` are not
+   readable by any client role (059); the roster line compares whole
+   numbers (060). Left: the public repo's history and tests still hold real
+   exact ratings (TODO §2, "Real ratings in the public repo"). Also: parents
+   still see fit on the estimate, because the Plan UTR lives in the player's
+   own `user_settings` (TODO §4).
 2. **Family follow-ups.**
    - Settings → Family shows who approved whom and each parent's home family.
      This needs a new `family_members()` column, so 038's shape test and

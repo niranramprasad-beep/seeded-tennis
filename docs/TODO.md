@@ -133,6 +133,25 @@ Specifically needs a human with legal training:
 
 ### Exact team numbers are still in the page source (2026-11-27; measured and planned 2026-11-29)
 
+**CLOSED 2026-12-06 (Niran's run): pages, database and roster line.**
+Pages carry whole numbers and the exact average only (PR #112); the catalog
+reads `team_ranges_public()` (058, PR #113); `anon`/`authenticated` cannot
+read `team_ranges.low/middle/high/mean` (059); the roster line compares
+whole numbers (060). Proof and the independent verifier's result: HANDOFF §J
+Steps 34–36 and ROADMAP_HISTORY 2026-12-06. Move this item to
+`archive/TODO_DONE.md` with the next TODO tidy.
+
+**Still open, found in the same run — real ratings in the public repo.**
+The repo is public (CLAUDE.md: it goes private after the 2026-11-21 review,
+Niran's call). Its tests, comments and history still hold real teams' exact
+floors/medians/tops and some real players' exact ratings (memory of the
+2026-11-30 audit: `lib/catalog/merge.test.ts`, `lib/fit-words.test.ts`,
+`lib/catalog/utr-database.test.ts`, `lib/catalog/merge.ts`'s header,
+migration 056's comment, ROADMAP_HISTORY, and the removed roster TSV in
+history). The site and the API no longer give them away; the repo does.
+Fix: make the repo private (Niran), and/or replace the values with made-up
+numbers in a normal PR (history needs a rewrite, Niran's call).
+
 **2026-12-05 (Niran's run): pages done.** Since PR #106 a label needs only
 the team average, so the four-stage plan below shrank: the catalog now
 carries whole numbers only for a checked team's floor, middle and top, the
