@@ -1106,10 +1106,12 @@ export function SeededSchoolsBrowser({
             })}
             {visible.length === 0 && (
               <div className="flex flex-col items-center gap-2 px-6 py-16 text-center">
-                <p className="text-[15px] font-medium text-ink">No programs match</p>
-                <button onClick={() => { reset(); setRegion("all"); setChip("all"); }} className="text-sm font-semibold text-grass">
+                <p className="text-[15px] font-medium text-ink">No programs match your search and filters.</p>
+                {/* A SeededButton, not bare text: 44px to tap on a phone, with
+                    the shared hover, pressed and focus states (2026-12-06). */}
+                <SeededButton variant="ghost" onClick={() => { reset(); setRegion("all"); setChip("all"); }}>
                   Reset filters
-                </button>
+                </SeededButton>
               </div>
             )}
           </div>

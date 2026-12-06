@@ -17,7 +17,8 @@ Never edit or delete an older entry; correct it with a newer one.
 **2026-12-06 — UI round 3 (Niran; branch `claude/ui-round-3`; no migration).**
 Found while re-checking the earlier runs signed in on staging: the Plan page
 scrolled sideways at 320 and 390 (the closest-schools gap sentence would not
-shrink).
+shrink), and the Schools empty state's Reset filters was 20px bare text.
+
 **2026-12-06 — Audit of the 2026-12-05/06 UI runs (Niran; branch `claude/audit-run2`; no migration).**
 Re-checked #116–#123 on production against Niran's A–D brief. Everything held
 except button states: twenty hand-typed framed buttons and links had no
