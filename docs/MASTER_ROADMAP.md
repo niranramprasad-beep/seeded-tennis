@@ -17,6 +17,14 @@ Status lines are claims about live systems. Re-check the source each one names.
 
 ## Status (2026-12-05)
 
+- **One button shape, every state (2026-12-05, Niran):** main, second, plain
+  text and destructive are SeededButton's four kinds (44px tall, 18px
+  padding, 8px radius, 15px semibold), each with hover, pressed, focus,
+  disabled and loading. The older `components/ui/button` is SeededButton
+  underneath; Delete and Leave use the destructive kind. Guard:
+  `lib/button-states.test.ts`. Kept apart on purpose: the landing page's
+  52px court-coloured hero buttons (mockup), and chips/choices
+  (`CHOICE_*`, `PILL_BASE`), which are not buttons in this sense.
 - **Landing hero ball bounces for ever (2026-12-05, Niran):** the idle loop
   was one 12px hop in the last 28% of every 4 s, so after the entrance the
   ball read as stopped. It is now a continuous 1.1 s bounce whose 0% and 100%

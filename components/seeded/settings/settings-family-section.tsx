@@ -290,8 +290,8 @@ export function SettingsFamilySection() {
               Leaving removes only you. Everyone else stays in the family.
             </p>
             <SeededButton
-              variant="secondary"
-              className="mt-4 border-error text-error hover:bg-error-bg"
+              variant="destructive"
+              className="mt-4"
               onClick={() => {
                 setLeaveError("");
                 setConfirmLeave(true);

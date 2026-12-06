@@ -353,9 +353,9 @@ function UtrLogDrawer({
       footer={
         // A real form (final-check B6): Enter in "Current UTR" did nothing.
         // The footer sits outside the form's DOM, so it submits by id.
-        <Button className="w-full" type="submit" form="utr-log-form" disabled={loading}>
+        <Button className="w-full" type="submit" form="utr-log-form" loading={loading}>
           {loading ? "Saving..." : "Save UTR entry"}
-          <Check className="h-4 w-4" />
+          {!loading && <Check className="h-4 w-4" />}
         </Button>
       }
     >

@@ -4,7 +4,7 @@ import { useRef, useState } from "react";
 import { useDialog } from "@/lib/hooks/use-dialog";
 import { Portal } from "@/components/ui/portal";
 import { AnimatePresence, motion } from "framer-motion";
-import { cn } from "@/lib/utils";
+import { SeededButton } from "@/components/seeded/ui/button";
 
 const CONFIRM_WORD = "DELETE";
 
@@ -132,24 +132,20 @@ export function DeleteAccountDialog({
             {error && <p className="mt-4 text-sm text-error">{error}</p>}
 
             <div className="mt-5 flex items-center justify-end gap-3">
-              <button
-                type="button"
-                onClick={close}
-                className="inline-flex min-h-11 items-center justify-center rounded-lg border border-input bg-card px-[18px] text-[15px] font-semibold text-ink transition-colors hover:bg-subtle-hover"
-              >
+              <SeededButton variant="secondary" onClick={close}>
                 Cancel
-              </button>
-              <button
-                type="button"
+              </SeededButton>
+              {/* The last, irreversible step stays solid red: the destructive
+                  kind's shape and states, filled. */}
+              <SeededButton
+                variant="destructive"
                 onClick={onConfirm}
-                disabled={!canConfirm || submitting}
-                className={cn(
-                  "inline-flex min-h-11 items-center justify-center rounded-lg border border-error-solid bg-error-solid px-[18px] text-[15px] font-semibold text-white transition-colors hover:bg-error-solid-hover",
-                  "disabled:cursor-not-allowed disabled:border-transparent disabled:bg-line disabled:text-stone-light"
-                )}
+                disabled={!canConfirm}
+                loading={submitting}
+                className="border-error-solid bg-error-solid text-white hover:bg-error-solid-hover active:border-error-solid active:bg-error-solid-hover"
               >
                 {submitting ? "Deleting…" : "Delete everything"}
-              </button>
+              </SeededButton>
             </div>
           </motion.div>
           </div>

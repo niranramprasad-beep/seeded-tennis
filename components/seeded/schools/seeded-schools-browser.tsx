@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { SeededButton } from "@/components/seeded/ui/button";
 import Link from "next/link";
 import useSWR from "swr";
 import { ChevronDown, Search } from "lucide-react";
@@ -1128,21 +1129,13 @@ export function SeededSchoolsBrowser({
           </span>
           <span className="flex-1" />
           {canStar && (
-            <button
-              type="button"
-              onClick={saveSelectedToTargets}
-              className="inline-flex min-h-11 items-center justify-center rounded-lg border border-input bg-card px-4 text-sm font-semibold text-ink"
-            >
+            <SeededButton variant="secondary" onClick={saveSelectedToTargets}>
               Save to targets
-            </button>
+            </SeededButton>
           )}
-          <button
-            type="button"
-            onClick={() => setCompareOpen(true)}
-            className="inline-flex min-h-11 items-center justify-center rounded-lg bg-grass px-4 text-sm font-semibold text-on-primary hover:bg-grass-600"
-          >
+          <SeededButton variant="primary" onClick={() => setCompareOpen(true)}>
             Compare side by side
-          </button>
+          </SeededButton>
         </div>
       )}
 

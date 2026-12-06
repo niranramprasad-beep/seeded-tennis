@@ -215,7 +215,7 @@ export function TeamRangeAdmin() {
           </p>
         ) : null}
 
-        <Button type="submit" disabled={saving}>
+        <Button type="submit" loading={saving}>
           {saving ? "Saving…" : "Add range"}
         </Button>
       </form>

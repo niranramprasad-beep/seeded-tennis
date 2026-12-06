@@ -15,14 +15,24 @@ export const seededButtonVariants = cva(
   // was only added by SeededButton and seededLinkButtonClass, so a <Link>
   // styled with seededButtonVariants() directly ("Email us" on /contact and
   // four more) had focus-visible:outline-none and no ring at all.
-  "inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border px-[18px] font-sans text-[15px] font-semibold transition-colors duration-150 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:pointer-events-none disabled:border-transparent disabled:bg-line disabled:text-stone-light",
+  // Every state lives here or in the variant (2026-12-05): rest, hover,
+  // pressed (active: one step darker, and a 1px press that reduced motion
+  // skips), focus (the outline below), disabled (line fill, light stone
+  // text) and loading (SeededButton's spinner + aria-busy). Tap target: 44px
+  // tall at every width.
+  "inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border px-[18px] font-sans text-[15px] font-semibold transition-[color,background-color,border-color,transform] duration-150 active:translate-y-px motion-reduce:active:translate-y-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:pointer-events-none disabled:border-transparent disabled:bg-line disabled:text-stone-light",
   {
     variants: {
       variant: {
-        primary: "border-transparent bg-grass text-on-primary hover:bg-grass-600",
+        /** Main: one per screen. */
+        primary: "border-transparent bg-grass text-on-primary hover:bg-grass-600 active:bg-grass-700",
+        /** Second: always framed. */
         secondary:
-          "border-input bg-card text-ink hover:bg-subtle-hover",
-        ghost: "border-transparent text-grass hover:bg-grass-50",
+          "border-input bg-card text-ink hover:bg-subtle-hover active:bg-grass-50",
+        /** Plain text. */
+        ghost: "border-transparent text-grass hover:bg-grass-50 active:bg-grass-100",
+        /** Destructive: framed in the error colour (Delete, Leave). */
+        destructive: "border-error bg-card text-error hover:bg-error-bg active:bg-error-bg active:border-error-strong",
       },
     },
     defaultVariants: { variant: "primary" },
@@ -44,7 +54,7 @@ const SEEDED_BUTTON_FOCUS =
 /** A <Link> that looks like a SeededButton. Use it instead of wrapping a
  * <button> in an <a>: that nesting is invalid HTML and gives one action two
  * tab stops (QA sweep M9). */
-export function seededLinkButtonClass(variant: "primary" | "secondary" | "ghost" = "primary", className?: string) {
+export function seededLinkButtonClass(variant: "primary" | "secondary" | "ghost" | "destructive" = "primary", className?: string) {
   return cn(seededButtonVariants({ variant }), SEEDED_BUTTON_FOCUS, className);
 }
 
@@ -53,6 +63,7 @@ export const SeededButton = forwardRef<HTMLButtonElement, SeededButtonProps>(
     <button
       ref={ref}
       disabled={disabled || loading}
+      aria-busy={loading || undefined}
       className={cn(
         seededButtonVariants({ variant }),
         SEEDED_BUTTON_FOCUS,

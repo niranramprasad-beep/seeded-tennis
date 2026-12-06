@@ -14,6 +14,16 @@ Never edit or delete an older entry; correct it with a newer one.
 
 *(Entries after 2026-11-22 go here, newest first, above the snapshot.)*
 
+**2026-12-05 — One button shape with every state (Niran; branch `claude/button-states`; no migration).**
+Before: two button systems (SeededButton, 8px radius and 15px text; the
+older `components/ui/button`, a pill with 14px text) plus hand-rolled
+buttons, and red buttons drawn five ways. No kind had a pressed state, two
+raw buttons had no focus ring, and an "Undo" was 32px tall on phones. Now
+SeededButton has four kinds (primary, secondary, ghost, destructive) with
+one size and hover, pressed, focus, disabled and loading; the older Button
+and the hand-rolled ones use it. Existing colour tokens only.
+`lib/button-states.test.ts`.
+
 **2026-12-05 — The landing hero ball bounces for ever (Niran; branch `claude/hero-ball-loop`; no migration).**
 "The ball bouncing animation stops." It never stopped: `seeded-ball-idle`
 ran `4s 2s infinite` but held still for 72% of each cycle and then hopped
