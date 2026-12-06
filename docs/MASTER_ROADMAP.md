@@ -23,6 +23,7 @@ Status lines are claims about live systems. Re-check the source each one names.
   - Old men's Illinois URL: `/schools/university-of-illinois-men` (live for a day before #98) now redirects to `/schools/illinois-m`. Any program listed under an older catalogue slug answers at its own slug too (`lib/school-slugs.ts`). Prerendered, so it is an immediate meta-refresh redirect, not an HTTP 308 (next.config redirects are pinned to host rules). Guard: `lib/school-slugs.test.ts`.
   - Signed out on /schools: the banner and an expanded row now say "Sign in to see your fit." with a Sign in button (to `/login?next=/schools`), as a school page has since 2026-11-30; before the session check a browser with no saved session shows that sentence (`.pre-session-signedout-text`). Guard: `lib/signed-out-fit-prompt.test.ts`.
   - Plan profile card: with logged ratings but no profile `current_utr`, its UTR and pace tiles read "Not tracked" beside a chart of those ratings. They now read the latest logged rating; the plan math still reads `player.currentUTR`. Guard: `lib/plan-profile-tiles.test.ts`.
+  - Error pages: Today's "Back home" led to `/`, which sends a signed-in player straight back to the failing /today (now "Go to Plan"); /schools' default "Back to Today" sent a signed-out visitor to sign-in (now "Back home").
 - **Landing fit card: no "Today" row (2026-12-06, Niran):** the card's
   answer is judged on the projected rating only. The "Today (x.xx)" row of
   four counts is gone; one line of context stays, "Today 9.4 → fall 2028
