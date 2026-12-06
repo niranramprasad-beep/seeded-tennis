@@ -22,3 +22,13 @@ export function starLimitToast(isAuthed: boolean, limit: number): StarLimitToast
     action: { label: "See plans", href: "/pricing" },
   };
 }
+
+// A signed-out visitor's targets live only in this page's memory: nothing is
+// written, and a reload or a new tab starts with none. "Added Duke to
+// targets." read as a save that then vanished (QA final 2026-12-03, 2A02).
+// This says how long the star lasts and offers the account that keeps it.
+export const VISITOR_STAR_ACTION = { label: "Create free account", href: "/signup" } as const;
+
+export function visitorStarMessage(what: string): string {
+  return `Added ${what} for this visit only. Create a free account to keep your targets.`;
+}

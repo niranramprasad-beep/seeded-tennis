@@ -11,7 +11,11 @@ export const seededButtonVariants = cva(
   // not merge classes, so a base "border-transparent" beat the secondary
   // variant's "border-input" wherever the class was used without cn(), and
   // those secondary buttons drew no border ("Compare" on the school page).
-  "inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border px-[18px] font-sans text-[15px] font-semibold transition-colors duration-150 focus-visible:outline-none disabled:pointer-events-none disabled:border-transparent disabled:bg-line disabled:text-stone-light",
+  // The focus outline lives in the base too (QA final 2026-12-03, 1T01): it
+  // was only added by SeededButton and seededLinkButtonClass, so a <Link>
+  // styled with seededButtonVariants() directly ("Email us" on /contact and
+  // four more) had focus-visible:outline-none and no ring at all.
+  "inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border px-[18px] font-sans text-[15px] font-semibold transition-colors duration-150 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:pointer-events-none disabled:border-transparent disabled:bg-line disabled:text-stone-light",
   {
     variants: {
       variant: {
