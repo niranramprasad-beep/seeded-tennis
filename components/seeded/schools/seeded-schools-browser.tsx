@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { SeededButton } from "@/components/seeded/ui/button";
+import { SeededButton, seededLinkButtonClass } from "@/components/seeded/ui/button";
 import Link from "next/link";
 import useSWR from "swr";
 import { ChevronDown, Search } from "lucide-react";
@@ -722,19 +722,19 @@ export function SeededSchoolsBrowser({
               <>
                 <span className="pre-session-signedout-text"><Link
                   href="/login?next=/schools"
-                  className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-lg border border-input bg-card px-[18px] font-sans text-[15px] font-semibold text-ink hover:bg-subtle-hover"
+                  className={seededLinkButtonClass("secondary", "shrink-0")}
                 >
                   Sign in
                 </Link></span>
                 <span className="pre-session-player-text"><Link
                   href="/onboarding"
-                  className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-lg border border-input bg-card px-[18px] font-sans text-[15px] font-semibold text-ink hover:bg-subtle-hover"
+                  className={seededLinkButtonClass("secondary", "shrink-0")}
                 >
                   Enter my UTR
                 </Link></span>
                 <span className="pre-session-parent-text"><Link
                   href="/family"
-                  className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-lg border border-input bg-card px-[18px] font-sans text-[15px] font-semibold text-ink hover:bg-subtle-hover"
+                  className={seededLinkButtonClass("secondary", "shrink-0")}
                 >
                   Go to Family
                 </Link></span>
@@ -742,7 +742,7 @@ export function SeededSchoolsBrowser({
             ) : (
               <Link
                 href={!isAuthed ? "/login?next=/schools" : player.role === "parent" ? "/family" : player.onboarded ? TODAY_UTR_HREF : "/onboarding"}
-                className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-lg border border-input bg-card px-[18px] font-sans text-[15px] font-semibold text-ink hover:bg-subtle-hover"
+                className={seededLinkButtonClass("secondary", "shrink-0")}
               >
                 {!isAuthed ? "Sign in" : player.role === "parent" ? "Go to Family" : "Enter my UTR"}
               </Link>

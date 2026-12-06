@@ -27,6 +27,7 @@ import { Reveal } from "@/components/shared/reveal";
 import { seededCardHeading, seededSectionHeading } from "@/components/seeded/ui/heading";
 import { CourtBackdrop, CourtCorner, CourtDivider, TennisBall } from "@/components/seeded/court";
 import { HeroBall } from "./hero-ball";
+import { seededLinkButtonClass } from "@/components/seeded/ui/button";
 
 /** The landing projection's cap per gender: whole numbers, worked out on
  * the server (landingProjectionCaps in app/page.tsx). */
@@ -70,9 +71,9 @@ export function SeededHomeView({
 // court lines, white copy, and a bouncing ball in the empty band under the
 // calculator card.
 const COURT_PRIMARY_CTA =
-  "inline-flex min-h-[52px] items-center justify-center rounded-lg bg-[rgb(var(--c-court-text))] px-6 font-sans text-base font-semibold text-[rgb(var(--c-court))] hover:bg-[rgb(var(--c-court-text)/0.9)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--c-court-text))] focus-visible:ring-offset-2 focus-visible:ring-offset-[rgb(var(--c-court))]";
+  "inline-flex min-h-[52px] items-center justify-center rounded-lg bg-[rgb(var(--c-court-text))] px-6 font-sans text-base font-semibold text-[rgb(var(--c-court))] transition-[background-color,transform] duration-150 hover:bg-[rgb(var(--c-court-text)/0.9)] active:translate-y-px active:bg-[rgb(var(--c-court-text)/0.8)] motion-reduce:active:translate-y-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--c-court-text))] focus-visible:ring-offset-2 focus-visible:ring-offset-[rgb(var(--c-court))]";
 const COURT_SECONDARY_CTA =
-  "inline-flex min-h-[52px] items-center justify-center rounded-lg border-[1.5px] border-[rgb(var(--c-court-text)/0.6)] px-6 font-sans text-base font-semibold text-[rgb(var(--c-court-text))] hover:bg-[rgb(var(--c-court-text)/0.1)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--c-court-text))] focus-visible:ring-offset-2 focus-visible:ring-offset-[rgb(var(--c-court))]";
+  "inline-flex min-h-[52px] items-center justify-center rounded-lg border-[1.5px] border-[rgb(var(--c-court-text)/0.6)] px-6 font-sans text-base font-semibold text-[rgb(var(--c-court-text))] transition-[background-color,transform] duration-150 hover:bg-[rgb(var(--c-court-text)/0.1)] active:translate-y-px active:bg-[rgb(var(--c-court-text)/0.18)] motion-reduce:active:translate-y-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--c-court-text))] focus-visible:ring-offset-2 focus-visible:ring-offset-[rgb(var(--c-court))]";
 
 function Hero({ schools, renderedAt, projectionCaps }: { schools: SchoolLite[]; renderedAt: string; projectionCaps: LandingCaps }) {
   return (
@@ -381,7 +382,7 @@ function FitCalculatorCard({
           senior year, not this card's fall projection. */}
       <Link
         href={query ? `/onboarding?${query}` : "/onboarding"}
-        className="mt-4 flex min-h-11 w-full items-center justify-center rounded-lg border border-input bg-card font-sans text-[15px] font-semibold text-ink hover:bg-subtle-hover"
+        className={seededLinkButtonClass("secondary", "mt-4 flex w-full")}
       >
         {heroButtonLabel("Get my full fit report", touched)}
       </Link>
@@ -745,7 +746,7 @@ function ParentsSection() {
               on the panel, so its contrast is the text's (fixed, both modes). */}
           <Link
             href="/sample-report"
-            className="mt-6 inline-flex min-h-11 items-center justify-center rounded-lg border border-[rgb(var(--c-night-text))] px-[18px] text-[15px] font-semibold text-[rgb(var(--c-night-text))] hover:bg-[rgb(var(--c-night-text)/0.08)]"
+            className="mt-6 inline-flex min-h-11 items-center justify-center rounded-lg border border-[rgb(var(--c-night-text))] px-[18px] text-[15px] font-semibold text-[rgb(var(--c-night-text))] transition-[background-color,transform] duration-150 hover:bg-[rgb(var(--c-night-text)/0.08)] active:translate-y-px active:bg-[rgb(var(--c-night-text)/0.16)] motion-reduce:active:translate-y-0"
           >
             See a sample parent report
           </Link>

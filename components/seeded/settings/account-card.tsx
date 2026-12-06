@@ -6,6 +6,7 @@ import type { Player } from "@/lib/types";
 import { getCurrentGrade } from "@/lib/time";
 import { formatUtrOrNotTracked } from "@/lib/utils";
 import { FAMILY_TOOLS_INCLUDED_NOTE, type AccountPlanEntry } from "@/lib/plan-entry";
+import { seededLinkButtonClass } from "@/components/seeded/ui/button";
 
 // The mockup doesn't detail Account tab content beyond its nav label — this
 // is the real identity data already available via usePlayer()/useTier(),
@@ -57,7 +58,7 @@ export function AccountCard({
             <button
               type="button"
               onClick={() => router.push("/pricing")}
-              className="inline-flex min-h-11 items-center justify-center rounded-lg border border-input bg-card px-[18px] text-[15px] font-semibold text-ink transition-colors hover:bg-subtle-hover"
+              className={seededLinkButtonClass("secondary")}
             >
               See plans
             </button>
@@ -66,7 +67,7 @@ export function AccountCard({
             <button
               type="button"
               onClick={() => router.push("/settings/billing")}
-              className="inline-flex min-h-11 items-center justify-center rounded-lg border border-input bg-card px-[18px] text-[15px] font-semibold text-ink transition-colors hover:bg-subtle-hover"
+              className={seededLinkButtonClass("secondary")}
             >
               Plan and billing
             </button>
@@ -74,7 +75,7 @@ export function AccountCard({
           <button
             type="button"
             onClick={onSignOut}
-            className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-input bg-card px-[18px] text-[15px] font-semibold text-ink transition-colors hover:bg-subtle-hover"
+            className={seededLinkButtonClass("secondary")}
           >
             <LogOut className="h-4 w-4" />
             Sign out

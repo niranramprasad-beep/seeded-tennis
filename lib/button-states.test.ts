@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync, statSync } from "node:fs";
+import { join } from "node:path";
 import { seededButtonVariants } from "@/components/seeded/ui/button";
 
 // One button shape and every state (Niran, 2026-12-05, Part 4): main,
@@ -42,3 +43,30 @@ describe("SeededButton kinds", () => {
     expect(src).not.toMatch(/rounded-pill/);
   });
 });
+
+// 2026-12-06 audit: twenty framed buttons and links (Settings, Schools,
+// onboarding, the family modals, the home fit card) still typed the
+// secondary shape by hand with a hover and no pressed state. They use
+// seededLinkButtonClass now; this keeps a hand-typed copy from coming back.
+function tsxFiles(dir: string): string[] {
+  return readdirSync(dir).flatMap((name) => {
+    const p = join(dir, name);
+    if (statSync(p).isDirectory()) return tsxFiles(p);
+    return p.endsWith(".tsx") && !p.endsWith(".test.tsx") ? [p] : [];
+  });
+}
+
+describe("no hand-typed framed button", () => {
+  it("a 44px framed card button comes from seededLinkButtonClass, not retyped classes", () => {
+    const offenders: string[] = [];
+    for (const file of [...tsxFiles("components"), ...tsxFiles("app")]) {
+      for (const literal of readFileSync(file, "utf8").match(/"[^"\n]*"/g) ?? []) {
+        const c = literal.slice(1, -1).split(" ");
+        const framedButton = c.includes("min-h-11") && c.includes("rounded-lg") && c.includes("bg-card") && /border-(input|line)/.test(literal);
+        if (framedButton && !/(^|[ "])active:/.test(literal)) offenders.push(`${file}: ${literal.slice(0, 80)}`);
+      }
+    }
+    expect(offenders).toEqual([]);
+  });
+});
+

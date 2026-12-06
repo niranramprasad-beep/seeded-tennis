@@ -6,6 +6,7 @@ import { Check, Copy } from "lucide-react";
 import type { School } from "@/lib/types";
 import { staffDirectorySearchQuery } from "@/lib/db/schools";
 import { cn } from "@/lib/utils";
+import { seededLinkButtonClass } from "@/components/seeded/ui/button";
 
 // Where to find a coach's real address, without Seeded pretending to know it.
 //
@@ -61,7 +62,7 @@ export function StaffDirectoryHint({
         <button
           type="button"
           onClick={copy}
-          className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-lg border border-input bg-card px-3 text-sm font-semibold text-ink transition-colors hover:bg-subtle-hover sm:min-h-9"
+          className={seededLinkButtonClass("secondary", "shrink-0 gap-1.5 px-3 text-sm sm:min-h-9")}
           aria-label={copied ? "Search phrase copied" : "Copy search phrase"}
         >
           {copied ? <Check className="h-4 w-4" aria-hidden /> : <Copy className="h-4 w-4" aria-hidden />}

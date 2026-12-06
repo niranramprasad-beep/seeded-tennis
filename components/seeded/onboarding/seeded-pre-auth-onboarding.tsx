@@ -28,6 +28,7 @@ import { FIT_BAND_LABEL, FIT_BAND_ORDER, FitBandIcon } from "@/components/seeded
 import { RangeBar } from "@/components/seeded/ui/range-bar";
 import { DiagnosticSaveForm } from "@/components/seeded/onboarding/diagnostic/diagnostic-save";
 import { SignedInDiagnosticSave } from "@/components/seeded/onboarding/diagnostic/diagnostic-save-signed-in";
+import { seededLinkButtonClass } from "@/components/seeded/ui/button";
 
 // The fit report at the end of the /onboarding diagnostic (board 20, "See my
 // fit report"). Pre-auth: it renders from the answers alone, no account.
@@ -250,13 +251,13 @@ export function DiagnosticFitReport({
               <div className="mt-3.5 flex flex-wrap gap-3">
                 <Link
                   href={SEE_ALL_PROGRAMS.href}
-                  className="inline-flex min-h-11 items-center justify-center rounded-lg border border-input bg-card px-[18px] font-sans text-[15px] font-semibold text-ink hover:bg-subtle-hover"
+                  className={seededLinkButtonClass("secondary")}
                 >
                   {SEE_ALL_PROGRAMS.label}
                 </Link>
                 <Link
                   href="/tournament-fit"
-                  className="inline-flex min-h-11 items-center justify-center rounded-lg border border-input bg-card px-[18px] font-sans text-[15px] font-semibold text-ink hover:bg-subtle-hover"
+                  className={seededLinkButtonClass("secondary")}
                 >
                   Check a tournament instead
                 </Link>
@@ -277,7 +278,7 @@ export function DiagnosticFitReport({
                     className={
                       tab === band
                         ? "min-h-11 rounded-lg border border-ink bg-ink px-4 font-sans text-[15px] font-semibold text-cream"
-                        : "min-h-11 rounded-lg border border-line bg-card px-4 font-sans text-[15px] font-semibold text-ink"
+                        : "min-h-11 rounded-lg border border-line bg-card px-4 font-sans text-[15px] font-semibold text-ink transition-colors hover:bg-subtle-hover active:bg-grass-50"
                     }
                   >
                     <span className="inline-flex items-center gap-1.5">

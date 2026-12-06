@@ -3,7 +3,7 @@
 import { useEffect, useState, useRef } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { X } from "lucide-react";
-import { SeededButton } from "@/components/seeded/ui/button";
+import { SeededButton, seededLinkButtonClass } from "@/components/seeded/ui/button";
 import { useDialog } from "@/lib/hooks/use-dialog";
 import { Portal } from "@/components/ui/portal";
 import type { BudgetExpenseCategory } from "@/lib/db/family";
@@ -164,7 +164,7 @@ export function EditBudgetModal({
         <button
           type="button"
           onClick={onClose}
-          className="inline-flex min-h-11 items-center justify-center rounded-lg border border-input bg-card px-[18px] text-[15px] font-semibold text-ink transition-colors hover:bg-subtle-hover"
+          className={seededLinkButtonClass("secondary")}
         >
           Cancel
         </button>
@@ -300,7 +300,7 @@ export function AddExpenseModal({
         <button
           type="button"
           onClick={onClose}
-          className="inline-flex min-h-11 items-center justify-center rounded-lg border border-input bg-card px-[18px] text-[15px] font-semibold text-ink transition-colors hover:bg-subtle-hover"
+          className={seededLinkButtonClass("secondary")}
         >
           Cancel
         </button>
