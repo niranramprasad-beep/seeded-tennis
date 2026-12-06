@@ -17,6 +17,8 @@ Status lines are claims about live systems. Re-check the source each one names.
 
 ## Status (2026-12-05)
 
+- **UI round 2 (2026-12-06, Niran):**
+  - Hero full width: a browser holding a saved session got the app frame on `/` before the session check (header hidden, `<main>` 248px right of a blank band), so at 2168px the green hero was 1910px wide, the "stops at ~1920px" report. `/` now always paints the public frame first (`appFrameBeforeSession`); other public routes keep the app frame. Guard: `lib/home-hero-frame.test.ts`.
 - **Landing fit card: no "Today" row (2026-12-06, Niran):** the card's
   answer is judged on the projected rating only. The "Today (x.xx)" row of
   four counts is gone; one line of context stays, "Today 9.4 → fall 2028
