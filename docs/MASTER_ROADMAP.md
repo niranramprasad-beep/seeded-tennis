@@ -17,6 +17,11 @@ Status lines are claims about live systems. Re-check the source each one names.
 
 ## Status (2026-12-05)
 
+- **Landing hero ball bounces for ever (2026-12-05, Niran):** the idle loop
+  was one 12px hop in the last 28% of every 4 s, so after the entrance the
+  ball read as stopped. It is now a continuous 1.1 s bounce whose 0% and 100%
+  are one frame (no jump at the loop point), transform and opacity only, off
+  under reduced motion. Guard: `lib/hero-ball-loop.test.ts`.
 - **Landing fit checker projects to college (2026-12-05, Niran):** the
   home page card shows two answers from the one fit rule: "Today (6.00)" and
   "By fall 2029 (projected 9.3)", each with its four counts, the nearest

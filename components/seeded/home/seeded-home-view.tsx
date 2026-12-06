@@ -69,8 +69,7 @@ function Hero({ schools, renderedAt }: { schools: SchoolLite[]; renderedAt: stri
           headline (Herdy, 22 Nov), so there the court sits only behind the
           calculator card — see the mobile branch below. */}
       <CourtBackdrop className="pointer-events-none absolute inset-0 -z-10 hidden h-full w-full text-[rgb(var(--c-court-text)/0.28)] lg:block" />
-      <HeroBall className="pointer-events-none absolute bottom-10 right-[12%] hidden lg:block" />
-    <div className="mx-auto max-w-[1200px] px-6 pb-10 pt-10 md:pb-14 lg:flex lg:flex-wrap lg:items-center lg:gap-12 lg:pb-40 lg:pt-18">
+    <div className="mx-auto max-w-[1200px] px-6 pb-10 pt-10 md:pb-14 lg:flex lg:flex-wrap lg:items-center lg:gap-12 lg:pb-16 lg:pt-18">
       {/* Desktop: two-column, left copy / right live calculator. The left
           column is on screen at every width because it holds the page's ONE
           <h1> (34px on phones, 56px from lg): the phone and desktop heroes
@@ -79,6 +78,13 @@ function Hero({ schools, renderedAt }: { schools: SchoolLite[]; renderedAt: stri
           follow in the block below. */}
       <div className="min-w-0 lg:flex-[1.05_1_480px]">
         <HeroCopy teamCount={schools.length} />
+        {/* The bouncing ball, in the empty court under the copy. It sat
+            at the bottom of the hero, under the calculator card, until the
+            card grew (two fit blocks, 2026-12-05) and put it below the fold
+            on a 1440 × 900 screen, where it is paused and nobody sees it.
+            Here it is always in the first screen, never over text or a
+            control, and in the server HTML, so nothing shifts. */}
+        <HeroBall className="pointer-events-none ml-[55%] mt-8 hidden w-10 lg:block" />
       </div>
       <div className="hidden min-w-0 flex-[0.95_1_440px] lg:block">
         <FitCalculatorCard schools={schools} renderedAt={renderedAt} />

@@ -14,6 +14,16 @@ Never edit or delete an older entry; correct it with a newer one.
 
 *(Entries after 2026-11-22 go here, newest first, above the snapshot.)*
 
+**2026-12-05 — The landing hero ball bounces for ever (Niran; branch `claude/hero-ball-loop`; no migration).**
+"The ball bouncing animation stops." It never stopped: `seeded-ball-idle`
+ran `4s 2s infinite` but held still for 72% of each cycle and then hopped
+12px, so it read as stopped. Now a continuous 1.1 s bounce (peak at 50%,
+0% and 100% one frame) with a matching shadow, transform and opacity only,
+still behind `prefers-reduced-motion: no-preference`. Also, the taller fit
+card from the same day pushed the ball below the fold on a 900px-tall
+screen, where its IntersectionObserver pauses it; it now sits under the
+hero copy. Guard: `lib/hero-ball-loop.test.ts`.
+
 **2026-12-05 — Landing fit checker projects forward to the fall of college (Niran; branch `claude/landing-fit-projection`; no migration).**
 Before: 6.0, class of 2029 saw the zero sentence for men's ("None of our 108
 men's programs are in range at 6.00 yet") and, for women's, counts at the
