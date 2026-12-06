@@ -36,3 +36,21 @@ describe("Content-Security-Policy", () => {
     }
   });
 });
+
+describe("the Vercel toolbar (vercel.live) is allowed, and nothing else new", () => {
+  // Vercel adds its toolbar to every page for a signed-in member of the
+  // project's team; the CSP blocked it and logged an error on every page
+  // (TODO 2026-11-30, fixed 2026-12-05). frame-ancestors stays 'none'.
+  it("each directive the toolbar needs names vercel.live, and only Vercel's hosts were added", async () => {
+    const mod = await import("../next.config.mjs?toolbar=" + Date.now());
+    const headers = await mod.default.headers();
+    const csp: string = headers.flatMap((h: { headers: { key: string; value: string }[] }) => h.headers).find((h: { key: string }) => h.key === "Content-Security-Policy").value;
+    const directive = (name: string) => csp.split("; ").find((d) => d.startsWith(name + " ")) ?? "";
+    for (const name of ["script-src", "connect-src", "img-src", "frame-src", "style-src", "font-src"]) {
+      expect(directive(name), name).toContain("https://vercel.live");
+    }
+    expect(directive("frame-ancestors")).toBe("frame-ancestors 'none'");
+    expect(directive("frame-src")).toBe("frame-src 'self' https://vercel.live");
+    expect(directive("default-src")).toBe("default-src 'self'");
+  });
+});

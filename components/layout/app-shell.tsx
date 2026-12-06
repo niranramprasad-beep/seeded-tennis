@@ -57,6 +57,18 @@ function rendersPublicNavBeforeSession(pathname: string): boolean {
   return !isSignedInOnlyPath(pathname);
 }
 
+// The homepage never takes the app's frame before the session check. A
+// signed-in player on / is about to be sent to /today (AuthedHomeRedirect),
+// so reserving the sidebar there only moved the full-width green hero 248px
+// right of a blank band, with no header above it: at 2168px the hero ended
+// up 1910px wide, the "hero stops at ~1920px" report (Niran, 2026-12-05),
+// and a browser holding a dead saved session saw it until the check failed.
+// Every other public route keeps the app frame (it stops a 248px slide when
+// the sidebar arrives on /schools, measured CLS 0.21).
+export function appFrameBeforeSession(pathname: string): boolean {
+  return pathname !== "/";
+}
+
 // The page, behind a component of its own, so it is never the direct child of
 // a DOM element. `children` can reach this client component as a lazy chunk of
 // the server payload that has not landed yet. Directly inside the <div> below,
@@ -137,12 +149,14 @@ export function AppShell({ children }: { children: ReactNode }) {
           // player opening /schools at desktop width watched the page slide
           // 248px sideways when the sidebar arrived (measured CLS 0.21).
           rendersPublicNavBeforeSession(pathname)
-          ? (
-            <>
-              <div className="pre-session-public-nav"><SeededNav /></div>
-              <div className="pre-session-app-bar hidden h-14 border-b border-[rgb(var(--c-line))] bg-panel" aria-hidden />
-            </>
-          )
+          ? appFrameBeforeSession(pathname)
+            ? (
+              <>
+                <div className="pre-session-public-nav"><SeededNav /></div>
+                <div className="pre-session-app-bar hidden h-14 border-b border-[rgb(var(--c-line))] bg-panel" aria-hidden />
+              </>
+            )
+            : <SeededNav />
           : preSessionAppRoute
             // An app route: a browser with a saved session gets the
             // sidebar's 56px mobile bar (or the desktop margin) — measured
@@ -161,7 +175,8 @@ export function AppShell({ children }: { children: ReactNode }) {
         tabIndex={-1}
         className={cn(
           "focus:outline-none",
-          ((!hydrated && rendersPublicNavBeforeSession(pathname)) || preSessionAppRoute) && "pre-session-main",
+          ((!hydrated && rendersPublicNavBeforeSession(pathname) && appFrameBeforeSession(pathname)) || preSessionAppRoute) &&
+            "pre-session-main",
           preSessionAppRoute && "min-h-screen",
           layoutAsApp && [
             // pb-24 below lg: the phone tab bar (components/seeded/layout/

@@ -55,19 +55,38 @@ import { fileURLToPath } from "node:url";
 
 const isDev = process.env.NODE_ENV === "development";
 
+// THE VERCEL TOOLBAR (vercel.live). Vercel adds its toolbar script to every
+// page it serves to a signed-in member of the project's Vercel team, and only
+// to them. The CSP blocked it, so each page logged a CSP error in that
+// browser: "the console error on every page" (TODO, 2026-11-30; fixed on
+// Niran's call 2026-12-05). These are the hosts Vercel documents for it
+// (vercel.com/docs/vercel-toolbar/managing-toolbar). It adds no new party to
+// trust: Vercel already serves every byte of this site. Nothing of ours loads
+// from these hosts, and a visitor who is not on the team is never sent the
+// script.
+const VERCEL_TOOLBAR = {
+  script: "https://vercel.live",
+  connect: "https://vercel.live wss://ws-us3.pusher.com",
+  img: "https://vercel.live https://vercel.com",
+  frame: "https://vercel.live",
+  style: "https://vercel.live",
+  font: "https://vercel.live https://assets.vercel.com",
+};
+
 const csp = [
   "default-src 'self'",
-  `script-src 'self' 'unsafe-inline' ${isDev ? "'unsafe-eval' https://va.vercel-scripts.com " : ""}https://www.googletagmanager.com https://www.google-analytics.com`,
+  `script-src 'self' 'unsafe-inline' ${isDev ? "'unsafe-eval' https://va.vercel-scripts.com " : ""}https://www.googletagmanager.com https://www.google-analytics.com ${VERCEL_TOOLBAR.script}`,
   // Tailwind and the design system set inline styles on elements; so does
   // Framer Motion on every animated node. There is no nonce path for style
   // attributes at all, so this one is not a shortcut — it is the only option.
-  "style-src 'self' 'unsafe-inline'",
-  "font-src 'self' data:",
-  "img-src 'self' data: blob: https://www.googletagmanager.com https://www.google-analytics.com",
-  `connect-src 'self' https://*.supabase.co wss://*.supabase.co https://www.google-analytics.com https://*.google-analytics.com https://*.analytics.google.com https://stats.g.doubleclick.net${isDev ? " https://va.vercel-scripts.com ws://localhost:* http://localhost:*" : ""}`,
-  // components/dev/phone-preview.tsx frames our own routes. Nothing else
-  // frames anything, and nothing third-party may.
-  "frame-src 'self'",
+  `style-src 'self' 'unsafe-inline' ${VERCEL_TOOLBAR.style}`,
+  `font-src 'self' data: ${VERCEL_TOOLBAR.font}`,
+  `img-src 'self' data: blob: https://www.googletagmanager.com https://www.google-analytics.com ${VERCEL_TOOLBAR.img}`,
+  `connect-src 'self' https://*.supabase.co wss://*.supabase.co https://www.google-analytics.com https://*.google-analytics.com https://*.analytics.google.com https://stats.g.doubleclick.net ${VERCEL_TOOLBAR.connect}${isDev ? " https://va.vercel-scripts.com ws://localhost:* http://localhost:*" : ""}`,
+  // components/dev/phone-preview.tsx frames our own routes. Nothing else of
+  // ours frames anything; the one other frame is the Vercel toolbar's, for
+  // team members only (VERCEL_TOOLBAR above).
+  `frame-src 'self' ${VERCEL_TOOLBAR.frame}`,
   "frame-ancestors 'none'",
   "form-action 'self'",
   "base-uri 'self'",

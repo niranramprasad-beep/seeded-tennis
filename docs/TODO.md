@@ -660,11 +660,11 @@ none was changed.
   browser it showed "Couldn't copy the link".
 - **Done 2026-11-30 (Niran: "Sign in to see your fit").** Was: **a signed-out visitor is told "You haven't logged a UTR yet"** on a school
   page, though they have no account.
-- **Decided 2026-11-30 (Niran: leave it a 404).** Was: **the old men's Illinois URL.** PR #98 lists men's Illinois once, under
+- **Done 2026-12-06 (Niran: fix it or redirect; it redirects).** Was: **the old men's Illinois URL.** PR #98 lists men's Illinois once, under
   `illinois-m`; `/schools/university-of-illinois-men` (live one day) now
   404s. A redirect means changing `next.config.mjs` redirects, which
   `components/auth/google-signin-paths.test.ts` pins to the sign-in rules.
-- **Decided 2026-11-30 (Niran: leave it).** Was: **the Vercel toolbar's feedback script is blocked by the site's CSP** on
+- **Done 2026-12-06 (Niran: fix it; the CSP allows vercel.live).** Was: **the Vercel toolbar's feedback script is blocked by the site's CSP** on
   production (`vercel.live/_next-live/feedback/feedback.js`), the one console
   error on every page. Turn the toolbar off for production or allow it.
 

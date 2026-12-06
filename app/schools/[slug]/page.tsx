@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { formatTeamAverage, formatTeamUtr } from "@/lib/utils";
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
+import { movedSchoolSlug, schoolPageSlugs } from "@/lib/school-slugs";
 import {
   combinedScore,
   getSchool,
@@ -23,7 +24,13 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { slug } = await params;
   const school = await getSchool(slug);
-  if (!school) return { title: "School not found — Seeded" };
+  if (!school) {
+    // Redirected here as well as in the page: metadata resolves before the
+    // page streams, so a moved slug answers with a real 308.
+    const moved = movedSchoolSlug(slug, await getSchools());
+    if (moved) permanentRedirect(`/schools/${moved}`);
+    return { title: "School not found — Seeded" };
+  }
   const programType = school.gender === "women" ? "Women's" : "Men's";
   return {
     // Search results cut a title at about 60 characters and a description at
@@ -51,8 +58,7 @@ export const dynamicParams = false;
 export const revalidate = 3600;
 
 export async function generateStaticParams() {
-  const schools = await getSchools();
-  return schools.map((s) => ({ slug: s.slug }));
+  return schoolPageSlugs(await getSchools()).map((slug) => ({ slug }));
 }
 
 // Next 15: `params` is a Promise. Dynamic APIs (params, searchParams,
@@ -69,7 +75,14 @@ export default async function SchoolDetailPage({
     getSchool(slug),
     getSchools(),
   ]);
-  if (!school) notFound();
+  if (!school) {
+    // A program listed under an older catalogue slug answers at its own
+    // slug too, moved there for good: /schools/university-of-illinois-men
+    // (live for a day before #98) → /schools/illinois-m (Niran, 2026-12-05).
+    const moved = movedSchoolSlug(slug, allSchools);
+    if (moved) permanentRedirect(`/schools/${moved}`);
+    notFound();
+  }
   // The roster by name and the staff (054), when this school is an imported
   // program. Empty otherwise; never throws.
   const roster = await loadProgramRosterPage(school.programSlug);

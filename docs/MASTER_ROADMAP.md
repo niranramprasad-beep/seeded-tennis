@@ -17,6 +17,13 @@ Status lines are claims about live systems. Re-check the source each one names.
 
 ## Status (2026-12-05)
 
+- **UI round 2 (2026-12-06, Niran):**
+  - Hero full width: a browser holding a saved session got the app frame on `/` before the session check (header hidden, `<main>` 248px right of a blank band), so at 2168px the green hero was 1910px wide, the "stops at ~1920px" report. `/` now always paints the public frame first (`appFrameBeforeSession`); other public routes keep the app frame. Guard: `lib/home-hero-frame.test.ts`.
+  - Console error on every page: Vercel adds its toolbar script (`vercel.live/_next-live/feedback/feedback.js`) to every page for a signed-in member of the Vercel team, and the CSP blocked it. The CSP now allows the hosts Vercel documents for the toolbar (`VERCEL_TOOLBAR` in `next.config.mjs`); `frame-ancestors` stays `none`. Guard: `lib/csp-header.test.ts`.
+  - Old men's Illinois URL: `/schools/university-of-illinois-men` (live for a day before #98) now redirects to `/schools/illinois-m`. Any program listed under an older catalogue slug answers at its own slug too (`lib/school-slugs.ts`). Prerendered, so it is an immediate meta-refresh redirect, not an HTTP 308 (next.config redirects are pinned to host rules). Guard: `lib/school-slugs.test.ts`.
+  - Signed out on /schools: the banner and an expanded row now say "Sign in to see your fit." with a Sign in button (to `/login?next=/schools`), as a school page has since 2026-11-30; before the session check a browser with no saved session shows that sentence (`.pre-session-signedout-text`). Guard: `lib/signed-out-fit-prompt.test.ts`.
+  - Plan profile card: with logged ratings but no profile `current_utr`, its UTR and pace tiles read "Not tracked" beside a chart of those ratings. They now read the latest logged rating; the plan math still reads `player.currentUTR`. Guard: `lib/plan-profile-tiles.test.ts`.
+  - Error pages: Today's "Back home" led to `/`, which sends a signed-in player straight back to the failing /today (now "Go to Plan"); /schools' default "Back to Today" sent a signed-out visitor to sign-in (now "Back home").
 - **Landing fit card: no "Today" row (2026-12-06, Niran):** the card's
   answer is judged on the projected rating only. The "Today (x.xx)" row of
   four counts is gone; one line of context stays, "Today 9.4 → fall 2028

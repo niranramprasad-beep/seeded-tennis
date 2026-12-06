@@ -14,6 +14,14 @@ Never edit or delete an older entry; correct it with a newer one.
 
 *(Entries after 2026-11-22 go here, newest first, above the snapshot.)*
 
+**2026-12-06 — UI round 2 (Niran; branch `claude/ui-round-2`; no migration).**
+D1: `/` no longer takes the pre-session app frame (components/layout/app-shell.tsx `appFrameBeforeSession`). Reproduced on production with a saved-session key and scripts held back: main margin 248px, hero 1910px of a 2168px window, no header; after, margin 0 and the hero the full width.
+D9: the CSP allows the Vercel toolbar hosts (script, connect, img, frame, style, font). Confirmed in Niran's browser: feedback.js present on /pricing and /schools, blocked (status 0) by script-src. The other error seen there once, "Invalid Refresh Token", was a dead saved session; supabase-js cleared it on that load.
+D10: program slugs that differ from their page slug are prerendered and redirect (`movedSchoolSlug`, page and metadata). Checked on a production build: the old URL lands on /schools/illinois-m; an unknown slug is still a 404.
+D7: /schools signed-out banner and expanded row ask to sign in; school pages already did.
+D11: Plan profile tiles fall back to the latest logged rating (display only).
+D12/D13: error-page back links on /today and /schools.
+
 **2026-12-06 — Landing fit card: no "Today" row (Niran; branch `claude/landing-no-today-row`; no migration).**
 `landingFit` returns one answer, judged on the projected rating
 (`counts`, `inRange`, `list`, `coverageNote`) plus `currentUtr` for the
