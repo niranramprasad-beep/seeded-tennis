@@ -17,6 +17,17 @@ Status lines are claims about live systems. Re-check the source each one names.
 
 ## Status (2026-12-05)
 
+- **Landing projection: the final rule (2026-12-06, Niran):** the home
+  page fit card's projection now gains less as the rating rises: base =
+  clamp(2.25 − UTR/6, 0.50, 1.5), men gain the base, women max(0.35, 0.70 ×
+  base), stepped a year at a time to August 1 of the grad year (the gain
+  worked out again each year, the last step a part year). It stops at the
+  highest checked team top for the gender, a whole number worked out on the
+  server (`landingProjectionCaps` in `app/page.tsx`; production today: men 15,
+  women 11), and never drops below today's rating. A past grad year changes
+  nothing. Printed to one decimal; the fit rule judges the unrounded value.
+  The flat 1.25 a year and the 13.0 cap are gone. Landing page only.
+  Guard: `lib/landing-fit.test.ts` (the seven cases in the brief).
 - **Alignment (2026-12-05, Niran):** every count and date in the Schools
   list is tabular (filter chip counts, roster check date, conference counts,
   the leaving lines of programs not yet listed); the collapsed sidebar's nav
