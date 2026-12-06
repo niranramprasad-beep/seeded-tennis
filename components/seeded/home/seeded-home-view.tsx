@@ -283,7 +283,7 @@ function FitCalculatorCard({
         <LandingResults result={result} prompt={prompt} />
         <Link
           href={query ? `/onboarding?${query}` : "/onboarding"}
-          className="flex min-h-[52px] items-center justify-center rounded-[10px] bg-grass font-sans text-base font-semibold text-on-primary hover:bg-grass-600"
+          className="flex min-h-[52px] items-center justify-center rounded-lg bg-grass font-sans text-base font-semibold text-on-primary transition-colors hover:bg-grass-600 active:bg-grass-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
         >
           See my schools
         </Link>

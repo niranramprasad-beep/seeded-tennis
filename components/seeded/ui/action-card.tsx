@@ -55,7 +55,7 @@ export function ActionCard({
         {undoable && (
           <SeededButton
             variant="ghost"
-            className="min-h-8 px-2 text-sm"
+            className="px-2 text-sm sm:min-h-8"
             onClick={undo}
           >
             Undo
