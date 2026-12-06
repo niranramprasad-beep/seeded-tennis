@@ -3460,6 +3460,59 @@ Rollback (pasteable; the line then never shows, nothing else changes):
 drop function if exists public.program_roster_lowest_if_below(text, numeric);
 ```
 
+### Step 34 — migration 058 (`team_ranges_public()`: whole numbers and the average only)
+
+**Staging and PRODUCTION: applied 2026-12-05 (Niran's go in advance for the
+whole run, in writing), production ledger `20261206000241
+team_ranges_public`.** A function only, additive; it went on production
+BEFORE the code that reads it (PR "team ranges: read through
+team_ranges_public()"). Verified on both, as postgres: definer with
+`search_path=""`; `anon` and `authenticated` may execute it; 202 rows for
+202 programs; 202 with floor ≤ middle ≤ top and a mean; 202 equal to the
+current table row floored (the query in the file's Verify block). Through
+the public API with the publishable key: `GET /rest/v1/rpc/team_ranges_public`
+→ 200, 202 rows, whole numbers only. Backup: the six catalog tables were
+saved the same day to `~/seeded-data/backups/prod-2026-12-05/` (jsonl, md5
+equal to the database's per table).
+
+Rollback (only while 059 is NOT applied and the loader still reads the
+table; afterwards the catalog read fails without it):
+```sql
+drop function if exists public.team_ranges_public();
+```
+
+### Step 35 — migration 059 (revoke `team_ranges.low`, `middle`, `high`, `mean` from the API roles)
+
+Order: 058 (Step 34) → the loader PR merged and LIVE → 059 on staging →
+check → 059 on production → check. On a database with 059, the old loader
+(a `select low, middle, high, mean` on the table) fails and the catalog
+refuses to build, so never apply it ahead of the loader.
+
+1. Pre-flight, as postgres:
+   ```sql
+   select count(*) from pg_proc where proname = 'team_ranges_public';  -- 1
+   select grantee, string_agg(column_name, ',' order by column_name)
+   from information_schema.column_privileges
+   where table_schema = 'public' and table_name = 'team_ranges' and privilege_type = 'SELECT'
+     and grantee in ('anon', 'authenticated') group by 1;              -- includes high,low,mean,middle
+   ```
+2. Run the body of `supabase/migrations/059_team_ranges_lock_exact.sql` as one migration.
+3. Verify (postgres bypasses column grants, so set the role):
+   ```sql
+   begin; set local role anon; select low from public.team_ranges limit 1; rollback;   -- 42501
+   -- the same for middle, high, mean, and for authenticated: 42501
+   begin; set local role anon; select program_id, source_date from public.team_ranges limit 1; rollback;  -- a row
+   begin; set local role anon; select count(*) from public.team_ranges_public(); rollback;                -- 202
+   ```
+   And with the publishable key: `GET /rest/v1/team_ranges?select=low` (and
+   `middle`, `high`, `mean`, `*`) refused; `select=program_id` allowed.
+4. Load /schools and one school page; a range bar and "Team avg" must show.
+
+Rollback (pasteable):
+```sql
+grant select (low, middle, high, mean) on public.team_ranges to anon, authenticated;
+```
+
 ### Step 4b — the family-linking code (RESOLVED 2026-11-14)
 
 The blocker recorded here on 2026-11-14 ("`lib/auth.ts` is incompatible with

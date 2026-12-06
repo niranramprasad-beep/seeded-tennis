@@ -445,6 +445,13 @@ describe("catalog reads are paged: nothing past the API's 1,000-row cap is dropp
     };
     const seen: Record<string, { count: unknown; orders: string[]; ranges: [number, number][] }> = {};
     const client = {
+      // team_ranges is read through team_ranges_public() since 058: the same
+      // paging rules apply to the function's rows.
+      rpc(fn: string, _args: unknown, opts?: { count?: string; get?: boolean }) {
+        expect(fn).toBe("team_ranges_public");
+        expect(opts?.get).toBe(true);
+        return client.from("team_ranges").select("*", opts);
+      },
       from(table: string) {
         const rec = (seen[table] ??= { count: null, orders: [], ranges: [] });
         const q = {

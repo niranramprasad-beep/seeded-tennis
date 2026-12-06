@@ -2,7 +2,10 @@
 //
 // Reads are public catalog data, so the server loader uses the publishable
 // key with no session — the same thing a signed-out visitor's browser could
-// read. Writes to team_ranges go through the signed-in browser client and
+// read. Team ranges come through team_ranges_public() (migration 058): each
+// program's current range with floor, middle and top as WHOLE numbers and
+// the exact average. Since 059 no client role can read the exact columns
+// (Niran, 2026-12-05); only the importer, with the service role, does. Writes to team_ranges go through the signed-in browser client and
 // RLS decides (team_ranges_insert_admin: app admins only, as themselves,
 // with a source and a date). The form being admin-only is cosmetic; the
 // policy is the gate.
@@ -17,7 +20,9 @@ const GENDERS = ["men", "women"] as const;
 const DIVISIONS = ["D1", "D2", "D3", "NAIA", "JUCO"] as const;
 
 /** Named, never `*`: entered_by is not readable by clients (048's column
- * grant), and `select *` would fail on it. */
+ * grant), and `select *` would fail on it. The SERVICE-ROLE importer's read
+ * only (scripts/import-rosters.ts): since 059, `low`, `middle`, `high` and
+ * `mean` are not readable by anon or authenticated. */
 // `mean` is migration 056: production must have it before this ships, or
 // the read fails and the catalog refuses to build (loadImportedProgramsResult).
 export const TEAM_RANGE_COLUMNS =
@@ -58,6 +63,39 @@ type ProgramRow = Pick<
   | "source_url"
 >;
 type RangeRow = Omit<Database["public"]["Tables"]["team_ranges"]["Row"], "id" | "entered_by">;
+
+/** One row of team_ranges_public() (058). Typed by hand so the read does
+ * not depend on regenerated database types. */
+export interface PublicRangeRow {
+  program_id: string;
+  low_whole: number;
+  middle_whole: number;
+  high_whole: number;
+  mean: number | string | null;
+  source_type: string;
+  source: string;
+  source_url: string | null;
+  source_date: string;
+  created_at: string;
+}
+
+/** The public range in the table's shape, its floor, middle and top whole
+ * numbers. Floored again here: nothing exact passes this line even if the
+ * function changed. */
+export function fromPublicRange(r: PublicRangeRow): RangeRow {
+  return {
+    program_id: r.program_id,
+    low: Math.floor(Number(r.low_whole)),
+    middle: Math.floor(Number(r.middle_whole)),
+    high: Math.floor(Number(r.high_whole)),
+    mean: r.mean === null || r.mean === undefined ? null : Number(r.mean),
+    source_type: r.source_type,
+    source: r.source,
+    source_url: r.source_url,
+    source_date: r.source_date,
+    created_at: r.created_at,
+  } as RangeRow;
+}
 type CountRow = Database["public"]["Tables"]["program_class_counts"]["Row"];
 
 /** program_details (migration 053). Typed by hand rather than from
@@ -236,13 +274,13 @@ export async function loadImportedProgramsResult(
         .order("class_year")
         .range(from, to)
     ),
-    selectAllRows<RangeRow>((from, to) =>
-      client
-        .from("team_ranges")
-        .select(TEAM_RANGE_COLUMNS, exact)
-        .order("created_at")
+    // 058: whole numbers and the average, current range only. GET, so the
+    // fetch is cacheable like the table reads.
+    selectAllRows<PublicRangeRow>((from, to) =>
+      (client as unknown as SupabaseClient)
+        .rpc("team_ranges_public", {}, { get: true, count: "exact" })
         .order("program_id")
-        .range(from, to)
+        .range(from, to) as unknown as PromiseLike<PagedResult<PublicRangeRow>>
     ),
     // 053. Not in database.types until it is on production; a failed read
     // (no table yet) means "no details", never "no programs".
@@ -257,7 +295,7 @@ export async function loadImportedProgramsResult(
   const failed = programs.error ?? counts.error ?? ranges.error;
   if (failed) return { programs: [], error: failed.message };
   return {
-    programs: assemblePrograms(programs.data, counts.data, ranges.data, details.error ? [] : details.data),
+    programs: assemblePrograms(programs.data, counts.data, ranges.data.map(fromPublicRange), details.error ? [] : details.data),
     error: null,
   };
 }

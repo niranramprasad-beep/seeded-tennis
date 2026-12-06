@@ -1,0 +1,55 @@
+-- 059_team_ranges_lock_exact.sql
+--
+-- STATUS: written 2026-12-05 (Niran's run). Applied to staging, then
+-- production, AFTER the code that reads team_ranges_public() (058) merged:
+-- the old loader selected low/middle/high and mean from the table, and on a
+-- database with this revoke that read fails and the catalog refuses to
+-- build. HANDOFF §J Step 35.
+--
+-- ===========================================================================
+-- Why
+-- ===========================================================================
+-- 048 column-granted SELECT on team_ranges.low, middle and high (and 056 on
+-- mean) to anon and authenticated behind a `using (true)` policy, so the
+-- publishable key alone returned every team's exact floor, median and top —
+-- a top is one college player's exact rating. Since 058 the app reads each
+-- program's current range through team_ranges_public(): whole numbers and
+-- the exact average, nothing else.
+--
+-- This takes the four number columns away from both API roles:
+--   low, middle, high  -- exact floor / median / top: never public again
+--   mean               -- the CURRENT mean stays public through 058; the
+--                         table's old rows' means are not (two averages of
+--                         one team a player apart give that player away).
+-- id, program_id, source_type, source, source_url, source_date and
+-- created_at stay readable. The service role (the importer) keeps
+-- everything. INSERT is unchanged: the owner-admin still adds a range from
+-- /admin/team-ranges (column INSERT grant + team_ranges_insert_admin); the
+-- client inserts with return=minimal, so it needs no SELECT on the numbers.
+--
+-- ===========================================================================
+-- Verify (as each role; postgres bypasses column grants, so set the role)
+-- ===========================================================================
+--   begin; set local role anon; select low from public.team_ranges limit 1; rollback;      -- 42501
+--   begin; set local role anon; select middle from public.team_ranges limit 1; rollback;   -- 42501
+--   begin; set local role anon; select high from public.team_ranges limit 1; rollback;     -- 42501
+--   begin; set local role anon; select mean from public.team_ranges limit 1; rollback;     -- 42501
+--   (the same four as authenticated: 42501)
+--   begin; set local role anon; select program_id, source_date from public.team_ranges limit 1; rollback;  -- rows
+--   begin; set local role anon; select count(*) from public.team_ranges_public(); rollback;                -- one per program
+--   -- and through the API with the publishable key:
+--   GET /rest/v1/team_ranges?select=low  -> 401/42501 "permission denied"
+--
+-- ===========================================================================
+-- Rollback (pasteable)
+-- ===========================================================================
+--   grant select (low, middle, high, mean) on public.team_ranges to anon, authenticated;
+--
+-- No begin/commit here: the runner wraps the file in one transaction.
+
+revoke select (low, middle, high, mean) on public.team_ranges from anon, authenticated;
+-- A table-wide grant would override the column revoke; there is none (048
+-- grants by column), and none is added back here.
+revoke select on public.team_ranges from anon, authenticated;
+grant select (id, program_id, source_type, source, source_url, source_date, created_at)
+  on public.team_ranges to anon, authenticated;
