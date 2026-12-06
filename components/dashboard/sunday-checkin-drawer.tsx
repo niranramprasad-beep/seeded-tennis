@@ -95,9 +95,9 @@ export function SundayCheckinDrawer({
       eyebrow="Sunday check-in"
       title="2-minute weekly update"
       footer={
-        <Button className="w-full" onClick={submit} disabled={loading}>
+        <Button className="w-full" onClick={submit} loading={loading}>
           {loading ? "Saving..." : "Save check-in"}
-          <Check className="h-4 w-4" />
+          {!loading && <Check className="h-4 w-4" />}
         </Button>
       }
     >

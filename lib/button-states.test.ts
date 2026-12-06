@@ -35,4 +35,10 @@ describe("SeededButton kinds", () => {
     expect(src).toMatch(/aria-busy=\{loading \|\| undefined\}/);
     expect(src).toMatch(/\{loading && <Loader2/);
   });
+  it("the old components/ui Button draws the same shape", () => {
+    const src = readFileSync("components/ui/button.tsx", "utf8");
+    expect(src).toMatch(/<SeededButton /);
+    expect(src).toMatch(/seededLinkButtonClass\(/);
+    expect(src).not.toMatch(/rounded-pill/);
+  });
 });
