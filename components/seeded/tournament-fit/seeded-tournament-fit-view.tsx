@@ -374,7 +374,7 @@ function TournamentFitView({ searchParams }: { searchParams: URLSearchParams }) 
                 onClick={() => nudgeUtr(-0.1)}
                 disabled={playerUtr == null}
                 aria-label="Decrease UTR"
-                className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg border border-input bg-card text-ink hover:bg-subtle-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+                className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg border border-input bg-card text-ink transition-colors hover:bg-subtle-hover active:bg-grass-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
               >
                 <Minus className="h-4 w-4" />
               </button>
@@ -395,7 +395,7 @@ function TournamentFitView({ searchParams }: { searchParams: URLSearchParams }) 
                 onClick={() => nudgeUtr(0.1)}
                 disabled={playerUtr == null}
                 aria-label="Increase UTR"
-                className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg border border-input bg-card text-ink hover:bg-subtle-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+                className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg border border-input bg-card text-ink transition-colors hover:bg-subtle-hover active:bg-grass-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
               >
                 <Plus className="h-4 w-4" />
               </button>

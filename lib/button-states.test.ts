@@ -57,12 +57,12 @@ function tsxFiles(dir: string): string[] {
 }
 
 describe("no hand-typed framed button", () => {
-  it("a 44px framed card button comes from seededLinkButtonClass, not retyped classes", () => {
+  it("a 44px (or taller) framed card button comes from seededLinkButtonClass, not retyped classes", () => {
     const offenders: string[] = [];
     for (const file of [...tsxFiles("components"), ...tsxFiles("app")]) {
       for (const literal of readFileSync(file, "utf8").match(/"[^"\n]*"/g) ?? []) {
         const c = literal.slice(1, -1).split(" ");
-        const framedButton = c.includes("min-h-11") && c.includes("rounded-lg") && c.includes("bg-card") && /border-(input|line)/.test(literal);
+        const framedButton = (c.includes("min-h-11") || c.includes("h-11") || c.includes("h-12")) && c.includes("rounded-lg") && c.includes("bg-card") && /border-(input|line)/.test(literal) && /(^| )hover:/.test(literal.slice(1, -1));
         if (framedButton && !/(^|[ "])active:/.test(literal)) offenders.push(`${file}: ${literal.slice(0, 80)}`);
       }
     }

@@ -114,7 +114,7 @@ export function SchoolsFiltersPanel({
         aria-haspopup="dialog"
         aria-expanded={open}
         aria-label={active.length > 0 ? `Filters, ${active.length} on` : undefined}
-        className="inline-flex h-11 items-center gap-2 rounded-lg border border-input bg-card px-4 font-sans text-[15px] font-semibold text-ink hover:bg-subtle-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus sm:h-10"
+        className="inline-flex h-11 items-center gap-2 rounded-lg border border-input bg-card px-4 font-sans text-[15px] font-semibold text-ink transition-colors hover:bg-subtle-hover active:bg-grass-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus sm:h-10"
       >
         <SlidersHorizontal className="h-4 w-4" aria-hidden />
         Filters
