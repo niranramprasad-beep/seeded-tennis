@@ -28,7 +28,7 @@ const school = (slug: string): SchoolLite => ({
   usNewsRanking: 1,
 });
 
-const html = renderToStaticMarkup(createElement(SeededHomeView, { schools: [school("a"), school("b")], renderedAt: "2026-12-05T12:00:00Z" }));
+const html = renderToStaticMarkup(createElement(SeededHomeView, { schools: [school("a"), school("b")], renderedAt: "2026-12-05T12:00:00Z", projectionCaps: { men: 14, women: 13 } }));
 
 const VOID = new Set(["area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track", "wbr"]);
 

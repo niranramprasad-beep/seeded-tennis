@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { getCatalogCounts, getSchoolsLite } from "@/lib/db/schools";
 import { SeededHomeView } from "@/components/seeded/home/seeded-home-view";
+import { landingProjectionCaps } from "@/lib/landing-fit";
 import { AuthedHomeRedirect } from "@/components/home/authed-home-redirect";
 
 // A-035 (2026-11-21): the description says what the comparison is against —
@@ -17,6 +18,9 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function HomePage() {
   const schools = await getSchoolsLite();
+  // The fit card's projection cap per gender: the highest checked team top,
+  // a whole number, worked out here so only the two numbers are sent.
+  const projectionCaps = landingProjectionCaps(schools);
 
   return (
     <>
@@ -24,7 +28,7 @@ export default async function HomePage() {
       {/* The page is prerendered: its date is the build's. The fit card's
           projection starts from it, so the first client render matches the
           HTML, then moves to the visitor's own date. */}
-      <SeededHomeView schools={schools} renderedAt={new Date().toISOString()} />
+      <SeededHomeView schools={schools} renderedAt={new Date().toISOString()} projectionCaps={projectionCaps} />
     </>
   );
 }

@@ -14,6 +14,18 @@ Never edit or delete an older entry; correct it with a newer one.
 
 *(Entries after 2026-11-22 go here, newest first, above the snapshot.)*
 
+**2026-12-06 — Landing projection: the final rule (Niran; branch `claude/landing-projection-rule`; no migration).**
+`projectLandingUtr` (lib/landing-fit.ts) replaced current + 1.25 a year, cap
+13.0, with a yearly gain that shrinks as the rating rises (base = clamp(2.25 −
+UTR/6, 0.50, 1.5); men = base, women = max(0.35, 0.70 × base)), stepped one year
+at a time with a partial last step, capped at the highest whole-number top
+of a checked team of the same gender. The cap is computed in app/page.tsx
+from the public ranges, whose tops are already whole numbers (058), and
+handed to the card as two numbers. It is a pure function of `today` and
+`cap`. On 2026-12-05 with test caps 14/13: men 9.4/2028 → 10.5, men
+6.0/2029 → 8.9, women 9.4/2028 → 10.2, women 6.0/2029 → 8.1, men 13.2/2030 →
+14, women 12.6/2030 → 13, a past year → unchanged.
+
 **2026-12-05 — Alignment: tabular Schools numbers, collapsed sidebar centre line (Niran; branch `claude/alignment`; no migration).**
 A computed-style sweep of /schools at 390 and 1440 found the band and Saved
 chip counts, the roster check date (`font-mono` without `tabular-nums`), the
