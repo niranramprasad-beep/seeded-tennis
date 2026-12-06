@@ -18,6 +18,7 @@ import {
 } from "@/lib/catalog/programs";
 import { insertTeamRange, isAppAdmin, loadImportedPrograms, teamRangeInputError } from "@/lib/db/programs";
 import { toLocalDateString } from "@/lib/time";
+import { formatTeamAverage, formatTeamUtr, formatTeamUtrRange } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
 
@@ -129,7 +130,7 @@ export function TeamRangeAdmin() {
           {selected ? (
             <p className="mt-1.5 text-xs text-stone">
               {selectedRange
-                ? `Current range ${selectedRange.low.toFixed(2)}–${selectedRange.high.toFixed(2)} (middle ${selectedRange.middle.toFixed(2)}), ${RANGE_SOURCE_TYPE_LABEL[selectedRange.sourceType].toLowerCase()}, ${formatIsoDate(selectedRange.sourceDate)}. A new range replaces it as current; the old one is kept.`
+                ? `Current range ${formatTeamUtrRange(selectedRange.low, selectedRange.high)} (middle ${formatTeamUtr(selectedRange.middle)}${selectedRange.mean != null ? `, average ${formatTeamAverage(selectedRange.mean)}` : ""}), ${RANGE_SOURCE_TYPE_LABEL[selectedRange.sourceType].toLowerCase()}, ${formatIsoDate(selectedRange.sourceDate)}. A new range replaces it as current; the old one is kept.`
                 : "No range yet: this program reads “Level not rated yet”."}
             </p>
           ) : null}

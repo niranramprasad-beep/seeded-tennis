@@ -14,6 +14,18 @@ Never edit or delete an older entry; correct it with a newer one.
 
 *(Entries after 2026-11-22 go here, newest first, above the snapshot.)*
 
+**2026-12-05 — Team ranges read through `team_ranges_public()` (Niran; branch `claude/team-ranges-db-lock`; migrations 058 on staging and production, 059 written).**
+The catalog loader no longer selects `team_ranges.low/middle/high/mean`: it
+calls `team_ranges_public()` (058, SECURITY DEFINER), which returns each
+program's CURRENT range with floor, middle and top floored to whole numbers,
+the exact mean and the source, and nothing for old ranges (two averages of
+one team a player apart would give that player away). `fromPublicRange`
+floors again on the way in. The admin form prints whole numbers. 059 revokes
+the four number columns from `anon` and `authenticated`; it is applied after
+this code is live (HANDOFF §J Step 35). Guards in
+`lib/team-numbers-whole.test.ts`. The service-role importer keeps reading
+the table (`TEAM_RANGE_COLUMNS`).
+
 **2026-12-05 — Exact team floors, middles and tops leave no page (Niran; branch `claude/exact-team-numbers-lockdown`; no migration in this PR).**
 Niran's goal: no visitor, signed in or not, can find a player's exact rating
 or a team's exact floor, middle or top; the exact team AVERAGE stays public.

@@ -28,6 +28,11 @@ Status lines are claims about live systems. Re-check the source each one names.
   `backup_import_20261129` schema (exact ratings) was dropped the same day
   after a byte-verified disk backup (`~/seeded-data/backups/prod-2026-12-05/`).
   The database lock and the roster-line change follow (TODO §2).
+  Database read (2026-12-05): the catalog reads each program's current
+  range through `team_ranges_public()` (migration 058, on staging and
+  production): whole numbers and the exact average only. Migration 059 then
+  revokes `team_ranges.low`, `middle`, `high` and `mean` from `anon` and
+  `authenticated` (HANDOFF §J Steps 34–35).
 - **Week of 2026-11-24:** Herdy is the main developer. Niran is away.
 - **Homepage no longer bounces an unfinished signup (2026-12-01, Herdy):** a
   signed-in player who has not finished onboarding stays on `/` instead of
