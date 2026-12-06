@@ -18,7 +18,7 @@ import { toggleTargetSchoolSlug } from "@/lib/db/targets";
 import { loadMyConsentState, myConsentStateKey } from "@/lib/db/family-join";
 import { targetSchoolEditRefusal, signedInTargetEditRefusal } from "@/lib/config/consent";
 import type { ToastAction, ToastVariant } from "@/components/seeded/ui/toast";
-import { starLimitToast } from "@/lib/star-limit";
+import { starLimitToast, visitorStarMessage, VISITOR_STAR_ACTION } from "@/lib/star-limit";
 
 export interface StarToast {
   message: string;
@@ -144,6 +144,16 @@ export function useStarSchools(): UseStarSchoolsResult {
         if (activeTokenRef.current === token) setToast(null);
       });
 
+      // A visitor's star is kept for this visit only: say so, and offer the
+      // account that keeps it, instead of a toast that reads as a save.
+      if (!isAuthed && !wasStarred) {
+        setToast({
+          message: visitorStarMessage(label),
+          variant: "default",
+          action: { label: VISITOR_STAR_ACTION.label, onClick: () => router.push(VISITOR_STAR_ACTION.href) },
+        });
+        return;
+      }
       setToast({
         message: wasStarred ? `Removed ${label} from targets.` : `Added ${label} to targets.`,
         variant: "default",
@@ -179,6 +189,14 @@ export function useStarSchools(): UseStarSchoolsResult {
         void updatePlayer({ targetSchoolSlugs: slugsRef.current.filter((s) => before.includes(s)) });
         setToast(null);
       });
+      if (!isAuthed) {
+        setToast({
+          message: visitorStarMessage(`${added} ${added === 1 ? "school" : "schools"}`),
+          variant: "default",
+          action: { label: VISITOR_STAR_ACTION.label, onClick: () => router.push(VISITOR_STAR_ACTION.href) },
+        });
+        return;
+      }
       setToast({
         message: `Added ${added} ${added === 1 ? "school" : "schools"} to targets.`,
         variant: "default",

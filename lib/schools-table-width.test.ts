@@ -12,6 +12,9 @@ describe("the Schools table never squeezes the program column to nothing", () =>
     expect(src).toMatch(/track: `minmax\(\$\{PROGRAM_COLUMN_MIN_PX\}px,2\.2fr\)`/);
     expect(src).not.toMatch(/"minmax\(0,2\.2fr\)"/);
     expect(src).toMatch(/className="schools-table-min" style=\{\{ "--table-min": `\$\{tableMinWidth\}px` \}/);
+    // The scroller is the containing block for the rows' absolute sr-only
+    // labels, or they widen the whole page (QA final 2026-12-03, 1T02).
+    expect(src).toMatch(/<div className="relative overflow-x-auto[^"]*">\s*<div className="schools-table-min"/);
   });
   it("the minimum applies from 640px up only (phones have their own template)", () => {
     const css = readFileSync("app/globals.css", "utf8");

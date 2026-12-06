@@ -833,7 +833,10 @@ export function SeededSchoolsBrowser({
 
       <div className="mt-5">
 
-        <div className="overflow-x-auto rounded-card border border-line bg-card">
+        {/* `relative` (QA final 2026-12-03, 1T02): the rows' absolutely
+            positioned sr-only labels used the page as their containing
+            block, escaped this scroller and made the page 865px wide at 768. */}
+        <div className="relative overflow-x-auto rounded-card border border-line bg-card">
           <div className="schools-table-min" style={{ "--table-min": `${tableMinWidth}px` } as React.CSSProperties}>
             <div
               className="grid items-end gap-2 border-b border-line px-3 py-3 sm:gap-3.5 sm:px-[18px] text-xs font-semibold uppercase tracking-wide text-stone [grid-template-columns:var(--cols-phone)] sm:[grid-template-columns:var(--cols)]"
