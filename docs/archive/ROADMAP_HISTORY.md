@@ -14,6 +14,19 @@ Never edit or delete an older entry; correct it with a newer one.
 
 *(Entries after 2026-11-22 go here, newest first, above the snapshot.)*
 
+**2026-12-05 — Scrolling checked; two fixes (Niran; branch `claude/scroll-fixes`; no migration).**
+Measured on `next dev`: no page is wider than the screen at 390, 768 or 1440
+(12 public pages), there are no scroll areas inside the page, and scrolling
+the Schools list (150 rows, ~5,500 nodes) gave a steady ~20 ms frame and no
+long tasks; its one scroll-linked effect (`ScrollProgress`) is transform
+only. Found and fixed: signed in on a phone, the sticky 56px top bar
+covered headings reached by anchor links (/methodology's contents) or
+`scrollIntoView` (the outreach editor), which landed 24px from the top;
+`html[data-session]` now has `scroll-padding-top: 3.5rem` below lg, so they
+land at 80px. And `<html>` now carries `data-scroll-behavior="smooth"`, so
+Next.js keeps turning smooth scrolling off for route changes and a new page
+starts at the top at once. `lib/scroll-rules.test.ts`.
+
 **2026-12-05 — One button shape with every state (Niran; branch `claude/button-states`; no migration).**
 Before: two button systems (SeededButton, 8px radius and 15px text; the
 older `components/ui/button`, a pill with 14px text) plus hand-rolled

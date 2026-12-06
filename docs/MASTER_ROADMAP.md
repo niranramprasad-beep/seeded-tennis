@@ -17,6 +17,13 @@ Status lines are claims about live systems. Re-check the source each one names.
 
 ## Status (2026-12-05)
 
+- **Scrolling checked (2026-12-05, Niran):** no sideways scroll and no
+  nested scroll areas on the 12 public pages at 390, 768 and 1440; the
+  Schools list scrolls at a steady frame time with no long tasks; a new page
+  opens at the top. Fixed: a new page now starts at the top without gliding
+  (`data-scroll-behavior="smooth"` on `<html>`), and anchor jumps land below
+  the signed-in phone top bar (`scroll-padding-top` 3.5rem under lg). Guard:
+  `lib/scroll-rules.test.ts`.
 - **One button shape, every state (2026-12-05, Niran):** main, second, plain
   text and destructive are SeededButton's four kinds (44px tall, 18px
   padding, 8px radius, 15px semibold), each with hover, pressed, focus,

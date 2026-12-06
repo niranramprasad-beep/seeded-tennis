@@ -113,6 +113,11 @@ export default function RootLayout({
     <html
       lang="en"
       data-seeded-mode="dark"
+      // Smooth scrolling (globals.css) is for in-page anchors only. This
+      // tells Next.js to switch it off while it moves to a new page, so a
+      // new page always starts at the top at once instead of gliding there
+      // (Next 15.5 warns that it stops doing this unasked).
+      data-scroll-behavior="smooth"
       className={`${inter.variable} ${interTight.variable} ${cormorant.variable} ${jetbrainsMono.variable}`}
       suppressHydrationWarning
     >
