@@ -18,10 +18,11 @@ import type { SchoolLite } from "./types";
 // things that keep that small: the function answers only inside the Good
 // match window, only to signed-in callers, and only with a whole number.
 
-const MIGRATION = "supabase/migrations/057_program_roster_lowest_if_below.sql";
+// The live definition: 060 replaced 057's body (Niran, 2026-12-05).
+const MIGRATION = "supabase/migrations/060_roster_line_whole_number.sql";
 const strip = (sql: string) => sql.replace(/--.*$/gm, "");
 
-describe("057: program_roster_lowest_if_below", () => {
+describe("057 + 060: program_roster_lowest_if_below", () => {
   const sql = strip(readFileSync(MIGRATION, "utf8"));
   const fn = /create or replace function public\.program_roster_lowest_if_below\(p_slug text, p_utr numeric\)([\s\S]*?)\$\$;/i.exec(sql);
 
@@ -53,8 +54,11 @@ describe("057: program_roster_lowest_if_below", () => {
     const window = /and round\(cur\.mean, 2\) - round\(p_utr, 2\) <= (\d+(?:\.\d+)?)/.exec(body);
     expect(window).not.toBeNull();
     expect(Number(window![1])).toBe(GOOD_MATCH_GAP_UTR);
-    // And below every reliable player.
-    expect(body).toMatch(/and round\(p_utr, 2\) < lowest\.utr;/);
+    // And below the lowest reliable player's WHOLE number (060): the answer
+    // flips only at an integer, never at the exact rating, so nudging a
+    // plan 0.01 at a time finds nothing the roster page does not print.
+    expect(body).toMatch(/and round\(p_utr, 2\) < floor\(lowest\.utr\);/);
+    expect(body).not.toMatch(/< lowest\.utr\b/);
     // The current range: entered most recently (lib/catalog/programs.ts currentRange).
     expect(body).toMatch(/order by t\.created_at desc, t\.source_date desc\s+limit 1/i);
   });

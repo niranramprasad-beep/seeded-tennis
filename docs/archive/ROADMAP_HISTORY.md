@@ -14,6 +14,17 @@ Never edit or delete an older entry; correct it with a newer one.
 
 *(Entries after 2026-11-22 go here, newest first, above the snapshot.)*
 
+**2026-12-06 — The team-number lockdown finished: 059 and 060 on production (Niran; branch `claude/roster-line-whole-number`; migrations 059 and 060 on staging and production).**
+059 (revoke `team_ranges.low/middle/high/mean` from `anon`/`authenticated`)
+went on staging after PR #113 merged and on production at 00:16 UTC once it
+was live; every exact column, a filter on `low` and an order by `high` are
+refused through the API (HANDOFF §J Step 35). 060 replaced
+`program_roster_lowest_if_below()`'s comparison: the line needs the player's
+number below the lowest reliable player's whole number, so its answer flips
+only at an integer or the Good match window's public edges. Swept on both
+projects (202 teams × 91 ratings): 3 teams show the line (33 under 057), 0
+wrong. /methodology's sentence says when it shows.
+
 **2026-12-05 — Team ranges read through `team_ranges_public()` (Niran; branch `claude/team-ranges-db-lock`; migrations 058 on staging and production, 059 written).**
 The catalog loader no longer selects `team_ranges.low/middle/high/mean`: it
 calls `team_ranges_public()` (058, SECURITY DEFINER), which returns each

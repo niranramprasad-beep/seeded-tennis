@@ -286,9 +286,11 @@ export function SeededMethodologyView() {
                   production since 2026-11-30) and shows nothing if it cannot. */}
               <p className="mt-3 text-stone">
                 A Good match is measured against the team average, so on some hand-checked teams it can still be
-                below every player on the roster whose rating is reliable. When it is, the school&apos;s row and page
-                say so under the label: &ldquo;Below everyone on this roster today (lowest 9.xx).&rdquo; The label
-                stays a Good match.
+                below every player on the roster whose rating is reliable. When your number is below the lowest
+                player&apos;s whole number (under 9.00 when the lowest is 9.xx), the school&apos;s row and page say so
+                under the label: &ldquo;Below everyone on this roster today (lowest 9.xx).&rdquo; The label stays a
+                Good match. Roster ratings are only ever compared as whole numbers, so the line never reveals a
+                player&apos;s exact rating.
               </p>
               <p className="mt-3 text-stone">
                 Nothing else changes your fit. Players leaving, academics and your preferences don&apos;t factor

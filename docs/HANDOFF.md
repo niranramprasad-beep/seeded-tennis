@@ -3483,6 +3483,19 @@ drop function if exists public.team_ranges_public();
 
 ### Step 35 — migration 059 (revoke `team_ranges.low`, `middle`, `high`, `mean` from the API roles)
 
+**Staging: applied 2026-12-05, after PR #113 merged. PRODUCTION: applied
+2026-12-06 00:16 UTC (ledger `20261206001632 team_ranges_lock_exact`), once
+PR #113 was live (deployment 8318042090).** Verified on both: as `anon` and
+`authenticated`, `select low|middle|high|mean|*` and a filter on `low` are
+all refused (12 of 12, 42501); `program_id`, `source_date` readable; the
+service role keeps every column; `team_ranges_public()` returns 202 rows.
+Through the API with the publishable key: the same five selects, a filter
+on `low` and an order by `high` refused (401, 42501); `select=program_id`
+allowed. A non-admin authenticated INSERT is still stopped by RLS
+(`team_ranges_insert_admin`), not by a privilege error, so the owner's form
+is unaffected. Live after the revoke: `/onboarding` rendered fresh (cache
+MISS) with all 202 ranges, whole numbers only; staging's local site the same.
+
 Order: 058 (Step 34) → the loader PR merged and LIVE → 059 on staging →
 check → 059 on production → check. On a database with 059, the old loader
 (a `select low, middle, high, mean` on the table) fails and the catalog
@@ -3512,6 +3525,53 @@ Rollback (pasteable):
 ```sql
 grant select (low, middle, high, mean) on public.team_ranges to anon, authenticated;
 ```
+
+### Step 36 — migration 060 (the roster line compares whole numbers)
+
+Replaces the body of `program_roster_lowest_if_below()` (057): the line now
+needs the player's number below the lowest reliable player's WHOLE number,
+so its answer never flips at an exact rating (Niran, 2026-12-05). Same
+signature, return type and grants; no table or data changes, nothing to back
+up. The app is unchanged (it shows the line whenever a whole number comes
+back); /methodology's sentence changed with it.
+
+**PRODUCTION: applied 2026-12-06 00:17 UTC (ledger `20261206001712
+roster_line_whole_number`), Niran's go in advance.** The same sweep: 202
+teams, 18,382 calls, 33 teams had a window under 057, 3 show the line now,
+0 wrong answers, 6 flips all at a whole number or a window edge; `anon`
+cannot execute it; definer with `search_path=""`; `program_roster.utr` still
+unreadable by `authenticated`.
+
+**Staging: applied 2026-12-05.** Before: the line could appear on 33 of 202
+teams (lowest player within 0.5 of the average); after: 3 (lowest player's
+whole number above average − 0.5), as 057's header predicted. Swept every
+team at every rating from average − 0.70 to average + 0.20 in 0.01 steps
+(18,382 calls): 3 teams answer, always with floor(lowest); 0 answers at or
+above that whole number; all 6 flips sit on a whole number or a window edge
+(average − 0.5, average), both public; `anon` cannot execute it.
+
+1. Run the body of `supabase/migrations/060_roster_line_whole_number.sql` as
+   one migration.
+2. Verify with the sweep (as postgres):
+   ```sql
+   with cur as (select distinct on (program_id) program_id, mean from public.team_ranges
+                order by program_id, created_at desc, source_date desc),
+        r as (select program_id, min(utr) filter (where utr_reliable and utr_profile_url is not null) as lo
+              from public.program_roster group by 1),
+        t as (select p.slug, round(cur.mean, 2) mean, r.lo from public.programs p
+              join cur on cur.program_id = p.id join r on r.program_id = p.id
+              where cur.mean is not null and r.lo is not null),
+        sweep as (select t.slug, t.mean, t.lo, g.p, public.program_roster_lowest_if_below(t.slug, g.p) a
+                  from t cross join lateral (select round(t.mean - 0.7 + i * 0.01, 2) p from generate_series(0, 90) i) g),
+        flips as (select *, lag(a) over (partition by slug order by p) prev from sweep)
+   select (select count(distinct slug) from sweep where a is not null),                        -- teams with a line
+          (select count(*) from sweep where a is not null and (a <> floor(lo) or p >= floor(lo))), -- 0
+          (select count(*) from flips where a is distinct from prev and p > mean - 0.7
+             and not (p = floor(p) or p = round(mean - 0.5, 2) or p = mean));                 -- 0
+   ```
+
+Rollback (pasteable): re-run the `create or replace function` in
+`057_program_roster_lowest_if_below.sql`, then its `revoke`/`grant` lines.
 
 ### Step 4b — the family-linking code (RESOLVED 2026-11-14)
 
