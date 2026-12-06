@@ -17,6 +17,13 @@ Status lines are claims about live systems. Re-check the source each one names.
 
 ## Status (2026-12-05)
 
+- **Alignment (2026-12-05, Niran):** every count and date in the Schools
+  list is tabular (filter chip counts, roster check date, conference counts,
+  the leaving lines of programs not yet listed); the collapsed sidebar's nav
+  icons stay on the logo's centre line when the nav scrolls. Fit labels were
+  audited: one order (`FIT_BAND_ORDER`), one wording (`SCHOOL_FIT_BAND_LABEL`),
+  one colour map (`FIT_BAND_TONE`) everywhere; nothing to change. Guard:
+  `lib/alignment-rules.test.ts`.
 - **Scrolling checked (2026-12-05, Niran):** no sideways scroll and no
   nested scroll areas on the 12 public pages at 390, 768 and 1440; the
   Schools list scrolls at a steady frame time with no long tasks; a new page
