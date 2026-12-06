@@ -36,7 +36,9 @@ describe("the Schools list shows a quiet dash for an untracked Academics or Chec
     expect(src).toContain("schoolsListAcademicsCell(s.usNewsRanking)");
     expect(src).not.toMatch(/ACADEMIC_TIER_LABEL\[academicTier\(/);
     // The Checked cell prints a date only for a checked roster, else the dash.
-    expect(src).toMatch(/s\.utrRange \? \([\s\S]{0,400}formatIsoDate\(s\.utrRange\.sourceDate\)[\s\S]{0,200}<EmptyCell label="Not checked" \/>/);
+    // (Window 400 → 450 on 2026-12-05: the date cell's class now carries
+    // NUM_CLASS, a few characters longer. The rule is unchanged.)
+    expect(src).toMatch(/s\.utrRange \? \([\s\S]{0,450}formatIsoDate\(s\.utrRange\.sourceDate\)[\s\S]{0,200}<EmptyCell label="Not checked" \/>/);
     // Neither cell is a blank hole any more.
     expect(src).not.toMatch(/No checked roster: an empty cell|No class data: a blank cell/);
   });

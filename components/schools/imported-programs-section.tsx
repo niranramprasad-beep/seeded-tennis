@@ -16,6 +16,7 @@ import { withoutLegacyDuplicates } from "@/lib/catalog/legacy-match";
 import { finalYearDisplay, rangeDisplay, type ImportedProgram } from "@/lib/catalog/programs";
 import { loadImportedPrograms } from "@/lib/db/programs";
 import { getSchoolsLite } from "@/lib/db/schools";
+import { Num, NumText } from "@/components/seeded/ui/num";
 
 function byConference(programs: ImportedProgram[]): [string, ImportedProgram[]][] {
   const groups = new Map<string, ImportedProgram[]>();
@@ -46,10 +47,10 @@ function ProgramRow({ program, now }: { program: ImportedProgram; now: Date }) {
           </a>
         ) : null}
       </div>
-      <p className="mt-1 text-sm text-ink">{finalYear.text}</p>
+      <p className="mt-1 text-sm text-ink"><NumText text={finalYear.text} /></p>
       {finalYear.notes.map((note) => (
         <p key={note} className="mt-0.5 text-xs text-stone">
-          {note}
+          <NumText text={note} />
         </p>
       ))}
       <p className={range.rated ? "mt-1 text-sm text-ink" : "mt-1 text-sm text-stone"}>{range.headline}</p>
@@ -98,7 +99,7 @@ export async function ImportedProgramsSection() {
         {byConference(programs).map(([conference, list]) => (
           <details key={conference} className="rounded-xl border-[0.5px] border-line bg-card px-4 py-3">
             <summary className="cursor-pointer text-ink">
-              {conference} <span className="text-stone">({list.length})</span>
+              {conference} <span className="text-stone">(<Num>{list.length}</Num>)</span>
             </summary>
             <ul className="mt-2">
               {list.map((p) => (
