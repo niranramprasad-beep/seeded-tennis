@@ -17,6 +17,18 @@ Status lines are claims about live systems. Re-check the source each one names.
 
 ## Status (2026-12-05)
 
+- **Landing fit card: no "Today" row (2026-12-06, Niran):** the card's
+  answer is judged on the projected rating only. The "Today (x.xx)" row of
+  four counts is gone; one line of context stays, "Today 9.4 → fall 2028
+  projected 10.2". "Nearest in range" now takes the nearest teams on both
+  sides of the projection (at most two Safe bets, the rest above), so it
+  shows a mix of levels when one exists, never five Safe bets. With no Safe
+  bet or Good match it lists the closest teams by gap and says what Seeded
+  covers (counted from the catalogue: "only Division 1" when every program on
+  the list is). New footnote: "Projection assumes players improve faster at
+  lower UTRs and slower at higher ones…". The unused `heroFitCta` (the old
+  homepage card's helper) is deleted with its tests, and its TODO item with
+  it. Guards: `lib/landing-fit.test.ts`, `lib/honest-zero-state.test.ts`.
 - **Landing projection: the final rule (2026-12-06, Niran):** the home
   page fit card's projection now gains less as the rating rises: base =
   clamp(2.25 − UTR/6, 0.50, 1.5), men gain the base, women max(0.35, 0.70 ×

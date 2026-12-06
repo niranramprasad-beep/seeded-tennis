@@ -1,18 +1,19 @@
 import type { SchoolLite } from "@/lib/types";
 import { buildFitReport, isUsableUtr, type BandCounts } from "@/lib/fit";
 import { fitGap, type SchoolFitBand } from "@/lib/school-fit";
-import { formatPlayerUtr, hasRealUtr, pluralNoun } from "@/lib/utils";
+import { hasRealUtr, pluralNoun } from "@/lib/utils";
 
 // The public landing page's fit checker (components/seeded/home/
-// seeded-home-view.tsx), and only that card: it shows a visitor two answers,
-// today's and a simple projection to the fall they start college (Niran,
-// 2026-12-05). The signed-in app's estimate and Plan UTR (lib/fit/
-// projection.ts, lib/fit/goal.ts) are untouched; this is a landing-page
-// assumption, said on screen as one.
+// seeded-home-view.tsx), and only that card: it shows a visitor where they
+// could stand by the fall they start college, from a simple projection
+// (Niran, 2026-12-05). There is no "today" answer beside it any more
+// (2026-12-06): today's rating is one line of context. The signed-in app's
+// estimate and Plan UTR (lib/fit/projection.ts, lib/fit/goal.ts) are
+// untouched; this is a landing-page assumption, said on screen as one.
 //
-// Both answers come from the ONE fit rule (classifySchoolFit, through
-// buildFitReport's today view): same thresholds, same team numbers, same
-// "est." marks. Only the rating handed to it differs.
+// The answer comes from the ONE fit rule (classifySchoolFit, through
+// buildFitReport's today view) run on the projected rating: same
+// thresholds, same team numbers, same "est." marks.
 
 /** The month (0-indexed) and day college starts, for the projection. */
 const COLLEGE_START_MONTH = 7; // August
@@ -126,47 +127,61 @@ export interface LandingSchoolRow {
 }
 
 export interface LandingFitResult {
-  today: { utr: number; counts: BandCounts; inRange: number };
-  projected: {
-    projection: LandingProjection;
-    counts: BandCounts;
-    inRange: number;
-    /** "in-range": the Good match and Safe bet teams nearest the projected
-     *  rating. "closest": nothing is in range, so the teams with the
-     *  smallest gap above it. */
-    listKind: "in-range" | "closest";
-    list: LandingSchoolRow[];
-    /** How many teams the list was drawn from (in range, or every team). */
-    listOf: number;
-  };
-  /** Said when nothing is in range by fall: what the list covers. */
+  /** The visitor's rating today, exact, for the one line of context. */
+  currentUtr: number;
+  projection: LandingProjection;
+  /** The four counts, judged on the projected rating only. */
+  counts: BandCounts;
+  /** Safe bet + Good match at the projection. */
+  inRange: number;
+  /** The teams nearest the projected rating, from both sides of it, in fit
+   *  order (smallest gap first). With nothing in range, the closest by gap. */
+  list: LandingSchoolRow[];
+  /** Said when nothing is a Safe bet or Good match: what the list covers. */
   coverageNote: string | null;
 }
 
-/** How many rows the card lists under the projected counts. */
+/** How many rows the card lists under the counts. */
 export const LANDING_LIST_LIMIT = 5;
-
-function inRange(counts: BandCounts): number {
-  return counts.likely + counts.target;
-}
+/** Of those, how many may come from below the projected rating (Safe bets),
+ *  so the list is a mix of levels when one exists, never five Safe bets. */
+const LANDING_LIST_BELOW = 2;
 
 /**
- * The honest line for an empty answer: the list is (nearly) all Division 1,
- * counted from the catalogue, never typed.
+ * The honest line for an empty answer: what the list covers, counted from
+ * the catalogue, never typed.
  */
 export function landingCoverageNote(schools: readonly Pick<SchoolLite, "division">[], programLabel: string): string {
   const d1 = schools.filter((s) => s.division === "D1").length;
   const all = schools.length;
-  const share =
-    d1 === all
-      ? `all ${all} ${programLabel} ${pluralNoun(all, "program", "programs")} on our list are Division 1`
-      : `${d1} of the ${all} ${programLabel} ${pluralNoun(all, "program", "programs")} on our list are Division 1`;
-  return `Seeded covers mostly Division 1 right now: ${share}. Most Division 2, Division 3, NAIA and junior college teams are not on it yet.`;
+  const programs = pluralNoun(all, "program", "programs");
+  return d1 === all
+    ? `Seeded only covers Division 1 right now: all ${all} ${programLabel} ${programs} on our list are Division 1. Division 2, Division 3, NAIA and junior college teams are not on it yet.`
+    : `Seeded covers mostly Division 1 right now: ${d1} of the ${all} ${programLabel} ${programs} on our list are Division 1. Most Division 2, Division 3, NAIA and junior college teams are not on it yet.`;
 }
 
 /**
- * Today's answer and the fall-of-college answer for one gender's programs.
- * Null without a usable rating (the card shows its prompt instead).
+ * The nearest teams on both sides of the projected rating: up to
+ * LANDING_LIST_BELOW at or below it (gap ≤ 0) and the rest above it, each
+ * side nearest first; a short side's places go to the other. Returned in
+ * fit order: smallest gap (signed) first, then name.
+ */
+export function nearestBothSides(rows: readonly LandingSchoolRow[], limit = LANDING_LIST_LIMIT): LandingSchoolRow[] {
+  const byDistance = (a: LandingSchoolRow, b: LandingSchoolRow) =>
+    Math.abs(a.gap) - Math.abs(b.gap) || a.school.name.localeCompare(b.school.name);
+  const below = rows.filter((r) => r.gap <= 0).sort(byDistance);
+  const above = rows.filter((r) => r.gap > 0).sort(byDistance);
+  let fromBelow = Math.min(LANDING_LIST_BELOW, below.length);
+  const fromAbove = Math.min(limit - fromBelow, above.length);
+  fromBelow = Math.min(limit - fromAbove, below.length);
+  return [...below.slice(0, fromBelow), ...above.slice(0, fromAbove)].sort(
+    (a, b) => a.gap - b.gap || a.school.name.localeCompare(b.school.name)
+  );
+}
+
+/**
+ * The card's answer for one gender's programs, judged on the projected
+ * rating only. Null without a usable rating (the card shows its prompt).
  */
 export function landingFit(input: {
   currentUtr: number | null | undefined;
@@ -187,44 +202,41 @@ export function landingFit(input: {
     cap,
   });
   if (!projection) return null;
-  const judge = (utr: number) =>
-    buildFitReport({ currentUtr: utr, graduationYear, gender, schools, view: "today", now: today });
-  const todayReport = judge(currentUtr as number);
-  const projectedReport = judge(projection.value);
-  if (!todayReport || !projectedReport) return null;
+  const report = buildFitReport({
+    currentUtr: projection.value,
+    graduationYear,
+    gender,
+    schools,
+    view: "today",
+    now: today,
+  });
+  if (!report) return null;
 
   const rows: LandingSchoolRow[] = [];
   for (const school of schools) {
-    const band = projectedReport.bandBySlug.get(school.slug);
+    const band = report.bandBySlug.get(school.slug);
     if (!band) continue;
     rows.push({ school, band, gap: fitGap(projection.value, school) });
   }
-  const projectedInRange = inRange(projectedReport.todayCounts);
-  const pool = projectedInRange > 0 ? rows.filter((r) => r.band === "likely" || r.band === "target") : rows;
-  const list = [...pool]
-    .sort((a, b) => Math.abs(a.gap) - Math.abs(b.gap) || a.school.name.localeCompare(b.school.name))
-    .slice(0, LANDING_LIST_LIMIT);
-
+  const inRange = report.todayCounts.likely + report.todayCounts.target;
   return {
-    today: { utr: currentUtr as number, counts: todayReport.todayCounts, inRange: inRange(todayReport.todayCounts) },
-    projected: {
-      projection,
-      counts: projectedReport.todayCounts,
-      inRange: projectedInRange,
-      listKind: projectedInRange > 0 ? "in-range" : "closest",
-      list,
-      listOf: pool.length,
-    },
-    coverageNote: projectedInRange > 0 ? null : landingCoverageNote(schools, programLabel),
+    currentUtr: currentUtr as number,
+    projection,
+    counts: report.todayCounts,
+    inRange,
+    list: nearestBothSides(rows),
+    coverageNote: inRange > 0 ? null : landingCoverageNote(schools, programLabel),
   };
 }
 
-/** "Today (6.00)" — the player's own rating, exact, as every screen prints it. */
-export function landingTodayHeading(utr: number): string {
-  return `Today (${formatPlayerUtr(utr)})`;
+/** The visitor's own rating as they typed it: exact, one decimal at least
+ *  ("9.4", "6.0", "9.47"). */
+export function formatLandingCurrent(utr: number): string {
+  const hundredths = Math.round(utr * 100);
+  return hundredths % 10 === 0 ? (hundredths / 100).toFixed(1) : (hundredths / 100).toFixed(2);
 }
 
-/** "By fall 2029 (projected 9.3)". */
-export function landingProjectedHeading(projection: LandingProjection): string {
-  return `By fall ${projection.collegeYear} (projected ${formatLandingProjection(projection.value)})`;
+/** "Today 9.4 → fall 2028 projected 10.2": the card's one line of context. */
+export function landingContextLine(currentUtr: number, projection: LandingProjection): string {
+  return `Today ${formatLandingCurrent(currentUtr)} → fall ${projection.collegeYear} projected ${formatLandingProjection(projection.value)}`;
 }

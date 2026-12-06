@@ -301,18 +301,20 @@ describe("heroFitCta — the homepage card never shows 0 / 0 / 0 or 'See my — 
 });
 
 describe("the screens render through these functions", () => {
-  it("the homepage card: today and the fall projection through landingFit, no hand-built count text", () => {
-    // Niran, 2026-12-05: the card shows two answers from the one fit rule,
-    // today's rating and a projection to the fall of college
-    // (lib/landing-fit.ts). Until then it showed the fit report's first-view
-    // counts through heroFitCta, and a 6.0 in the class of 2029 saw only the
-    // zero sentence.
+  it("the homepage card: the fall projection through landingFit, no today row, no hand-built count text", () => {
+    // Niran, 2026-12-05: the card judges a projection to the fall of college
+    // (lib/landing-fit.ts). 2026-12-06: the "Today" row of four counts is
+    // gone; today's rating is one line of context. Before 2026-12-05 it
+    // showed the fit report's first-view counts, and a 6.0 in the class of
+    // 2029 saw only the zero sentence.
     const f = "components/seeded/home/seeded-home-view.tsx";
     const src = codeOnly(f);
     expect(src).toMatch(/landingFit\(\{/);
     expect(src).toMatch(/currentUtr: isUsableUtr\(utrNum\) \? utrNum : null/);
-    expect(src).toMatch(/<CountTiles counts=\{today\.counts\} \/>/);
-    expect(src).toMatch(/<CountTiles counts=\{projected\.counts\} \/>/);
+    expect(src).toMatch(/<CountTiles counts=\{counts\} \/>/);
+    expect(src.match(/<CountTiles /g)).toHaveLength(1);
+    expect(src).toMatch(/landingContextLine\(currentUtr, projection\)/);
+    expect(src).not.toMatch(/landingTodayHeading|today\.counts/);
     expect(src).toMatch(/\{LANDING_PROJECTION_NOTE\}/);
     expect(src).toMatch(/\{coverageNote && /);
     // The button names no count: the report it opens judges another date.
