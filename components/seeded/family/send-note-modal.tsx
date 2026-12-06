@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { X } from "lucide-react";
-import { SeededButton } from "@/components/seeded/ui/button";
+import { SeededButton, seededLinkButtonClass } from "@/components/seeded/ui/button";
 import { ModalShell } from "./budget-modals";
 
 // "Send {Player} a note" has real backing — this reuses the EXISTING
@@ -73,7 +73,7 @@ export function SendNoteModal({
         <button
           type="button"
           onClick={onClose}
-          className="inline-flex min-h-11 items-center justify-center rounded-lg border border-input bg-card px-[18px] text-[15px] font-semibold text-ink transition-colors hover:bg-subtle-hover"
+          className={seededLinkButtonClass("secondary")}
         >
           Cancel
         </button>

@@ -14,6 +14,14 @@ Never edit or delete an older entry; correct it with a newer one.
 
 *(Entries after 2026-11-22 go here, newest first, above the snapshot.)*
 
+**2026-12-06 — Audit of the 2026-12-05/06 UI runs (Niran; branch `claude/audit-run2`; no migration).**
+Re-checked #116–#123 on production against Niran's A–D brief. Everything held
+except button states: twenty hand-typed framed buttons and links had no
+pressed state (and the privacy downloads their own disabled look). Moved onto
+`seededLinkButtonClass`; the court-green CTAs, the night panel link and the
+onboarding fit tabs gained a pressed state; a guard test stops a hand-typed
+framed button coming back.
+
 **2026-12-06 — UI round 2 (Niran; branch `claude/ui-round-2`; no migration).**
 D1: `/` no longer takes the pre-session app frame (components/layout/app-shell.tsx `appFrameBeforeSession`). Reproduced on production with a saved-session key and scripts held back: main margin 248px, hero 1910px of a 2168px window, no header; after, margin 0 and the hero the full width.
 D9: the CSP allows the Vercel toolbar hosts (script, connect, img, frame, style, font). Confirmed in Niran's browser: feedback.js present on /pricing and /schools, blocked (status 0) by script-src. The other error seen there once, "Invalid Refresh Token", was a dead saved session; supabase-js cleared it on that load.

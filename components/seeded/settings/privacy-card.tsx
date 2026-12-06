@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { DeleteAccountDialog } from "./delete-account-dialog";
-import { SeededButton } from "@/components/seeded/ui/button";
+import { SeededButton, seededLinkButtonClass } from "@/components/seeded/ui/button";
 
 export function PrivacyCard({
   onDownloadEverything,
@@ -69,7 +69,7 @@ export function PrivacyCard({
             type="button"
             onClick={onDownloadEverything}
             disabled={downloading !== null}
-            className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-lg border border-input bg-card px-[18px] text-[15px] font-semibold text-ink transition-colors hover:bg-subtle-hover disabled:cursor-not-allowed disabled:opacity-60"
+            className={seededLinkButtonClass("secondary", "shrink-0")}
           >
             {downloading === "everything" ? "Preparing…" : "Download"}
           </button>
@@ -88,7 +88,7 @@ export function PrivacyCard({
             type="button"
             onClick={onDownloadSpreadsheet}
             disabled={downloading !== null}
-            className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-lg border border-input bg-card px-[18px] text-[15px] font-semibold text-ink transition-colors hover:bg-subtle-hover disabled:cursor-not-allowed disabled:opacity-60"
+            className={seededLinkButtonClass("secondary", "shrink-0")}
           >
             {downloading === "spreadsheet" ? "Preparing…" : "Download CSV"}
           </button>

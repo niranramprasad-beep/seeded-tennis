@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePlayer } from "@/lib/context/player-context";
+import { seededLinkButtonClass } from "@/components/seeded/ui/button";
 
 // The sample report's header CTA. A signed-in visitor already has an account
 // (22 Nov consult: the header offered them a sign-up), so they get a way
@@ -16,7 +17,7 @@ export function SampleReportCta() {
     return (
       <Link
         href={href}
-        className="inline-flex min-h-11 min-w-[212px] items-center justify-center rounded-lg border border-line bg-card px-[18px] font-sans text-[15px] font-semibold text-ink hover:bg-subtle-hover"
+        className={seededLinkButtonClass("secondary", "min-w-[212px]")}
       >
         {player.role === "parent" ? "Back to Family" : "Back to Today"}
       </Link>
@@ -25,7 +26,7 @@ export function SampleReportCta() {
   return (
     <Link
       href="/onboarding"
-      className="inline-flex min-h-11 min-w-[212px] items-center justify-center rounded-lg bg-grass px-[18px] font-sans text-[15px] font-semibold text-on-primary hover:bg-grass-600"
+      className={seededLinkButtonClass("primary", "min-w-[212px]")}
     >
       Get my free fit report
     </Link>

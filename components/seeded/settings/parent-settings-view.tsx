@@ -23,7 +23,7 @@ import { getText, postJson } from "@/lib/api-client";
 import { localDateKey } from "@/lib/time";
 import { downloadTextFile } from "@/lib/data/export-csv";
 import { slugify } from "@/lib/utils";
-import { SeededButton } from "@/components/seeded/ui/button";
+import { SeededButton, seededLinkButtonClass } from "@/components/seeded/ui/button";
 import type { SettingsSectionId } from "@/lib/settings-sections";
 import { SeededSettingsShell } from "./seeded-settings-shell";
 import { FromOnboardingNote } from "./from-onboarding-note";
@@ -366,7 +366,7 @@ function LinkedPlayersCard() {
                 {p.id === shown?.id ? (
                   <Link
                     href="/family/weekly-reports"
-                    className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-lg border border-input bg-card px-[18px] text-[15px] font-semibold text-ink transition-colors hover:bg-subtle-hover"
+                    className={seededLinkButtonClass("secondary", "shrink-0")}
                   >
                     View {first}&apos;s report
                   </Link>

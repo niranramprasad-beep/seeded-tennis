@@ -8,6 +8,7 @@ import { cn } from "@/lib/utils";
 import { SeededMark } from "@/components/seeded/icons";
 import { Drawer } from "@/components/ui/drawer";
 import { activeNavHref } from "@/lib/nav-active";
+import { seededLinkButtonClass } from "@/components/seeded/ui/button";
 
 type NavLink = { href: string; label: string };
 
@@ -135,7 +136,7 @@ export function SeededNav() {
             className={cn(
               "inline-flex items-center justify-center whitespace-nowrap text-[15px]",
               framedSignIn
-                ? "min-h-11 rounded-lg border border-input bg-card px-[18px] font-semibold text-ink hover:bg-subtle-hover"
+                ? seededLinkButtonClass("secondary")
                 : "min-h-6 text-ink hover:text-grass"
             )}
           >
