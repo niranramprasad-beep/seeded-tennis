@@ -14,6 +14,18 @@ Never edit or delete an older entry; correct it with a newer one.
 
 *(Entries after 2026-11-22 go here, newest first, above the snapshot.)*
 
+**2026-12-05 — Landing fit checker projects forward to the fall of college (Niran; branch `claude/landing-fit-projection`; no migration).**
+Before: 6.0, class of 2029 saw the zero sentence for men's ("None of our 108
+men's programs are in range at 6.00 yet") and, for women's, counts at the
+fit report's summer-2028 estimate (7.5, at 0.75 a year) with no word on
+where the player could be by college. Now the card runs `classifySchoolFit`
+(through `buildFitReport`'s today view) at today's rating and at a landing-only
+projection to August 1 of the grad year (1.25 a year, cap 13.0, one decimal),
+shows both sets of counts, the nearest teams at the projection, the
+assumption sentence, and, when nothing is in range, the closest teams by gap
+with a counted "mostly Division 1" note. `lib/landing-fit.ts` + test;
+`lib/honest-zero-state.test.ts` now pins the new card.
+
 **2026-12-06 — The team-number lockdown finished: 059 and 060 on production (Niran; branch `claude/roster-line-whole-number`; migrations 059 and 060 on staging and production).**
 059 (revoke `team_ranges.low/middle/high/mean` from `anon`/`authenticated`)
 went on staging after PR #113 merged and on production at 00:16 UTC once it

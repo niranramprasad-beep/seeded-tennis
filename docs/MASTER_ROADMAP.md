@@ -17,6 +17,16 @@ Status lines are claims about live systems. Re-check the source each one names.
 
 ## Status (2026-12-05)
 
+- **Landing fit checker projects to college (2026-12-05, Niran):** the
+  home page card shows two answers from the one fit rule: "Today (6.00)" and
+  "By fall 2029 (projected 9.3)", each with its four counts, the nearest
+  teams at the projection, and "Projection assumes you gain 1.25 UTR a year.
+  That is an assumption, not a promise." (`lib/landing-fit.ts`: current +
+  1.25 × years to August 1 of the grad year, cap 13.0, one decimal). With
+  nothing in range by fall it lists the closest teams by gap and says the list
+  is mostly Division 1 (counted). Landing page only: the fit report and the
+  signed-in app still judge the summer-before-senior-year estimate, so the
+  card's button names no count. Guard: `lib/landing-fit.test.ts`.
 - **Exact team numbers leave no page (2026-12-05, Niran):** the catalog
   every page is built from carries a checked team's floor, middle and top as
   WHOLE numbers only (`lib/catalog/merge.ts`), `avgRosterUTR` is the exact
