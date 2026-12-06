@@ -29,6 +29,7 @@ with their tests. `LandingProjection.shown` (one decimal, never below today's
 rating) is what the card prints and what the fit rule judges: judging the
 unrounded value let "projected 10.2" sit beside a 10.18 team marked Good match.
 D1: `/` no longer takes the pre-session app frame (components/layout/app-shell.tsx `appFrameBeforeSession`). Reproduced on production with a saved-session key and scripts held back: main margin 248px, hero 1910px of a 2168px window, no header; after, margin 0 and the hero the full width.
+D9: the CSP allows the Vercel toolbar hosts (script, connect, img, frame, style, font). Confirmed in Niran's browser: feedback.js present on /pricing and /schools, blocked (status 0) by script-src. The other error seen there once, "Invalid Refresh Token", was a dead saved session; supabase-js cleared it on that load.
 
 **2026-12-06 — Landing projection: the final rule (Niran; branch `claude/landing-projection-rule`; no migration).**
 `projectLandingUtr` (lib/landing-fit.ts) replaced current + 1.25 a year, cap
