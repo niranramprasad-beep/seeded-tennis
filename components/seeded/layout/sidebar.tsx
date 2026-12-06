@@ -187,7 +187,14 @@ export function SeededSidebar() {
           </button>
         </div>
 
-        <nav className="min-h-0 flex-1 overflow-y-auto px-3 py-4" aria-label="App">
+        {/* Collapsed, the nav's scrollbar (on a short screen, with classic
+            scrollbars) took 10px from the right and pulled every icon 5px
+            left of the logo's centre line. Reserving the gutter on both
+            edges keeps the icons centred under it (2026-12-05). */}
+        <nav
+          className={cn("min-h-0 flex-1 overflow-y-auto px-3 py-4", collapsed && "[scrollbar-gutter:stable_both-edges]")}
+          aria-label="App"
+        >
           <ul className="space-y-0.5">
             {navLinks.map((l) => (
               <li key={l.href}>

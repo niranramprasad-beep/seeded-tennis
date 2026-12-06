@@ -42,7 +42,7 @@ import { DataNote } from "@/components/seeded/ui/data-note";
 import { PARENT_FIT_BASIS_LINE } from "@/lib/parent-fit-basis";
 import { SchoolMark } from "@/components/seeded/ui/school-mark";
 import { PILL_COLUMN_PX, PILL_COLUMN_WIDTH, Pill } from "@/components/seeded/ui/pill";
-import { EmptyCell, NumText } from "@/components/seeded/ui/num";
+import { EmptyCell, Num, NUM_CLASS, NumText } from "@/components/seeded/ui/num";
 import { RangeBar } from "@/components/seeded/ui/range-bar";
 import { StarButton } from "@/components/seeded/ui/star-button";
 import { Toast } from "@/components/seeded/ui/toast";
@@ -753,7 +753,7 @@ export function SeededSchoolsBrowser({
               remembered "nofit"/"prompt" shape): holding four chips that
               never arrive was then the shift (CLS 0.08 at 375, pb1/pb4). */}
           {(!sessionChecked || (awaitingShape === "fit" && !counts)) &&
-            FILTER_BANDS.map((band) => `${FIT_BAND_LABEL[band]} 00`).map((label) => (
+            FILTER_BANDS.map((band) => FIT_BAND_LABEL[band]).map((label) => (
               <span key={label} aria-hidden className="contents">
                 <Pill
                   tone="neutral"
@@ -763,7 +763,7 @@ export function SeededSchoolsBrowser({
                     !sessionChecked && "pre-session-only pre-session-bands"
                   )}
                 >
-                  {label}
+                  {label} <Num>00</Num>
                 </Pill>
               </span>
             ))}
@@ -775,13 +775,13 @@ export function SeededSchoolsBrowser({
               {FILTER_BANDS.map((band) => (
                 <ChipButton key={band} active={chip === band} onClick={() => setChip(band)} band={band}>
                   <FitBandIcon band={band} />
-                  {FIT_BAND_LABEL[band]} {band === "out-of-range" ? counts.outOfRange : counts[band]}
+                  {FIT_BAND_LABEL[band]} <Num>{band === "out-of-range" ? counts.outOfRange : counts[band]}</Num>
                 </ChipButton>
               ))}
             </>
           )}
           <ChipButton active={chip === "saved"} onClick={() => setChip("saved")} variant="plain">
-            Saved {savedSlugs.size}
+            Saved <Num>{savedSlugs.size}</Num>
           </ChipButton>
         </div>
         {/* One toolbar (docs/LAYOUT_RULES.md): team, filters and sort sit on
@@ -1018,7 +1018,7 @@ export function SeededSchoolsBrowser({
                         // Mockup 03: the check date as plain text, not a
                         // pill — the pills were different widths and the
                         // longer one was cut off at the table edge.
-                        <span className="whitespace-nowrap font-mono text-sm text-stone" title={`Roster ${dataVerificationChip(s).label.toLowerCase()}`}>
+                        <span className={cn("whitespace-nowrap text-sm text-stone", NUM_CLASS)} title={`Roster ${dataVerificationChip(s).label.toLowerCase()}`}>
                           {formatIsoDate(s.utrRange.sourceDate).split(",")[0]}
                         </span>
                       ) : (

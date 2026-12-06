@@ -14,6 +14,18 @@ Never edit or delete an older entry; correct it with a newer one.
 
 *(Entries after 2026-11-22 go here, newest first, above the snapshot.)*
 
+**2026-12-05 — Alignment: tabular Schools numbers, collapsed sidebar centre line (Niran; branch `claude/alignment`; no migration).**
+A computed-style sweep of /schools at 390 and 1440 found the band and Saved
+chip counts, the roster check date (`font-mono` without `tabular-nums`), the
+conference counts and the "N seniors on the … roster" lines in proportional
+figures; they now go through `Num` / `NumText`. The collapsed sidebar's logo
+was already centred (2026-11-29), but on a short screen with classic
+scrollbars the nav's 10px scrollbar pulled its icons to x=32.5 against the
+logo's 37.5; the collapsed nav now reserves the gutter on both edges.
+Fit labels: one order, wording and colour map everywhere (the Long shot
+filter chip's dark "on" state is a selection state, kept).
+`lib/alignment-rules.test.ts`.
+
 **2026-12-05 — Scrolling checked; two fixes (Niran; branch `claude/scroll-fixes`; no migration).**
 Measured on `next dev`: no page is wider than the screen at 390, 768 or 1440
 (12 public pages), there are no scroll areas inside the page, and scrolling
