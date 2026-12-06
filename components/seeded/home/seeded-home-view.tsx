@@ -97,8 +97,10 @@ function Hero({ schools, renderedAt, projectionCaps }: { schools: SchoolLite[]; 
             card grew (two fit blocks, 2026-12-05) and put it below the fold
             on a 1440 × 900 screen, where it is paused and nobody sees it.
             Here it is always in the first screen, never over text or a
-            control, and in the server HTML, so nothing shifts. */}
-        <HeroBall className="pointer-events-none ml-[55%] mt-8 hidden w-10 lg:block" />
+            control, and in the server HTML, so nothing shifts. 64px under
+            the copy, not 32: the entrance hops 45px up as it rolls in from
+            the left, and at 32 it crossed "Free · no card" (2026-12-06). */}
+        <HeroBall className="pointer-events-none ml-[55%] mt-16 hidden w-10 lg:block" />
       </div>
       <div className="hidden min-w-0 flex-[0.95_1_440px] lg:block">
         <FitCalculatorCard schools={schools} renderedAt={renderedAt} projectionCaps={projectionCaps} />
