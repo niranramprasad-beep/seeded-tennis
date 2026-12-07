@@ -42,7 +42,7 @@ function SeededParents() {
   // the gradient pill and glass buttons, 24px bento cards and gradient icon
   // tiles were the pre-redesign style. One green button, equal cards.
   return (
-    <div className="seeded-section-y mx-auto max-w-[1200px] px-6">
+    <div className="seeded-section-y mx-auto max-w-content px-6">
       <Reveal className="seeded-section-head max-w-3xl">
         <p className="seeded-eyebrow">For parents</p>
         <h1 className="text-balance font-seeded text-[40px] font-bold leading-[1.08] tracking-[-0.02em] text-ink sm:text-5xl">

@@ -39,7 +39,7 @@ function SeededHowItWorks() {
   // the pre-redesign glass/gradient styling: a gradient pill button,
   // gradient numerals and a bento of uneven cards.
   return (
-    <div className="seeded-section-y mx-auto max-w-[1200px] px-6">
+    <div className="seeded-section-y mx-auto max-w-content px-6">
       <Reveal className="seeded-section-head max-w-3xl">
         <p className="seeded-eyebrow">How it works</p>
         <h1 className="text-balance font-seeded text-[40px] font-bold leading-[1.08] tracking-[-0.02em] text-ink sm:text-5xl">

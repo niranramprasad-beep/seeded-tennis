@@ -99,7 +99,7 @@ export function SeededNav() {
   if (LOGO_ONLY_ROUTES.includes(pathname)) {
     return (
       <header className="border-b border-line bg-cream">
-        <div className="mx-auto flex max-w-[1200px] items-center px-6 py-3.5">
+        <div className="mx-auto flex max-w-content items-center px-6 py-3.5">
           <SeededLogo />
         </div>
       </header>
@@ -110,7 +110,7 @@ export function SeededNav() {
     <header className="border-b border-line bg-cream">
       <nav
         aria-label="Main"
-        className="mx-auto flex max-w-[1200px] flex-nowrap items-center gap-5 px-6 py-3.5 xl:gap-6"
+        className="mx-auto flex max-w-content flex-nowrap items-center gap-5 px-6 py-3.5 xl:gap-6"
       >
         <SeededLogo />
 
