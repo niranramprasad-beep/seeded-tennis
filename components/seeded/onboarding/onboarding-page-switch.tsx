@@ -10,6 +10,7 @@ import { loadMyBirthYear } from "@/lib/db/account";
 import { SETTINGS_FROM_ONBOARDING_HREF } from "@/lib/settings-sections";
 import { AuthGate } from "@/components/shared/auth-gate";
 import { SeededDiagnosticOnboarding } from "@/components/seeded/onboarding/diagnostic/diagnostic-flow";
+import type { ProjectionCaps } from "@/lib/projection-rule";
 
 // /onboarding, for every visitor (PR D, D2).
 //
@@ -35,10 +36,12 @@ export function OnboardingPageSwitch({
   schools,
   initialAnswers,
   prefilled,
+  projectionCaps,
 }: {
   schools: SchoolLite[];
   initialAnswers?: DiagnosticAnswers;
   prefilled?: number[];
+  projectionCaps: ProjectionCaps;
 }) {
   const { isAuthed, hydrated, player } = usePlayer();
   const router = useRouter();
@@ -59,7 +62,14 @@ export function OnboardingPageSwitch({
   }, [arrival, router]);
 
   if (arrival === null || arrival === "signed-out") {
-    return <SeededDiagnosticOnboarding schools={schools} initialAnswers={initialAnswers} prefilled={prefilled} />;
+    return (
+      <SeededDiagnosticOnboarding
+        schools={schools}
+        initialAnswers={initialAnswers}
+        prefilled={prefilled}
+        projectionCaps={projectionCaps}
+      />
+    );
   }
   if (arrival === "onboarded") return <Waiting />;
 
@@ -67,7 +77,12 @@ export function OnboardingPageSwitch({
   // parent's consent gets ConsentPendingScreen (it could save nothing).
   return (
     <AuthGate>
-      <SignedInDiagnostic schools={schools} initialAnswers={initialAnswers} prefilled={prefilled} />
+      <SignedInDiagnostic
+        schools={schools}
+        initialAnswers={initialAnswers}
+        prefilled={prefilled}
+        projectionCaps={projectionCaps}
+      />
     </AuthGate>
   );
 }
@@ -76,10 +91,12 @@ function SignedInDiagnostic({
   schools,
   initialAnswers,
   prefilled,
+  projectionCaps,
 }: {
   schools: SchoolLite[];
   initialAnswers?: DiagnosticAnswers;
   prefilled?: number[];
+  projectionCaps: ProjectionCaps;
 }) {
   const { player } = usePlayer();
   // undefined = still loading; null = no birth year on file.
@@ -104,6 +121,7 @@ function SignedInDiagnostic({
       schools={schools}
       initialAnswers={start.answers}
       prefilled={start.prefilled}
+      projectionCaps={projectionCaps}
       signedIn
     />
   );

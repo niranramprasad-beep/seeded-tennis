@@ -10,17 +10,24 @@ import {
   diagnosticValues,
   type DiagnosticAnswers,
 } from "./onboarding/diagnostic";
+import { projectUtr } from "./projection-rule";
 import type { SchoolLite } from "./types";
 
-// ONE NUMBER BEFORE AND AFTER SIGN-UP (docs/DECISIONS.md, 2026-11-18).
+// WHAT SIGN-UP CARRIES FROM THE QUIZ INTO THE APP.
 //
-// The onboarding diagnostic shows a "Projected UTR, summer before senior
-// year". Sign-up then saves the answers: the profile's current_utr and one
-// dated utr_entries row per rating (lib/onboarding/save-diagnostic.ts). The
-// signed-in app's fit report reads those rows back (useFitReport →
-// utrHistoryFromEntries → buildFitReport). For the same moment, the two
-// numbers must be identical — this simulates the saved rows exactly as the
-// save path builds them and the app reads them.
+// Until 2026-12-06 the quiz's projection was the signed-in app's own rule
+// (DECISIONS 2026-11-18). Since then the quiz uses THE public projection rule
+// (lib/projection-rule.ts, Niran's brief of 2026-12-06): the same number as
+// the home page fit card and the Schools page form, with past ratings as
+// context only. The signed-in app keeps its own estimate (recruitingTimeUtr,
+// which does read the logged pace), so the two can differ after sign-up; that
+// is recorded in docs/MASTER_ROADMAP.md as an open question.
+//
+// What must still hold: sign-up saves the answers exactly (the profile's
+// current_utr and one dated utr_entries row per rating,
+// lib/onboarding/save-diagnostic.ts), the app reads them back as the same
+// rating and the same 12-month history in every time zone, and the quiz's
+// own report judges at the number its card prints.
 
 const SCHOOLS = [
   { slug: "a", minCompetitiveUTR: 12.4, avgRosterUTR: 13.6 },
@@ -86,7 +93,7 @@ function diagnosticFor(a: DiagnosticAnswers, now: Date) {
   return { card: diagnosticProjection(input)!, built: buildDiagnosticFitReport({ ...input, schools: SCHOOLS })! };
 }
 
-describe("the onboarding summer number is the app's summer number after sign-up", () => {
+describe("the quiz's number, and what sign-up carries into the app", () => {
   for (const [what, patch] of CASES) {
     for (const [when, now] of MOMENTS) {
       if (patch.gradYear === 2027 && now.getFullYear() === 2028) continue; // graduated
@@ -94,28 +101,34 @@ describe("the onboarding summer number is the app's summer number after sign-up"
         const a = answers(patch);
         const { card, built } = diagnosticFor(a, now);
         const app = appReportAfterSaving(a, now)!;
-        // The card, the diagnostic's own report and the app agree…
+        // The quiz's report judges at the number its card prints…
         expect(built.report.utr.value).toBe(card.value);
-        expect(app.utr.value).toBe(card.value);
-        // …on the rule that produced it and the sentence beside it.
-        expect(app.utr.source).toBe(card.recruiting.source);
-        expect(app.utr.assumption).toBe(card.recruiting.assumption);
-        expect(app.utr.low).toBe(card.recruiting.low);
-        expect(app.utr.high).toBe(card.recruiting.high);
+        // …which is the one public rule, past ratings or not.
+        const rule = projectUtr({
+          currentUtr: card.todayUtr,
+          graduationYear: a.gradYear!,
+          gender: a.gender!,
+          today: now,
+          cap: null,
+        })!;
+        expect(card.value).toBe(rule.shown);
+        // The app starts from the same rating today, aimed at the same summer.
         expect(app.utr.year).toBe(card.targetYear);
+        if (card.basis === "summer-started") expect(app.utr.value).toBe(card.todayUtr);
       });
     }
   }
 
-  it("the cases cover every branch of the rule", () => {
+  it("the cases cover both branches of the rule", () => {
     const now = MOMENTS[0][1];
     const sources = new Set(CASES.map(([, p]) => diagnosticFor(answers(p), now).card.basis));
-    expect([...sources].sort()).toEqual(["logged-pace", "summer-started", "typical-growth"]);
+    expect([...sources].sort()).toEqual(["projection-rule", "summer-started"]);
   });
 
   // Time zones: the saved rows are date-only strings and the app parses them
   // as LOCAL days. Run the real modules in a child `node` per zone (a worker
-  // cannot change its own TZ) and compare the two numbers there.
+  // cannot change its own TZ): the app must read a 12-month history, and the
+  // quiz's number must not move with the zone.
   const probe = buildSync({
     stdin: {
       contents: `
@@ -157,7 +170,7 @@ describe("the onboarding summer number is the app's summer number after sign-up"
       expect(out.offset, "the child really ran in this zone").toBe(offset);
       expect(out.source).toBe("logged-pace");
       expect(out.months).toBe(12);
-      expect(out.app).toBe(out.card);
+      expect(out.card).toBe(10.8);
     });
   }
 });

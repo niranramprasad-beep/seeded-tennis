@@ -41,6 +41,7 @@ import { DiagnosticSaveForm } from "./diagnostic-save";
 import { SignedInDiagnosticSave } from "./diagnostic-save-signed-in";
 import { DiagnosticFitReport } from "@/components/seeded/onboarding/seeded-pre-auth-onboarding";
 import { cn } from "@/lib/utils";
+import type { ProjectionCaps } from "@/lib/projection-rule";
 
 // Board 20 — the premium diagnostic. One question per screen, about 90
 // seconds, then a result, a fit report and a way to keep it.
@@ -58,8 +59,11 @@ export function SeededDiagnosticOnboarding({
   initialAnswers = EMPTY_ANSWERS,
   prefilled = [],
   signedIn = false,
+  projectionCaps,
 }: {
   schools: SchoolLite[];
+  /** THE public projection's caps (lib/projection-rule.ts), from the server. */
+  projectionCaps: ProjectionCaps;
   initialAnswers?: DiagnosticAnswers;
   prefilled?: number[];
   /** A signed-in player who has not finished onboarding (D2). The role is
@@ -87,9 +91,10 @@ export function SeededDiagnosticOnboarding({
             yearAgoUtr: values.utrYearAgo,
             graduationYear: values.gradYear,
             gender: values.gender,
+            cap: projectionCaps[values.gender === "male" ? "men" : "women"],
           })
         : null,
-    [values.utrToday, values.utrSixMonthsAgo, values.utrYearAgo, values.gradYear, values.gender]
+    [values.utrToday, values.utrSixMonthsAgo, values.utrYearAgo, values.gradYear, values.gender, projectionCaps]
   );
 
   // Focus the new question's heading so a screen reader announces it and a
@@ -146,6 +151,7 @@ export function SeededDiagnosticOnboarding({
     return (
       <DiagnosticFitReport
         schools={schools}
+        projectionCaps={projectionCaps}
         answers={answers}
         signedIn={signedIn}
         onEdit={() => {
