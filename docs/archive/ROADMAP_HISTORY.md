@@ -14,6 +14,18 @@ Never edit or delete an older entry; correct it with a newer one.
 
 *(Entries after 2026-11-22 go here, newest first, above the snapshot.)*
 
+**2026-12-06 — one public projection rule (claude/one-projection-rule; no migration).**
+The home fit card, the quiz's side panel and its fit report now project with
+`projectUtr` (`lib/projection-rule.ts`): a gain that shrinks as the rating
+rises (women 70% of men's, at least 0.35), stepped a year at a time to
+August 1 of the year before graduation, capped at the highest whole-number
+team top + 1 per gender, never below today. Past ratings are context only.
+The fit engine's diagnostic (`lib/fit/diagnostic.ts`) changed on purpose, so
+`lib/fit/__split-manifest.json` was re-recorded with
+`FIT_SPLIT_MANIFEST_FROM=engine`. The signed-in estimate is unchanged; the
+quiz and the app can now give different numbers after sign-up (open, in
+MASTER_ROADMAP).
+
 **2026-12-06 — UI round 3 (Niran; branch `claude/ui-round-3`; no migration).**
 Found while re-checking the earlier runs signed in on staging: the Plan page
 scrolled sideways at 320 and 390 (the closest-schools gap sentence would not
