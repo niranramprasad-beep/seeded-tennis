@@ -54,7 +54,7 @@ describe("landAfterOAuth (Google sign-in shows the signed-in header without a re
 
   it("is what the callback uses — the callback never navigates a returning user without beginSession", () => {
     const src = readFileSync(join(__dirname, "oauth-callback.tsx"), "utf8");
-    expect(src).toMatch(/landAfterOAuth\(\s*\{\s*loadPlayer:\s*getCurrentPlayer,\s*beginSession\s*\}/);
+    expect(src).toMatch(/landAfterSignIn\(\s*\{\s*loadPlayer:\s*getCurrentPlayer,\s*beginSession,/);
     expect(src).not.toMatch(/hasSeededProfile/);
     expect(src).not.toMatch(/\?\?\s*"\/today"/);
   });
@@ -72,6 +72,6 @@ describe("landAfterOAuth (Google sign-in shows the signed-in header without a re
   it("/auth/complete starts the session for someone who already has a profile", () => {
     const src = readFileSync(join(__dirname, "complete-oauth-signup.tsx"), "utf8");
     expect(src).not.toMatch(/hasSeededProfile\(\)\)\s*return router\.replace/);
-    expect(src).toMatch(/beginSession\(existing\)/);
+    expect(src).toMatch(/loadPlayer: async \(\) => existing,\s*beginSession,/);
   });
 });
