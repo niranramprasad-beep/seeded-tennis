@@ -157,3 +157,34 @@ describe("landAfterSignIn carries the route out in the right order", () => {
     expect(beginSession).not.toHaveBeenCalled();
   });
 });
+
+describe("every sign-in path starts the session before it navigates", () => {
+  const read = (...p: string[]) => readFileSync(join(__dirname, "..", "..", ...p), "utf8");
+
+  it("/auth/complete starts the session as soon as the profile exists (the 2026-12-06 bug)", () => {
+    const src = read("components", "auth", "complete-oauth-signup.tsx");
+    const afterCreate = src.slice(src.indexOf("const result = await completeOAuthProfile("));
+    const begin = afterCreate.indexOf("beginSession(created)");
+    expect(begin).toBeGreaterThan(-1);
+    // Before any navigation that follows the profile write.
+    expect(begin).toBeLessThan(afterCreate.indexOf("router.replace("));
+  });
+
+  it("the callback, /auth/complete and /login all land through landAfterSignIn", () => {
+    for (const f of ["oauth-callback.tsx", "complete-oauth-signup.tsx", "login-form.tsx"]) {
+      expect(read("components", "auth", f), f).toMatch(/landAfterSignIn\(/);
+    }
+  });
+
+  it("signUp() refuses to run with a live session", () => {
+    const src = read("lib", "auth.ts");
+    const body = src.slice(src.indexOf("export async function signUp("), src.indexOf("const res = await supa.auth.signUp("));
+    expect(body).toMatch(/auth\.getSession\(\)/);
+    expect(body).toMatch(/alreadySignedIn: true/);
+  });
+
+  it("AuthGate sends a session with no profile to finish it, not to /login", () => {
+    const src = read("components", "shared", "auth-gate.tsx");
+    expect(src).toMatch(/if \(!isAuthed && userId\) \{\s*\/\/[^]*?OAUTH_COMPLETE_PATH/);
+  });
+});
