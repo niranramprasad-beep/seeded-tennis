@@ -209,7 +209,7 @@ describe("the screens render through these functions", () => {
     expect(src).toMatch(/\{LANDING_PROJECTION_NOTE\}/);
     expect(src).toMatch(/\{coverageNote && /);
     // The button names no count: the report it opens judges another date.
-    expect(src).toMatch(/\{heroButtonLabel\("Get my full fit report", touched\)\}/);
+    expect(src).toMatch(/>\s*Get my full fit report\s*</);
     expect(src).not.toMatch(/See my \{/);
     expect(src).not.toMatch(/buildFitReport|classifySchoolFit/);
   });
@@ -233,15 +233,20 @@ describe("the screens render through these functions", () => {
     // copy must say both. Since Niran, 2026-11-30 that number is the team
     // AVERAGE (the one fit is judged on), no longer "the range".
     const home = readableSource("components/seeded/home/seeded-home-view.tsx");
-    // Landing overhaul (2026-11-22): the desktop subhead uses the mobile
-    // wording, so both lines carry the roster qualifier and a counted N —
-    // never "real rosters" or a typed number.
-    const SUBHEAD = (count: string) =>
-      new RegExp(
-        `Your UTR against the team average for \\{${count}\\} college teams . a hand-checked roster's where we\\s+have one, our estimate where we don.t . each one a Safe bet, Good match, Stretch or Long shot\\.`
-      );
-    expect(home).toMatch(SUBHEAD("teamCount"));
-    expect(home).toMatch(SUBHEAD("schools\\.length"));
+    // Niran, 2026-12-06: one hero paragraph, said once (HeroLine) and shown
+    // in both the phone and desktop heroes, with a counted N — never "real
+    // rosters" or a typed number. The roster qualifier sits in the trust
+    // strip directly under the hero, and every team line says "est." or
+    // "avg" (schoolsListTeamLine).
+    expect(home).toMatch(
+      /See how your UTR compares with the team average at \{teamCount\} college teams\. Every team gets a plain label:\s+Safe bet, Good match, Stretch or Long shot\./
+    );
+    // JSX tags read as nothing in readableSource, so the two uses are
+    // checked on the code itself.
+    const homeCode = codeOnly("components/seeded/home/seeded-home-view.tsx");
+    expect(homeCode.match(/<HeroLine teamCount=\{/g)).toHaveLength(2);
+    expect(homeCode).toMatch(/<HeroLine teamCount=\{schools\.length\} \/>/);
+    expect(home).toMatch(/A hand-checked roster where we have one, our estimate elsewhere\./);
     expect(home).not.toMatch(/against the range for|real rosters|\d+ college teams/);
     expect(home).toMatch(/Takes about 90 seconds\./);
     const page = readFileSync("app/page.tsx", "utf8");

@@ -2,8 +2,8 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { heroButtonLabel, heroOutputNote, onboardingQueryFor, type CalculatorField } from "@/lib/home-calculator";
-import { Check, ChevronDown, Mail, Route, Trophy } from "lucide-react";
+import { onboardingQueryFor } from "@/lib/home-calculator";
+import { CalendarDays, Check, ChevronDown, Clock, Mail, Route, School, TrendingUp, Trophy, UserRound } from "lucide-react";
 import { FREE_TIER_TARGET_SCHOOL_LIMIT, type Gender, type SchoolLite } from "@/lib/types";
 import { getCurrentSchoolYear } from "@/lib/time";
 import { isUsableUtr } from "@/lib/fit";
@@ -16,17 +16,15 @@ import {
   landingFit,
   type LandingFitResult,
 } from "@/lib/landing-fit";
-import { EstimateChip } from "@/components/seeded/ui/data-note";
-import { ChangeFigure } from "@/components/seeded/ui/change-figure";
 import { FIT_BAND_LABEL, FIT_BAND_ORDER, FIT_BAND_RULE, FIT_BAND_TONE, FitBadge, FitBandIcon } from "@/components/seeded/ui/fit-badge";
 import { NumText } from "@/components/seeded/ui/num";
-import { utrChange } from "@/lib/utr-percent";
 import { cn } from "@/lib/utils";
 import { Pill } from "@/components/seeded/ui/pill";
 import { Reveal } from "@/components/shared/reveal";
 import { seededCardHeading, seededSectionHeading } from "@/components/seeded/ui/heading";
-import { CourtBackdrop, CourtCorner, CourtDivider, TennisBall } from "@/components/seeded/court";
-import { HeroBall } from "./hero-ball";
+import { CourtBackdrop, CourtDivider, TennisBall } from "@/components/seeded/court";
+import { NetBall } from "./net-ball";
+import { SeededMark } from "@/components/seeded/icons";
 import { seededLinkButtonClass } from "@/components/seeded/ui/button";
 
 /** The landing projection's cap per gender: whole numbers, worked out on
@@ -51,7 +49,9 @@ export function SeededHomeView({
   projectionCaps: LandingCaps;
 }) {
   return (
-    <div className="text-ink">
+    // Body text 17px on the landing page (Niran, 2026-12-06): every
+    // paragraph without its own size inherits it.
+    <div className="text-[17px] text-ink">
       <Hero schools={schools} renderedAt={renderedAt} projectionCaps={projectionCaps} />
       <TrustStrip />
       <WhatItDoes />
@@ -68,12 +68,20 @@ export function SeededHomeView({
 
 // Design polish round 2 (Figma 06): the hero sits on a hard court — fixed
 // court green (--c-court, the same in light and dark) with Codex's to-scale
-// court lines, white copy, and a bouncing ball in the empty band under the
-// calculator card.
+// court lines and white copy. Niran, 2026-12-06: the lines live ONLY in this
+// hero, at low contrast, and are masked out behind the copy and the fit card
+// (COURT_MASK); the fragments further down the page and the hero's bouncing
+// ball are gone. One main action: the filled button; "Check a tournament" is
+// a plain link under it.
 const COURT_PRIMARY_CTA =
   "inline-flex min-h-[52px] items-center justify-center rounded-lg bg-[rgb(var(--c-court-text))] px-6 font-sans text-base font-semibold text-[rgb(var(--c-court))] transition-[background-color,transform] duration-150 hover:bg-[rgb(var(--c-court-text)/0.9)] active:translate-y-px active:bg-[rgb(var(--c-court-text)/0.8)] motion-reduce:active:translate-y-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--c-court-text))] focus-visible:ring-offset-2 focus-visible:ring-offset-[rgb(var(--c-court))]";
-const COURT_SECONDARY_CTA =
-  "inline-flex min-h-[52px] items-center justify-center rounded-lg border-[1.5px] border-[rgb(var(--c-court-text)/0.6)] px-6 font-sans text-base font-semibold text-[rgb(var(--c-court-text))] transition-[background-color,transform] duration-150 hover:bg-[rgb(var(--c-court-text)/0.1)] active:translate-y-px active:bg-[rgb(var(--c-court-text)/0.18)] motion-reduce:active:translate-y-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--c-court-text))] focus-visible:ring-offset-2 focus-visible:ring-offset-[rgb(var(--c-court))]";
+/** The court lines' colour: white at 14% on court green (28% until
+ *  2026-12-06, when they competed with the copy). */
+const COURT_LINES = "text-[rgb(var(--c-court-text)/0.14)]";
+/** A soft patch of plain court green behind text or a card, so the court
+ *  lines fade out before they reach it. Sits between the lines (-z-10) and
+ *  the content. */
+const COURT_MASK = "pointer-events-none absolute -z-[5] rounded-[40px] bg-[rgb(var(--c-court))] blur-2xl";
 
 function Hero({ schools, renderedAt, projectionCaps }: { schools: SchoolLite[]; renderedAt: string; projectionCaps: LandingCaps }) {
   return (
@@ -82,27 +90,20 @@ function Hero({ schools, renderedAt, projectionCaps }: { schools: SchoolLite[]; 
           cropped to its centre and the centre/service lines ran through the
           headline (Herdy, 22 Nov), so there the court sits only behind the
           calculator card — see the mobile branch below. */}
-      <CourtBackdrop className="pointer-events-none absolute inset-0 -z-10 hidden h-full w-full text-[rgb(var(--c-court-text)/0.28)] lg:block" />
-    <div className="mx-auto max-w-[1200px] px-6 pb-10 pt-10 md:pb-14 lg:flex lg:flex-wrap lg:items-center lg:gap-12 lg:pb-16 lg:pt-18">
+      <CourtBackdrop className={cn("pointer-events-none absolute inset-0 -z-10 hidden h-full w-full lg:block", COURT_LINES)} />
+    <div className="mx-auto max-w-content px-6 pb-10 pt-10 md:pb-14 lg:flex lg:flex-wrap lg:items-center lg:gap-12 lg:pb-16 lg:pt-18">
       {/* Desktop: two-column, left copy / right live calculator. The left
           column is on screen at every width because it holds the page's ONE
           <h1> (34px on phones, 56px from lg): the phone and desktop heroes
           each used to carry their own, so the page had two (BUG-012).
           Below lg only the heading shows here; the phone's subhead and card
           follow in the block below. */}
-      <div className="min-w-0 lg:flex-[1.05_1_480px]">
+      <div className="relative min-w-0 lg:flex-[1.05_1_480px]">
+        <span aria-hidden className={cn(COURT_MASK, "-inset-6")} />
         <HeroCopy teamCount={schools.length} />
-        {/* The bouncing ball, in the empty court under the copy. It sat
-            at the bottom of the hero, under the calculator card, until the
-            card grew (two fit blocks, 2026-12-05) and put it below the fold
-            on a 1440 × 900 screen, where it is paused and nobody sees it.
-            Here it is always in the first screen, never over text or a
-            control, and in the server HTML, so nothing shifts. 64px under
-            the copy, not 32: the entrance hops 45px up as it rolls in from
-            the left, and at 32 it crossed "Free · no card" (2026-12-06). */}
-        <HeroBall className="pointer-events-none ml-[55%] mt-16 hidden w-10 lg:block" />
       </div>
-      <div className="hidden min-w-0 flex-[0.95_1_440px] lg:block">
+      <div className="relative hidden min-w-0 flex-[0.95_1_440px] lg:block">
+        <span aria-hidden className={cn(COURT_MASK, "-inset-8")} />
         <FitCalculatorCard schools={schools} renderedAt={renderedAt} projectionCaps={projectionCaps} />
       </div>
 
@@ -112,24 +113,40 @@ function Hero({ schools, renderedAt, projectionCaps }: { schools: SchoolLite[]; 
       <div className="mt-4 flex flex-col gap-4 lg:hidden">
         {/* A-035: says what the comparison is against — our estimated
             range — and how many teams, counted from the catalogue. */}
-        <p className="text-base leading-[1.5] text-[rgb(var(--c-court-text)/0.85)]">
-          Your UTR against the team average for {schools.length} college teams &mdash; a hand-checked roster&apos;s where we
-          have one, our estimate where we don&apos;t &mdash; each one a Safe bet, Good match, Stretch or Long shot.
+        <p className="text-[17px] leading-[1.5] text-[rgb(var(--c-court-text)/0.9)]">
+          <HeroLine teamCount={schools.length} />
         </p>
         {/* The card sits ON the court: the lines start just above it and
             spill out around its edges, so the copy above stays on plain
             court green. */}
         <div className="relative mt-2">
-          <CourtBackdrop className="pointer-events-none absolute -inset-x-6 -bottom-4 -top-10 -z-10 h-[calc(100%+3.5rem)] w-[calc(100%+3rem)] text-[rgb(var(--c-court-text)/0.28)]" />
+          <CourtBackdrop
+            className={cn(
+              "pointer-events-none absolute -inset-x-6 -bottom-4 -top-10 -z-10 h-[calc(100%+3.5rem)] w-[calc(100%+3rem)]",
+              COURT_LINES
+            )}
+          />
+          <span aria-hidden className={cn(COURT_MASK, "-inset-4")} />
           <FitCalculatorCard schools={schools} renderedAt={renderedAt} projectionCaps={projectionCaps} mobile />
         </div>
-        <p className="mt-2 flex items-center justify-center gap-2 text-center text-xs text-[rgb(var(--c-court-text)/0.9)]">
+        <p className="mt-2 flex items-center justify-center gap-2 text-center text-[13px] text-[rgb(var(--c-court-text)/0.9)]">
           <TennisBall size={16} className="h-4 w-4 shrink-0" />
           Free · no card · Takes about 90 seconds.
         </p>
       </div>
     </div>
     </section>
+  );
+}
+
+/** The hero's one paragraph (Niran, 2026-12-06). The count is the
+ *  catalogue's own length, never a typed number (A-035). */
+function HeroLine({ teamCount }: { teamCount: number }) {
+  return (
+    <>
+      See how your UTR compares with the team average at {teamCount} college teams. Every team gets a plain label:
+      Safe bet, Good match, Stretch or Long shot.
+    </>
   );
 }
 
@@ -148,21 +165,21 @@ function HeroCopy({ teamCount }: { teamCount: number }) {
       {/* Shortened to the mobile line (COPY_CUTS, Figma 06). The roster
           qualifier from the spreadsheet sync (2026-11-22) and the
           catalogue-derived count stay (A-035). */}
-      <p className="mt-5 hidden max-w-[520px] text-lg leading-[1.55] text-[rgb(var(--c-court-text)/0.85)] lg:block">
-        Your UTR against the team average for {teamCount} college teams &mdash; a hand-checked roster&apos;s where we
-        have one, our estimate where we don&apos;t &mdash; each one a Safe bet, Good match, Stretch or Long shot.
+      <p className="mt-5 hidden max-w-[520px] text-lg leading-[1.55] text-[rgb(var(--c-court-text)/0.9)] lg:block">
+        <HeroLine teamCount={teamCount} />
       </p>
-      <div className="mt-7 hidden flex-wrap gap-3 lg:flex">
+      <div className="mt-7 hidden flex-col items-start gap-3 lg:flex">
         <Link href="/onboarding" className={COURT_PRIMARY_CTA}>
           Get my free fit report
         </Link>
-        <Link href="/tournament-fit" className={COURT_SECONDARY_CTA}>
-          Check a tournament
+        <p className="m-0 text-sm text-[rgb(var(--c-court-text)/0.9)]">Free · no card · Takes about 90 seconds.</p>
+        <Link
+          href="/tournament-fit"
+          className="inline-flex min-h-11 items-center text-[15px] font-semibold text-[rgb(var(--c-court-text))] underline decoration-[rgb(var(--c-court-text)/0.5)] underline-offset-4 hover:decoration-[rgb(var(--c-court-text))]"
+        >
+          Or check a tournament
         </Link>
       </div>
-      <p className="mt-4 hidden text-sm text-[rgb(var(--c-court-text)/0.9)] lg:block">
-        Free · no card · Takes about 90 seconds.
-      </p>
     </div>
   );
 }
@@ -198,16 +215,10 @@ function FitCalculatorCard({
   const [gradYear, setGradYear] = useState(() => gradYearOptions()[1] ?? getCurrentSchoolYear());
   const [gender, setGender] = useState<Gender>("women");
   const [gpa, setGpa] = useState("3.7");
-  // The starting values above are an EXAMPLE (the card says so) — they are
-  // not the visitor's. /onboarding treats every query value as an answer
-  // and skips that question, then saves it to the new account. So only a
-  // field the visitor actually changed travels: clicking straight through
-  // used to pre-answer onboarding with UTR 9.4, GPA 3.7, women's and a
-  // grad year Seeded picked — and the phone card, which has no GPA field,
-  // sent a GPA the visitor never saw.
-  const [touched, setTouched] = useState<ReadonlySet<CalculatorField>>(() => new Set());
-  const touch = (field: CalculatorField) =>
-    setTouched((prev) => (prev.has(field) ? prev : new Set(prev).add(field)));
+  // Niran, 2026-12-06: the card is a live tool, not an example. "Get my full
+  // fit report" carries every input the card SHOWS into the quiz, which
+  // fills those answers in (the visitor can go Back and change them). The
+  // phone card has no GPA field, so it sends no GPA (lib/home-calculator.ts).
 
   // The projection counts from today. The first render uses the page's own
   // render date so it matches the prerendered HTML (no hydration mismatch),
@@ -244,26 +255,23 @@ function FitCalculatorCard({
   );
   const prompt = result ? null : utrNum > 0 ? UTR_RANGE_NOTE : "Add a UTR to see your counts.";
 
-  const query = onboardingQueryFor({ utr, gradYear: String(gradYear), gender, gpa }, touched);
+  const query = onboardingQueryFor(
+    { utr, gradYear: String(gradYear), gender, gpa },
+    mobile ? ["utr", "gradYear", "gender"] : ["utr", "gradYear", "gender", "gpa"]
+  );
+  const reportHref = query ? `/onboarding?${query}` : "/onboarding";
 
   if (mobile) {
     return (
       <div className="flex flex-col gap-3 rounded-card border border-line bg-card p-4 text-ink shadow-card-lg">
-        {/* The same disclosure as the desktop card: these starting values
-            are an example, not the visitor's (and only fields they change
-            are sent on — lib/home-calculator.ts). */}
-        <p className="text-xs text-stone">
-          {touched.size === 0 ? "Example values. Change them to yours." : "Only the values you change go to your fit report."}
-        </p>
         <div className="grid grid-cols-2 gap-2.5">
           <MiniField label="UTR">
             <input
               value={utr}
               onChange={(e) => {
                 setUtr(e.target.value);
-                touch("utr");
               }}
-              className="h-12 rounded-lg border border-input bg-card px-3 font-mono text-base tabular-nums text-ink"
+              className="h-12 rounded-lg border border-input bg-card px-3 text-base tabular-nums text-ink"
               inputMode="decimal"
             />
           </MiniField>
@@ -272,7 +280,6 @@ function FitCalculatorCard({
               value={gradYear}
               onChange={(e) => {
                 setGradYear(Number(e.target.value));
-                touch("gradYear");
               }}
               className="h-12 rounded-lg border border-input bg-card px-3 text-base text-ink"
             >
@@ -289,7 +296,6 @@ function FitCalculatorCard({
             value={gender}
             onChange={(e) => {
               setGender(e.target.value as Gender);
-              touch("gender");
             }}
             className="h-12 rounded-lg border border-input bg-card px-3 text-base text-ink"
           >
@@ -302,10 +308,10 @@ function FitCalculatorCard({
         </MiniField>
         <LandingResults result={result} prompt={prompt} />
         <Link
-          href={query ? `/onboarding?${query}` : "/onboarding"}
+          href={reportHref}
           className="flex min-h-[52px] items-center justify-center rounded-lg bg-grass font-sans text-base font-semibold text-on-primary transition-colors hover:bg-grass-600 active:bg-grass-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
         >
-          See my schools
+          Get my full fit report
         </Link>
       </div>
     );
@@ -313,21 +319,15 @@ function FitCalculatorCard({
 
   return (
     <div className="mx-auto max-w-none rounded-card border border-line bg-card p-5 sm:p-6 text-ink shadow-card-lg">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <strong className="text-[15px]">Your fit</strong>
-        {/* P0-7: this said "Rosters verified Oct 2026". No roster has ever been
-            verified and no verification date is stored anywhere. */}
-        <EstimateChip />
-      </div>
+      <strong className="block text-[15px]">Your fit</strong>
       <div className="mt-4 grid grid-cols-2 gap-3">
         <MiniField label="Current UTR">
           <input
             value={utr}
             onChange={(e) => {
               setUtr(e.target.value);
-              touch("utr");
             }}
-            className="h-11 rounded-md border border-input bg-card px-3 font-mono text-base tabular-nums text-ink"
+            className="h-11 rounded-md border border-input bg-card px-3 text-base tabular-nums text-ink"
             inputMode="decimal"
           />
         </MiniField>
@@ -336,7 +336,6 @@ function FitCalculatorCard({
             value={gradYear}
             onChange={(e) => {
               setGradYear(Number(e.target.value));
-              touch("gradYear");
             }}
             className="h-11 rounded-md border border-input bg-card px-2.5 text-base text-ink"
           >
@@ -352,7 +351,6 @@ function FitCalculatorCard({
             value={gender}
             onChange={(e) => {
               setGender(e.target.value as Gender);
-              touch("gender");
             }}
             className="h-11 rounded-md border border-input bg-card px-2.5 text-base text-ink"
           >
@@ -368,9 +366,8 @@ function FitCalculatorCard({
             value={gpa}
             onChange={(e) => {
               setGpa(e.target.value);
-              touch("gpa");
             }}
-            className="h-11 rounded-md border border-input bg-card px-3 font-mono text-base tabular-nums text-ink"
+            className="h-11 rounded-md border border-input bg-card px-3 text-base tabular-nums text-ink"
             inputMode="decimal"
           />
         </MiniField>
@@ -379,16 +376,12 @@ function FitCalculatorCard({
         <LandingResults result={result} prompt={prompt} />
       </div>
       {/* Secondary on purpose (design system v2 rule 1): beside it, the hero
-          copy's "Get my free fit report" is the screen's one green button.
+          copy's "Get my free fit report" is the screen's one filled button.
           It names no count: the fit report it opens judges the summer before
           senior year with the same rule (lib/projection-rule.ts). */}
-      <Link
-        href={query ? `/onboarding?${query}` : "/onboarding"}
-        className={seededLinkButtonClass("secondary", "mt-4 flex w-full")}
-      >
-        {heroButtonLabel("Get my full fit report", touched)}
+      <Link href={reportHref} className={seededLinkButtonClass("secondary", "mt-4 flex w-full")}>
+        Get my full fit report
       </Link>
-      <p className="mt-2.5 text-xs text-stone">{heroOutputNote(touched)}</p>
     </div>
   );
 }
@@ -412,7 +405,7 @@ function CountTiles({ counts }: { counts: BandCounts }) {
       {FIT_BAND_ORDER.map((band) => (
         <div key={band} className={cn("rounded-lg border px-2.5 py-2", FIT_BAND_TONE[band])} title={FIT_BAND_RULE[band]}>
           <div className="font-mono text-lg font-semibold leading-tight tabular-nums">{counts[COUNT_KEY[band]]}</div>
-          <div className="flex items-center gap-1 whitespace-nowrap text-xs text-stone">
+          <div className="flex items-center gap-1 whitespace-nowrap text-[13px] text-stone">
             <FitBandIcon band={band} className="h-3 w-3" />
             {FIT_BAND_LABEL[band]}
           </div>
@@ -436,7 +429,7 @@ function LandingResults({ result, prompt }: { result: LandingFitResult | null; p
         <NumText text={landingContextLine(currentUtr, projection)} />
       </p>
       <CountTiles counts={counts} />
-      <p className="mb-0 mt-3 text-xs font-semibold uppercase tracking-[0.08em] text-stone">
+      <p className="mb-0 mt-3 text-[13px] font-semibold uppercase tracking-[0.06em] text-stone">
         {inRange > 0 ? "Nearest in range" : "Closest teams by gap"}
       </p>
       <ul className="m-0 mt-1 list-none divide-y divide-line p-0">
@@ -447,13 +440,18 @@ function LandingResults({ result, prompt }: { result: LandingFitResult | null; p
             </span>
             {/* Beside the name from 640 up; a phone row has room for the
                 name and the pill only (one line per row, LAYOUT_RULES §4). */}
-            <NumText text={schoolsListTeamLine(row.school)} className="hidden shrink-0 text-xs text-stone sm:inline" />
-            <FitBadge band={row.band} estimated={!row.school.utrRange} className="shrink-0" />
+            <NumText text={schoolsListTeamLine(row.school)} className="hidden shrink-0 text-[13px] text-stone sm:inline" />
+            <FitBadge band={row.band} estimated={!row.school.utrRange} className="shrink-0 text-[13px]" />
           </li>
         ))}
       </ul>
-      {coverageNote && <p className="mb-0 mt-2 text-xs leading-[1.5] text-stone">{coverageNote}</p>}
-      <p className="mb-0 mt-2 text-xs leading-[1.5] text-stone">{LANDING_PROJECTION_NOTE}</p>
+      {coverageNote && <p className="mb-0 mt-2 text-[13px] leading-[1.5] text-stone">{coverageNote}</p>}
+      <p className="mb-0 mt-2 text-[13px] leading-[1.5] text-stone">
+        {LANDING_PROJECTION_NOTE}{" "}
+        <Link href="/methodology#public-projection" className="font-medium text-grass underline underline-offset-4 hover:text-grass-700">
+          How we calculate fit
+        </Link>
+      </p>
     </div>
   );
 }
@@ -468,7 +466,7 @@ function TrustStrip() {
           (still text-stone) — an earlier version of this comment claimed
           text-ink-2 and was simply wrong about its own diff. Measured:
           6.24:1 light, 7.14:1 dark, both past AA. */}
-      <div className="mx-auto grid max-w-[1200px] grid-cols-1 gap-3 px-6 py-5 text-[15px] leading-[1.5] text-stone sm:grid-cols-2 lg:grid-cols-[repeat(3,minmax(0,1fr))_auto] lg:items-baseline lg:gap-8">
+      <div className="mx-auto grid max-w-content grid-cols-1 gap-3 px-6 py-5 text-[15px] leading-[1.5] text-stone sm:grid-cols-2 lg:grid-cols-[repeat(3,minmax(0,1fr))_auto] lg:items-baseline lg:gap-8">
         {/* P0-7: was "Real rosters. Every team rating shows its source and
             date." There is no source or date field; the team ranges are
             unverified estimates and now say so wherever they render.
@@ -536,9 +534,8 @@ const CARD_TINT = [
 
 function WhatItDoes() {
   return (
-    <section className="relative isolate overflow-hidden">
-      <CourtCorner className="pointer-events-none absolute inset-0 -z-10 hidden h-full w-full text-line lg:block" />
-    <div className="seeded-section-y mx-auto max-w-[1200px] px-6">
+    <section>
+    <div className="seeded-section-y mx-auto max-w-content px-6">
       <h2 className={cn(seededSectionHeading, "seeded-section-head max-w-[760px] text-balance")}>
         One plan for the three things that decide recruiting.
       </h2>
@@ -571,7 +568,7 @@ function WhatItDoes() {
                     <div className="absolute inset-y-0 rounded-pill bg-grass-300" style={{ left: "28%", right: "22%" }} />
                     <div className="absolute -top-1 h-4 w-4 rounded-full border-2 border-on-lime bg-lime-accent" style={{ left: "44%" }} />
                   </div>
-                  <p className="mt-2.5 font-mono text-[13px] tabular-nums text-stone">{c.caption}</p>
+                  <p className="mt-2.5 text-[13px] tabular-nums text-stone">{c.caption}</p>
                 </>
               )}
               {c.title === "Compete smarter" && (
@@ -599,11 +596,22 @@ function WhatItDoes() {
 
 /* ------------------------------------------------------------ PRODUCT SHOT */
 
+// Niran, 2026-12-06: the preview looks like the real app — a simple browser
+// frame, the app's own sidebar (mark, the five nav items with their icons,
+// the active one marked as the sidebar marks it), a bold page heading and
+// the app's real button styles. Court lines no longer run behind it.
+const PRODUCT_SHOT_NAV = [
+  { label: "Today", icon: Clock, active: true },
+  { label: "Plan", icon: TrendingUp },
+  { label: "Schools", icon: School },
+  { label: "Outreach", icon: Mail },
+  { label: "Events", icon: CalendarDays },
+] as const;
+
 function ProductShot() {
   return (
-    <section className="relative isolate overflow-hidden bg-grass-50">
-      <CourtBackdrop className="pointer-events-none absolute inset-0 -z-10 h-full w-full text-grass-100" />
-    <div className="seeded-section-y mx-auto max-w-[1200px] px-6">
+    <section className="bg-grass-50">
+    <div className="seeded-section-y mx-auto max-w-content px-6">
       <Reveal>
         {/* The shot draws Today's buttons ("Open draft", "Follow up"), which
             look clickable. They used to do nothing; the whole frame is now
@@ -614,23 +622,44 @@ function ProductShot() {
           aria-label="Example of the Today screen. Get your own free fit report"
           className="block overflow-hidden rounded-xl border border-line bg-card shadow-card-lg transition-colors hover:border-grass/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2"
         >
-          <div className="flex items-center gap-2 border-b border-line bg-panel px-4 py-3">
-            <span className="text-[13px] text-stone">seededtennis.com/today</span>
+          {/* A simple browser frame: three dots and the address. */}
+          <div className="flex items-center gap-3 border-b border-line bg-panel px-4 py-2.5">
+            <span className="flex shrink-0 gap-1.5" aria-hidden>
+              <span className="h-2.5 w-2.5 rounded-full bg-line" />
+              <span className="h-2.5 w-2.5 rounded-full bg-line" />
+              <span className="h-2.5 w-2.5 rounded-full bg-line" />
+            </span>
+            <span className="min-w-0 flex-1 truncate rounded-md border border-line bg-card px-3 py-1 text-[13px] text-stone sm:max-w-[360px]">
+              seededtennis.com/today
+            </span>
           </div>
-          <div className="flex flex-wrap">
-            {/* The mock sidebar is the desktop app's; below md it wrapped
-                onto its own full-width row above the content (a phone gets
-                a bottom bar, not this), and at 768 the content (basis 560px)
-                could not fit beside it. Hidden below md; the content's basis
-                is small enough to sit beside it from md up. */}
-            <div className="hidden flex-0 flex-col gap-1.5 border-r border-line p-5 text-sm md:flex" style={{ flexBasis: 200 }}>
-              <span className="rounded-md bg-grass-50 px-2.5 py-2 font-semibold text-grass">Today</span>
-              <span className="px-2.5 py-2 text-ink">Plan</span>
-              <span className="px-2.5 py-2 text-ink">Schools</span>
-              <span className="px-2.5 py-2 text-ink">Outreach</span>
-              <span className="px-2.5 py-2 text-ink">Events</span>
+          <div className="flex">
+            {/* The app's sidebar, from md up (a phone gets a bottom bar). */}
+            <div className="hidden w-[208px] shrink-0 flex-col gap-1 border-r border-line bg-card p-3 md:flex">
+              <span className="mb-2 flex items-center gap-2 px-3 py-2 text-[17px] font-bold text-ink">
+                <SeededMark size={22} />
+                Seeded
+              </span>
+              {PRODUCT_SHOT_NAV.map((item) => {
+                const Icon = item.icon;
+                const active = "active" in item && item.active;
+                return (
+                  <span
+                    key={item.label}
+                    className={cn(
+                      "relative flex min-h-10 items-center gap-2.5 rounded-lg px-3 text-[15px]",
+                      active
+                        ? "bg-grass-50 font-semibold text-grass before:absolute before:inset-y-2 before:left-0 before:w-[3px] before:rounded-r-full before:bg-grass"
+                        : "text-ink"
+                    )}
+                  >
+                    <Icon className="h-[18px] w-[18px] shrink-0" aria-hidden />
+                    {item.label}
+                  </span>
+                );
+              })}
             </div>
-            <div className="min-w-0 flex-[999_1_420px] p-5 sm:p-7">
+            <div className="min-w-0 flex-1 bg-cream p-5 sm:p-7">
               {/* Mirrors what /today renders: its heading and the three real
                   action kinds in lib/today-actions.ts (email, follow-up,
                   check-in), worded as the code words them: the email line is
@@ -639,7 +668,8 @@ function ProductShot() {
                   "Skip the L5 on Nov 22 — 2 better events within 3 hours",
                   an action /today has never produced, under a caption
                   calling this "the real Today screen". */}
-              <h3 className="mb-5 mt-1.5 text-2xl text-ink">Good evening, Maya. 3 things move your recruiting this week.</h3>
+              <h3 className="m-0 text-[26px] font-bold leading-tight tracking-[-0.02em] text-ink">Good evening, Maya.</h3>
+              <p className="mb-5 mt-1 text-[15px] text-stone">3 things move your recruiting this week.</p>
               <div className="flex flex-col gap-2.5">
                 <ProductShotAction
                   title="Email the Emory coach"
@@ -685,29 +715,23 @@ function ProductShotAction({
   primary?: boolean;
 }) {
   return (
-    <div className="flex flex-wrap items-center gap-4 rounded-[10px] border border-line px-4 py-3.5">
+    <div className="flex flex-wrap items-center gap-4 rounded-card border border-line bg-card px-4 py-3.5 shadow-card">
       <div className="min-w-[200px] flex-1">
-        <strong className="text-ink">{title}</strong>
-        <div className="text-sm text-stone">{body}</div>
+        <strong className="text-[15px] text-ink">{title}</strong>
+        <div className="text-sm tabular-nums text-stone">{body}</div>
       </div>
       <span className="text-[13px] text-stone">{time}</span>
-      <span
-        className={
-          primary
-            ? "inline-flex min-h-9 items-center justify-center rounded-lg bg-grass px-4 text-sm font-semibold text-on-primary"
-            : "inline-flex min-h-9 items-center justify-center rounded-lg border border-input bg-card px-4 text-sm font-semibold text-ink"
-        }
-      >
-        {cta}
-      </span>
+      {/* The app's own button styles, drawn (not focusable): the frame
+          around them is the one link. */}
+      <span className={seededLinkButtonClass(primary ? "primary" : "secondary", "pointer-events-none")}>{cta}</span>
     </div>
   );
 }
 
 /* ----------------------------------------------------------- PARENTS */
 
-// Example values only (the card says "Example").
-const EXAMPLE_WEEK_UTR_CHANGE = utrChange(9.3, 9.42)!;
+// Made-up figures for the parents card; its header pill says so.
+const EXAMPLE_MONTH_UTR = { from: "9.52", to: "9.64" } as const;
 
 function ParentsSection() {
   return (
@@ -722,11 +746,9 @@ function ParentsSection() {
           under reduced motion and where unsupported (it then just rests). */}
       <div className="relative h-12 overflow-x-clip" aria-hidden="true">
         <CourtDivider variant="net" className="absolute inset-0 h-12 w-full text-[rgb(var(--c-night-text)/0.2)]" />
-        <span className="seeded-net-ball absolute right-[18%] top-1 block">
-          <TennisBall size={28} className="h-7 w-7" />
-        </span>
+        <NetBall className="absolute right-[18%] top-1 block" />
       </div>
-      <div className="seeded-section-y mx-auto flex max-w-[1200px] flex-wrap items-center gap-12 px-6">
+      <div className="seeded-section-y mx-auto flex max-w-content flex-wrap items-center gap-12 px-6">
         <Reveal className="min-w-0 flex-[1_1_420px]">
           <p className="m-0 text-[13px] font-semibold uppercase tracking-[0.08em] text-lime-accent">
             For parents
@@ -758,31 +780,29 @@ function ParentsSection() {
               Today mock elsewhere on this page already says "Example player";
               this card didn't, so it read as a real week. */}
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="text-sm text-[rgb(var(--c-night-muted))]">Week of Nov 2</div>
-            <span className="rounded-pill border border-[rgb(var(--c-night-line))] px-2 py-0.5 text-xs font-semibold text-[rgb(var(--c-night-muted))]">
+            <div className="text-[15px] text-[rgb(var(--c-night-muted))]">November</div>
+            <span className="rounded-pill border border-[rgb(var(--c-night-line))] px-2 py-0.5 text-[13px] font-semibold text-[rgb(var(--c-night-muted))]">
               Example
             </span>
           </div>
-          {/* 22px on a phone: at 26px the three figures ran into each other at 375. */}
-          <div className="mt-3.5 grid grid-cols-3 gap-4">
-            <div>
-              {/* Same example week as /sample-report (9.30 → 9.42): the
-                  percent leads, the raw change beside it. */}
-              <ChangeFigure
-                {...EXAMPLE_WEEK_UTR_CHANGE}
-                className="text-[22px] font-normal leading-tight sm:text-[26px] text-[rgb(var(--c-night-text))]"
-                secondaryClassName="text-[13px] sm:text-[15px] text-[rgb(var(--c-night-muted))]"
-              />
-              <div className="text-[13px] text-[rgb(var(--c-night-muted))]">UTR this week</div>
-            </div>
-            <div>
-              <div className="font-mono text-[22px] leading-tight tabular-nums sm:text-[26px] text-[rgb(var(--c-night-text))]">2</div>
-              <div className="text-[13px] text-[rgb(var(--c-night-muted))]">coach replies</div>
-            </div>
-            <div>
-              <div className="font-mono text-[22px] leading-tight tabular-nums sm:text-[26px] text-[rgb(var(--c-night-text))]">$1,840</div>
-              <div className="text-[13px] text-[rgb(var(--c-night-muted))]">season spend</div>
-            </div>
+          {/* Three large readable numbers (Niran, 2026-12-06), each with one
+              plain line under it. The UTR line says where it moved from, not
+              a percent: "+1.3% (+0.12) UTR this week" read as a formula. */}
+          <div className="mt-4 grid grid-cols-3 gap-4">
+            {[
+              { value: EXAMPLE_MONTH_UTR.to, label: `UTR ${EXAMPLE_MONTH_UTR.from} → ${EXAMPLE_MONTH_UTR.to} this month` },
+              { value: "2", label: "coach replies" },
+              { value: "$1,840", label: "season spend" },
+            ].map((stat) => (
+              <div key={stat.label} className="min-w-0">
+                <div className="font-mono text-[28px] font-semibold leading-none tabular-nums text-[rgb(var(--c-night-text))] sm:text-[36px]">
+                  {stat.value}
+                </div>
+                <div className="mt-2 text-[14px] leading-snug tabular-nums text-[rgb(var(--c-night-muted))] sm:text-[15px]">
+                  {stat.label}
+                </div>
+              </div>
+            ))}
           </div>
         </Reveal>
       </div>
@@ -798,7 +818,7 @@ function MethodAndFounder() {
   // a flex column and its last line (the link / the sign-off) sits at the
   // bottom with mt-auto.
   return (
-    <section id="how-fit-works" className="seeded-section-y seeded-card-row mx-auto max-w-[1200px] grid-cols-1 px-6 lg:grid-cols-2">
+    <section id="how-fit-works" className="seeded-section-y seeded-card-row mx-auto max-w-content grid-cols-1 px-6 lg:grid-cols-2">
       <Reveal className="flex h-full flex-col rounded-xl border border-line bg-card p-7">
         <h2 className={cn(seededCardHeading, "m-0")}>How fit works</h2>
         <ol className="seeded-scoreboard-list mt-5 space-y-3 leading-[1.6] text-stone">
@@ -827,6 +847,21 @@ function MethodAndFounder() {
           <TennisBall size={32} className="h-8 w-8 shrink-0" />
           Who built this
         </h2>
+        {/* The photo slot (Niran, 2026-12-06): a neutral placeholder until a
+            real photo of Niran is added — never a stock image. It grows to
+            fill the card, so this card and "How fit works" share a height
+            with no empty band. To add the photo, replace the placeholder
+            with an <img> carrying the same alt text. */}
+        <figure className="m-0 mt-5 flex min-h-[180px] flex-1 flex-col">
+          <div
+            role="img"
+            aria-label="Niran, Seeded's founder"
+            className="flex flex-1 items-center justify-center rounded-card border border-dashed border-line bg-panel text-stone-light"
+          >
+            <UserRound className="h-12 w-12" strokeWidth={1.25} aria-hidden />
+          </div>
+          <figcaption className="mt-2 text-[13px] text-stone">Founder photo</figcaption>
+        </figure>
         <p className="mt-4 leading-[1.6] text-stone">
           I&apos;m a junior tennis player going through recruiting right now.
           I built Seeded because my family was tracking schools, tournaments
@@ -841,7 +876,7 @@ function MethodAndFounder() {
             The link is underlined, not just green: axe flagged
             `link-in-text-block` here (serious) because colour was the only
             thing distinguishing it from the sentence around it. */}
-        <p className="mt-auto pt-3 text-sm text-stone">
+        <p className="mt-3 text-sm text-stone">
           Found a wrong number?{" "}
           <Link
             href="/contact"
@@ -914,7 +949,7 @@ const FAQ_ITEMS: { q: string; a: string; href?: string; hrefLabel?: string }[] =
 // Was a stack of native <details>/<summary>. Two problems with that here:
 // the disclosure triangle is the browser's own marker and ignores the
 // design system entirely, and the section sat at max-w-[880px] while every
-// other section on the page is max-w-[1200px], so it read as a different
+// other section on the page is max-w-content, so it read as a different
 // page that had been pasted in.
 //
 // This is a real accordion: each header is a <button> (so Enter, Space and
@@ -928,7 +963,7 @@ function Faq() {
     setOpen((prev) => (prev.includes(q) ? prev.filter((x) => x !== q) : [...prev, q]));
 
   return (
-    <section className="seeded-section-y mx-auto max-w-[1200px] px-6">
+    <section className="seeded-section-y mx-auto max-w-content px-6">
       {/* mt-0, not m-0: m-0 also zeroed .seeded-section-head's 40px bottom
           margin, so the first question sat flush under the heading. */}
       <h2 className={cn(seededSectionHeading, "seeded-section-head mt-0")}>
@@ -994,9 +1029,8 @@ function FinalCta() {
     // Design polish round 2 (Figma 06): the page closes on the same fixed
     // court as the hero. White on --c-court is 6.4:1 in both modes; the
     // button is the court's white-with-green pair, not a green-on-green one.
-    <section className="relative isolate overflow-hidden bg-[rgb(var(--c-court))] text-[rgb(var(--c-court-text))]">
-      <CourtCorner className="pointer-events-none absolute inset-0 -z-10 hidden h-full w-full text-[rgb(var(--c-court-text)/0.28)] lg:block" />
-      <div className="seeded-section-y mx-auto flex max-w-[1200px] flex-col items-center gap-6 px-6 text-center">
+    <section className="bg-[rgb(var(--c-court))] text-[rgb(var(--c-court-text))]">
+      <div className="seeded-section-y mx-auto flex max-w-content flex-col items-center gap-6 px-6 text-center">
         <h2 className={cn(seededSectionHeading, "m-0 max-w-[700px] text-balance text-[rgb(var(--c-court-text))]")}>
           Find out where you fit before your next tournament.
         </h2>

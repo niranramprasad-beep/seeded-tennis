@@ -112,10 +112,14 @@ describe("where changes are shown", () => {
       "components/seeded/family/dashboard/dashboard-body.tsx",
       "components/seeded/family/seeded-weekly-report-view.tsx",
       "components/seeded/sample-report/sample-report-view.tsx",
-      "components/seeded/home/seeded-home-view.tsx",
     ]) {
       expect(read(f), f).toMatch(/<ChangeFigure\b/);
     }
+  });
+  it("the home page's example parent card shows the month as two ratings, not a percent (Niran, 2026-12-06)", () => {
+    const home = read("components/seeded/home/seeded-home-view.tsx");
+    expect(home).not.toMatch(/<ChangeFigure\b|utrChange\(/);
+    expect(home).toMatch(/UTR \$\{EXAMPLE_MONTH_UTR\.from\} → \$\{EXAMPLE_MONTH_UTR\.to\} this month/);
   });
 
   it("ChangeFigure renders the percent first and never drops the raw amount", () => {
