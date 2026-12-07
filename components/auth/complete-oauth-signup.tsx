@@ -3,10 +3,10 @@
 import { useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Loader2 } from "lucide-react";
-import { PARENT_ROW_GENDER, PARENT_ROW_GRADE, familyFullMessage, type FamilyRole, type PlayerGender } from "@/lib/types";
+import { PARENT_ROW_GENDER, PARENT_ROW_GRADE, familyFullMessage, type FamilyRole, type Player, type PlayerGender } from "@/lib/types";
 import { completeOAuthProfile, getCurrentPlayer } from "@/lib/auth";
 import { getSupabase } from "@/lib/supabase/client";
-import { parseSignupRoleIntent, safeRedirectPath } from "@/lib/config/auth";
+import { OAUTH_COMPLETE_PATH, parseSignupRoleIntent, safeRedirectPath } from "@/lib/config/auth";
 import {
   birthYearOptions,
   isPlausibleBirthYear,
@@ -31,7 +31,8 @@ import { ChipRadioGroup } from "./chip-radio-group";
 import { SeededButton } from "@/components/seeded/ui/button";
 import { cn } from "@/lib/utils";
 import { usePlayer } from "@/lib/context/player-context";
-import { homeFor } from "./oauth-landing";
+import { landAfterSignIn } from "./oauth-landing";
+import { emptyPlayer } from "@/lib/data/user";
 import {
   clearPendingAnswers,
   readPendingAnswers,
@@ -96,6 +97,9 @@ export function CompleteOAuthSignup() {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState<DiagnosticAnswers | null>(null);
+  // Signed in, but something after it failed (the quiz answers did not
+  // save): the message shows, with the way on. Never a silent bounce.
+  const [continueTo, setContinueTo] = useState<string | null>(null);
   const { beginSession } = usePlayer();
 
   // Prefill the name Google gave us, and bounce anyone who does not belong
@@ -108,13 +112,32 @@ export function CompleteOAuthSignup() {
       const { data } = await supabase.auth.getUser();
       if (cancelled) return;
       if (!data.user) return router.replace("/login");
-      // Already has a profile: start the session before leaving, so the
-      // signed-in header shows without a refresh (./oauth-landing.ts).
+      // Already has a profile: the same landing as every other sign-in
+      // (./oauth-landing.ts) — kept quiz answers saved when the account has
+      // none, the session started, THEN the navigation.
       const existing = await getCurrentPlayer().catch(() => null);
       if (cancelled) return;
       if (existing) {
-        beginSession(existing);
-        return router.replace(next ?? homeFor(existing));
+        const landing = await landAfterSignIn(
+          {
+            loadPlayer: async () => existing,
+            beginSession,
+            readPending: readPendingAnswers,
+            clearPending: clearPendingAnswers,
+            saveQuiz: (a) => saveDiagnosticToAccount(a, new Date(), "existing-account"),
+          },
+          next,
+          OAUTH_COMPLETE_PATH,
+          roleIntent
+        );
+        if (cancelled) return;
+        if (landing.error) {
+          setError(landing.error);
+          setContinueTo(landing.path);
+          setChecking(false);
+          return;
+        }
+        return router.replace(landing.path);
       }
       const meta = data.user.user_metadata as { full_name?: string; name?: string } | null;
       if (!cancelled) {
@@ -220,6 +243,22 @@ export function CompleteOAuthSignup() {
       return setError(result.error ?? "Something went wrong. Try again.");
     }
 
+    // The profile exists now, so this browser IS signed in: tell
+    // PlayerProvider before anything navigates. Navigating without it left
+    // the app showing "signed out", and /today's AuthGate sent the person
+    // straight back to /login (2026-12-06, PR "Google sign-in after the
+    // quiz"). Every branch below starts from a started session.
+    const created: Player =
+      (await getCurrentPlayer().catch(() => null)) ?? {
+        ...emptyPlayer,
+        name: name.trim(),
+        role,
+        gender: !isParent && gender ? gender : emptyPlayer.gender,
+        familyCode: result.familyCode ?? emptyPlayer.familyCode,
+        onboarded: isParent,
+      };
+    beginSession(created);
+
     // 043. A Google identity whose verified email is the account's counts as
     // confirmed, so this is rare — but if join_family() still asks, it is a
     // step, not a failure: the profile exists, and the code is kept.
@@ -251,7 +290,10 @@ export function CompleteOAuthSignup() {
       });
       setSubmitting(false);
       if (saved.player) beginSession(saved.player);
-      if (!saved.ok) return setError(saved.error);
+      if (!saved.ok) {
+        setContinueTo(next ?? "/today");
+        return setError(saved.error);
+      }
       if (familyFullText) return setFamilyFull({ message: familyFullText, next: next ?? "/today" });
       return router.replace(next ?? "/today");
     }
@@ -285,6 +327,16 @@ export function CompleteOAuthSignup() {
           code={verifyJoinCode}
           onJoined={() => router.replace("/family")}
         />
+      </AuthCard>
+    );
+  }
+
+  if (continueTo) {
+    return (
+      <AuthCard title="You're signed in" error={error} errorId={ERROR_ID}>
+        <SeededButton type="button" className="w-full" onClick={() => router.replace(continueTo)}>
+          Continue
+        </SeededButton>
       </AuthCard>
     );
   }

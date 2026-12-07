@@ -14,6 +14,14 @@ Never edit or delete an older entry; correct it with a newer one.
 
 *(Entries after 2026-11-22 go here, newest first, above the snapshot.)*
 
+**2026-12-06 — Google sign-in after the quiz (Niran; branch `claude/google-signin-after-quiz`; no migration).**
+Cause: `/auth/complete` created the profile and navigated without
+`beginSession`, so the app showed a signed-in person as signed out and sent
+them to /login; their next email sign-up got 422 "already registered". Fixed
+with one routing function (`postSignInRoute`) for every sign-in path, a
+`signUp()` guard against a live session, and AuthGate/login/signup sending a
+profile-less session to finish its profile. Present since 2026-11-21.
+
 **2026-12-06 — UI round 3 (Niran; branch `claude/ui-round-3`; no migration).**
 Found while re-checking the earlier runs signed in on staging: the Plan page
 scrolled sideways at 320 and 390 (the closest-schools gap sentence would not
