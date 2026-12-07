@@ -151,8 +151,10 @@ describe("A1: 'today' is only ever the real rating", () => {
     expect(browser).toMatch(/explainSchoolFit\(rowTodayUtr, s,/);
     expect(browser).not.toMatch(/explainSchoolFit\((effectiveUtr|judgingUtr|judging\.utr)/);
     expect(browser).toMatch(/const todayUtr: number \| null = todayRatingFor\(effectiveUtr\);/);
+    // A signed-out visitor who typed a UTR into the Schools form (Niran,
+    // 2026-12-06) is explained on the rating they typed, which is today's.
     expect(browser).toMatch(
-      /const rowTodayUtr: number \| null = viewingAsParent \? todayRatingFor\(playerFacts\.currentUtr\) : todayUtr;/
+      /const rowTodayUtr: number \| null = publicMode\s+\? publicUtr\s+: viewingAsParent\s+\? todayRatingFor\(playerFacts\.currentUtr\)\s+: todayUtr;/
     );
     expect(browser).toMatch(/const judging = judgingRatingFor\(\{ report \}\);/);
     expect(browser).toMatch(/whyBandGapLines\(judging, rowTodayUtr, s, judgingWho\)/);

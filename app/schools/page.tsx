@@ -3,6 +3,7 @@ import { getDivisions, getSchools } from "@/lib/db/schools";
 import { SchoolsBrowser } from "@/components/schools/schools-browser";
 import { ImportedProgramsSection } from "@/components/schools/imported-programs-section";
 import { CATALOG_PHASE1_ENABLED } from "@/lib/config/catalog";
+import { projectionCaps } from "@/lib/projection-rule";
 
 export const metadata: Metadata = {
   title: "College tennis programs by UTR fit — Seeded",
@@ -18,6 +19,9 @@ export const revalidate = 3600;
 
 export default async function SchoolsPage() {
   const [schools, divisions] = await Promise.all([getSchools(), getDivisions()]);
+  // The public projection's cap per gender (lib/projection-rule.ts), worked
+  // out here so the page gets two whole numbers.
+  const caps = projectionCaps(schools);
 
   return (
     <>
@@ -25,7 +29,7 @@ export default async function SchoolsPage() {
         {/* The title/subtitle/search row lives inside SeededSchoolsBrowser
             (it needs the live ranked count). */}
         <div className="mt-8">
-          <SchoolsBrowser schools={schools} divisions={divisions} />
+          <SchoolsBrowser schools={schools} divisions={divisions} projectionCaps={caps} />
         </div>
 
         {/* Catalog phase 1 (048). Off by default; off = this page unchanged. */}

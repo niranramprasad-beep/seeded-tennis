@@ -6,10 +6,13 @@ import { useGender } from "@/lib/context/gender-context";
 import { combinedScore } from "@/lib/db/schools";
 import { SeededSchoolsBrowser } from "@/components/seeded/schools/seeded-schools-browser";
 import { schoolMatchesQuery } from "@/lib/school-search";
+import type { ProjectionCaps } from "@/lib/projection-rule";
 
 interface Props {
   schools: School[];
   divisions: Division[];
+  /** The public projection's caps, worked out on the server. */
+  projectionCaps: ProjectionCaps;
 }
 
 const RANK_MAX = 150;
@@ -17,7 +20,7 @@ const RANK_MAX = 150;
 // /schools' filter state. The table itself is SeededSchoolsBrowser; this
 // owns the filters it hands down and the base ranking (Seeded score, best
 // first) for the current gender, division, name search and US News ceiling.
-export function SchoolsBrowser({ schools, divisions }: Props) {
+export function SchoolsBrowser({ schools, divisions, projectionCaps }: Props) {
   const { gender, setGender, isExplicit: genderIsExplicit } = useGender();
   const [query, setQuery] = useState("");
   const [division, setDivision] = useState<"all" | Division>("all");
@@ -60,6 +63,7 @@ export function SchoolsBrowser({ schools, divisions }: Props) {
       divisions={divisions}
       reset={reset}
       allSchools={schools}
+      projectionCaps={projectionCaps}
     />
   );
 }
