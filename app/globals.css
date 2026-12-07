@@ -379,22 +379,24 @@
     outline: none;
   }
 
-  /* Rule 7: one vertical rhythm. 96px between page sections (64 on phones),
+  /* Rule 7: one vertical rhythm. 64px between page sections (44 on phones),
      40 heading -> content, 20 between cards, 12 eyebrow -> title. */
   .seeded-stack > * + * {
-    margin-top: 64px;
+    margin-top: 44px;
   }
   @media (min-width: 768px) {
     .seeded-stack > * + * {
-      margin-top: 96px;
+      margin-top: 64px;
     }
   }
+  /* 64 and 96 until 2026-12-06; cut by a third (Niran): sections read as
+     one page, not islands. */
   .seeded-section-y {
-    padding-block: 64px;
+    padding-block: 44px;
   }
   @media (min-width: 768px) {
     .seeded-section-y {
-      padding-block: 96px;
+      padding-block: 64px;
     }
   }
   .seeded-section-head {
@@ -446,8 +448,12 @@
     transition: background-color 0.3s ease, border-color 0.3s ease;
   }
 
+  /* One page container (Niran, 2026-12-06): max-w-content (1208px) with
+     24px each side, so text runs 1160px wide from 1280px up and starts at the
+     nav's edge on every page. The Schools page used px-10 inside 1180 and sat
+     16px further in than the nav. */
   .container-px {
-    @apply px-5 sm:px-8 lg:px-10;
+    @apply px-6;
   }
 
   .hairline {
@@ -605,36 +611,16 @@ html[data-session][data-schools-shape="prompt"] .pre-session-hide {
   }
 }
 
-/* Landing page bouncing ball (design polish round 2, Figma 06 motion spec).
-   Decorative only. The OUTER element runs the one-time entrance (three
-   bounces, each lower, squash on contact); the INNER element then bounces in
-   place for ever; the shadow sits on the court under the ball and shrinks as
-   it rises. Transform and opacity only. Off entirely under reduced motion —
-   the ball simply rests where it lands. `[data-paused]` (set while the hero
-   is off-screen) stops the loop.
-   2026-12-05 (Niran: "the ball stops"): the loop used to be one 12px hop in
-   the last 28% of every 4 s, so after the entrance the ball read as stopped.
-   It is now a continuous bounce: rising eases out, falling eases in, a squash
-   at contact. 0% and 100% are the same frame (the contact), so the loop point
-   has no jump, and the loop starts the moment the entrance lands (1.6 s). */
-@keyframes seeded-ball-enter {
-  0%   { transform: translate(-700px, -70px); opacity: 0; animation-timing-function: cubic-bezier(.45,0,.9,.4); }
-  6%   { opacity: 1; }
-  30%  { transform: translate(-470px, 0) scale(1.18, .8); animation-timing-function: cubic-bezier(.1,.6,.55,1); }
-  45%  { transform: translate(-330px, -45px); animation-timing-function: cubic-bezier(.45,0,.9,.4); }
-  60%  { transform: translate(-200px, 0) scale(1.12, .86); animation-timing-function: cubic-bezier(.1,.6,.55,1); }
-  72%  { transform: translate(-120px, -22px); animation-timing-function: cubic-bezier(.45,0,.9,.4); }
-  84%  { transform: translate(-50px, 0) scale(1.06, .93); animation-timing-function: cubic-bezier(.1,.6,.55,1); }
-  92%  { transform: translate(-20px, -8px); animation-timing-function: cubic-bezier(.45,0,.9,.4); }
-  100% { transform: translate(0, 0); opacity: 1; }
-}
+/* The landing page's one ball, on the net (components/seeded/home/net-ball.tsx;
+   Niran, 2026-12-06: the hero's ball is gone). The outer span arcs over the
+   net once as it scrolls in; the inner span then bounces in place for ever:
+   rising eases out, falling eases in, a squash at contact. 0% and 100% are
+   the same frame (the contact), so the loop point has no jump. Transform and
+   opacity only. Off entirely under reduced motion, where the ball rests on
+   the net. `[data-paused]` (set while it is off-screen) stops the loop. */
 @keyframes seeded-ball-idle {
   0%, 100% { transform: translateY(0) scale(1.06, .94); animation-timing-function: cubic-bezier(.2,.6,.45,1); }
-  50% { transform: translateY(-28px) scale(.98, 1.02); animation-timing-function: cubic-bezier(.55,0,.8,.4); }
-}
-@keyframes seeded-ball-shadow {
-  0%, 100% { transform: scale(1); opacity: .35; animation-timing-function: cubic-bezier(.2,.6,.45,1); }
-  50% { transform: scale(.6); opacity: .15; animation-timing-function: cubic-bezier(.55,0,.8,.4); }
+  50% { transform: translateY(-18px) scale(.98, 1.02); animation-timing-function: cubic-bezier(.55,0,.8,.4); }
 }
 @keyframes seeded-net-arc {
   0%   { transform: translate(-140px, 30px); opacity: 0; }
@@ -643,11 +629,8 @@ html[data-session][data-schools-shape="prompt"] .pre-session-hide {
   100% { transform: translate(0, 0); opacity: 1; }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .seeded-ball-enter { animation: seeded-ball-enter 1.6s both; }
-  .seeded-ball-idle { animation: seeded-ball-idle 1.1s 1.6s infinite; transform-origin: 50% 100%; }
-  .seeded-ball-shadow { animation: seeded-ball-shadow 1.1s 1.6s infinite; }
-  [data-paused] .seeded-ball-idle,
-  [data-paused] .seeded-ball-shadow { animation-play-state: paused; }
+  .seeded-ball-idle { animation: seeded-ball-idle 1.1s infinite; transform-origin: 50% 100%; }
+  [data-paused] .seeded-ball-idle { animation-play-state: paused; }
 }
 @supports (animation-timeline: view()) {
   @media (prefers-reduced-motion: no-preference) {
@@ -673,20 +656,12 @@ html[data-session][data-schools-shape="prompt"] .pre-session-hide {
 }
 
 /* docs/LAYOUT_RULES.md §3: a number typed into a field (UTR, GPA, a year,
-   a price) is set like every other data number, in the mono face with
-   tabular figures. Settings showed "3.5" and "2031" in Inter while the home
-   page's UTR and GPA fields were mono. */
+   a price) is set like every other data number: the body face with tabular
+   figures (mono until 2026-12-06). */
 input[inputmode="decimal"],
 input[inputmode="numeric"],
 input[type="number"] {
-  font-family: var(--font-mono-active), ui-monospace, SFMono-Regular, monospace;
   font-variant-numeric: tabular-nums;
-}
-/* A placeholder is words, not a number: it stays in the body face. */
-input[inputmode="decimal"]::placeholder,
-input[inputmode="numeric"]::placeholder,
-input[type="number"]::placeholder {
-  font-family: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
 }
 
 /* The Schools table's narrowest width from 640px up (docs/LAYOUT_RULES.md
