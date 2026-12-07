@@ -513,7 +513,7 @@ export async function hasSeededProfile(): Promise<boolean> {
 export async function signIn(
   email: string,
   password: string
-): Promise<AuthResult & { player?: Player }> {
+): Promise<AuthResult & { player?: Player; needsProfile?: boolean }> {
   const supa = getSupabase();
   if (!supa) return notConfiguredResult();
 
@@ -555,6 +555,13 @@ export async function signIn(
       // login). Without birth_year the 033 trigger refuses the insert.
       const birthYear = toIntOrNull(metadata.birth_year);
       const birthMonth = toBirthMonthOrNull(metadata.birth_month);
+      // An account made before sign-up asked for a birth year (or anywhere
+      // else that left none) cannot get a profile from its metadata — the
+      // 033 trigger refuses it. That is a profile to FINISH, not a failed
+      // sign-in: the caller sends them to /auth/complete, which asks.
+      // (2026-12-06: such an account was told "could not load your profile"
+      // and had nowhere to go.)
+      if (birthYear == null) return { ok: true, needsProfile: true };
       const created = await ensureSupabaseProfile({
         userId: data.user.id,
         email: data.user.email ?? email,

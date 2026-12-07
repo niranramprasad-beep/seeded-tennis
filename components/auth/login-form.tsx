@@ -1,11 +1,14 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { usePlayer } from "@/lib/context/player-context";
 import { AUTH_ERROR_MESSAGES, resendConfirmationEmail, signIn } from "@/lib/auth";
-import { safeLoginNext } from "@/lib/config/auth";
+import { OAUTH_COMPLETE_PATH, safeLoginNext } from "@/lib/config/auth";
+import { clearPendingAnswers, readPendingAnswers } from "@/lib/onboarding/diagnostic";
+import { saveDiagnosticToAccount } from "@/lib/onboarding/save-diagnostic";
+import { completePathFor, landAfterSignIn } from "./oauth-landing";
 import { SeededButton } from "@/components/seeded/ui/button";
 import {
   AuthCard,
@@ -28,13 +31,16 @@ const ERROR_ID = "login-error";
 export function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { beginSession, isAuthed, hydrated, player } = usePlayer();
+  const { beginSession, isAuthed, hydrated, player, userId } = usePlayer();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [resending, setResending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  // Set once this form's own sign-in decides where to go, so the
+  // "already signed in" redirect below never races it.
+  const leaving = useRef(false);
 
   // The OAuth callback redirects here with an error CODE; only a sentence we
   // wrote is ever rendered for it (components/auth/oauth-errors.ts).
@@ -43,12 +49,20 @@ export function LoginForm() {
 
   // Already signed in: /login has nothing to offer, so go where signing in
   // would have gone. It used to show the sign-in form to a signed-in user.
+  // A session with no Seeded profile yet (a Google sign-up that stopped
+  // before /auth/complete, or an old account with no birth year) is signed
+  // in too: it goes to finish its profile, never back to this form, whose
+  // "Create a free account" would only answer "already registered".
   useEffect(() => {
-    if (!hydrated || !isAuthed) return;
+    if (!hydrated || leaving.current) return;
+    if (!isAuthed) {
+      if (userId) router.replace(completePathFor(OAUTH_COMPLETE_PATH, next));
+      return;
+    }
     if (next) router.replace(next);
     else if (player.role === "parent") router.replace("/family");
     else router.replace(player.onboarded ? "/today" : "/onboarding");
-  }, [hydrated, isAuthed, next, player.role, player.onboarded, router]);
+  }, [hydrated, isAuthed, userId, next, player.role, player.onboarded, router]);
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -61,18 +75,41 @@ export function LoginForm() {
       return;
     }
     setSubmitting(true);
+    leaving.current = true;
     const result = await signIn(email, password);
     setSubmitting(false);
+    if (!result.ok || (!result.player && !result.needsProfile)) leaving.current = false;
     if (!result.ok) {
       // Already mapped by friendlyAuthError in lib/auth.ts.
       setError(result.error ?? AUTH_ERROR_MESSAGES.unknown);
       return;
     }
+    if (result.needsProfile) {
+      return router.replace(completePathFor(OAUTH_COMPLETE_PATH, next));
+    }
     if (result.player) {
-      beginSession(result.player);
-      if (next) return router.replace(next);
-      if (result.player.role === "parent") return router.replace("/family");
-      router.replace(result.player.onboarded ? "/today" : "/onboarding");
+      // The same landing as Google (./oauth-landing.ts): quiz answers kept
+      // from before sign-in are saved when the account has none, the
+      // session starts, then the navigation.
+      const signedIn = result.player;
+      const landing = await landAfterSignIn(
+        {
+          loadPlayer: async () => signedIn,
+          beginSession,
+          readPending: readPendingAnswers,
+          clearPending: clearPendingAnswers,
+          saveQuiz: (a) => saveDiagnosticToAccount(a, new Date(), "existing-account"),
+        },
+        next,
+        OAUTH_COMPLETE_PATH
+      );
+      if (landing.error) {
+        // Signed in; the answers did not save. Say so, then go on.
+        setNotice(`${landing.error} Taking you to your account.`);
+        setTimeout(() => router.replace(landing.path), 2500);
+        return;
+      }
+      router.replace(landing.path);
       return;
     }
     setError("Signed in, but Seeded could not load your profile. Try refreshing once.");
