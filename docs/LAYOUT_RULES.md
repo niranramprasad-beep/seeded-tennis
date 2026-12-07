@@ -38,15 +38,18 @@ Two text colours: ink for what you read, stone for what explains it. A third
 
 ## 3. Numbers: one face, digits that line up
 
-Every data number (UTR, team numbers, prices, dates and counts in tables and
-tiles) is JetBrains Mono. `<Num>` sets one number; `<NumText>` sets a phrase
-("5 leaving", "Team avg 13.20", "Top 25") with its digits in mono and its
-words in Inter at the same size and baseline. Both set tabular figures, so a
-column of numbers lines up. (Not on `body`: Inter's tabular set also widens
-the hyphen, so "check-in" read "check - in".)
+Every data number inside a sentence, a label or a table row (UTR, team
+numbers, prices, dates and counts) is set in Inter with tabular figures, so
+a column of numbers lines up without a second typeface mid-line. `<Num>` sets
+one number; `<NumText>` sets a phrase ("5 leaving", "Team avg 13.20",
+"Top 25") with its digit runs tabular. (Not on `body`: Inter's tabular set
+also widens the hyphen, so "check-in" read "check - in".) JetBrains Mono is
+kept only for large standalone stats (a fit-count tile, the parents' card
+figures, the projected-UTR panel). Niran, 2026-12-06; until then every data
+number was mono.
 
-A number typed into a field (UTR, GPA, a year, a fee) is mono too
-(`app/globals.css`); its placeholder words stay Inter.
+A number typed into a field (UTR, GPA, a year, a fee) is Inter with tabular
+figures too (`app/globals.css`).
 
 This changes no number: UTR display rules stay where they are
 (`formatTeamUtr`, `formatTeamAverage`, `formatTeamEstimate`, `utrSourceLabel`).
@@ -58,8 +61,10 @@ This changes no number: UTR display rules stay where they are
   move it beside, or into the cell's tooltip.
 - Column heads are the label step (12, uppercase, stone).
 - An empty cell is a quiet dash: `<EmptyCell />` (stone-light "—", read aloud
-  as "Not tracked"). Never a blank hole, never "Not tracked" spelled out in a
-  table.
+  as "Not tracked"). Never "Not tracked" spelled out in a table. The one
+  exception is the Schools list (Niran, 2026-12-06): an empty Openings or
+  Checked cell is left blank (still read aloud as "Not tracked"), and a team
+  whose roster is not checked says "Estimate" once, muted, in Checked.
 - A column is at least as wide as its widest content. Nothing is cut off at
   the table edge; the table scrolls sideways on a phone instead.
 

@@ -126,10 +126,10 @@ export function DiagnosticFitReport({
 
   return (
     <div className="min-h-[calc(100vh-57px)] bg-cream">
-      <div className="mx-auto flex max-w-[1200px] flex-wrap items-start gap-6 px-4 pb-16 pt-8 sm:px-6">
+      <div className="mx-auto flex max-w-content flex-wrap items-start gap-6 px-4 pb-16 pt-8 sm:px-6">
         <section className="min-w-0 flex-[999_1_640px]">
           <p className="m-0 text-sm text-stone">
-            {GENDER_LABEL[gender]} · {today != null ? <>UTR <span className="font-mono">{formatPlayerUtr(today)}</span></> : "No UTR yet"}
+            {GENDER_LABEL[gender]} · {today != null ? <>UTR <span className="tabular-nums">{formatPlayerUtr(today)}</span></> : "No UTR yet"}
             {values.gradYear != null ? ` · Class of ${values.gradYear}` : ""}
             {values.gpa != null ? ` · GPA ${answers.gpaText.trim()}` : ""}{" "}
             <button
@@ -229,7 +229,7 @@ export function DiagnosticFitReport({
             ) : (
               <>
                 <p className="m-0 font-semibold text-ink">
-                  Judged at today&rsquo;s UTR, <span className="font-mono">{projection.display}</span>.
+                  Judged at today&rsquo;s UTR, <span className="tabular-nums">{projection.display}</span>.
                 </p>
                 <p className="mt-1 text-sm text-stone">{projection.note}</p>
               </>
@@ -385,7 +385,7 @@ export function DiagnosticFitReport({
           )}
         </aside>
       </div>
-      <p className="mx-auto max-w-[1200px] px-6 pb-4 text-xs text-stone">
+      <p className="mx-auto max-w-content px-6 pb-4 text-xs text-stone">
         Fit uses {parent ? "the" : "your"} UTR and each program&apos;s roster range:{" "}
         {plural(filtered.length, "program", "programs")} for {GENDER_LABEL[gender]} in the catalog.
       </p>

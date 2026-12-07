@@ -95,7 +95,7 @@ export function SampleReportView() {
           used to carry are the header's job. What is left says what the
           page is and offers the fit report. */}
       <div className="border-b border-line bg-cream">
-        <div className="mx-auto flex max-w-[1200px] flex-wrap items-center justify-between gap-3 px-6 py-3.5">
+        <div className="mx-auto flex max-w-content flex-wrap items-center justify-between gap-3 px-6 py-3.5">
           <DataChip status="estimated">Sample report · example family</DataChip>
           <SampleReportCta />
         </div>
@@ -156,7 +156,7 @@ export function SampleReportView() {
         <div className="mt-5 rounded-card border border-line bg-card p-5 sm:p-6">
           <h2 className="text-lg font-semibold text-ink">Season budget · 2026–27 season</h2>
           <p className="mt-1.5 text-sm text-stone">
-            <span className="font-mono font-semibold text-ink">$1,840</span> spent of $3,000
+            <span className="tabular-nums font-semibold text-ink">$1,840</span> spent of $3,000
           </p>
           <div className="mt-3 flex h-2.5 w-full overflow-hidden rounded-pill bg-line">
             <div style={{ width: "17.3%", background: SEGMENT_COLOR.entries }} />
@@ -170,7 +170,7 @@ export function SampleReportView() {
                 className="mr-1.5 inline-block h-1.5 w-1.5 rounded-full"
                 style={{ background: SEGMENT_COLOR.entries }}
               />
-              Entries <span className="font-mono font-semibold text-ink">$520</span>
+              Entries <span className="tabular-nums font-semibold text-ink">$520</span>
             </span>
             <span>
               <span
@@ -178,7 +178,7 @@ export function SampleReportView() {
                 className="mr-1.5 inline-block h-1.5 w-1.5 rounded-full"
                 style={{ background: SEGMENT_COLOR.travel }}
               />
-              Travel <span className="font-mono font-semibold text-ink">$940</span>
+              Travel <span className="tabular-nums font-semibold text-ink">$940</span>
             </span>
             <span>
               <span
@@ -186,7 +186,7 @@ export function SampleReportView() {
                 className="mr-1.5 inline-block h-1.5 w-1.5 rounded-full"
                 style={{ background: SEGMENT_COLOR.camps }}
               />
-              Camps <span className="font-mono font-semibold text-ink">$380</span>
+              Camps <span className="tabular-nums font-semibold text-ink">$380</span>
             </span>
           </p>
           <p className="mt-3 text-sm text-stone">
@@ -199,7 +199,7 @@ export function SampleReportView() {
           <ul className="mt-3 flex flex-col divide-y divide-line">
             {UPCOMING_ROWS.map((row) => (
               <li key={row.day + row.label} className="flex gap-3 py-3 text-sm first:pt-0 last:pb-0">
-                <span className="w-24 shrink-0 font-mono text-xs uppercase text-stone">{row.day}</span>
+                <span className="w-24 shrink-0 text-xs uppercase text-stone">{row.day}</span>
                 <span className="text-ink">{row.label}</span>
               </li>
             ))}

@@ -172,7 +172,7 @@ export function SeededDiagnosticOnboarding({
 
   return (
     <div className="bg-cream pb-16">
-      <div className="mx-auto max-w-[1200px] px-4 pt-6 sm:px-6">
+      <div className="mx-auto max-w-content px-4 pt-6 sm:px-6">
         <div className="mx-auto flex max-w-[420px] flex-col items-center text-center">
           <p className="m-0 text-sm font-semibold text-ink">
             {isResult || view === "save" ? "Your result" : `Question ${questionNumber} of ${questionCount}`}
@@ -199,7 +199,7 @@ export function SeededDiagnosticOnboarding({
         </div>
       </div>
 
-      <div className="mx-auto mt-6 grid max-w-[1200px] gap-5 px-4 sm:px-6 lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start">
+      <div className="mx-auto mt-6 grid max-w-content gap-5 px-4 sm:px-6 lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start">
         {/* A <div>, not a <form>, while the save step shows: that step
             renders DiagnosticSaveForm, which is its own <form>, and a form
             nested in a form is not prevented by React — pressing "Create
@@ -441,7 +441,7 @@ function UtrInput({
         autoComplete="off"
         aria-invalid={visibleError ? true : undefined}
         aria-describedby={[describedBy, visibleError ? errorId : null].filter(Boolean).join(" ") || undefined}
-        className="mt-1.5 h-16 w-full rounded-lg border border-input bg-card px-4 font-mono text-[32px] tabular-nums text-ink placeholder:text-stone-light focus:outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus aria-[invalid=true]:border-error"
+        className="mt-1.5 h-16 w-full rounded-lg border border-input bg-card px-4 text-[32px] tabular-nums text-ink placeholder:text-stone-light focus:outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus aria-[invalid=true]:border-error"
       />
       <p id={errorId} role={visibleError ? "alert" : undefined} className="m-0 mt-1.5 min-h-[20px] text-sm text-error-strong">
         {visibleError ?? ""}
@@ -726,7 +726,7 @@ function QuestionBody({
               autoComplete="off"
               aria-invalid={error ? true : undefined}
               aria-describedby={[helpId, error ? "diag-gpa-error" : null].filter(Boolean).join(" ")}
-              className="mt-1.5 h-16 w-full rounded-lg border border-input bg-card px-4 font-mono text-[32px] tabular-nums text-ink placeholder:text-stone-light focus:outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus aria-[invalid=true]:border-error"
+              className="mt-1.5 h-16 w-full rounded-lg border border-input bg-card px-4 text-[32px] tabular-nums text-ink placeholder:text-stone-light focus:outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus aria-[invalid=true]:border-error"
             />
             <p id="diag-gpa-error" role={error ? "alert" : undefined} className="m-0 mt-1.5 min-h-[20px] text-sm text-error-strong">
               {error ?? ""}
@@ -759,7 +759,7 @@ function QuestionBody({
               autoComplete="off"
               aria-invalid={error ? true : undefined}
               aria-describedby={[helpId, error ? "diag-tournaments-error" : null].filter(Boolean).join(" ")}
-              className="mt-1.5 h-16 w-full rounded-lg border border-input bg-card px-4 font-mono text-[32px] tabular-nums text-ink placeholder:text-stone-light focus:outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus aria-[invalid=true]:border-error"
+              className="mt-1.5 h-16 w-full rounded-lg border border-input bg-card px-4 text-[32px] tabular-nums text-ink placeholder:text-stone-light focus:outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus aria-[invalid=true]:border-error"
             />
             <p
               id="diag-tournaments-error"

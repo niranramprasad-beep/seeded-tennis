@@ -27,7 +27,7 @@ function UtrCell({ p }: { p: RosterPlayer }) {
       {/* A fixed slot for the number, so every row's profile icon sits at
           the same x; "not reliable" follows the icon (docs/LAYOUT_RULES.md). */}
       <span
-        className={cn("w-[3.25rem] font-mono tabular-nums", p.utrReliable ? "text-ink" : "text-stone")}
+        className={cn("w-[3.25rem] tabular-nums", p.utrReliable ? "text-ink" : "text-stone")}
         title={p.utrReliable ? "Reliable singles UTR, shown as its whole number" : "A rating UTR marks as not yet reliable, shown as its whole number"}
       >
         {p.utrWhole}.xx
@@ -88,7 +88,7 @@ export function SchoolRosterCard({
               {p.gradYear ? (
                 <>
                   {p.classLabel ? " · " : ""}
-                  <span className="font-mono tabular-nums">{p.gradYear}</span>
+                  <span className="tabular-nums">{p.gradYear}</span>
                 </>
               ) : null}
             </span>
