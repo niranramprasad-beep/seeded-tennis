@@ -7,7 +7,7 @@ import { Check, Copy, Users, UserPlus } from "lucide-react";
 import { PARENT_ROW_GENDER, PARENT_ROW_GRADE, familyFullMessage, type Player, type PlayerGender, type FamilyRole } from "@/lib/types";
 import { usePlayer } from "@/lib/context/player-context";
 import { AUTH_ERROR_MESSAGES, resendConfirmationEmail, signUp, signupErrorMessage } from "@/lib/auth";
-import { GOOGLE_AUTH_ENABLED } from "@/lib/config/auth";
+import { GOOGLE_AUTH_ENABLED, OAUTH_COMPLETE_PATH } from "@/lib/config/auth";
 import {
   birthYearOptions,
   isPlausibleBirthYear,
@@ -82,7 +82,20 @@ export function SignupFlow({
   accountType?: FamilyRole;
 }) {
   const router = useRouter();
-  const { beginSession } = usePlayer();
+  const { beginSession, hydrated, isAuthed, userId, player } = usePlayer();
+  // A browser that is already signed in has nothing to create here. Decided
+  // once, from the session as the page found it (a sign-up on this page
+  // signs in too, and then shows a family code before it leaves): signed in
+  // -> into the app; a session with no profile yet -> finish it.
+  const arrivalChecked = useRef(false);
+  const startedSignup = useRef(false);
+  useEffect(() => {
+    if (!hydrated || arrivalChecked.current) return;
+    arrivalChecked.current = true;
+    if (startedSignup.current) return;
+    if (isAuthed) router.replace(player.role === "parent" ? "/family" : player.onboarded ? "/today" : "/onboarding");
+    else if (userId) router.replace(OAUTH_COMPLETE_PATH);
+  }, [hydrated, isAuthed, userId, player.role, player.onboarded, router]);
   // A paid plan picked on /pricing before signing up (lib/plan-intent.ts):
   // once there is a session, sign-up continues to its checkout instead of
   // dropping the choice (Niran, 2026-11-29).
@@ -270,6 +283,7 @@ export function SignupFlow({
       return;
     }
     setSubmitting(true);
+    startedSignup.current = true;
     const result = await signUp(
       {
         name,
@@ -284,6 +298,10 @@ export function SignupFlow({
       effectiveFamilyMode === "join" ? { mode: "join", code: joinCode } : { mode: "create" }
     );
     setSubmitting(false);
+    if (!result.ok && result.alreadySignedIn) {
+      // Already signed in: nothing was created; /auth/complete routes it.
+      return router.replace(OAUTH_COMPLETE_PATH);
+    }
     if (!result.ok) {
       // Supabase refused the ADDRESS: back to step 1, with the message on
       // the email field, not a banner on step 3 that names no field.

@@ -50,6 +50,10 @@ export interface AuthResult {
    * in a family yet, so the UI sends them to the pending screen with a
    * "Wrong code? Re-enter" option rather than stranding them. */
   joinStatus?: JoinFamilyStatus;
+  /** signUp() found a live session and created nothing: this browser is
+   * already signed in. The caller routes it into the app (/auth/complete
+   * decides where), never shows a sign-up error. */
+  alreadySignedIn?: boolean;
 }
 
 // Unguessable family codes.
@@ -295,6 +299,17 @@ export async function signUp(
 ): Promise<AuthResult> {
   const supa = getSupabase();
   if (!supa) return notConfiguredResult();
+
+  // Never sign up a browser that is already signed in. After a Google
+  // sign-in, a form that still looked signed-out sent this request for the
+  // same address and Supabase answered 422 "user_already_exists"
+  // (production, 2026-12-06). With a session, there is nothing to create.
+  try {
+    const { data: existing } = await supa.auth.getSession();
+    if (existing?.session) return { ok: false, alreadySignedIn: true, error: "You're already signed in." };
+  } catch {
+    /* can't tell: let Supabase decide, as before */
+  }
 
   // Resolve the family code (create new or validate join).
   let familyCode: string;
