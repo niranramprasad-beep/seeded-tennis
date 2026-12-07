@@ -72,7 +72,7 @@ describe("the home page has exactly one <h1>", () => {
 
   it("the phone and the desktop hero still each have their own subhead and the calculator", () => {
     // Pinned by lib/honest-zero-state.test.ts as two separate sentences.
-    expect((html.match(/against the team average for \d+ college teams . a hand-checked roster(?:'|&#x27;)s where we have one, our estimate where we don(?:'|&#x27;)t/g) ?? []).length).toBeGreaterThanOrEqual(2);
+    expect((html.match(/See how your UTR compares with the team average at 2 college teams\. Every team gets a plain label:\s+Safe bet, Good match, Stretch or Long shot\./g) ?? []).length).toBeGreaterThanOrEqual(2);
     expect(html).toContain("Free · no card · Takes about 90 seconds.");
   });
 });

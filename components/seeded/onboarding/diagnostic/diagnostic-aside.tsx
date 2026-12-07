@@ -74,7 +74,7 @@ export function DiagnosticAside({
               <dd
                 className={
                   mono && value !== "—" && value !== "None yet"
-                    ? "m-0 truncate text-right font-mono tabular-nums text-ink"
+                    ? "m-0 truncate text-right tabular-nums text-ink"
                     : "m-0 truncate text-right text-ink"
                 }
               >

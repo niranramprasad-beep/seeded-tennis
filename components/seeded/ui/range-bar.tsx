@@ -217,7 +217,7 @@ export function RangeBar({
               tapOpen && "opacity-100"
             )}
           >
-            <p className="font-mono tabular-nums">
+            <p className="tabular-nums">
               {/* A checked team's exact average (a mean, no one player's
                   rating) prints in full; its floor, middle and top stay
                   whole numbers. An unchecked team's estimates print to one
@@ -235,7 +235,7 @@ export function RangeBar({
               )}
             </p>
             {hasRealYou && (
-              <p className="mt-0.5 font-mono tabular-nums">
+              <p className="mt-0.5 tabular-nums">
                 {/* "0.3 below the team average", never a signed "gap" a
                     family has to decode (A-007). The helper takes (rating,
                     line) and decides the side itself. */}
@@ -243,7 +243,7 @@ export function RangeBar({
               </p>
             )}
             {hasRealYou && today != null && today > 0 && Math.abs(today - you!) > 0.05 && (
-              <p className="mt-0.5 font-mono tabular-nums text-stone">
+              <p className="mt-0.5 tabular-nums text-stone">
                 Today {formatPlayerUtr(today)} (hollow marker)
               </p>
             )}

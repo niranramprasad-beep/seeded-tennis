@@ -14,6 +14,19 @@ Never edit or delete an older entry; correct it with a newer one.
 
 *(Entries after 2026-11-22 go here, newest first, above the snapshot.)*
 
+**2026-12-06 — landing and Schools polish (claude/landing-polish; no migration).**
+Fourteen items from Niran's brief: hero court lines masked and confined to
+the hero, one hero action, a counted hero paragraph, a live fit card that
+hands its answers to the quiz, the hero ball removed (NetBall keeps the
+loop), one 1160px container, 17px body, a third less section spacing,
+tabular Inter instead of mono inside sentences and rows, a framed Today
+preview, a three-number parents card, a founder photo slot, and on
+/schools a Compare mode, blank Openings, one muted "Estimate", and an
+inline UTR + grad year form for signed-out visitors (`SchoolsFitForm`,
+judged by `buildDiagnosticFitReport` with `projectionCaps`). Guards moved
+with them: `lib/net-ball-loop.test.ts`, `lib/signed-out-fit-prompt.test.ts`,
+`lib/home-calculator.test.ts`.
+
 **2026-12-06 — one public projection rule (claude/one-projection-rule; no migration).**
 The home fit card, the quiz's side panel and its fit report now project with
 `projectUtr` (`lib/projection-rule.ts`): a gain that shrinks as the rating

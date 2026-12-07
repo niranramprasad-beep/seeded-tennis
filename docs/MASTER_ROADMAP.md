@@ -17,6 +17,22 @@ Status lines are claims about live systems. Re-check the source each one names.
 
 ## Status (2026-12-05)
 
+- **Landing and Schools polish (2026-12-06, Niran's 14-item brief):** the
+  hero has court lines only inside the green, faint and masked behind the
+  copy and the card; one filled button with "Or check a tournament" as a
+  text link; a new paragraph with the counted team number (232). The fit
+  card is live (no Estimate tag, nothing under 13px, one-line footnote,
+  "Get my full fit report" carries its answers into the quiz). The ball
+  lives only on the net divider. One content container (1208px less 24px
+  padding = 1160px) on every page, 17px body text, section gaps cut by a
+  third. Numbers in sentences and rows are tabular Inter; mono only for
+  large standalone stats (LAYOUT_RULES §3). The Today preview is a browser
+  frame with the app's sidebar and buttons. The parents card shows three
+  big numbers. "Who built this" has a neutral, labelled photo slot (no
+  photo yet: Niran to supply one). Schools: no grey two-letter tile,
+  checkboxes only in Compare mode, blank Openings, "Estimate" once in
+  Checked, and an inline UTR + grad year form fills the fit column for a
+  signed-out visitor on the public projection rule (nothing saved).
 - **One public projection rule (2026-12-06, Niran):** the home page fit
   card, the /onboarding quiz's side panel and its fit report project a UTR
   with one pure function, `projectUtr` in `lib/projection-rule.ts`: a yearly

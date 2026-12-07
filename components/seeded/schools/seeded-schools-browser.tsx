@@ -40,7 +40,9 @@ import { FIT_BAND_LABEL, FIT_BAND_ORDER, FIT_BAND_TONE, FitBandIcon, FitBadge, t
 import type { DataChipStatus } from "@/components/seeded/ui/data-chip";
 import { DataNote } from "@/components/seeded/ui/data-note";
 import { PARENT_FIT_BASIS_LINE } from "@/lib/parent-fit-basis";
-import { SchoolMark } from "@/components/seeded/ui/school-mark";
+import { SchoolsFitForm } from "@/components/seeded/schools/schools-fit-form";
+import { PROJECTION_LABEL, type ProjectionCaps } from "@/lib/projection-rule";
+import { buildDiagnosticFitReport, isUsableUtr } from "@/lib/fit";
 import { PILL_COLUMN_PX, PILL_COLUMN_WIDTH, Pill } from "@/components/seeded/ui/pill";
 import { EmptyCell, Num, NUM_CLASS, NumText } from "@/components/seeded/ui/num";
 import { RangeBar } from "@/components/seeded/ui/range-bar";
@@ -134,6 +136,8 @@ interface Props {
    * (division/search/rank filters applied) never limits which real schools
    * can be suggested as realistic alternatives. */
   allSchools: School[];
+  /** The public projection's caps (lib/projection-rule.ts), from the server. */
+  projectionCaps: ProjectionCaps;
 }
 
 // Pixel-exact to Schools.dc.html. Owns no base filter/sort state (that's
@@ -155,6 +159,7 @@ export function SeededSchoolsBrowser({
   divisions,
   reset,
   allSchools,
+  projectionCaps,
 }: Props) {
   const { player, hydrated: sessionChecked, isAuthed } = usePlayer();
   const [region, setRegion] = useState<"all" | SchoolRegion>("all");
@@ -163,6 +168,12 @@ export function SeededSchoolsBrowser({
   // falls back to "default".
   const [sort, setSort] = useState<SeededSchoolSort>("fit");
   const [compareSlugs, setCompareSlugs] = useState<string[]>([]);
+  // The compare checkboxes show only in Compare mode (Niran, 2026-12-06):
+  // a column of empty boxes on every row read as a form to fill in.
+  const [compareMode, setCompareMode] = useState(false);
+  // The signed-out fit form (components/seeded/schools/schools-fit-form.tsx).
+  const [publicUtrText, setPublicUtrText] = useState("");
+  const [publicGradYear, setPublicGradYear] = useState<number | null>(null);
   const [compareOpen, setCompareOpen] = useState(false);
   const [expandedSlug, setExpandedSlug] = useState<string | null>(null);
   const [highlightedIndex, setHighlightedIndex] = useState<number | null>(null);
@@ -287,7 +298,7 @@ export function SeededSchoolsBrowser({
     ? (pickFamilyPlayer(familyMembers)?.id ?? null)
     : null;
 
-  const report = useFitReport({
+  const signedInReport = useFitReport({
     player: viewingAsParent
       ? {
           currentUTR: playerFacts.currentUtr ?? 0,
@@ -300,6 +311,26 @@ export function SeededSchoolsBrowser({
     // summer estimate is carried at), not their own.
     historyUserId: playerUserId,
   });
+
+  // A visitor who is not signed in gets a fit from the form above the
+  // table, judged on THE public projection (lib/projection-rule.ts) with the
+  // server's caps: the same number the home page card and the free fit
+  // report show for the same answers. Never saved.
+  const publicUtr = parseFloat(publicUtrText.trim());
+  const publicUtrUsable = isUsableUtr(publicUtr);
+  const publicFit = useMemo(() => {
+    if (isAuthed || !publicUtrUsable || publicGradYear == null) return null;
+    return buildDiagnosticFitReport({
+      todayUtr: publicUtr,
+      graduationYear: publicGradYear,
+      gender: gender === "women" ? "female" : "male",
+      schools: ranked,
+      cap: projectionCaps[gender],
+      now: new Date(),
+    });
+  }, [isAuthed, publicUtrUsable, publicUtr, publicGradYear, gender, ranked, projectionCaps]);
+  const publicMode = publicFit != null;
+  const report = signedInReport ?? publicFit?.report ?? null;
 
   const judgingUtr: number | null = report?.utr.value ?? null;
   // Which rating `judgingUtr` is — printed beside every number that came
@@ -318,7 +349,11 @@ export function SeededSchoolsBrowser({
   // The TODAY rating the expanded row explains: the viewer's own, or the
   // child's for a parent (who has none). A parent's expanded row used to say
   // "Add your UTR to compare" beside a label judged on their child's rating.
-  const rowTodayUtr: number | null = viewingAsParent ? todayRatingFor(playerFacts.currentUtr) : todayUtr;
+  const rowTodayUtr: number | null = publicMode
+    ? publicUtr
+    : viewingAsParent
+      ? todayRatingFor(playerFacts.currentUtr)
+      : todayUtr;
 
   const bandFor = useCallback(
     (s: School): SchoolFitBand | null => report?.bandBySlug.get(s.slug) ?? null,
@@ -328,7 +363,12 @@ export function SeededSchoolsBrowser({
   // The full catalog (explainSchoolFit only needs it for its
   // alternative-school suggestion). The tier itself is the report's, passed
   // per row, so the expanded row never disagrees with the chip above it.
-  const explanationGradYear = viewingAsParent ? (playerFacts.graduationYear ?? player.graduationYear) : player.graduationYear;
+  const explanationGradYear =
+    publicMode && publicGradYear != null
+      ? publicGradYear
+      : viewingAsParent
+        ? (playerFacts.graduationYear ?? player.graduationYear)
+        : player.graduationYear;
   const explanationInput = useMemo(
     () => ({
       graduationYear: explanationGradYear,
@@ -355,6 +395,7 @@ export function SeededSchoolsBrowser({
     const g = params.get("gender");
     if (!slug) return;
     if ((g === "men" || g === "women") && g !== gender) setGender(g);
+    setCompareMode(true);
     setCompareSlugs((prev) => (prev.includes(slug) ? prev : [...prev, slug]));
     // eslint-disable-next-line react-hooks/exhaustive-deps -- mount-only read of the ?compare= deep link
   }, []);
@@ -511,7 +552,9 @@ export function SeededSchoolsBrowser({
   // Openings: "2 leaving" from the checked roster's class counts
   // (School.leaving); shown once any visible row has class data.
   const showOpenings = visible.some((s) => s.leaving);
-  const showDataCol = visible.some((s) => dataVerificationChip(s).label !== "Not tracked");
+  // Checked: the date for a checked roster, "Estimate" for one that isn't
+  // (Niran, 2026-12-06), so the column shows whenever there are rows.
+  const showDataCol = visible.length > 0;
   // Inline style, not a Tailwind arbitrary-value class — the set of
   // columns (and therefore the template) is only known at runtime, so a
   // dynamically-built `grid-cols-[...]` string wouldn't be visible to
@@ -558,7 +601,7 @@ export function SeededSchoolsBrowser({
   // below that the table scrolls sideways instead.
   const tableColumns = [
     { min: 28, track: "28px" },
-    { min: 28, track: "28px" },
+    ...(compareMode ? [{ min: 28, track: "28px" }] : []),
     { min: PROGRAM_COLUMN_MIN_PX, track: `minmax(${PROGRAM_COLUMN_MIN_PX}px,2.2fr)` },
     ...(showFitCol ? [{ min: parseInt(PILL_COLUMN_PX, 10), track: PILL_COLUMN_PX }] : []),
     { min: 260, track: "minmax(260px,2fr)" },
@@ -574,7 +617,7 @@ export function SeededSchoolsBrowser({
   // Phones (mockup 03, phone): the program and its fit — or, with no fit
   // to show, the team line. The bar, openings, academics and check date are
   // on the school's page.
-  const tablePhoneTemplate = ["28px", "28px", "minmax(0,1fr)", showFitCol ? "max-content" : "112px"].join(" ");
+  const tablePhoneTemplate = ["28px", ...(compareMode ? ["28px"] : []), "minmax(0,1fr)", showFitCol ? "max-content" : "112px"].join(" ");
   const tableGridStyle = { "--cols": tableGridTemplate, "--cols-phone": tablePhoneTemplate } as React.CSSProperties;
   const genderLabel = gender === "men" ? "men's" : "women's";
   // The header counts what the table shows (C25). A remembered filter —
@@ -688,44 +731,51 @@ export function SeededSchoolsBrowser({
             {/* A parent has no rating of their own: before their player has
                 joined the family, "Enter your UTR" asked the wrong person for
                 the wrong thing. Same box, so the remembered layout holds. */}
-            <p className="m-0 text-[15px] text-ink">
+            <div className="m-0 min-w-0 flex-1 text-[15px] text-ink">
               {/* Before the session check React doesn't know the role, so it
                   renders BOTH sentences and the remembered role's CSS shows
                   one (html[data-role], see globals.css) — otherwise the
                   parent's sentence arrived after hydration and re-wrapped the
                   banner (CLS 0.13 at 375). After the check, only the right one. */}
-              {/* A visitor with no account is asked to sign in, as on a
-                  school page (Niran, 2026-12-05): "Enter your UTR" asked
-                  them for a rating there is nowhere to keep yet. Before the
-                  check, a browser with no saved session shows that sentence
+              {/* A visitor with no account types a UTR and grad year right
+                  here and the fit column fills, on the public projection
+                  rule (Niran, 2026-12-06). Nothing is saved; a small link
+                  offers sign-in to save schools. Before the check, a browser
+                  with no saved session shows the form
                   (html:not([data-session]), globals.css). */}
               {!sessionChecked ? (
                 <>
-                  <span className="pre-session-signedout-text"><strong className="font-semibold">Sign in to see your fit.</strong></span>
+                  <div className="pre-session-signedout-text">
+                    <SchoolsFitForm
+                      utrText={publicUtrText}
+                      setUtrText={setPublicUtrText}
+                      gradYear={publicGradYear}
+                      setGradYear={setPublicGradYear}
+                      invalid={publicUtrText.trim() !== "" && !publicUtrUsable}
+                    />
+                  </div>
                   <span className="pre-session-player-text"><strong className="font-semibold">Enter your UTR to see your fit.</strong></span>
                   <span className="pre-session-parent-text"><strong className="font-semibold">Your player&apos;s fit shows once they join.</strong></span>
                 </>
+              ) : !isAuthed ? (
+                <SchoolsFitForm
+                  utrText={publicUtrText}
+                  setUtrText={setPublicUtrText}
+                  gradYear={publicGradYear}
+                  setGradYear={setPublicGradYear}
+                  invalid={publicUtrText.trim() !== "" && !publicUtrUsable}
+                />
               ) : (
                 <strong className="font-semibold">
-                  {!isAuthed
-                    ? "Sign in to see your fit."
-                    : player.role === "parent"
-                      ? "Your player's fit shows once they join."
-                      : "Enter your UTR to see your fit."}
+                  {player.role === "parent" ? "Your player's fit shows once they join." : "Enter your UTR to see your fit."}
                 </strong>
               )}
-            </p>
+            </div>
             {/* Secondary: the header's "Fit report" link goes to the same
                 place, and the compare bar's "Compare side by side" is this
                 page's one green button (design system v2 rule 1). */}
             {!sessionChecked ? (
               <>
-                <span className="pre-session-signedout-text"><Link
-                  href="/login?next=/schools"
-                  className={seededLinkButtonClass("secondary", "shrink-0")}
-                >
-                  Sign in
-                </Link></span>
                 <span className="pre-session-player-text"><Link
                   href="/onboarding"
                   className={seededLinkButtonClass("secondary", "shrink-0")}
@@ -739,14 +789,14 @@ export function SeededSchoolsBrowser({
                   Go to Family
                 </Link></span>
               </>
-            ) : (
+            ) : isAuthed ? (
               <Link
-                href={!isAuthed ? "/login?next=/schools" : player.role === "parent" ? "/family" : player.onboarded ? TODAY_UTR_HREF : "/onboarding"}
+                href={player.role === "parent" ? "/family" : player.onboarded ? TODAY_UTR_HREF : "/onboarding"}
                 className={seededLinkButtonClass("secondary", "shrink-0")}
               >
-                {!isAuthed ? "Sign in" : player.role === "parent" ? "Go to Family" : "Enter my UTR"}
+                {player.role === "parent" ? "Go to Family" : "Enter my UTR"}
               </Link>
-            )}
+            ) : null}
           </div>
         )}
         </div>
@@ -819,6 +869,18 @@ export function SeededSchoolsBrowser({
             unrankedCount={unrankedCount}
             noLocationCount={noLocationCount}
           />
+          <SeededButton
+            type="button"
+            variant="secondary"
+            aria-pressed={compareMode}
+            onClick={() => {
+              if (compareMode) setCompareSlugs([]);
+              setCompareMode(!compareMode);
+            }}
+            className="min-h-11 sm:min-h-10"
+          >
+            {compareMode ? "Done comparing" : "Compare"}
+          </SeededButton>
         <label className="flex items-center gap-1.5 text-xs font-medium text-stone sm:ml-auto">
           Sort
           {/* "Gap (closest first)" and "Fit (band order)" both order the
@@ -860,7 +922,7 @@ export function SeededSchoolsBrowser({
               style={tableGridStyle}
             >
               <span aria-hidden />
-              <span aria-hidden />
+              {compareMode && <span aria-hidden />}
               <span>Program</span>
               {showFitCol && <span>{viewingAsParent ? `${subjectName}\u2019s fit` : "Your fit"}</span>}
               {/* Estimates are labelled in each row, next to the numbers
@@ -946,6 +1008,7 @@ export function SeededSchoolsBrowser({
                         be grown to 44px without looking wrong, so the LABEL
                         is the tap target: clicking it toggles the control,
                         giving a 44px finger area around a 20px box. */}
+                    {compareMode && (
                     <label
                       className="-m-2 flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center sm:-m-0.5 sm:h-6 sm:w-6"
                       onClick={(e) => e.stopPropagation()}
@@ -959,6 +1022,7 @@ export function SeededSchoolsBrowser({
                         disabled={!compareSlugs.includes(s.slug) && compareSlugs.length >= 3}
                       />
                     </label>
+                    )}
                     <div className="flex min-w-0 items-center gap-1">
                       {canStar && (
                         <StarButton
@@ -971,9 +1035,8 @@ export function SeededSchoolsBrowser({
                       <Link
                         href={`/schools/${s.slug}`}
                         onClick={(e) => e.stopPropagation()}
-                        className="flex min-h-11 min-w-0 items-center gap-3 text-ink sm:min-h-6"
+                        className="flex min-h-11 min-w-0 items-center text-ink sm:min-h-6"
                       >
-                        <SchoolMark slug={s.slug} name={s.shortName} division={s.division} className="hidden sm:inline-flex" />
                         {/* The name alone (Niran, 2026-11-29): the
                             division and state are on the school's page and
                             in this link's hover title, not packed under it. */}
@@ -1015,8 +1078,10 @@ export function SeededSchoolsBrowser({
                           <NumText text={leavingLabel(s.leaving)} />
                         </span>
                       ) : (
-                        // No class data: the quiet dash (docs/LAYOUT_RULES.md §4).
-                        <EmptyCell />
+                        // No class data: nothing printed on this list (Niran,
+                        // 2026-12-06; docs/LAYOUT_RULES.md §4), still read
+                        // aloud as "Not tracked".
+                        <span className="sr-only">Not tracked</span>
                       ))}</span>}
                     {/* A label, not a control: plain text, so "Top 25"
                         doesn't read as a pill you can press (C25). An
@@ -1038,19 +1103,16 @@ export function SeededSchoolsBrowser({
                           {formatIsoDate(s.utrRange.sourceDate).split(",")[0]}
                         </span>
                       ) : (
-                        // No checked roster: the quiet dash.
-                        <EmptyCell label="Not checked" />
+                        // No checked roster: "Estimate", once, muted (Niran,
+                        // 2026-12-06). The team line and the pill keep their
+                        // own "est." marks (CLAUDE.md).
+                        <span className="whitespace-nowrap text-sm text-stone-light">Estimate</span>
                       ))}</span>}
                   </div>
                   {expanded && !explanation && (
                     <div className="border-b border-line bg-cream/40 px-[18px] py-4 text-sm text-stone last:border-b-0">
                       {sessionChecked && !isAuthed ? (
-                        <p className="m-0">
-                          <Link href="/login?next=/schools" className="font-semibold text-grass underline underline-offset-4 hover:text-grass-700">
-                            Sign in
-                          </Link>{" "}
-                          to see your fit.
-                        </p>
+                        <p className="m-0">Enter your UTR and grad year above to see your fit.</p>
                       ) : (
                         <p className="m-0">
                           Add your UTR to compare.{" "}
@@ -1125,7 +1187,13 @@ export function SeededSchoolsBrowser({
             ~100px (CLS 0.13 at 375 for a signed-in player). Below the table
             it moves nothing on screen. The plan UTR control at the top
             already names the plan and its date. */}
-        {report?.utr.isProjected || report?.utr.source === "plan" ? (
+        {publicMode && publicFit ? (
+          <DataNote className="mt-3">
+            {publicFit.projection.isEstimate ? `Fit uses your UTR ${PROJECTION_LABEL}: ` : "Fit uses your UTR today: "}
+            <span className="tabular-nums">{publicFit.projection.display}</span>. {publicFit.projection.note}{" "}
+            {teamRangeNote(visible, { rowsMarked: true })}
+          </DataNote>
+        ) : report?.utr.isProjected || report?.utr.source === "plan" ? (
           <ProjectionNote
             utr={report.utr}
             who={viewingAsParent ? subjectName : null}
@@ -1201,15 +1269,15 @@ export function SeededSchoolsBrowser({
                   {s.utrRange?.mean != null && (
                     <>
                       <dt className="text-stone-light">Team average UTR (mean)</dt>
-                      <dd className="text-right font-mono tabular-nums text-ink">{formatTeamAverage(s.utrRange.mean)}</dd>
+                      <dd className="text-right tabular-nums text-ink">{formatTeamAverage(s.utrRange.mean)}</dd>
                     </>
                   )}
                   <dt className="text-stone-light">{s.utrRange ? "Team middle UTR (median)" : "Team average UTR (est.)"}</dt>
-                  <dd className="text-right font-mono tabular-nums text-ink">
+                  <dd className="text-right tabular-nums text-ink">
                     {s.utrRange ? formatTeamUtr(s.utrRange.middle) : formatTeamEstimate(s.avgRosterUTR)}
                   </dd>
                   <dt className="text-stone-light">{s.utrRange ? "Team floor UTR (lower quartile)" : "Team floor UTR (est.)"}</dt>
-                  <dd className="text-right font-mono tabular-nums text-ink">
+                  <dd className="text-right tabular-nums text-ink">
                     {s.utrRange ? formatTeamUtr(s.minCompetitiveUTR) : formatTeamEstimate(s.minCompetitiveUTR)}
                   </dd>
                   {/* A rank this school has no figure for is left out, not
@@ -1217,7 +1285,7 @@ export function SeededSchoolsBrowser({
                   {s.usNewsRanking !== null && (
                     <>
                       <dt className="text-stone-light">U.S. News academic rank</dt>
-                      <dd className="text-right font-mono tabular-nums text-ink">#{s.usNewsRanking}</dd>
+                      <dd className="text-right tabular-nums text-ink">#{s.usNewsRanking}</dd>
                     </>
                   )}
                 </dl>

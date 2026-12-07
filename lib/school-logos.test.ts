@@ -97,7 +97,7 @@ describe("school logos: shown to name a school, and awkward to copy", () => {
     expect((code.match(/<SchoolMonogram\b/g) ?? []).length).toBe(2);
   });
 
-  it("only the school list and the school page show one", () => {
+  it("only the school page shows one (the list dropped its tile, Niran 2026-12-06)", () => {
     const users = ["components", "app", "lib"]
       .flatMap((d) => walk(join(ROOT, d)))
       .filter((f) => /school-mark"|school-logos"|\/school-logos\b/.test(readFileSync(f, "utf8")))
@@ -105,7 +105,6 @@ describe("school logos: shown to name a school, and awkward to copy", () => {
       .sort();
     expect(users).toEqual([
       "components/seeded/schools/seeded-school-detail.tsx",
-      "components/seeded/schools/seeded-schools-browser.tsx",
       "components/seeded/ui/school-mark.tsx",
       "lib/school-logos.ts",
     ]);

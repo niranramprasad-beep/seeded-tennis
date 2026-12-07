@@ -1,14 +1,16 @@
 import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
-// docs/LAYOUT_RULES.md §3: every data number is JetBrains Mono with tabular
-// figures. <Num> sets one value; <NumText> sets a phrase ("5 leaving",
-// "Team avg 13.20", "Top 25") with its digit runs in mono and its words in
-// the surrounding face, same size, same baseline. Neither changes the
-// text: the string is printed exactly as given (UTR formatting stays in
+// docs/LAYOUT_RULES.md §3: a data number inside a sentence, a label or a
+// table row is set in the body face with tabular figures, so columns line
+// up without a second typeface mid-line (Niran, 2026-12-06; it was JetBrains
+// Mono until then). Mono is kept only for large standalone stats, which set
+// it themselves. <Num> sets one value; <NumText> sets a phrase ("5 leaving",
+// "Team avg 13.20", "Top 25") with its digit runs tabular. Neither changes
+// the text: the string is printed exactly as given (UTR formatting stays in
 // lib/, never here).
 
-export const NUM_CLASS = "font-mono tabular-nums";
+export const NUM_CLASS = "tabular-nums";
 
 export function Num({ children, className }: { children: ReactNode; className?: string }) {
   return <span className={cn(NUM_CLASS, className)}>{children}</span>;

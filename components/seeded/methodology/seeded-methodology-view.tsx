@@ -91,7 +91,7 @@ export function SeededMethodologyView() {
           components/layout/app-shell.tsx). The old one had a logo and a CTA
           and no navigation, which left a visitor arriving from search with
           no way to reach Schools or Pricing. */}
-      <div className="mx-auto max-w-[1200px] px-6 py-10">
+      <div className="mx-auto max-w-content px-6 py-10">
         <p className="m-0 text-[13px] font-semibold uppercase tracking-[0.08em] text-grass">
           Methodology
         </p>
@@ -228,7 +228,7 @@ export function SeededMethodologyView() {
                   you={RANGE_EXAMPLE.you}
                   checked
                 />
-                <div className="mt-2 flex items-center justify-between font-mono text-[13px] tabular-nums text-stone">
+                <div className="mt-2 flex items-center justify-between text-[13px] tabular-nums text-stone">
                   <span>floor {formatTeamUtr(RANGE_EXAMPLE.low)}</span>
                   <span>average {formatTeamAverage(RANGE_EXAMPLE.mean)}</span>
                   <span>top {formatTeamUtr(RANGE_EXAMPLE.high)}</span>

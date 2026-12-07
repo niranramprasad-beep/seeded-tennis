@@ -119,7 +119,7 @@ export function SchoolsFiltersPanel({
         <SlidersHorizontal className="h-4 w-4" aria-hidden />
         Filters
         {active.length > 0 && (
-          <span aria-hidden className="inline-flex h-5 min-w-5 items-center justify-center rounded-pill bg-ink px-1 font-mono text-xs tabular-nums text-cream">
+          <span aria-hidden className="inline-flex h-5 min-w-5 items-center justify-center rounded-pill bg-ink px-1 text-xs tabular-nums text-cream">
             {active.length}
           </span>
         )}

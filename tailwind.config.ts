@@ -85,7 +85,7 @@ const config: Config = {
         hairline: "0.5px",
       },
       maxWidth: {
-        content: "1180px",
+        content: "1208px",
       },
       keyframes: {
         "fade-up": {
