@@ -262,7 +262,7 @@ describe("the screens render through these functions", () => {
     // Rosters don't publish UTRs: the average comes from a hand check of the
     // roster against each player's UTR profile (review, 2026-11-24).
     expect(home).toMatch(/Each team has an average UTR: from a hand check of its official roster against players'\s+UTR\s+profiles where we've done one \(shown with the date\), otherwise our estimate, labelled as one\./);
-    expect(home).toMatch(/We compare you with that average . at your projected rating for the\s+summer before senior year, labelled as an estimate\./);
+    expect(home).toMatch(/We compare you with that average . at your rating projected for the\s+summer before senior year, labelled as an estimate\./);
     // The list from its first item to its last names nothing else as deciding fit.
     const list = home.slice(home.indexOf("Each team has an average UTR"), home.indexOf("We never show a percent chance"));
     expect(list.length).toBeGreaterThan(100);
