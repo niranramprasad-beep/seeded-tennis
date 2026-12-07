@@ -25,6 +25,13 @@ The fit engine's diagnostic (`lib/fit/diagnostic.ts`) changed on purpose, so
 `FIT_SPLIT_MANIFEST_FROM=engine`. The signed-in estimate is unchanged; the
 quiz and the app can now give different numbers after sign-up (open, in
 MASTER_ROADMAP).
+**2026-12-06 — Google sign-in after the quiz (Niran; branch `claude/google-signin-after-quiz`; no migration).**
+Cause: `/auth/complete` created the profile and navigated without
+`beginSession`, so the app showed a signed-in person as signed out and sent
+them to /login; their next email sign-up got 422 "already registered". Fixed
+with one routing function (`postSignInRoute`) for every sign-in path, a
+`signUp()` guard against a live session, and AuthGate/login/signup sending a
+profile-less session to finish its profile. Present since 2026-11-21.
 
 **2026-12-06 — UI round 3 (Niran; branch `claude/ui-round-3`; no migration).**
 Found while re-checking the earlier runs signed in on staging: the Plan page

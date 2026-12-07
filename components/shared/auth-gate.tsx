@@ -9,7 +9,7 @@ import useSWR from "swr";
 import { usePlayer } from "@/lib/context/player-context";
 import { loadMyConsentState, myConsentStateKey } from "@/lib/db/family-join";
 import { ConsentPendingScreen } from "@/components/seeded/family/consent-pending-screen";
-import { loginHrefFor } from "@/lib/config/auth";
+import { OAUTH_COMPLETE_PATH, loginHrefFor } from "@/lib/config/auth";
 import { Button } from "@/components/ui/button";
 import {
   isConsentPendingAllowedPath,
@@ -59,7 +59,13 @@ export function AuthGate({
 
   useEffect(() => {
     if (!hydrated || connectionError) return;
-    if (!isAuthed) {
+    if (!isAuthed && userId) {
+      // A live session with no Seeded profile yet is SIGNED IN, not signed
+      // out: send it to finish its profile, never to /login, where the
+      // only way on was a sign-up that Supabase refuses as "already
+      // registered" (2026-12-06). /auth/complete keeps where they were going.
+      router.replace(`${OAUTH_COMPLETE_PATH}?next=${encodeURIComponent(pathname + window.location.search)}`);
+    } else if (!isAuthed) {
       // Keep where they were going (QA sweep M3); loginHrefFor only ever
       // carries a same-origin path, so this cannot become an open redirect.
       router.replace(loginHrefFor(pathname + window.location.search));
@@ -97,6 +103,7 @@ export function AuthGate({
     hydrated,
     connectionError,
     isAuthed,
+    userId,
     player.onboarded,
     player.role,
     pathname,

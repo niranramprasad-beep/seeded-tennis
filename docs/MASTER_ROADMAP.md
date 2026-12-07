@@ -34,6 +34,24 @@ Status lines are claims about live systems. Re-check the source each one names.
   carries (the rating, the dated history) rather than that the two numbers
   match. Deciding whether the app should use the public rule too is Niran's
   call.
+- **Google sign-in after the quiz (2026-12-06, Niran):** a person who
+  finished `/auth/complete` (Google, or any account with no Seeded profile
+  yet) was navigated on WITHOUT `beginSession`, so the app still said
+  "signed out": /today's AuthGate sent them to /login, and the email sign-up
+  they tried next got Supabase's 422 "user_already_exists" (production auth
+  log, 21:20–21:21 UTC; an email+password account from May with no profile
+  row, linked to Google at 21:20:10). Old bug (2026-11-21), not from #115–#125.
+  Now one pure decision, `postSignInRoute` (`components/auth/post-sign-in.ts`),
+  carried out by `landAfterSignIn` for Google's callback, `/auth/complete`
+  and password sign-in: quiz done → Today (or `?next=`); quiz not done → the
+  quiz answers kept from before sign-in are saved, else the quiz with them
+  filled in; no profile → finish it. Every path starts the session before it
+  navigates. `signUp()` refuses to run with a live session; a session with no
+  profile goes to `/auth/complete` from AuthGate, /login and /signup (never to
+  /login); a password account with no birth year finishes its profile instead
+  of "could not load your profile"; the quiz keeps its answers when the
+  address already has an account, so signing in saves them. A real Google
+  sign-in is still Niran's hand test (four cases in the PR).
 - **UI round 3 (2026-12-06, Niran's re-run of the A–D brief):**
   - Plan at 320/390: "Closest schools to you" kept its gap sentence ("0.20 below the estimated team average of 10.5") and pill on one unshrinkable line, 444px wide, so the whole signed-in Plan page scrolled sideways on a phone. The sentence now shrinks and wraps; desktop is unchanged.
   - Pressed states the 2026-12-06 audit missed (its guard only looked at `min-h-11`): the Schools Filters button and the tournament checker's − / + steppers. The guard now covers `h-11`/`h-12` framed buttons too.

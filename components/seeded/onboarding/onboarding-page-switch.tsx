@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import useSWR from "swr";
 import type { SchoolLite } from "@/lib/types";
-import { signedInDiagnosticStart, type DiagnosticAnswers } from "@/lib/onboarding/diagnostic";
+import { readPendingAnswers, signedInDiagnosticStart, type DiagnosticAnswers } from "@/lib/onboarding/diagnostic";
 import { usePlayer } from "@/lib/context/player-context";
 import { loadMyBirthYear } from "@/lib/db/account";
 import { SETTINGS_FROM_ONBOARDING_HREF } from "@/lib/settings-sections";
@@ -105,10 +105,18 @@ function SignedInDiagnostic({
   });
 
   const start = useMemo(
-    () =>
-      birthYear === undefined
-        ? null
-        : signedInDiagnosticStart(player, birthYear, initialAnswers ? { answers: initialAnswers, prefilled: prefilled ?? [] } : undefined),
+    () => {
+      if (birthYear === undefined) return null;
+      // Answers typed before signing in (kept across Google, or a sign-in
+      // after "already registered") fill the quiz, so nothing is asked twice.
+      const carried = initialAnswers
+        ? { answers: initialAnswers, prefilled: prefilled ?? [] }
+        : (() => {
+            const kept = readPendingAnswers();
+            return kept?.role === "player" ? { answers: kept, prefilled: [] } : undefined;
+          })();
+      return signedInDiagnosticStart(player, birthYear, carried);
+    },
     // The account's answers are read once, when the birth year lands; the
     // diagnostic owns the answers after that.
     // eslint-disable-next-line react-hooks/exhaustive-deps -- seeded once when the birth year lands; the diagnostic owns answers after

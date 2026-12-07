@@ -154,7 +154,9 @@ describe("(a)/(b)/(d) where a returning Google user lands", () => {
 
   it("/auth/complete bounces an existing profile to the same place", () => {
     const complete = read("components", "auth", "complete-oauth-signup.tsx");
-    expect(complete).toMatch(/beginSession\(existing\);\s*return router\.replace\(next \?\? homeFor\(existing\)\)/);
+    // Through the same landing as the callback (post-sign-in.ts decides).
+    expect(complete).toMatch(/const landing = await landAfterSignIn\(\s*\{\s*loadPlayer: async \(\) => existing,\s*beginSession,/);
+    expect(complete).toMatch(/return router\.replace\(landing\.path\)/);
   });
 });
 
