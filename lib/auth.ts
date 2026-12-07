@@ -50,6 +50,10 @@ export interface AuthResult {
    * in a family yet, so the UI sends them to the pending screen with a
    * "Wrong code? Re-enter" option rather than stranding them. */
   joinStatus?: JoinFamilyStatus;
+  /** signUp() found a live session and created nothing: this browser is
+   * already signed in. The caller routes it into the app (/auth/complete
+   * decides where), never shows a sign-up error. */
+  alreadySignedIn?: boolean;
 }
 
 // Unguessable family codes.
@@ -296,6 +300,17 @@ export async function signUp(
   const supa = getSupabase();
   if (!supa) return notConfiguredResult();
 
+  // Never sign up a browser that is already signed in. After a Google
+  // sign-in, a form that still looked signed-out sent this request for the
+  // same address and Supabase answered 422 "user_already_exists"
+  // (production, 2026-12-06). With a session, there is nothing to create.
+  try {
+    const { data: existing } = await supa.auth.getSession();
+    if (existing?.session) return { ok: false, alreadySignedIn: true, error: "You're already signed in." };
+  } catch {
+    /* can't tell: let Supabase decide, as before */
+  }
+
   // Resolve the family code (create new or validate join).
   let familyCode: string;
   if (family.mode === "create") {
@@ -513,7 +528,7 @@ export async function hasSeededProfile(): Promise<boolean> {
 export async function signIn(
   email: string,
   password: string
-): Promise<AuthResult & { player?: Player }> {
+): Promise<AuthResult & { player?: Player; needsProfile?: boolean }> {
   const supa = getSupabase();
   if (!supa) return notConfiguredResult();
 
@@ -555,6 +570,13 @@ export async function signIn(
       // login). Without birth_year the 033 trigger refuses the insert.
       const birthYear = toIntOrNull(metadata.birth_year);
       const birthMonth = toBirthMonthOrNull(metadata.birth_month);
+      // An account made before sign-up asked for a birth year (or anywhere
+      // else that left none) cannot get a profile from its metadata — the
+      // 033 trigger refuses it. That is a profile to FINISH, not a failed
+      // sign-in: the caller sends them to /auth/complete, which asks.
+      // (2026-12-06: such an account was told "could not load your profile"
+      // and had nowhere to go.)
+      if (birthYear == null) return { ok: true, needsProfile: true };
       const created = await ensureSupabaseProfile({
         userId: data.user.id,
         email: data.user.email ?? email,

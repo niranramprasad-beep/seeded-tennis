@@ -36,6 +36,7 @@ import { SeededButton, seededButtonVariants } from "@/components/seeded/ui/butto
 import { cn } from "@/lib/utils";
 import { emailFieldErrorFromAuth, normalizeEmail } from "@/lib/signup-checks";
 import { useEmailField } from "@/components/auth/email-field";
+import { OAUTH_COMPLETE_PATH } from "@/lib/config/auth";
 
 // "Save it with a free account" (board 20, the result screen) and the fit
 // report's "Save your report" aside. One form, three honest branches:
@@ -129,8 +130,17 @@ function PlayerSave({ answers, idPrefix }: { answers: DiagnosticAnswers; idPrefi
       },
       familyCode.trim() ? { mode: "join", code: familyCode } : { mode: "create" }
     );
+    if (!result.ok && result.alreadySignedIn) {
+      // Already signed in (Google, or another tab): keep the answers and let
+      // /auth/complete save them to that account and route it.
+      storePendingAnswers(answers);
+      return router.replace(OAUTH_COMPLETE_PATH);
+    }
     if (!result.ok) {
       setSubmitting(false);
+      // The address has an account: keep the answers, so signing in with
+      // it (Google or password) saves them there (oauth-landing.ts).
+      if (result.error === AUTH_ERROR_MESSAGES.alreadyRegistered) storePendingAnswers(answers);
       const emailProblem = emailFieldErrorFromAuth(result.error);
       if (emailProblem) return emailField.setServerError(emailProblem);
       return setError(result.error ?? AUTH_ERROR_MESSAGES.unknown);
@@ -315,6 +325,7 @@ function ParentSave({ answers, idPrefix }: { answers: DiagnosticAnswers; idPrefi
       familyMode === "join" ? { mode: "join", code: joinCode } : { mode: "create" }
     );
     setSubmitting(false);
+    if (!result.ok && result.alreadySignedIn) return router.replace(OAUTH_COMPLETE_PATH);
     if (!result.ok) {
       const emailProblem = emailFieldErrorFromAuth(result.error);
       if (emailProblem) return emailField.setServerError(emailProblem);
