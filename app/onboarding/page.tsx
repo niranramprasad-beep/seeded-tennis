@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { getSchoolsLite } from "@/lib/db/schools";
 import { prefillFromSearchParams } from "@/lib/onboarding/diagnostic";
+import { projectionCaps } from "@/lib/projection-rule";
 import { OnboardingPageSwitch } from "@/components/seeded/onboarding/onboarding-page-switch";
 
 export const metadata: Metadata = {
@@ -22,5 +23,15 @@ export default async function OnboardingPage({
 }) {
   const [schools, params] = await Promise.all([getSchoolsLite(), searchParams]);
   const { answers, prefilled } = prefillFromSearchParams(params);
-  return <OnboardingPageSwitch schools={schools} initialAnswers={answers} prefilled={prefilled} />;
+  // THE public projection's cap per gender (lib/projection-rule.ts): the
+  // highest whole-number team top + 1, worked out here so the browser gets
+  // only the two whole numbers.
+  return (
+    <OnboardingPageSwitch
+      schools={schools}
+      initialAnswers={answers}
+      prefilled={prefilled}
+      projectionCaps={projectionCaps(schools)}
+    />
+  );
 }

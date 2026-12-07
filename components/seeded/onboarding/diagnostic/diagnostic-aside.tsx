@@ -1,3 +1,4 @@
+import { PROJECTION_LABEL_CAP } from "@/lib/projection-rule";
 import type { DiagnosticProjection } from "@/lib/fit";
 import { EmptyCell } from "@/components/seeded/ui/num";
 import type { DiagnosticAnswers } from "@/lib/onboarding/diagnostic";
@@ -18,7 +19,8 @@ export function typedUtr(text: string): string {
 }
 
 // Board 20's right-hand column: "Your profile so far" (fills in as they
-// answer) and the dark "Projected UTR, summer before senior year" card.
+// answer) and the dark "Projected for the summer before senior year" card
+// (THE public projection, lib/projection-rule.ts).
 //
 // Every row and both cards render from the first paint with their final
 // boxes — an unanswered row reads "—" — so filling one in never moves
@@ -85,12 +87,12 @@ export function DiagnosticAside({
       </section>
 
       <section
-        aria-label="Projected UTR, summer before senior year"
+        aria-label={PROJECTION_LABEL_CAP}
         // A hairline edge so the night card keeps its shape on a dark page.
         className="rounded-card border border-white/10 bg-[rgb(var(--c-night))] p-5 text-[rgb(var(--c-night-text))] sm:p-6"
       >
         <p className="m-0 text-[13px] font-semibold text-[rgb(var(--c-night-soft))]">
-          Projected UTR, summer before senior year
+          {PROJECTION_LABEL_CAP}
         </p>
         <div className="mt-2 flex min-h-[52px] items-center gap-3">
           {/* Lime marks "you" — the only lime on the page (rule 1). */}
@@ -103,7 +105,9 @@ export function DiagnosticAside({
         </div>
         <p className="m-0 mt-2 min-h-[40px] text-[13px] leading-snug text-[rgb(var(--c-night-soft))]">
           {projection
-            ? projection.note
+            ? projection.recentChange
+              ? `${projection.note} UTR ${projection.recentChange}.`
+              : projection.note
             : answers.noUtrYet
               ? "No UTR yet, so there is nothing to project."
               : "Fills in once you add a UTR and a grad year."}

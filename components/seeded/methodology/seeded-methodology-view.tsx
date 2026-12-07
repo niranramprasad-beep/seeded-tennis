@@ -190,6 +190,17 @@ export function SeededMethodologyView() {
                 pace is faster than 1.5 a year, the estimate uses the slower number. Your pace is shown one way everywhere:
                 UTR gained a year since the rating that set it, to two decimals, like &ldquo;+1.45 a year&rdquo;.
               </p>
+              <p id="public-projection" className="text-stone">
+                <strong className="text-ink">Before you sign in.</strong> The home page fit card, the free fit report
+                and the Schools page&apos;s fit form all use one simple projection, so they give you one answer. It
+                starts from today&apos;s UTR and adds a yearly gain that is bigger at lower ratings and smaller at
+                higher ones: 2.25 minus a sixth of your UTR, never less than 0.5 a year and never more than 1.5, for men, and 70% of that
+                (never under 0.35) for women. It works the gain out again at the start of each year and stops at
+                August 1 of the summer before senior year. It never goes past the highest team top on our list for
+                your gender plus 1, and never below today&apos;s rating. If that summer has passed, it is today&apos;s
+                rating. Your past ratings are shown as context, not used. Fit is judged on the projection as printed,
+                to one decimal. Projection is an estimate, not a promise.
+              </p>
             </Section>
 
             <Section id="team-ranges" number={3} title="Team ranges">

@@ -20,6 +20,7 @@ import {
   yearsUntilRecruiting,
   type FitReport,
 } from "./fit";
+import { projectUtr } from "./projection-rule";
 import { computeGoalPace, explainSchoolFit } from "./school-fit";
 import { sortSchoolsForSeeded } from "./school-sort";
 import { formatPacePerYear, formatPlayerUtr, formatUtrEstimate } from "./utils";
@@ -257,16 +258,18 @@ describe("every screen shows the same conservative number and the same bands", (
         }
       });
 
-      it("onboarding: the diagnostic's number and bands are the app's", () => {
+      it("onboarding: the diagnostic judges at its own printed number, with the app's labels for that number", () => {
         const diag = diagnosticProjection({ todayUtr: s.currentUtr, ...s.diagnostic, ...subject(s) })!;
-        // The conservative number does not depend on HOW fast a fast player
-        // was: above the cap, everyone is planned at the cap.
-        expect(diag.value).toBe(value);
+        // The quiz uses THE public rule (lib/projection-rule.ts, 2026-12-06):
+        // no pace, past ratings context only.
+        const rule = projectUtr({ currentUtr: s.currentUtr, graduationYear: s.graduationYear, gender: s.gender, today: NOW, cap: null })!;
+        expect(diag.value).toBe(rule.shown);
         const built = buildDiagnosticFitReport({ todayUtr: s.currentUtr, ...s.diagnostic, ...subject(s), schools: CATALOG })!;
-        expect(built.report.utr.value).toBe(value);
+        expect(built.report.utr.value).toBe(diag.value);
         // Every label comes from the number alone (D2, 2026-11-30): the same
-        // number, the same four labels.
-        for (const sch of CATALOG) expect(built.report.bandBySlug.get(sch.slug), sch.slug).toBe(bands[sch.slug]);
+        // number, the same four labels as the app gives it.
+        const same = buildFitReport({ ...subject(s), schools: CATALOG, planUtr: diag.value })!;
+        for (const sch of CATALOG) expect(built.report.bandBySlug.get(sch.slug), sch.slug).toBe(same.bandBySlug.get(sch.slug));
       });
     });
   }
@@ -311,12 +314,12 @@ describe("the fast recent jump (owner's audit) in numbers", () => {
     expect(onUpside.bandBySlug.get("flip-b")).toBe("target");
   });
 
-  it("the onboarding diagnostic shows the same upside wording for its own answers", () => {
+  it("the onboarding diagnostic shows the jump as context, not as a pace", () => {
     const diag = diagnosticProjection({ todayUtr: s.currentUtr, sixMonthsAgoUtr: 4.5, ...subject(s) })!;
-    expect(diag.value).toBe(8.1);
-    expect(diag.pacePerYear).toBeCloseTo(2.6, 10);
-    expect(diag.upside).toMatch(/^At your current pace you'd reach \d+\.\d\d, but we plan with 8\.10\. We plan with at most 1\.5 UTR a year\. That's our planning rule, not a measured average\.$/);
-    expect(diag.note).toBe(diag.upside);
+    const none = diagnosticProjection({ todayUtr: s.currentUtr, ...subject(s) })!;
+    expect(diag.value).toBe(none.value);
+    expect(diag.recentChange).toBe("up 1.3 in the last 6 months");
+    expect(diag.note).toBe("Projection is an estimate, not a promise.");
   });
 });
 

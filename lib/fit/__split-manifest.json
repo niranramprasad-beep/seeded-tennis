@@ -526,7 +526,7 @@
       ],
       "kind": "TypeAliasDeclaration",
       "exported": true,
-      "sha256": "57e8ff3560ee23a752ad15b161ecf466348cb1d95f972a0b48581d419c2bd570"
+      "sha256": "8f3e057ec5299c3d553f9fa061dc6063b0f03bd65c3b736b25ca1ed4aa6a42f7"
     },
     {
       "names": [
@@ -534,7 +534,7 @@
       ],
       "kind": "InterfaceDeclaration",
       "exported": true,
-      "sha256": "ff63e3cb5b02b8a72253ad63e378794df8be37e51f18195492c8a33f28d7b7f5"
+      "sha256": "72c2bea0a15e3ef8c9866ed917f73b70853a538898ee668345f8de653e7f1c7a"
     },
     {
       "names": [
@@ -542,15 +542,7 @@
       ],
       "kind": "VariableStatement",
       "exported": true,
-      "sha256": "668e5741b01a97d7e257635e17c6724a6cb8013901551671bce64d4f874de7f8"
-    },
-    {
-      "names": [
-        "diagnosticPastRatings"
-      ],
-      "kind": "FunctionDeclaration",
-      "exported": false,
-      "sha256": "24824ac1edaadfae871c175d5938764b3f48cd003739c74522b6718dae0e1481"
+      "sha256": "ee1e4e431ca1462e536dcd756bd53e75eaf4f6be759cab671ada515e2562b1bc"
     },
     {
       "names": [
@@ -558,7 +550,7 @@
       ],
       "kind": "FunctionDeclaration",
       "exported": true,
-      "sha256": "1ba8f748274ba3606345c25337aa4d24324976b0e3c4f5fa92b7eb62cec69788"
+      "sha256": "68b850fca3b79957fa38a161b06d7a8be1d5fd8fd4d2b9edd21157560d731e10"
     },
     {
       "names": [
@@ -566,7 +558,7 @@
       ],
       "kind": "FunctionDeclaration",
       "exported": true,
-      "sha256": "ebf998f55919a7dbdb7b74dd5478e3cd25768702ee08b68c082a8e768e13b3eb"
+      "sha256": "5eb97f06c0edeb9f7fa9d6dc5f971df9f3bbe09f5c8a8b9e31bb183d8dcf6fc9"
     }
   ]
 }

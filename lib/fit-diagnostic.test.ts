@@ -4,159 +4,76 @@ import { buildSync } from "esbuild";
 import {
   SUMMER_STARTED_NOTE,
   buildDiagnosticFitReport,
-  buildFitReport,
   diagnosticProjection,
-  projectUtrAtRecruiting,
-  projectionAssumptionLabel,
   projectionTargetDate,
-  yearsUntilRecruiting,
 } from "./fit";
-import { REALISTIC_UTR_CEILING } from "./config/recruiting";
+import { PROJECTION_NOTE, projectUtr } from "./projection-rule";
 import { toLocalDateString, shiftLocalMonths } from "./time";
 import type { SchoolLite } from "./types";
 
-// The /onboarding diagnostic's projection (board 20), which since 2026-11-18
-// is recruitingTimeUtr() — the app's one rule — over the answered ratings:
-// the player's OWN pace when they gave a past rating, carried to June 1 of
-// (grad year − 1); the labelled typical-growth estimate when they did not.
-// The rule's own edges live in lib/fit-projection-rule.test.ts; the
-// before/after-sign-up agreement in lib/fit-onboarding-consistency.test.ts.
+// The /onboarding diagnostic's projection (board 20). Since 2026-12-06 it is
+// THE public projection rule (lib/projection-rule.ts): a yearly gain that
+// shrinks as the rating rises, to August 1 of the summer before senior year,
+// capped by the server's whole-number cap. Past ratings are context only.
+// Expected values were worked out from the rule by hand (a separate script).
 
 const NOW = new Date(2026, 10, 18, 12, 0, 0); // Nov 18 2026, local noon
 
 describe("diagnosticProjection", () => {
-  it("uses the year-ago pace, (today − year ago) / 12 per month, to June 1 of grad − 1", () => {
-    const p = diagnosticProjection({
+  it("projects with the one public rule to the summer before senior year", () => {
+    const p = diagnosticProjection({ todayUtr: 8, graduationYear: 2030, gender: "male", now: NOW })!;
+    expect(p.basis).toBe("projection-rule");
+    expect(p.value).toBe(10.1);
+    expect(p.display).toBe("10.1");
+    expect(p.targetYear).toBe(2029);
+    expect(p.isEstimate).toBe(true);
+    expect(p.note).toBe(PROJECTION_NOTE);
+    expect(p.recruiting.value).toBe(p.value);
+    expect(p.recruiting.low).toBe(p.value);
+    expect(p.recruiting.high).toBe(p.value);
+    const rule = projectUtr({ currentUtr: 8, graduationYear: 2030, gender: "men", today: NOW, cap: null })!;
+    expect(p.value).toBe(rule.shown);
+  });
+
+  it("women gain 70% of the men's rate", () => {
+    expect(diagnosticProjection({ todayUtr: 8, graduationYear: 2029, gender: "female", now: NOW })!.value).toBe(9.0);
+    expect(diagnosticProjection({ todayUtr: 8, graduationYear: 2029, gender: "male", now: NOW })!.value).toBe(9.5);
+  });
+
+  it("past ratings are context, never an input", () => {
+    const plain = diagnosticProjection({ todayUtr: 8, graduationYear: 2030, gender: "male", now: NOW })!;
+    const withPast = diagnosticProjection({
       todayUtr: 8,
       yearAgoUtr: 7,
-      sixMonthsAgoUtr: 7.9, // ignored: the year-ago rating wins
+      sixMonthsAgoUtr: 7.9,
       graduationYear: 2030,
       gender: "male",
       now: NOW,
     })!;
-    expect(p.basis).toBe("logged-pace");
-    expect(p.pacePerYear).toBeCloseTo(1, 10);
-    expect(p.targetYear).toBe(2029);
-    expect(projectionTargetDate(2030)).toEqual(new Date(2029, 5, 1));
-    // 8 + (1/12 per month) × months to June 1 2029 (about 30.4)
-    const months = yearsUntilRecruiting(2030, NOW) * 12;
-    expect(months).toBeGreaterThan(30);
-    expect(months).toBeLessThan(31);
-    expect(p.value).toBe(Math.round((8 + months / 12) * 10) / 10);
-    expect(p.value).toBe(10.5);
-    expect(p.isEstimate).toBe(true);
-    expect(p.display).toBe("10.50");
-    expect(p.note).toBe("At your logged pace (+1.00 a year since November 2025).");
-    expect(p.recruiting.low).toBe(p.value);
-    expect(p.recruiting.high).toBe(p.value);
+    expect(withPast.value).toBe(plain.value);
+    expect(withPast.recentChange).toBe("up 1.0 in the last year");
+    expect(plain.recentChange).toBeNull();
+    const falling = diagnosticProjection({ todayUtr: 8, sixMonthsAgoUtr: 8.4, graduationYear: 2030, gender: "male", now: NOW })!;
+    expect(falling.value).toBe(plain.value);
+    expect(falling.recentChange).toBe("down 0.4 in the last 6 months");
   });
 
-  it("falls back to the 6-month pace, (today − 6 months ago) / 6", () => {
-    const p = diagnosticProjection({
-      todayUtr: 8,
-      sixMonthsAgoUtr: 7.7,
-      graduationYear: 2029,
-      gender: "female",
-      now: NOW,
-    })!;
-    expect(p.basis).toBe("logged-pace");
-    expect(p.pacePerYear).toBeCloseTo(0.6, 10);
-    const months = yearsUntilRecruiting(2029, NOW) * 12;
-    expect(p.value).toBe(Math.round((8 + 0.05 * months) * 10) / 10);
-    expect(p.note).toBe("At your logged pace (+0.60 a year since May 2026).");
-  });
-
-  it("no past rating → the typical-growth estimate, labelled as one (not today's rating)", () => {
-    const p = diagnosticProjection({ todayUtr: 8.25, graduationYear: 2031, gender: "male", now: NOW })!;
-    const typical = projectUtrAtRecruiting({ currentUtr: 8.25, graduationYear: 2031, gender: "male", now: NOW })!;
-    expect(p.basis).toBe("typical-growth");
-    expect(p.value).toBe(typical.normal);
-    expect(p.value).toBe(11.8);
-    expect(p.display).toBe("11.80");
-    expect(p.isEstimate).toBe(true);
-    expect(p.note).toBe(projectionAssumptionLabel("normal"));
-    expect(p.note).toBe("Uses our default assumption of 1.0 UTR a year.");
-    expect(p.recruiting.low).toBe(typical.slow);
-    expect(p.recruiting.high).toBe(typical.fast);
-  });
-
-  it("target summer already started → today's rating, and it says so (even with a pace)", () => {
-    // Class of 2027 in Nov 2026: their summer before senior year was June 2026.
-    const p = diagnosticProjection({
-      todayUtr: 11,
-      yearAgoUtr: 9,
-      graduationYear: 2027,
-      gender: "male",
-      now: NOW,
-    })!;
+  it("target summer already passed: today's rating, and it says so", () => {
+    const p = diagnosticProjection({ todayUtr: 8.37, yearAgoUtr: 7, graduationYear: 2027, gender: "male", now: NOW })!;
     expect(p.basis).toBe("summer-started");
-    expect(p.value).toBe(11);
-    expect(p.display).toBe("11.00");
+    expect(p.value).toBe(8.37);
+    expect(p.display).toBe("8.37");
     expect(p.isEstimate).toBe(false);
     expect(p.monthsToTarget).toBe(0);
-    // B20: Nov 2026 is after summer 2026 (class of 2027), so "has passed".
-    expect(p.note).toBe("The summer before senior year has passed, so this is today's UTR.");
-    expect(SUMMER_STARTED_NOTE).toMatch(/has started/);
+    expect(p.note).toBe(SUMMER_STARTED_NOTE);
+    expect(p.recruiting.isProjected).toBe(false);
   });
 
-  it("June 1 itself counts as started; May 31 still has a sliver of growth", () => {
-    const onTheDay = diagnosticProjection({
-      todayUtr: 9,
-      yearAgoUtr: 8,
-      graduationYear: 2028,
-      gender: "female",
-      now: new Date(2027, 5, 1, 0, 0, 0),
-    })!;
-    expect(onTheDay.basis).toBe("summer-started");
-    const dayBefore = diagnosticProjection({
-      todayUtr: 9,
-      yearAgoUtr: 8,
-      graduationYear: 2028,
-      gender: "female",
-      now: new Date(2027, 4, 31, 12, 0, 0),
-    })!;
-    expect(dayBefore.basis).toBe("logged-pace");
-    expect(dayBefore.value).toBe(9);
-  });
-
-  it("a rating that went down is held at today's, never carried into a lower one", () => {
-    const p = diagnosticProjection({
-      todayUtr: 8,
-      yearAgoUtr: 9,
-      graduationYear: 2031,
-      gender: "male",
-      now: NOW,
-    })!;
-    expect(p.basis).toBe("logged-pace");
-    expect(p.value).toBe(8);
-    expect(p.display).toBe("8.00");
-    expect(p.pacePerYear).toBeLessThan(0);
-    expect(p.note).toBe(
-      "Your rating has gone down since November 2025 (−1.00 a year), so this stays at today's UTR."
-    );
-  });
-
-  it("caps growth at the same per-gender ceiling buildFitReport uses — never below today", () => {
-    const fast = diagnosticProjection({
-      todayUtr: 11,
-      yearAgoUtr: 8,
-      graduationYear: 2031,
-      gender: "female",
-      now: NOW,
-    })!;
-    expect(fast.value).toBe(REALISTIC_UTR_CEILING.female);
-    expect(fast.cappedByCeiling).toBe(true);
-    expect(fast.note).toMatch(/capped/);
-
-    // Already above the women's ceiling: the cap does not pull a real
-    // rating down.
-    const above = diagnosticProjection({
-      todayUtr: 13,
-      yearAgoUtr: 12.5,
-      graduationYear: 2031,
-      gender: "female",
-      now: NOW,
-    })!;
+  it("holds at the server's cap, never below today", () => {
+    const capped = diagnosticProjection({ todayUtr: 14.9, graduationYear: 2030, gender: "male", cap: 16, now: NOW })!;
+    expect(capped.value).toBe(16);
+    expect(capped.cappedByCeiling).toBe(true);
+    const above = diagnosticProjection({ todayUtr: 13, graduationYear: 2030, gender: "female", cap: 12, now: NOW })!;
     expect(above.value).toBe(13);
   });
 
@@ -166,7 +83,7 @@ describe("diagnosticProjection", () => {
     }
   });
 
-  it("ignores past ratings outside 1–16.5 rather than using them", () => {
+  it("ignores past ratings outside 1–16.5 rather than describing them", () => {
     const p = diagnosticProjection({
       todayUtr: 8,
       yearAgoUtr: 0,
@@ -175,7 +92,7 @@ describe("diagnosticProjection", () => {
       gender: "male",
       now: NOW,
     })!;
-    expect(p.basis).toBe("typical-growth");
+    expect(p.recentChange).toBeNull();
   });
 });
 
@@ -187,7 +104,7 @@ describe("buildDiagnosticFitReport: the report bands at the number the card show
     { slug: "d", minCompetitiveUTR: 6.2, avgRosterUTR: 7.4 },
   ].map((s) => ({ ...s, id: s.slug, name: s.slug, shortName: s.slug }) as unknown as SchoolLite);
 
-  it("with a pace: projected view, judged at the projection", () => {
+  it("projected view, judged at the projection as printed", () => {
     const built = buildDiagnosticFitReport({
       todayUtr: 8,
       yearAgoUtr: 7,
@@ -197,50 +114,27 @@ describe("buildDiagnosticFitReport: the report bands at the number the card show
       now: NOW,
     })!;
     expect(built.report.utr).toBe(built.projection.recruiting);
-    expect(built.report.utr.value).toBe(built.projection.value);
+    expect(built.report.utr.value).toBe(10.1);
     expect(built.report.utr.isProjected).toBe(true);
     expect(built.report.view).toBe("recruiting");
     expect(built.report.utr.low).toBe(built.report.utr.high);
     expect(built.report.utr.assumption).toBe(built.projection.note);
     expect(built.report.inRange).toBe(built.report.counts.target + built.report.counts.likely);
-  });
-
-  it("without a past rating: judged at the typical-growth estimate — the same report a signed-in player with no history gets", () => {
-    const built = buildDiagnosticFitReport({
-      todayUtr: 8,
-      graduationYear: 2031,
-      gender: "male",
-      schools: SCHOOLS,
-      now: NOW,
-    })!;
-    const app = buildFitReport({ currentUtr: 8, graduationYear: 2031, gender: "male", schools: SCHOOLS, now: NOW })!;
-    expect(built.report.utr.value).toBe(11.5);
-    expect(built.report.utr.value).toBe(app.utr.value);
-    expect(built.report.utr.source).toBe("typical-growth");
-    expect(built.report.utr.isProjected).toBe(true);
-    expect(built.report.view).toBe("recruiting");
+    // 10.1 vs a team average of 9.6: at or above → Safe bet.
+    expect(built.report.bandBySlug.get("c")).toBe("likely");
+    // 10.1 vs 11.2: 1.1 below → Stretch.
+    expect(built.report.bandBySlug.get("b")).toBe("reach");
+    // 10.1 vs 13.6: 3.5 below → Long shot.
+    expect(built.report.bandBySlug.get("a")).toBe("out-of-range");
   });
 
   it("projection.recruiting carries the same year and value", () => {
     const p = diagnosticProjection({ todayUtr: 9, sixMonthsAgoUtr: 8.5, graduationYear: 2029, gender: "female", now: NOW })!;
     const r = p.recruiting;
     expect(r.value).toBe(p.value);
+    expect(r.value).toBe(9.9);
     expect(r.year).toBe(2028);
     expect(r.basis).toBe("projected");
-  });
-
-  it("three real answered ratings decide Reach vs Out of range — a flat history cannot close a big gap", () => {
-    // Flat at 8 for a year: the pace is 0, so a 12.4 floor is out of range.
-    const flat = buildDiagnosticFitReport({
-      todayUtr: 8,
-      sixMonthsAgoUtr: 8,
-      yearAgoUtr: 8,
-      graduationYear: 2029,
-      gender: "male",
-      schools: SCHOOLS,
-      now: NOW,
-    })!;
-    expect(flat.report.bandBySlug.get("a")).toBe("out-of-range");
   });
 
   it("no rating → null (the report shows its honest empty state)", () => {

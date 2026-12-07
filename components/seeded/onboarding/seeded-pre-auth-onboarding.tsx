@@ -6,7 +6,8 @@ import Link from "next/link";
 import type { Gender, SchoolLite } from "@/lib/types";
 import { programGenderFor } from "@/lib/types";
 import { schoolRangeBar, schoolUtrRange, teamFitNumber, utrToPct } from "@/lib/school-fit";
-import { buildDiagnosticFitReport, projectionTargetLabel, type FitView } from "@/lib/fit";
+import { buildDiagnosticFitReport, type FitView } from "@/lib/fit";
+import { PROJECTION_LABEL, PROJECTION_LABEL_CAP, type ProjectionCaps } from "@/lib/projection-rule";
 import {
   fitLabelText,
   SEE_ALL_PROGRAMS,
@@ -23,7 +24,7 @@ import {
 import { diagnosticValues, type DiagnosticAnswers } from "@/lib/onboarding/diagnostic";
 import { DataNote, EstimateChip } from "@/components/seeded/ui/data-note";
 import { cn, formatPlayerUtr, formatTeamAverage, formatTeamUtrRange, formatUtrEstimate, plural } from "@/lib/utils";
-import { RECRUITING_TIMING_NOTE, GROWTH_ESTIMATE_CAPTION, DEFAULT_GROWTH_LABEL } from "@/lib/config/growth";
+import { RECRUITING_TIMING_NOTE } from "@/lib/config/growth";
 import { FIT_BAND_LABEL, FIT_BAND_ORDER, FitBandIcon } from "@/components/seeded/ui/fit-badge";
 import { RangeBar } from "@/components/seeded/ui/range-bar";
 import { DiagnosticSaveForm } from "@/components/seeded/onboarding/diagnostic/diagnostic-save";
@@ -45,8 +46,11 @@ export function DiagnosticFitReport({
   answers,
   onEdit,
   signedIn = false,
+  projectionCaps,
 }: {
   schools: SchoolLite[];
+  /** THE public projection's caps (lib/projection-rule.ts), from the server. */
+  projectionCaps: ProjectionCaps;
   answers: DiagnosticAnswers;
   onEdit: () => void;
   /** Signed in, not onboarded yet: the aside saves to their own profile
@@ -70,9 +74,10 @@ export function DiagnosticFitReport({
             gender: values.gender,
             schools: filtered,
             view: view ?? undefined,
+            cap: projectionCaps[gender],
           })
         : null,
-    [values.utrToday, values.utrSixMonthsAgo, values.utrYearAgo, values.gradYear, values.gender, filtered, view]
+    [values.utrToday, values.utrSixMonthsAgo, values.utrYearAgo, values.gradYear, values.gender, filtered, view, projectionCaps, gender]
   );
   const report = built?.report ?? null;
   const projection = built?.projection ?? null;
@@ -149,7 +154,7 @@ export function DiagnosticFitReport({
           {report && counts.target + counts.likely > 0 && (
             <p className="mt-2 text-base text-stone">
               {report.utr.isProjected && report.view === "recruiting"
-                ? `By ${projectionTargetLabel(report.utr.year)}: ${counts.target} Good match and ${counts.likely} Safe bet.`
+                ? `${PROJECTION_LABEL_CAP}: ${counts.target} Good match and ${counts.likely} Safe bet.`
                 : `Today: ${counts.target} Good match and ${counts.likely} Safe bet.`}
             </p>
           )}
@@ -165,7 +170,7 @@ export function DiagnosticFitReport({
               className="mt-4 inline-flex rounded-lg border border-line bg-card p-1"
             >
               {([
-                ["recruiting", `By ${projectionTargetLabel(report.utr.year)}`],
+                ["recruiting", "Summer before senior year"],
                 ["today", "Today"],
               ] as const).map(([v, label]) => (
                 <button
@@ -199,7 +204,7 @@ export function DiagnosticFitReport({
             ) : projection.isEstimate ? (
               <>
                 <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
-                  <span className="text-sm text-stone">By {projectionTargetLabel(projection.targetYear)}</span>
+                  <span className="text-sm text-stone">{PROJECTION_LABEL_CAP}</span>
                   <span className="font-mono text-[28px] font-semibold leading-none tabular-nums text-ink">
                     {projection.display}
                   </span>
@@ -209,16 +214,17 @@ export function DiagnosticFitReport({
                 {report.todayInRange + report.recruitingInRange > 0 && (
                   <p className="mt-2.5 text-sm text-ink">
                     Programs in range:{" "}
-                    <strong className="font-mono tabular-nums">{report.todayInRange}</strong> today
-                    → <strong className="font-mono tabular-nums">{report.recruitingInRange}</strong>{" "}
-                    by {projectionTargetLabel(projection.targetYear)}.
+                    <strong className="tabular-nums">{report.todayInRange}</strong> today
+                    → <strong className="tabular-nums">{report.recruitingInRange}</strong>{" "}
+                    {PROJECTION_LABEL}.
                   </p>
                 )}
-                <p className="mt-2.5 text-xs text-stone">
-                  {projection.basis === "logged-pace"
-                    ? `A guess from ${parent ? "your player's" : "your"} own past ratings, not a promise.`
-                    : GROWTH_ESTIMATE_CAPTION}
-                </p>
+                {projection.recentChange && (
+                  <p className="mt-2.5 text-sm text-stone">
+                    {parent ? "Their" : "Your"} UTR is {projection.recentChange}. Context only: the
+                    projection uses today&rsquo;s rating.
+                  </p>
+                )}
               </>
             ) : (
               <>
@@ -232,13 +238,8 @@ export function DiagnosticFitReport({
                 when a projection was made. */}
             {/* No early-decision line here: the diagnostic's result screen,
                 one click before this one, already says it (C16 — once). */}
-            {(projection?.isEstimate || projection?.basis === "typical-growth") && (
-              <p className="mt-3 border-t border-line pt-3 text-sm text-stone">
-                {projection?.isEstimate ? `${RECRUITING_TIMING_NOTE} ` : ""}
-                {projection?.basis === "typical-growth"
-                  ? `Add a rating from 6 or 12 months ago (Change answers) to use ${parent ? "your player's" : "your"} own pace instead of our default assumption of ${DEFAULT_GROWTH_LABEL}.`
-                  : ""}
-              </p>
+            {projection?.isEstimate && (
+              <p className="mt-3 border-t border-line pt-3 text-sm text-stone">{RECRUITING_TIMING_NOTE}</p>
             )}
           </section>
 
@@ -294,7 +295,7 @@ export function DiagnosticFitReport({
                   <span>Program</span>
                   <span>
                     {report.utr.isProjected && report.view === "recruiting"
-                      ? `${parent ? "Their" : "Your"} ${projectionTargetLabel(report.utr.year)} UTR (estimate) vs team range`
+                      ? `${parent ? "Their" : "Your"} projected UTR (estimate) vs team range`
                       : `${parent ? "Their" : "Your"} UTR vs team range`}
                   </span>
                 </div>
@@ -327,8 +328,7 @@ export function DiagnosticFitReport({
                           {row?.differs && (
                             <div className="mt-1 text-[13px] text-stone">
                               {/* An unchecked team's label keeps its est. mark here too. */}
-                              Today: {fitLabelText(row.todayBand, !s.utrRange)} &rarr; By{" "}
-                              {projectionTargetLabel(report.utr.year)}:{" "}
+                              Today: {fitLabelText(row.todayBand, !s.utrRange)} &rarr; Projected:{" "}
                               <strong className="font-semibold text-ink">
                                 {fitLabelText(row.recruitingBand, !s.utrRange)}
                               </strong>

@@ -10,97 +10,56 @@
 // engine as a whole.
 
 import type { PlayerGender, SchoolLite } from "@/lib/types";
-import { parseLocalDate, shiftLocalMonths, toLocalDateString } from "@/lib/time";
-import type { UtrDataPoint } from "@/lib/utr-projection";
-import { formatPlayerUtr, formatUtrEstimate } from "@/lib/utils";
+import { formatPlayerUtr } from "@/lib/utils";
 import { isUsableUtr } from "@/lib/fit/pace";
-import { seniorSummerTodayNote } from "@/lib/senior-summer";
-import {
-  paceUpsideSentence,
-  recruitingTimeUtr,
-  yearsUntilRecruiting,
-  type RecruitingTimeUtr,
-} from "@/lib/fit/projection";
+import { PROJECTION_NOTE, formatProjection, projectUtr, recentChangePhrase } from "@/lib/projection-rule";
+import type { RecruitingTimeUtr } from "@/lib/fit/projection";
 import { buildFitReport, type FitReport, type FitView } from "@/lib/fit/bands";
 
 /* ==========================================================================
  * THE ONBOARDING DIAGNOSTIC'S PROJECTION
  * ==========================================================================
- * /onboarding asks for today's UTR and, optionally, what it was about 6 and
- * about 12 months ago. Those answers become dated ratings — at the same
- * local dates sign-up saves them to utr_entries (pastRatingDate in
- * lib/onboarding/diagnostic.ts) — and go through recruitingTimeUtr(), the
- * one rule the app uses:
+ * Since 2026-12-06 (Niran) the quiz projects with THE public projection rule
+ * (lib/projection-rule.ts), the same function, target date (August 1 of the
+ * year before graduation) and per-gender cap as the home page fit card, so a
+ * visitor gets one answer. The past ratings the quiz asks for (6 months and
+ * a year ago) are context only ("up 0.6 in the last year"), never an input.
+ * The fit report judges the projection as printed, to one decimal.
  *
- *   year-ago rating given   their pace, (today − year ago) / 12 per month
- *   else 6-month rating     their pace, (today − 6 months ago) / 6
- *   neither                 the typical-growth estimate, labelled as such
- *   summer already begun    today's rating
- *
- * carried to June 1 of (grad year − 1). A rating that went down is held at
- * today's. Because it is the same function with the same dated inputs, the
- * summer number on the diagnostic's card is the number the signed-in app
- * shows after sign-up (lib/fit-onboarding-consistency.test.ts).
- *
- * Until 2026-11-18 the diagnostic had its own rule and showed TODAY's rating
- * when no past rating was given; the app then showed the typical-growth
- * estimate. See docs/DECISIONS.md, "One projection rule for onboarding and
- * the app".
+ * The signed-in app keeps its own estimate (recruitingTimeUtr) and the Plan
+ * UTR a player sets by hand; neither is touched here.
  */
 
-export type DiagnosticProjectionBasis = "logged-pace" | "typical-growth" | "summer-started";
+export type DiagnosticProjectionBasis = "projection-rule" | "summer-started";
 
 export interface DiagnosticProjection {
-  /** The rating at the summer before senior year — `recruiting.value`. */
+  /** The projection as printed and judged (projectUtr's `shown`). */
   value: number;
-  /** How to print `value`: one decimal for a projection (it does not have
-   * two decimals of precision), the player's own figure when it IS today's
-   * rating. */
+  /** How to print `value`: one decimal for a projection, the player's own
+   * figure when it IS today's rating. */
   display: string;
   todayUtr: number;
   basis: DiagnosticProjectionBasis;
   /** True whenever the number is a projection rather than today's rating. */
   isEstimate: boolean;
-  /** The player's own pace from a past answer, UTR a year (playerPacePerYear;
-   * print it with formatPacePerYear). 0 when none was. The projection uses
-   * min(this, PLANNING_PACE_CAP_PER_YEAR). */
-  pacePerYear: number;
-  /** The upside sentence when the answers' pace is above the cap — also the
-   * `note`, so the card says it once. Null otherwise. */
-  upside: string | null;
-  /** Months (fractional) from now to the target; 0 once it has begun. */
+  /** "up 0.6 in the last year" from the past answers, or null. Context
+   * only: it moved nothing. */
+  recentChange: string | null;
+  /** Months (fractional) from now to the target; 0 once it has passed. */
   monthsToTarget: number;
-  /** "summer {targetYear}". Always grad year − 1. */
+  /** The target summer's calendar year: grad year − 1. */
   targetYear: number;
   /** The one-line sentence that must sit beside the number. */
   note: string;
   cappedByCeiling: boolean;
-  /** The recruitingTimeUtr() result this was read from — what the fit
-   * report bands at. */
+  /** The rating the fit report bands at, in the report's own shape. */
   recruiting: RecruitingTimeUtr;
 }
 
-/** The note when the summer before senior year has already begun. */
-export const SUMMER_STARTED_NOTE = "The summer before senior year has started, so this is today's UTR.";
+/** The note when the summer before senior year has already passed. */
+export const SUMMER_STARTED_NOTE = "The summer before senior year has passed, so this is today's UTR.";
 
-/**
- * The diagnostic's past answers as dated ratings: local midnight of the day
- * 12 and 6 months before `now` — the dates sign-up writes them at. Oldest
- * first; an answer that is not a usable rating is left out.
- */
-function diagnosticPastRatings(input: {
-  sixMonthsAgoUtr?: number | null;
-  yearAgoUtr?: number | null;
-  now: Date;
-}): UtrDataPoint[] {
-  const at = (monthsAgo: number) => parseLocalDate(toLocalDateString(shiftLocalMonths(input.now, -monthsAgo)));
-  const out: UtrDataPoint[] = [];
-  if (isUsableUtr(input.yearAgoUtr)) out.push({ date: at(12), utr: input.yearAgoUtr });
-  if (isUsableUtr(input.sixMonthsAgoUtr)) out.push({ date: at(6), utr: input.sixMonthsAgoUtr });
-  return out;
-}
-
-/** The diagnostic's projection: recruitingTimeUtr() over its answers, in the
+/** The diagnostic's projection: THE public rule over its answers, in the
  * shape its card prints. Null without a usable rating today. */
 export function diagnosticProjection(input: {
   todayUtr: number | null | undefined;
@@ -108,34 +67,51 @@ export function diagnosticProjection(input: {
   yearAgoUtr?: number | null;
   graduationYear: number;
   gender: PlayerGender;
+  /** projectionCaps for this gender, worked out on the server. */
+  cap?: number | null;
   now?: Date;
 }): DiagnosticProjection | null {
   const today = input.todayUtr;
   if (!isUsableUtr(today)) return null;
   const now = input.now ?? new Date();
-  const recruiting = recruitingTimeUtr({
+  const p = projectUtr({
     currentUtr: today,
     graduationYear: input.graduationYear,
     gender: input.gender,
-    now,
-    history: diagnosticPastRatings({ ...input, now }),
+    today: now,
+    cap: input.cap ?? null,
   });
-  if (!recruiting) return null;
-
-  const basis: DiagnosticProjectionBasis =
-    recruiting.source === "current" || recruiting.source === "plan" ? "summer-started" : recruiting.source;
+  if (!p) return null;
+  const note = p.isProjected ? PROJECTION_NOTE : p.targetPassed ? SUMMER_STARTED_NOTE : "This is today's UTR.";
+  const recruiting: RecruitingTimeUtr = {
+    value: p.shown,
+    basis: p.isProjected ? "projected" : "current",
+    low: p.shown,
+    high: p.shown,
+    assumption: p.isProjected ? note : null,
+    year: p.targetYear,
+    isProjected: p.isProjected,
+    source: p.isProjected ? "typical-growth" : "current",
+    pace: null,
+    planningPacePerYear: null,
+    upside: null,
+    cappedByCeiling: p.capped,
+  };
   return {
-    value: recruiting.value,
-    display: recruiting.value === today ? formatPlayerUtr(today) : formatUtrEstimate(recruiting.value),
+    value: p.shown,
+    display: p.isProjected ? formatProjection(p) : formatPlayerUtr(today),
     todayUtr: today,
-    basis,
-    isEstimate: recruiting.isProjected,
-    pacePerYear: recruiting.pace?.perYear ?? 0,
-    upside: paceUpsideSentence(recruiting),
-    monthsToTarget: yearsUntilRecruiting(input.graduationYear, now) * 12,
-    targetYear: recruiting.year,
-    note: recruiting.assumption ?? seniorSummerTodayNote(recruiting.year, now),
-    cappedByCeiling: recruiting.cappedByCeiling,
+    basis: p.targetPassed ? "summer-started" : "projection-rule",
+    isEstimate: p.isProjected,
+    recentChange: recentChangePhrase({
+      currentUtr: today,
+      sixMonthsAgoUtr: input.sixMonthsAgoUtr,
+      yearAgoUtr: input.yearAgoUtr,
+    }),
+    monthsToTarget: p.yearsLeft * 12,
+    targetYear: p.targetYear,
+    note,
+    cappedByCeiling: p.capped,
     recruiting,
   };
 }
@@ -144,8 +120,7 @@ export function diagnosticProjection(input: {
  * The onboarding diagnostic's whole fit report: its projection, and the
  * labels judged at exactly that number, by the one rule the app uses: the
  * rating's gap to the team number on each school's row (Niran,
- * 2026-11-30). The answered past ratings set the projection's pace; they
- * decide no label.
+ * 2026-11-30). The answered past ratings decide nothing.
  */
 export function buildDiagnosticFitReport(input: {
   todayUtr: number | null | undefined;
@@ -155,6 +130,7 @@ export function buildDiagnosticFitReport(input: {
   gender: PlayerGender;
   schools: Pick<SchoolLite, "slug" | "avgRosterUTR" | "utrRange">[];
   view?: FitView;
+  cap?: number | null;
   now?: Date;
 }): { projection: DiagnosticProjection; report: FitReport } | null {
   const now = input.now ?? new Date();

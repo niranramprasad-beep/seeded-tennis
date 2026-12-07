@@ -17,6 +17,23 @@ Status lines are claims about live systems. Re-check the source each one names.
 
 ## Status (2026-12-05)
 
+- **One public projection rule (2026-12-06, Niran):** the home page fit
+  card, the /onboarding quiz's side panel and its fit report project a UTR
+  with one pure function, `projectUtr` in `lib/projection-rule.ts`: a yearly
+  gain of clamp(2.25 − UTR/6, 0.5, 1.5) for men and max(0.35, 0.7 × that)
+  for women, worked out again each year, to August 1 of the summer before
+  senior year (one line, `projectionTargetYear`), capped at the highest
+  whole-number team top for the gender + 1 (the server sends only those two
+  whole numbers), never below today. Fit is judged on it as printed (one
+  decimal). Every label reads "projected for the summer before senior
+  year". The quiz still asks for the ratings 6 months and a year ago and
+  shows them as context ("up 0.6 in the last year"); they no longer move the
+  number. **Open:** the signed-in app's estimate (`recruitingTimeUtr`, which
+  does use a logged pace) was left alone, so a player's number can change at
+  sign-up. `lib/fit-onboarding-consistency.test.ts` now checks what sign-up
+  carries (the rating, the dated history) rather than that the two numbers
+  match. Deciding whether the app should use the public rule too is Niran's
+  call.
 - **Google sign-in after the quiz (2026-12-06, Niran):** a person who
   finished `/auth/complete` (Google, or any account with no Seeded profile
   yet) was navigated on WITHOUT `beginSession`, so the app still said

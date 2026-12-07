@@ -77,8 +77,11 @@ describe("one tense across the report, the school page and the pace message (Nov
   it("fit report note", () => {
     const p = diagnosticProjection({ todayUtr: 9, graduationYear: 2027, gender: "male", now: NOV_2026 })!;
     expect(p.note).toBe("The summer before senior year has passed, so this is today's UTR.");
+    // The public rule aims at August 1 (Niran, 2026-12-06): on July 10 the
+    // target is still ahead, so this is not the "has passed" note.
     const july = diagnosticProjection({ todayUtr: 9, graduationYear: 2027, gender: "male", now: JULY_2026 })!;
-    expect(july.note).toBe("The summer before senior year has started, so this is today's UTR.");
+    expect(july.basis).toBe("projection-rule");
+    expect(july.note).not.toMatch(/has (passed|started)/);
     expect(seniorSummerTodayNote(2026, NOV_2026)).toBe(p.note);
   });
 

@@ -4,99 +4,41 @@ import { fitGap, type SchoolFitBand } from "@/lib/school-fit";
 import { hasRealUtr, pluralNoun } from "@/lib/utils";
 
 // The public landing page's fit checker (components/seeded/home/
-// seeded-home-view.tsx), and only that card: it shows a visitor where they
-// could stand by the fall they start college, from a simple projection
-// (Niran, 2026-12-05). There is no "today" answer beside it any more
-// (2026-12-06): today's rating is one line of context. The signed-in app's
-// estimate and Plan UTR (lib/fit/projection.ts, lib/fit/goal.ts) are
-// untouched; this is a landing-page assumption, said on screen as one.
+// seeded-home-view.tsx). Its projection is THE public projection rule
+// (lib/projection-rule.ts, Niran, 2026-12-06): the same function, cap and
+// target date as the /onboarding quiz, so one player gets one answer. The
+// signed-in app's estimate and Plan UTR are untouched.
 //
 // The answer comes from the ONE fit rule (classifySchoolFit, through
-// buildFitReport's today view) run on the projected rating: same
+// buildFitReport's today view) run on the projection as printed: same
 // thresholds, same team numbers, same "est." marks.
 
-/** The month (0-indexed) and day college starts, for the projection. */
-const COLLEGE_START_MONTH = 7; // August
-const COLLEGE_START_DAY = 1;
-const MS_PER_YEAR = 365.25 * 24 * 60 * 60 * 1000;
+import {
+  PROJECTION_LABEL,
+  PROJECTION_NOTE,
+  formatOwnUtr,
+  projectUtr,
+  projectionCaps,
+  projectionYearlyGain,
+  type Projection,
+  type ProjectionGender,
+} from "@/lib/projection-rule";
 
-/** The sentence under the card. Pinned by lib/landing-fit.test.ts. */
-export const LANDING_PROJECTION_NOTE =
-  "Projection assumes players improve faster at lower UTRs and slower at higher ones. Rates are estimates based on how recruits have improved in the past. It is an assumption, not a promise.";
+/** The sentence under the card. */
+export const LANDING_PROJECTION_NOTE = PROJECTION_NOTE;
 
 /** A program gender, as the catalogue spells it. */
-export type LandingGender = "men" | "women";
+export type LandingGender = ProjectionGender;
 
-/**
- * Years from `today` to August 1 of the graduation year, with decimals, never
- * below 0. Counted between calendar dates (today's local date and August 1),
- * so the answer is the same in every time zone.
- */
-export function yearsUntilCollege(graduationYear: number, today: Date): number {
-  const start = Date.UTC(today.getFullYear(), today.getMonth(), today.getDate());
-  const college = Date.UTC(graduationYear, COLLEGE_START_MONTH, COLLEGE_START_DAY);
-  return Math.max(0, (college - start) / MS_PER_YEAR);
-}
+/** The rule's yearly gain (lib/projection-rule.ts). */
+export const landingYearlyGain = projectionYearlyGain;
 
-/**
- * The yearly gain the landing projection assumes at a given rating (Niran,
- * 2026-12-05): faster low, slower high.
- *   base  = clamp(2.25 − utr / 6, 0.50, 1.5)
- *   men   = base
- *   women = max(0.35, 0.70 × base)
- */
-export function landingYearlyGain(utr: number, gender: LandingGender): number {
-  const base = Math.min(1.5, Math.max(0.5, 2.25 - utr / 6));
-  return gender === "men" ? base : Math.max(0.35, 0.7 * base);
-}
+/** The rule's caps: the highest whole-number team top per gender, plus one. */
+export const landingProjectionCaps = projectionCaps;
 
-/**
- * The cap for each gender: the highest top of any CHECKED team of that
- * gender, as a whole number. `utrRange.high` is already a whole number (the
- * public range, migration 058); it is floored again so nothing exact can
- * pass. Computed on the server (app/page.tsx), which sends only these two
- * whole numbers. Null when a gender has no checked team: no cap.
- */
-export function landingProjectionCaps(
-  schools: readonly Pick<SchoolLite, "gender" | "utrRange">[]
-): Record<LandingGender, number | null> {
-  const caps: Record<LandingGender, number | null> = { men: null, women: null };
-  for (const s of schools) {
-    const high = s.utrRange?.high;
-    if (typeof high !== "number" || !Number.isFinite(high)) continue;
-    const whole = Math.floor(high);
-    const g = s.gender as LandingGender;
-    if (g !== "men" && g !== "women") continue;
-    caps[g] = caps[g] === null ? whole : Math.max(caps[g] as number, whole);
-  }
-  return caps;
-}
+export type LandingProjection = Projection;
 
-export interface LandingProjection {
-  /** The projected rating, unrounded. */
-  value: number;
-  /** The rating the card prints AND the fit rule judges: `value` to one
-   *  decimal, never below today's rating (today's exact rating when nothing
-   *  changed). Judging the printed number keeps "projected 10.2" and a team
-   *  printed at 10.18 from disagreeing (the one fit rule compares numbers as
-   *  printed, lib/fit-gap-rule.test.ts). */
-  shown: number;
-  /** yearsUntilCollege. */
-  yearsLeft: number;
-  /** The projection was held at the cap. */
-  capped: boolean;
-  /** The fall the projection is for: the graduation year. */
-  collegeYear: number;
-}
-
-/**
- * Steps one year at a time from `today` to August 1 of the graduation year,
- * working the gain out again from the new rating at the start of each step;
- * the last step is the fraction of a year left. A graduation date already
- * past returns the rating unchanged. Then min(projected, cap), never below
- * the current rating. Pure: `today` and `cap` are arguments. Null without a
- * usable rating.
- */
+/** The rule's projection (lib/projection-rule.ts projectUtr). */
 export function projectLandingUtr(input: {
   currentUtr: number | null | undefined;
   graduationYear: number;
@@ -104,21 +46,8 @@ export function projectLandingUtr(input: {
   today: Date;
   cap: number | null;
 }): LandingProjection | null {
-  const { currentUtr, graduationYear, gender, today, cap } = input;
-  if (!hasRealUtr(currentUtr) || !isUsableUtr(currentUtr)) return null;
-  const yearsLeft = yearsUntilCollege(graduationYear, today);
-  let utr = currentUtr;
-  let left = yearsLeft;
-  while (left > 0) {
-    const step = Math.min(1, left);
-    utr += landingYearlyGain(utr, gender) * step;
-    left -= step;
-  }
-  const capped = cap !== null && utr > cap && currentUtr < cap;
-  const held = cap === null ? utr : Math.min(utr, cap);
-  const value = Math.max(currentUtr, held);
-  const shown = value === currentUtr ? currentUtr : Math.max(currentUtr, Math.round(value * 10) / 10);
-  return { value, shown, yearsLeft, capped, collegeYear: graduationYear };
+  if (!hasRealUtr(input.currentUtr) || !isUsableUtr(input.currentUtr)) return null;
+  return projectUtr(input);
 }
 
 /** "9.3": a landing projection as the card prints it. */
@@ -238,12 +167,10 @@ export function landingFit(input: {
 
 /** The visitor's own rating as they typed it: exact, one decimal at least
  *  ("9.4", "6.0", "9.47"). */
-export function formatLandingCurrent(utr: number): string {
-  const hundredths = Math.round(utr * 100);
-  return hundredths % 10 === 0 ? (hundredths / 100).toFixed(1) : (hundredths / 100).toFixed(2);
-}
+export const formatLandingCurrent = formatOwnUtr;
 
-/** "Today 9.4 → fall 2028 projected 10.2": the card's one line of context. */
+/** "Today 9.4 → 10.2 projected for the summer before senior year": the
+ *  card's one line of context. */
 export function landingContextLine(currentUtr: number, projection: LandingProjection): string {
-  return `Today ${formatLandingCurrent(currentUtr)} → fall ${projection.collegeYear} projected ${formatLandingCurrent(projection.shown)}`;
+  return `Today ${formatLandingCurrent(currentUtr)} → ${formatLandingCurrent(projection.shown)} ${PROJECTION_LABEL}`;
 }

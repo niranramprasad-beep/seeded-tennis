@@ -220,10 +220,10 @@ function FitCalculatorCard({
     () => schools.filter((s) => s.gender === gender),
     [schools, gender]
   );
-  // Two answers from the one fit rule (lib/landing-fit.ts, Niran,
-  // 2026-12-05): today's rating, and a simple projection to the fall the
-  // visitor starts college (a yearly gain that shrinks as the rating rises,
-  // capped at the highest checked team top for the gender). Same
+  // The one fit rule (lib/landing-fit.ts) on THE public projection
+  // (lib/projection-rule.ts, Niran, 2026-12-06): a yearly gain that shrinks
+  // as the rating rises, to the summer before senior year, capped at the
+  // highest whole-number team top for the gender + 1. Same
   // thresholds, same team numbers, same "est." marks; only the rating
   // differs. A 6.0 in the class of 2029 used to see only "None of our
   // programs are in range" — nothing about where they could be by college.
@@ -381,7 +381,7 @@ function FitCalculatorCard({
       {/* Secondary on purpose (design system v2 rule 1): beside it, the hero
           copy's "Get my free fit report" is the screen's one green button.
           It names no count: the fit report it opens judges the summer before
-          senior year, not this card's fall projection. */}
+          senior year with the same rule (lib/projection-rule.ts). */}
       <Link
         href={query ? `/onboarding?${query}` : "/onboarding"}
         className={seededLinkButtonClass("secondary", "mt-4 flex w-full")}
@@ -422,7 +422,7 @@ function CountTiles({ counts }: { counts: BandCounts }) {
   );
 }
 
-// The card's answer: where the visitor could stand by the fall they start
+// The card's answer: where the visitor could stand by the summer before senior year
 // college, judged on the projected rating only, with one line of context
 // (today → projected) and the nearest teams on both sides of it. Never
 // empty: with nothing in range it lists the closest teams by gap and says
@@ -811,7 +811,7 @@ function MethodAndFounder() {
             profiles where we&apos;ve done one (shown with the date), otherwise our estimate, labelled as one.
           </li>
           <li>
-            We compare you with that average &mdash; at your projected rating for the
+            We compare you with that average &mdash; at your rating projected for the
             summer before senior year, labelled as an estimate. Top D1 programs often decide
             earlier.
           </li>
