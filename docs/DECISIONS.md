@@ -7,6 +7,49 @@ Newest first.
 
 ---
 
+## 2026-12-12 — The home hero is the calculator: calls made on the way (Niran's brief, away)
+
+Niran asked for the top of the home page rebuilt and was not watching. Calls
+made without asking, each small and each easy to undo in
+`components/seeded/home/fit-hero.tsx` / `lib/landing-fit.ts`:
+
+- **Court lines: removed from the hero.** The brief kept them only if no
+  line crosses text or a control at every width. The headline fills the
+  container and wraps differently at every width and for every value, so
+  that could not be promised.
+- **The "Plus …" line never lists Long shots**, as in the brief's example
+  ("Plus 73 Safe bets and 23 Stretches, out of 124 women's teams." while 2
+  are Long shots). The total and the scale still count them.
+- **"An 8.5 UTR", "An 11 UTR":** the article follows the number as it is
+  read aloud (`utrArticle`).
+- **`--c-court-deep` (#12432F) is a fixed token**, the same in light and
+  dark, like `--c-court`. The grass ramp's darker steps turn pale in dark
+  mode, so none of them could be the hero's background.
+- **"Check my fit" is in the header on `/` only.** One green button per
+  screen: every other page owns its own. On the home page the hero's button
+  is white, so the header's is the one green button at the top.
+- **Empty or not-a-number input:** the button reads "See all 124 teams" and
+  the bar says "Type your UTR above to fill this in." A number outside
+  1.0–16.5 is used at the nearest end, said in one line, and written into
+  the field when the visitor leaves it.
+- **A fit group with no teams** is drawn on the bar when part of the line
+  falls in it, with "0 teams", but is not a link. A rating off the line
+  shows the marker's label at that end with an arrow, and no marker line.
+- **The quiz hand-off is the link's query, as before** (the quiz itself was
+  not touched). The header's "Fit report" link now carries it too once a
+  visitor has typed something. The Schools link also carries the UTR in its
+  query; the Schools page removes it from the address on arrival. TODO
+  "calculator answers in the URL" now covers both.
+- **The quiz offers five grad years, the hero and Schools six.** A sixth-year
+  pick is not carried into the quiz, which asks it. Not new.
+- **The real catalog gives other answers than two of the brief's examples.**
+  The four example sentences are pinned as the rule on a fixture
+  (`lib/landing-fit.test.ts`). On the live teams a women's 4.0 in the class
+  of 2030 projects to 6.6 and is a Good match at 1 team, so the Long shot
+  sentence shows for, say, a men's 6.0 in the class of 2029.
+
+---
+
 ## 2026-11-30 — "Below everyone on this roster today": decided in the database (Niran)
 
 Niran, after the gap rule's report (33 of 202 checked teams give Good match

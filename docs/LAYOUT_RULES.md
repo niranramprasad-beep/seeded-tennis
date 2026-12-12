@@ -24,7 +24,7 @@ page uses the piece instead of re-typing the classes.
 
 | Step | Size | Face |
 |---|---|---|
-| Display (home hero) | 56 / 36 phone | Inter Tight 700 |
+| Display (home hero, the calculator sentence) | 48 at 390 → 124 at 1440 → 150 from 1800, one `clamp()` (`.home-hero-title`), line height 1 | Inter Tight 700 |
 | Page title (H1) — every app, legal and error page | 36 / 28 phone | Inter Tight 700 (`seededSectionHeading`) |
 | Card title (H2) | 24 / 20 phone | Inter Tight 700 (`seededCardHeading`) |
 | Card title (inside the app) | 18 | Inter 600, no icon (`seededPanelHeading`) |
