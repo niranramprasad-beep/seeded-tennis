@@ -31,10 +31,13 @@ describe("the homepage never takes the app frame before the session check", () =
   });
 
   it("the hero section has no width cap of its own", () => {
-    const home = readFileSync(join(__dirname, "..", "components/seeded/home/seeded-home-view.tsx"), "utf8");
-    const hero = home.slice(home.indexOf("function Hero("), home.indexOf("function Hero(") + 1200);
-    const section = hero.match(/<section[^>]*className="([^"]*)"/)?.[1] ?? "";
-    expect(section).toContain("bg-[rgb(var(--c-court))]");
+    // Since 2026-12-12 the hero is components/seeded/home/fit-hero.tsx, on
+    // the darkest green; the shared container sits inside the section.
+    const home = readFileSync(join(__dirname, "..", "components/seeded/home/fit-hero.tsx"), "utf8");
+    const hero = home.slice(home.indexOf("export function HomeFitTop("));
+    const section = hero.match(/<section className=\{cn\(("[^"]*")[^)]*\)\}>/)?.[1] ?? "";
+    expect(section).toContain("bg-[rgb(var(--c-court-deep))]");
     expect(section).not.toMatch(/max-w-|mx-auto/);
+    expect(hero).toMatch(/<div className="mx-auto max-w-content px-6 /);
   });
 });

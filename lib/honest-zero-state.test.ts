@@ -187,32 +187,29 @@ describe("nothingInRangeSentence", () => {
 });
 
 describe("the screens render through these functions", () => {
-  it("the homepage card: the projection through landingFit, no today row, no hand-built count text", () => {
-    // Niran, 2026-12-05: the card judges a projection to the fall of college
-    // (lib/landing-fit.ts). 2026-12-06: the "Today" row of four counts is
-    // gone; today's rating is one line of context. Before 2026-12-05 it
-    // showed the fit report's first-view counts, and a 6.0 in the class of
-    // 2029 saw only the zero sentence.
-    const f = "components/seeded/home/seeded-home-view.tsx";
-    const src = codeOnly(f);
-    expect(src).toMatch(/landingFit\(\{/);
-    expect(src).toMatch(/currentUtr: isUsableUtr\(utrNum\) \? utrNum : null/);
-    // Niran, 2026-12-12: the four count tiles became one sentence built by
-    // landingCountParts, and the "Today → projected" line became the
-    // headline (landingHeadline) with today's rating under it.
-    expect(src).toMatch(/<CountsSentence counts=\{counts\} \/>/);
-    expect(src.match(/<CountsSentence /g)).toHaveLength(1);
-    expect(src).toMatch(/landingCountParts\(counts, FIT_BAND_LABEL_COUNTED\)/);
-    expect(src).toMatch(/landingHeadline\(projection\)/);
-    expect(src).toMatch(/landingSubline\(currentUtr\)/);
-    expect(src).not.toMatch(/CountTiles|landingTodayHeading|today\.counts/);
-    expect(src).toMatch(/\{LANDING_FOOTNOTE\}/);
+  it("the homepage hero: the projection through landingFit, no today row, no hand-built count text", () => {
+    // Niran, 2026-12-05: the home page judges a projection to the summer
+    // before senior year (lib/landing-fit.ts). Before that it showed the fit
+    // report's first-view counts, and a 6.0 in the class of 2029 saw only
+    // the zero sentence. Niran, 2026-12-12: the white card became the hero's
+    // headline ("A 9.4 UTR is a Good match at 26 college teams."), every
+    // word of it built by heroAnswer / heroSentence / heroOthersLine.
+    const src = codeOnly("components/seeded/home/fit-hero.tsx");
+    expect(src).toMatch(/heroAnswer\(\{ utrText, graduationYear: gradYear, gender, schools: teams, today, cap: projectionCaps\[gender\] \}\)/);
+    expect(src).toMatch(/heroSentence\(answer, utrText\)/);
+    expect(src).toMatch(/heroOthersLine\(answer, FIT_BAND_LABEL_COUNTED\)/);
+    expect(src).toMatch(/heroBasisLine\(answer\)/);
+    expect(src).not.toMatch(/CountTiles|<CountsSentence|landingCountParts|landingTodayHeading|today\.counts/);
+    const lib = codeOnly("lib/landing-fit.ts");
+    expect(lib).toMatch(/landingFit\(\{/);
+    expect(lib).toMatch(/currentUtr: parsed\.utr,/);
     // The result is announced as it changes.
-    expect(src).toMatch(/role="status" aria-atomic="true"/);
-    // The button names no count: the report it opens judges another date.
-    expect(src).toMatch(/>\s*Get my full fit report\s*</);
+    expect(src).toMatch(/aria-live="polite" aria-atomic="true"/);
+    // The plain link names no count: the report it opens asks more.
+    expect(src).toMatch(/>\s*Or get my full fit report\s*</);
     expect(src).not.toMatch(/See my \{/);
     expect(src).not.toMatch(/buildFitReport|classifySchoolFit/);
+    expect(codeOnly("components/seeded/home/seeded-home-view.tsx")).not.toMatch(/buildFitReport|classifySchoolFit|landingFit/);
   });
 
   it("the fit report: headline from fitReportHeadline, zero state from nothingInRangeSentence", () => {
@@ -234,22 +231,17 @@ describe("the screens render through these functions", () => {
     // copy must say both. Since Niran, 2026-11-30 that number is the team
     // AVERAGE (the one fit is judged on), no longer "the range".
     const home = readableSource("components/seeded/home/seeded-home-view.tsx");
-    // Niran, 2026-12-06: one hero paragraph, said once (HeroLine) and shown
-    // in both the phone and desktop heroes, with a counted N — never "real
-    // rosters" or a typed number. The roster qualifier sits in the trust
-    // strip directly under the hero, and every team line says "est." or
-    // "avg" (schoolsListTeamLine).
-    expect(home).toMatch(
-      /See how your UTR compares with the team average at \{teamCount\} college teams\. Every team gets a plain label:\s+Safe bet, Good match, Stretch or Long shot\./
-    );
-    // JSX tags read as nothing in readableSource, so the two uses are
-    // checked on the code itself.
-    const homeCode = codeOnly("components/seeded/home/seeded-home-view.tsx");
-    expect(homeCode.match(/<HeroLine teamCount=\{/g)).toHaveLength(2);
-    expect(homeCode).toMatch(/<HeroLine teamCount=\{schools\.length\} \/>/);
+    // Niran, 2026-12-12: the hero paragraph ("See how your UTR compares with
+    // the team average at N college teams…") left with the old hero; the
+    // headline now gives a counted N itself. The roster qualifier still sits
+    // in the trust strip directly under the top, and every team line says
+    // "est." or "avg" (schoolsListTeamLine).
     expect(home).toMatch(/A hand-checked roster where we have one, our estimate elsewhere\./);
     expect(home).not.toMatch(/against the range for|real rosters|\d+ college teams/);
-    expect(home).toMatch(/Takes about 90 seconds\./);
+    // The hero's count is worked out, never typed; its caption says estimates are in it.
+    const hero = readableSource("components/seeded/home/fit-hero.tsx");
+    expect(hero).not.toMatch(/against the range for|real rosters|\d+ (college|women's|men's) teams/);
+    expect(hero).toMatch(/Team average UTR\. Estimates are included and marked on the Schools page\./);
     const page = readFileSync("app/page.tsx", "utf8");
     expect(page).toMatch(/getCatalogCounts\(\)/);
     expect(page).toContain(
