@@ -14,6 +14,20 @@ Never edit or delete an older entry; correct it with a newer one.
 
 *(Entries after 2026-11-22 go here, newest first, above the snapshot.)*
 
+**2026-12-12 — home page top rebuilt: the headline is the calculator (claude/hero-calculator; no migration).**
+The hero and its white "Check your fit" card were replaced by a hero whose
+headline holds the UTR input ("A [9.4] UTR is a Good match at 26 college
+teams.") and a scale section under it (a number line of team average UTR
+cut into the four fit groups, each band a link to Schools filtered to that
+fit). New: `components/seeded/home/fit-hero.tsx`, `lib/fit-inputs.ts`, the
+token `--c-court-deep`, a home-only "Check my fit" in the header. The
+Schools page reads `?utr=&gradYear=&gender=&fit=` and the visit's inputs.
+Removed: the card, its team list, the hero's "Get my free fit report" and
+"Or check a tournament", the hero paragraph, the court lines,
+`lib/home-fit-card.test.ts`. The fit rule, the projection rule and every
+number are unchanged. The simpler card of earlier the same day (#130) is
+what this replaced.
+
 **2026-12-06 — landing and Schools polish (claude/landing-polish; no migration).**
 Fourteen items from Niran's brief: hero court lines masked and confined to
 the hero, one hero action, a counted hero paragraph, a live fit card that

@@ -35,25 +35,49 @@ Status lines are claims about live systems. Re-check the source each one names.
   `lib/app-public-projection-parity.test.ts` (five cases, app = public; no
   number below today), `lib/pace-check.test.ts`,
   `lib/projection-caps-pages.test.ts`.
-- **Home "Check your fit" card, simpler (2026-12-12, Niran):** one card for
-  phones and desktop: the title, three inputs on one row from 640 up (Current
-  UTR, Grad year, the Men's / Women's switch `GenderToggle`; on a phone the
-  switch sits under the other two), the projection as the headline
-  ("Projected 9.7", `landingHeadline`) with "by the summer before senior year
-  (9.4 today)" under it, the four counts as one sentence in the order Niran
-  gave (Good matches, Safe bets, Stretches, Long shots; a zero group left out;
-  each with its fit icon in the pill's colour, `landingCountParts`), three
-  teams (`closestToLevel`: the closest to the projection either side, with a
-  Good match when one exists), one button and "An estimate, not a promise. How
-  we calculate fit". Gone: the GPA field (it never changed fit; the quiz still
-  asks), the four count tiles, "Nearest in range", the team numbers on the
-  rows, the longer footnote and the Division 1 coverage note. The fit rule,
-  the projection and every number are unchanged. The headline and counts are
-  a `role="status"` region; the switch is a labelled group of `aria-pressed`
-  buttons. Card height at 1440: 670px → 567px. Guards:
-  `lib/home-fit-card.test.ts`, `lib/landing-fit.test.ts`,
-  `lib/honest-zero-state.test.ts`, `lib/home-calculator.test.ts`.
-- **Landing and Schools polish (2026-12-06, Niran's 14-item brief):** the
+- **Home page top rebuilt: the headline is the calculator (2026-12-12,
+  Niran):** the old hero and its white "Check your fit" card are gone. The
+  hero (`components/seeded/home/fit-hero.tsx`, on the new fixed token
+  `--c-court-deep` #12432F, used only there) is one sentence with a real
+  input in it: "A [9.4] UTR is a Good match at 26 college teams." Two
+  outlined selectors above it (Women's / Men's teams, Class of 20XX), a white
+  button under it ("See the 26 teams") with two muted lines ("Plus 73 Safe
+  bets and 23 Stretches, out of 124 women's teams." / "Based on a projected
+  9.7 by the summer before senior year. An estimate, not a promise. How we
+  calculate fit") and one plain link, "Or get my full fit report". Right
+  under it, on cream, "See where your UTR gets you.": one bar that is a
+  number line of team average UTR (lowest team rounded down to highest
+  rounded up), cut into the four fit groups by the fit rule from the
+  projected rating, widths to scale, a dark marker "You: 9.7 projected",
+  the count under each group (a narrow group's on a leader line; a 2 by 2
+  grid on phones), each band a link to Schools filtered to that fit.
+  - Every word and number is a pure function in `lib/landing-fit.ts`
+    (`heroAnswer`, `heroSentence`, `heroOthersLine`, `heroBasisLine`,
+    `heroScale`, `scaleLabelLayout`), on the one fit rule and
+    `lib/projection-rule.ts`, both unchanged. The headline names the first
+    non-empty group in the order Good match, Safe bet, Stretch, Long shot;
+    Long shot only reads "A 4.0 UTR is a Long shot at every team we track,
+    for now." with "See the closest teams".
+  - `lib/fit-inputs.ts`: the UTR, team type and grad year are kept for the
+    visit in sessionStorage and shared by the hero, the Schools fit form and
+    the quiz links (hero link and the header's "Fit report").
+    `/schools?utr=9.4&gradYear=2028&gender=women&fit=good-match` fills the
+    Schools form, sets the fit filter and is then removed from the address.
+  - Header: one filled "Check my fit" on `/` only (scrolls up and focuses
+    the UTR); "Tournament checker" was already there.
+  - Removed with the old hero: the white card, its three teams, "Get my
+    free fit report" at the top (the closing band keeps its own), "Or check
+    a tournament", the paragraph with the counted team number, "Free · no
+    card · Takes about 90 seconds." and the court lines (the headline wraps
+    differently at every width and value, so no line could be kept off the
+    text).
+  - Calls made without asking: DECISIONS 2026-12-12. Guards:
+    `lib/home-hero.test.tsx`, `lib/landing-fit.test.ts`,
+    `lib/fit-inputs.test.ts`, `lib/honest-zero-state.test.ts`,
+    `lib/home-calculator.test.ts`, `lib/home-single-h1.test.tsx`,
+    `lib/design-system-v2.test.ts` (the header's cap is 1, on `/` only).
+- **Landing and Schools polish (2026-12-06, Niran's 14-item brief):**
+  (its hero and fit card were replaced on 2026-12-12, above) the
   hero has court lines only inside the green, faint and masked behind the
   copy and the card; one filled button with "Or check a tournament" as a
   text link; a new paragraph with the counted team number (232). The fit

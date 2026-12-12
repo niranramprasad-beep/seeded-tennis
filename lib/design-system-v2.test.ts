@@ -182,7 +182,7 @@ export function primaryButtonCount(code: string): number {
       // A conditional variant ({x ? "secondary" : "primary"}) can be primary.
       if (!variant || variant === "primary" || /variant=\{[^}]*"primary"/.test(attrs)) n++;
     } else if (/\bbg-grass\b(?![-/])/.test(attrs) && /\btext-on-primary\b/.test(attrs)) n++;
-    else if (/variant:\s*"primary"/.test(attrs)) n++;
+    else if (/variant:\s*"primary"/.test(attrs) || /seededLinkButtonClass\(\s*"primary"/.test(attrs)) n++;
   }
   return n;
 }
@@ -193,6 +193,7 @@ describe("rule 1: one green button per screen", () => {
     expect(primaryButtonCount('<SeededButton variant="secondary">Back</SeededButton>')).toBe(0);
     expect(primaryButtonCount('<Link href="/x" className="rounded-lg bg-grass text-on-primary">Go</Link>')).toBe(1);
     expect(primaryButtonCount('<Link href="/x" className={cn(seededButtonVariants({ variant: "primary" }), "w-full")}>Go</Link>')).toBe(1);
+    expect(primaryButtonCount('<a href="/#x" className={seededLinkButtonClass("primary", "whitespace-nowrap")}>Go</a>')).toBe(1);
     expect(primaryButtonCount('<span className="bg-grass text-on-primary">mock</span>')).toBe(0);
     // The bypasses an independent review used: an arrow function before the
     // class, and the shadcn <Button>.
@@ -207,10 +208,11 @@ describe("rule 1: one green button per screen", () => {
   const CAPS: Record<string, { max: number; why: string }> = {
     "components/seeded/schools/seeded-school-detail.tsx": { max: 1, why: "Save to targets" },
     "components/seeded/schools/seeded-schools-browser.tsx": { max: 1, why: "Compare side by side, in the bar that appears once schools are ticked" },
-    // Was 2 (the green Sign in, 23 Nov consult). Since the design run of
-    // 2026-11-29 Sign in is framed, not green: the page's own primary is
-    // its one green button.
-    "components/seeded/layout/nav.tsx": { max: 0, why: "Sign in is a framed secondary link; the page owns the green button" },
+    // Was 2 (the green Sign in, 23 Nov consult), then 0 from the design run
+    // of 2026-11-29: Sign in is framed, not green. Since 2026-12-12 the
+    // header carries "Check my fit" on the home page only (CHECK_FIT_ROUTES),
+    // where the hero's own button is white on the dark green.
+    "components/seeded/layout/nav.tsx": { max: 1, why: "'Check my fit', rendered on / only; every other page owns its green button" },
     "components/seeded/onboarding/diagnostic/diagnostic-flow.tsx": {
       max: 2,
       why: "Continue on a question; 'See my fit report' on the result, where Continue is not rendered",
@@ -228,9 +230,10 @@ describe("rule 1: one green button per screen", () => {
     "components/seeded/events/events-calendar-card.tsx": { max: 0, why: "it sits on /events, whose one green button is Add session" },
     "components/seeded/events/recent-results-card.tsx": { max: 0, why: "it sits on /events, whose one green button is Add session" },
     "components/seeded/home/seeded-home-view.tsx": {
-      max: 3,
-      why: "hero (desktop), the calculator's button (phones only, where the hero copy is hidden), the final CTA band at the bottom",
+      max: 0,
+      why: "none of its own counted here: the hero's button is white, the header's 'Check my fit' is the top's one green button, and the closing band's is white on court green",
     },
+    "components/seeded/home/fit-hero.tsx": { max: 0, why: "its button is white on the dark green; the header's 'Check my fit' is the screen's green button" },
   };
 
   it("the rebuilt pages stay within their caps", () => {

@@ -52,13 +52,18 @@ describe("the home page has exactly one <h1>", () => {
     expect(html.match(/<h1\b/g) ?? []).toHaveLength(1);
   });
 
-  it("in the source of the home view", () => {
-    const src = codeOnly("components/seeded/home/seeded-home-view.tsx");
-    expect(src.match(/<h1\b/g) ?? []).toHaveLength(1);
+  it("in the source: the hero's, and none in the rest of the home view", () => {
+    // Since 2026-12-12 the hero (and its <h1>) is fit-hero.tsx.
+    expect(codeOnly("components/seeded/home/fit-hero.tsx").match(/<h1\b/g) ?? []).toHaveLength(1);
+    expect(codeOnly("components/seeded/home/seeded-home-view.tsx").match(/<h1\b/g) ?? []).toHaveLength(0);
   });
 
-  it("which says what the hero always said", () => {
-    expect(html).toMatch(/<h1\b[^>]*>Know which teams you can make, and what to do this month\.<\/h1>/);
+  it("which is the calculator's sentence, with the UTR as a labelled input inside it", () => {
+    // Niran, 2026-12-12: "A [9.4] UTR is a Good match at N college teams."
+    // Two women's teams at 10.0; a 9.4 projects to 9.7, 0.3 below.
+    const h1 = /<h1\b[^>]*>([\s\S]*?)<\/h1>/.exec(html)?.[1] ?? "";
+    expect(h1).toMatch(/<input[^>]*aria-label="Your UTR"[^>]*value="9\.4"/);
+    expect(h1.replace(/<[^>]+>/g, "").replace(/\s+/g, " ")).toBe("A UTR is a Good match at 2 college teams.");
   });
 
   it("and is not inside a half of the page that is hidden at some width", () => {
@@ -70,9 +75,8 @@ describe("the home page has exactly one <h1>", () => {
     expect(hiding).toEqual([]);
   });
 
-  it("the phone and the desktop hero still each have their own subhead and the calculator", () => {
-    // Pinned by lib/honest-zero-state.test.ts as two separate sentences.
-    expect((html.match(/See how your UTR compares with the team average at 2 college teams\. Every team gets a plain label:\s+Safe bet, Good match, Stretch or Long shot\./g) ?? []).length).toBeGreaterThanOrEqual(2);
-    expect(html).toContain("Free · no card · Takes about 90 seconds.");
+  it("there is one hero, not a phone one and a desktop one", () => {
+    expect(html.match(/id="your-utr"/g) ?? []).toHaveLength(1);
+    expect(html.match(/See where your UTR gets you\./g) ?? []).toHaveLength(1);
   });
 });

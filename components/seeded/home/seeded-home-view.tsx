@@ -1,46 +1,25 @@
 "use client";
 
-import { useEffect, useId, useMemo, useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
-import { onboardingQueryFor } from "@/lib/home-calculator";
 import { CalendarDays, Check, ChevronDown, Clock, Mail, Route, School, TrendingUp, Trophy, UserRound } from "lucide-react";
-import { FREE_TIER_TARGET_SCHOOL_LIMIT, type Gender, type SchoolLite } from "@/lib/types";
-import { getCurrentSchoolYear } from "@/lib/time";
-import { isUsableUtr } from "@/lib/fit";
-import type { BandCounts } from "@/lib/fit";
-import { UTR_RANGE_NOTE } from "@/lib/fit-copy";
-import {
-  LANDING_FOOTNOTE,
-  type LandingGender,
-  landingCountParts,
-  landingFit,
-  type LandingFitResult,
-  landingHeadline,
-  landingSubline,
-} from "@/lib/landing-fit";
-import { FIT_BAND_ICON_TONE, FIT_BAND_LABEL_COUNTED, FitBadge, FitBandIcon } from "@/components/seeded/ui/fit-badge";
-import { GenderToggle } from "@/components/shared/gender-toggle";
-import { NumText } from "@/components/seeded/ui/num";
+import { FREE_TIER_TARGET_SCHOOL_LIMIT, type SchoolLite } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { Pill } from "@/components/seeded/ui/pill";
 import { Reveal } from "@/components/shared/reveal";
 import { seededCardHeading, seededSectionHeading } from "@/components/seeded/ui/heading";
-import { CourtBackdrop, CourtDivider, TennisBall } from "@/components/seeded/court";
+import { CourtDivider, TennisBall } from "@/components/seeded/court";
 import { NetBall } from "./net-ball";
+import { HomeFitTop, type LandingCaps } from "./fit-hero";
 import { SeededMark } from "@/components/seeded/icons";
 import { seededLinkButtonClass } from "@/components/seeded/ui/button";
 
-/** The landing projection's cap per gender: whole numbers, worked out on
- * the server (landingProjectionCaps in app/page.tsx). */
-export type LandingCaps = Record<LandingGender, number | null>;
-
-// Pixel-exact to Main.dc.html (desktop) / MobileHome.dc.html (<lg). No
-// JS viewport detection exists anywhere in this codebase — every other
-// responsive split here is pure CSS breakpoints within one tree (as the
-// Seeded nav does), so the mobile/desktop hero split below
-// follows that same convention rather than introducing a new pattern.
-// Nothing on this page animates in: Reveal is a plain <div> since
-// PR-POLISH (2026-11-20), so every section is legible at first paint.
+// The home page. Its top (the hero whose headline is the calculator, and
+// the scale under it) is ./fit-hero.tsx (Niran, 2026-12-12); the sections
+// below are here. No JS viewport detection: every responsive split is CSS
+// breakpoints within one tree. Nothing on this page animates in: Reveal is a
+// plain <div> since PR-POLISH (2026-11-20), so every section is legible at
+// first paint.
 
 export function SeededHomeView({
   schools,
@@ -55,7 +34,7 @@ export function SeededHomeView({
     // Body text 17px on the landing page (Niran, 2026-12-06): every
     // paragraph without its own size inherits it.
     <div className="text-[17px] text-ink">
-      <Hero schools={schools} renderedAt={renderedAt} projectionCaps={projectionCaps} />
+      <HomeFitTop schools={schools} renderedAt={renderedAt} projectionCaps={projectionCaps} />
       <TrustStrip />
       <WhatItDoes />
       <ProductShot />
@@ -67,342 +46,13 @@ export function SeededHomeView({
   );
 }
 
-/* --------------------------------------------------------------- HERO */
+/* ------------------------------------------------------------ COURT CTA */
 
-// Design polish round 2 (Figma 06): the hero sits on a hard court — fixed
-// court green (--c-court, the same in light and dark) with Codex's to-scale
-// court lines and white copy. Niran, 2026-12-06: the lines live ONLY in this
-// hero, at low contrast, and are masked out behind the copy and the fit card
-// (COURT_MASK); the fragments further down the page and the hero's bouncing
-// ball are gone. One main action: the filled button; "Check a tournament" is
-// a plain link under it.
+// The white button on fixed court green (--c-court, the same in light and
+// dark): the page's closing band. The hero and the scale under it are
+// components/seeded/home/fit-hero.tsx.
 const COURT_PRIMARY_CTA =
   "inline-flex min-h-[52px] items-center justify-center rounded-lg bg-[rgb(var(--c-court-text))] px-6 font-sans text-base font-semibold text-[rgb(var(--c-court))] transition-[background-color,transform] duration-150 hover:bg-[rgb(var(--c-court-text)/0.9)] active:translate-y-px active:bg-[rgb(var(--c-court-text)/0.8)] motion-reduce:active:translate-y-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--c-court-text))] focus-visible:ring-offset-2 focus-visible:ring-offset-[rgb(var(--c-court))]";
-/** The court lines' colour: white at 14% on court green (28% until
- *  2026-12-06, when they competed with the copy). */
-const COURT_LINES = "text-[rgb(var(--c-court-text)/0.14)]";
-/** A soft patch of plain court green behind text or a card, so the court
- *  lines fade out before they reach it. Sits between the lines (-z-10) and
- *  the content. */
-const COURT_MASK = "pointer-events-none absolute -z-[5] rounded-[40px] bg-[rgb(var(--c-court))] blur-2xl";
-
-function Hero({ schools, renderedAt, projectionCaps }: { schools: SchoolLite[]; renderedAt: string; projectionCaps: LandingCaps }) {
-  return (
-    <section className="relative isolate overflow-hidden bg-[rgb(var(--c-court))] text-[rgb(var(--c-court-text))]">
-      {/* Desktop: the court fills the hero. On phones a full-bleed court is
-          cropped to its centre and the centre/service lines ran through the
-          headline (Herdy, 22 Nov), so there the court sits only behind the
-          calculator card — see the mobile branch below. */}
-      <CourtBackdrop className={cn("pointer-events-none absolute inset-0 -z-10 hidden h-full w-full lg:block", COURT_LINES)} />
-    <div className="mx-auto max-w-content px-6 pb-10 pt-10 md:pb-14 lg:flex lg:flex-wrap lg:items-center lg:gap-12 lg:pb-16 lg:pt-18">
-      {/* Desktop: two-column, left copy / right live calculator. The left
-          column is on screen at every width because it holds the page's ONE
-          <h1> (34px on phones, 56px from lg): the phone and desktop heroes
-          each used to carry their own, so the page had two (BUG-012).
-          Below lg only the heading shows here; the phone's subhead and card
-          follow in the block below. */}
-      <div className="relative min-w-0 lg:flex-[1.05_1_480px]">
-        <span aria-hidden className={cn(COURT_MASK, "-inset-6")} />
-        <HeroCopy teamCount={schools.length} />
-      </div>
-      <div className="relative hidden min-w-0 flex-[0.95_1_440px] lg:block">
-        <span aria-hidden className={cn(COURT_MASK, "-inset-8")} />
-        <FitCalculatorCard schools={schools} renderedAt={renderedAt} projectionCaps={projectionCaps} />
-      </div>
-
-      {/* Mobile: compact hero + calculator card, matching MobileHome.dc.html.
-          Its heading is the shared one above; mt-4 is the 16px the two used
-          to have between them (gap-4). */}
-      <div className="mt-4 flex flex-col gap-4 lg:hidden">
-        {/* A-035: says what the comparison is against — our estimated
-            range — and how many teams, counted from the catalogue. */}
-        <p className="text-[17px] leading-[1.5] text-[rgb(var(--c-court-text)/0.9)]">
-          <HeroLine teamCount={schools.length} />
-        </p>
-        {/* The card sits ON the court: the lines start just above it and
-            spill out around its edges, so the copy above stays on plain
-            court green. */}
-        <div className="relative mt-2">
-          <CourtBackdrop
-            className={cn(
-              "pointer-events-none absolute -inset-x-6 -bottom-4 -top-10 -z-10 h-[calc(100%+3.5rem)] w-[calc(100%+3rem)]",
-              COURT_LINES
-            )}
-          />
-          <span aria-hidden className={cn(COURT_MASK, "-inset-4")} />
-          <FitCalculatorCard schools={schools} renderedAt={renderedAt} projectionCaps={projectionCaps} mobile />
-        </div>
-        <p className="mt-2 flex items-center justify-center gap-2 text-center text-[13px] text-[rgb(var(--c-court-text)/0.9)]">
-          <TennisBall size={16} className="h-4 w-4 shrink-0" />
-          Free · no card · Takes about 90 seconds.
-        </p>
-      </div>
-    </div>
-    </section>
-  );
-}
-
-/** The hero's one paragraph (Niran, 2026-12-06). The count is the
- *  catalogue's own length, never a typed number (A-035). */
-function HeroLine({ teamCount }: { teamCount: number }) {
-  return (
-    <>
-      See how your UTR compares with the team average at {teamCount} college teams. Every team gets a plain label:
-      Safe bet, Good match, Stretch or Long shot.
-    </>
-  );
-}
-
-function HeroCopy({ teamCount }: { teamCount: number }) {
-  return (
-    <div>
-      <h1 className="font-seeded text-[34px] font-bold leading-[1.08] tracking-[-0.025em] text-[rgb(var(--c-court-text))] lg:text-[56px] lg:leading-[1.05] lg:tracking-[-0.03em]">
-        Know which teams you can make, and what to do this month.
-      </h1>
-      {/* P0-7: "compares you to real rosters" — the comparison is against
-          team UTR estimates, not real rosters. Say "real programs": the
-          schools are real, the roster numbers aren't sourced yet. */}
-      {/* A-035 (2026-11-21): "compares you to real programs" did not say the
-          comparison is against our ESTIMATED team ranges. The count is the
-          catalogue's own length, never a typed number. */}
-      {/* Shortened to the mobile line (COPY_CUTS, Figma 06). The roster
-          qualifier from the spreadsheet sync (2026-11-22) and the
-          catalogue-derived count stay (A-035). */}
-      <p className="mt-5 hidden max-w-[520px] text-lg leading-[1.55] text-[rgb(var(--c-court-text)/0.9)] lg:block">
-        <HeroLine teamCount={teamCount} />
-      </p>
-      <div className="mt-7 hidden flex-col items-start gap-3 lg:flex">
-        <Link href="/onboarding" className={COURT_PRIMARY_CTA}>
-          Get my free fit report
-        </Link>
-        <p className="m-0 text-sm text-[rgb(var(--c-court-text)/0.9)]">Free · no card · Takes about 90 seconds.</p>
-        <Link
-          href="/tournament-fit"
-          className="inline-flex min-h-11 items-center text-[15px] font-semibold text-[rgb(var(--c-court-text))] underline decoration-[rgb(var(--c-court-text)/0.5)] underline-offset-4 hover:decoration-[rgb(var(--c-court-text))]"
-        >
-          Or check a tournament
-        </Link>
-      </div>
-    </div>
-  );
-}
-
-function gradYearOptions(): number[] {
-  const start = getCurrentSchoolYear();
-  return Array.from({ length: 6 }, (_, i) => start + i);
-}
-
-// The live fit checker: computes the four labels from the real catalogue
-// via lib/landing-fit.ts as the visitor types. Niran, 2026-12-12: one card
-// for phones and desktop, shorter — a title, three inputs (UTR, grad year,
-// a Men's / Women's switch), one headline number, one counts sentence,
-// three teams, one button and one small line. GPA left the card: it does
-// not change fit (the quiz still asks for it).
-function FitCalculatorCard({
-  schools,
-  renderedAt,
-  projectionCaps,
-  mobile = false,
-}: {
-  schools: SchoolLite[];
-  renderedAt: string;
-  projectionCaps: LandingCaps;
-  mobile?: boolean;
-}) {
-  const [utr, setUtr] = useState("9.4");
-  const [gradYear, setGradYear] = useState(() => gradYearOptions()[1] ?? getCurrentSchoolYear());
-  const [gender, setGender] = useState<Gender>("women");
-  const teamLabelId = useId();
-  // Niran, 2026-12-06: the card is a live tool, not an example. "Get my full
-  // fit report" carries every input the card shows into the quiz, which
-  // fills those answers in (the visitor can go Back and change them).
-
-  // The projection counts from today. The first render uses the page's own
-  // render date so it matches the prerendered HTML (no hydration mismatch),
-  // then the visitor's date takes over.
-  const [today, setToday] = useState(() => new Date(renderedAt));
-  useEffect(() => setToday(new Date()), []);
-
-  const utrNum = parseFloat(utr) || 0;
-  const filtered = useMemo(
-    () => schools.filter((s) => s.gender === gender),
-    [schools, gender]
-  );
-  // The one fit rule (lib/landing-fit.ts) on THE public projection
-  // (lib/projection-rule.ts, Niran, 2026-12-06): a yearly gain that shrinks
-  // as the rating rises, to the summer before senior year, capped at the
-  // highest whole-number team top for the gender + 1. Same
-  // thresholds, same team numbers, same "est." marks; only the rating
-  // differs.
-  const result = useMemo(
-    () =>
-      landingFit({
-        // Only a rating Postgres would accept (1–16.5): "25" is not a UTR,
-        // and the card says so instead of counting it.
-        currentUtr: isUsableUtr(utrNum) ? utrNum : null,
-        graduationYear: gradYear,
-        gender: gender === "women" ? "female" : "male",
-        schools: filtered,
-        today,
-        cap: projectionCaps[gender],
-      }),
-    [utrNum, gradYear, gender, filtered, today, projectionCaps]
-  );
-  const prompt = result ? null : utrNum > 0 ? UTR_RANGE_NOTE : "Add a UTR to see your fit.";
-
-  const query = onboardingQueryFor({ utr, gradYear: String(gradYear), gender }, ["utr", "gradYear", "gender"]);
-  const reportHref = query ? `/onboarding?${query}` : "/onboarding";
-
-  return (
-    <div className={cn("flex flex-col gap-6 rounded-card border border-line bg-card text-ink shadow-card-lg", mobile ? "p-5" : "p-6")}>
-      <h2 className="m-0 text-[17px] font-semibold leading-tight">Check your fit</h2>
-      {/* One row from 640 up; on a phone UTR and grad year share a row and
-          the switch sits under them. */}
-      <div className="grid grid-cols-2 items-end gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]">
-        <MiniField label="Current UTR">
-          <input
-            value={utr}
-            onChange={(e) => {
-              setUtr(e.target.value);
-            }}
-            className="h-11 w-full min-w-0 rounded-md border border-input bg-card px-3 text-base tabular-nums text-ink"
-            inputMode="decimal"
-          />
-        </MiniField>
-        <MiniField label="Grad year">
-          <select
-            value={gradYear}
-            onChange={(e) => {
-              setGradYear(Number(e.target.value));
-            }}
-            className="h-11 w-full min-w-0 rounded-md border border-input bg-card px-2.5 text-base text-ink"
-          >
-            {gradYearOptions().map((y) => (
-              <option key={y} value={y}>
-                {y}
-              </option>
-            ))}
-          </select>
-        </MiniField>
-        <div className="col-span-2 flex flex-col gap-1.5 sm:col-span-1">
-          <span id={teamLabelId} className="text-[13px] font-medium text-stone">
-            Team
-          </span>
-          <GenderToggle
-            value={gender}
-            onChange={setGender}
-            labelledBy={teamLabelId}
-            layoutId={mobile ? "home-fit-team-phone" : "home-fit-team"}
-            className="grid grid-cols-2 sm:inline-flex sm:h-11"
-          />
-        </div>
-      </div>
-      <LandingResults result={result} prompt={prompt} />
-      <div className="flex flex-col gap-3">
-        {/* Secondary on desktop (design system v2 rule 1): beside it, the
-            hero copy's "Get my free fit report" is the screen's one filled
-            button. On phones that copy is hidden, so this one is filled. It
-            names no count: the fit report it opens judges the summer before
-            senior year with the same rule (lib/projection-rule.ts). */}
-        {mobile ? (
-          <Link
-            href={reportHref}
-            className="flex min-h-[52px] items-center justify-center rounded-lg bg-grass font-sans text-base font-semibold text-on-primary transition-colors hover:bg-grass-600 active:bg-grass-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
-          >
-            Get my full fit report
-          </Link>
-        ) : (
-          <Link href={reportHref} className={seededLinkButtonClass("secondary", "flex w-full")}>
-            Get my full fit report
-          </Link>
-        )}
-        <p className="m-0 text-center text-[13px] leading-[1.5] text-stone">
-          {LANDING_FOOTNOTE}{" "}
-          <Link
-            href="/methodology#public-projection"
-            className="whitespace-nowrap font-medium text-grass underline underline-offset-4 hover:text-grass-700"
-          >
-            How we calculate fit
-          </Link>
-        </p>
-      </div>
-    </div>
-  );
-}
-
-function MiniField({ label, children }: { label: string; children: React.ReactNode }) {
-  return (
-    <label className="flex min-w-0 flex-col gap-1.5 text-[13px] font-medium text-stone">
-      {label}
-      {children}
-    </label>
-  );
-}
-
-// "26 Good matches · 73 Safe bets · 23 Stretches · 2 Long shots": plain text
-// in the body colour, each label with its fit icon in the pill's colour so
-// colour is never the only signal. A zero group is left out.
-function CountsSentence({ counts }: { counts: BandCounts }) {
-  const parts = landingCountParts(counts, FIT_BAND_LABEL_COUNTED);
-  return (
-    <p className="m-0 flex flex-wrap items-center gap-x-2 gap-y-1 text-[15px] leading-[1.5] text-ink">
-      {/* The dot rides at the END of a group, so a wrapped line never starts
-          with one. */}
-      {parts.map((part, i) => (
-        <span key={part.band} className="inline-flex items-center gap-1.5 whitespace-nowrap">
-          <FitBandIcon band={part.band} className={FIT_BAND_ICON_TONE[part.band]} />
-          <NumText text={part.text} />
-          {i < parts.length - 1 && (
-            <span aria-hidden className="ml-0.5 text-stone">
-              ·
-            </span>
-          )}
-        </span>
-      ))}
-    </p>
-  );
-}
-
-// The card's answer, judged on the projected rating only: the projection as
-// the headline, today's rating under it, the counts in one sentence and the
-// three teams closest to the player's level. Never empty: with nothing in
-// range the sentence says what there is and the three closest still show.
-// The headline and the counts are announced to screen readers as they change.
-function LandingResults({ result, prompt }: { result: LandingFitResult | null; prompt: string | null }) {
-  if (!result) {
-    return (
-      <p role="status" className="m-0 text-[15px] text-stone">
-        {prompt}
-      </p>
-    );
-  }
-  const { currentUtr, projection, counts, list } = result;
-  return (
-    <div className="flex flex-col gap-5">
-      <div role="status" aria-atomic="true" className="flex flex-col gap-3">
-        <div>
-          <p className="m-0 text-[32px] font-semibold leading-[1.1] tracking-[-0.01em] text-ink">
-            <NumText text={landingHeadline(projection)} />
-          </p>
-          <p className="m-0 mt-1.5 text-pretty text-[15px] text-stone">
-            <NumText text={landingSubline(currentUtr)} />
-          </p>
-        </div>
-        <CountsSentence counts={counts} />
-      </div>
-      <ul className="m-0 list-none divide-y divide-line border-y border-line p-0">
-        {list.map((row) => (
-          <li key={row.school.slug} className="flex min-h-11 items-center gap-3 py-2">
-            <span className="min-w-0 flex-1 truncate text-[15px] text-ink" title={row.school.name}>
-              {row.school.shortName}
-            </span>
-            <FitBadge band={row.band} estimated={!row.school.utrRange} className="shrink-0 text-[13px]" />
-          </li>
-        ))}
-      </ul>
-    </div>
-  );
-}
 
 /* --------------------------------------------------------- TRUST STRIP */
 

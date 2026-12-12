@@ -55,6 +55,12 @@
        31 107 74 measures 6.4:1. */
     --c-court: 31 107 74;
     --c-court-text: 255 255 255;
+    /* The darkest brand green (#12432F), for the home page hero only (Niran,
+       2026-12-12). Fixed in both modes like --c-court: the ramp's own dark
+       steps (--c-primary-700/800) turn pale in dark mode, where the hero's
+       white headline would vanish. White on it measures 11.4:1, ball yellow
+       9.3:1. */
+    --c-court-deep: 18 67 47;
     --c-stone: 75 85 99;
     --c-stone-light: 109 114 122;
     --c-line: 229 231 235;
@@ -458,6 +464,16 @@
 
   .hairline {
     @apply border-[0.5px] border-line;
+  }
+
+  /* The home hero's headline (components/seeded/home/fit-hero.tsx): 48px on
+     a 390px phone, 124px at 1440, 150px from 1800 up, one smooth line
+     between them. Line height 1.0. The page's one display size above the
+     type scale's 56: the headline is the calculator (Niran, 2026-12-12). */
+  .home-hero-title {
+    font-size: clamp(3rem, 1.2356rem + 7.238vw, 9.375rem);
+    line-height: 1;
+    letter-spacing: -0.035em;
   }
 
   .surface-panel {

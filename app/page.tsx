@@ -18,14 +18,14 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function HomePage() {
   const schools = await getSchoolsLite();
-  // The fit card's projection cap per gender: the highest checked team top,
-  // a whole number, worked out here so only the two numbers are sent.
+  // The hero's projection cap per gender: the highest checked team top, a
+  // whole number, worked out here so only the two numbers are sent.
   const projectionCaps = landingProjectionCaps(schools);
 
   return (
     <>
       <AuthedHomeRedirect />
-      {/* The page is prerendered: its date is the build's. The fit card's
+      {/* The page is prerendered: its date is the build's. The hero's
           projection starts from it, so the first client render matches the
           HTML, then moves to the visitor's own date. */}
       <SeededHomeView schools={schools} renderedAt={new Date().toISOString()} projectionCaps={projectionCaps} />
