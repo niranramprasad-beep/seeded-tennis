@@ -16,7 +16,8 @@ import {
   type NextStep,
   type TodayAction,
 } from "@/lib/today-actions";
-import { projectionPath } from "@/lib/fit";
+import { expectedPath, projectionPath } from "@/lib/fit";
+import { useProjectionCap } from "@/lib/context/projection-caps-context";
 import { useFitReport } from "@/lib/hooks/use-fit-report";
 import { ProjectionNote } from "@/components/seeded/ui/projection-note";
 import { ChartLegend } from "@/components/seeded/ui/chart-legend";
@@ -26,7 +27,7 @@ import { loadCoachOutreachDated } from "@/lib/db/outreach";
 import { loadMatches } from "@/lib/db/events";
 import { currentSeason, formatDate, getCurrentGrade, parseLocalDate } from "@/lib/time";
 import { gradeStandingName } from "@/lib/utr-projection";
-import { cn, formatCheckpointUtr, formatPlayerUtr, hasRealUtr } from "@/lib/utils";
+import { cn, formatPlayerUtr, hasRealUtr } from "@/lib/utils";
 import { DataNote } from "@/components/seeded/ui/data-note";
 import { PILL_BASE, PILL_COLUMN_WIDTH, Pill } from "@/components/seeded/ui/pill";
 import { NumText } from "@/components/seeded/ui/num";
@@ -53,13 +54,11 @@ function seasonLabel(graduationYear: number, now: Date): string {
 export function SeededDashboardLayout({
   player,
   actualPoints,
-  targetPoints,
   targetSchools,
   setUtrDrawerOpen,
   setCheckinDrawerOpen,
   sundayCheckinDue,
   setSundayCheckinOpen,
-  planGoal,
 }: DashboardLayoutProps) {
   const now = useMemo(() => new Date(), []);
 
@@ -91,7 +90,7 @@ export function SeededDashboardLayout({
       }).length,
     [targetSchools, fitReport]
   );
-  const trackPill = onTrackPill(onTrackCount, targetSchools.length, fitReport?.utr.source === "plan");
+  const trackPill = onTrackPill(onTrackCount, targetSchools.length);
   const matchesThisWeek = useMemo(() => {
     if (!matches) return 0;
     const weekAgo = now.getTime() - 7 * 86_400_000;
@@ -100,10 +99,16 @@ export function SeededDashboardLayout({
     return matches.filter((m) => parseLocalDate(m.matchDate).getTime() >= weekAgo).length;
   }, [matches, now]);
 
-  // targetPoints[0] is "today" (dashboard-view.tsx always anchors it there);
-  // [1], if present, is the nearest future roadmap checkpoint.
-  const rawCheckpoint = targetPoints.length > 1 ? targetPoints[1] : null;
-  const nextCheckpoint = rawCheckpoint && rawCheckpoint.date.getTime() > now.getTime() ? rawCheckpoint : null;
+  // The expected path /plan lists (lib/fit expectedPath: THE public
+  // projection rule, today then each August 1): the next checkpoint is the
+  // first one after today, and the chart draws the same points.
+  const cap = useProjectionCap(player.gender);
+  const subject = useMemo(
+    () => ({ currentUtr: player.currentUTR, graduationYear: player.graduationYear, gender: player.gender, cap, now }),
+    [player.currentUTR, player.graduationYear, player.gender, cap, now]
+  );
+  const nextCheckpoint = useMemo(() => expectedPath(subject).find((c) => !c.isToday) ?? null, [subject]);
+  const estimatePath = useMemo(() => projectionPath(subject), [subject]);
 
   // C12: honest next steps when there are no actions or the player is off
   // track, and a headline that does not say "caught up" over them.
@@ -117,19 +122,6 @@ export function SeededDashboardLayout({
         actionCount: actions.length,
       }),
     [player.currentUTR, targetSchools.length, onTrackCount, matchesThisWeek, actions.length]
-  );
-
-  // The fit report's estimate (report.utr) drawn dotted — the same number
-  // the ProjectionNote under "Your targets" prints. Only while there is no
-  // plan line: with one, the chart shows the plan instead (2026-11-27), and
-  // the legend never names both.
-  const hasPlanLine = targetPoints.length > 1;
-  const estimatePath = useMemo(
-    () =>
-      hasPlanLine
-        ? []
-        : projectionPath({ estimate: fitReport?.utr, currentUtr: player.currentUTR, graduationYear: player.graduationYear }),
-    [hasPlanLine, fitReport, player.currentUTR, player.graduationYear]
   );
 
   const hasLoggedUtr = actualPoints.some((p) => hasRealUtr(p.utr));
@@ -248,29 +240,21 @@ export function SeededDashboardLayout({
             (design system v2, rule 2): the upside sentence when the player's
             pace beats the planning cap, otherwise one short line. */}
         <div className={cn(CARD, seededCardPad, "mt-2")}>
-          <h2 className={seededPanelHeading}>UTR vs plan</h2>
+          <h2 className={seededPanelHeading}>Your UTR and expected path</h2>
           <div className="mt-3">
-            <UtrVsPlanChart
-              actualPoints={actualPoints}
-              nextCheckpoint={nextCheckpoint}
-              goalValue={planGoal?.value}
-              estimate={estimatePath}
-            />
+            <UtrVsPlanChart actualPoints={actualPoints} estimate={estimatePath} />
           </div>
           {hasLoggedUtr ? (
             <>
               {/* One vocabulary with /plan's chart (lib/chart-legend.ts,
                   final-check A3): swatches for exactly what is drawn. */}
               <ChartLegend
-                items={chartLegendItems({
-                  estimate: estimatePath.length > 1,
-                  planUtr: nextCheckpoint ? "next-checkpoint" : null,
-                })}
+                items={chartLegendItems({ estimate: estimatePath.length > 1 })}
               />
               {nextCheckpoint && (
                 <DataNote className="mt-2">
-                  Next checkpoint:{" "}
-                  <span className="font-mono tabular-nums">{formatCheckpointUtr(nextCheckpoint.utr, planGoal?.value)}</span> by{" "}
+                  Next checkpoint: expected{" "}
+                  <span className="font-mono tabular-nums">{nextCheckpoint.display}</span> by{" "}
                   {formatDate(nextCheckpoint.date)}.{" "}
                   <Link href="/plan" className="font-semibold text-grass underline-offset-2 hover:underline">
                     See every checkpoint
@@ -294,7 +278,7 @@ export function SeededDashboardLayout({
                   <Link href={`/schools/${s.slug}`} className="inline-flex min-h-11 min-w-0 flex-1 items-center truncate text-ink hover:text-grass sm:min-h-6 sm:flex-none">
                     {s.shortName}
                   </Link>
-                  {fitReport?.bandBySlug.get(s.slug) && <FitBadge band={fitReport.bandBySlug.get(s.slug)!} plan={fitReport.utr.source === "plan"} estimated={!s.utrRange} className={PILL_COLUMN_WIDTH} />}
+                  {fitReport?.bandBySlug.get(s.slug) && <FitBadge band={fitReport.bandBySlug.get(s.slug)!} estimated={!s.utrRange} className={PILL_COLUMN_WIDTH} />}
                 </li>
               ))}
             </ul>

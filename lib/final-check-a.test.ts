@@ -69,32 +69,30 @@ const today: RatingBasis = { kind: "today" };
 const estimate: RatingBasis = { kind: "estimate", year: 2027 };
 
 describe("A2: every rating beside a team line says which rating it is", () => {
-  it("labels: today / by summer {year}, estimate / by summer {year}, your plan", () => {
+  it("labels: today / by summer {year}, expected", () => {
     expect(ratingBasisLabel(today)).toBe("today");
-    expect(ratingBasisLabel(estimate)).toBe("by summer 2027, estimate");
-    expect(ratingBasisLabel({ kind: "plan", year: 2027 })).toBe("by summer 2027, your plan");
+    expect(ratingBasisLabel(estimate)).toBe("by summer 2027, expected");
   });
 
   it("the year is the report's own, never a hardcoded one", () => {
-    const utr = { isProjected: true, year: 2029, source: "logged-pace" } as Pick<RecruitingTimeUtr, "isProjected" | "year" | "source">;
-    expect(ratingBasisLabel(basisOfReportUtr(utr))).toBe("by summer 2029, estimate");
-    expect(basisOfReportUtr({ isProjected: false, year: 2029, source: "current" })).toEqual({ kind: "today" });
-    // A report judged on the Plan UTR says so itself (2026-11-27).
-    expect(basisOfReportUtr({ isProjected: false, year: 2029, source: "plan" })).toEqual({ kind: "plan", year: 2029 });
+    const utr: Pick<RecruitingTimeUtr, "isProjected" | "year"> = { isProjected: true, year: 2029 };
+    expect(ratingBasisLabel(basisOfReportUtr(utr))).toBe("by summer 2029, expected");
+    expect(basisOfReportUtr({ isProjected: false, year: 2029 })).toEqual({ kind: "today" });
+    // No "plan" basis any more (2026-12-12): the goal never judges the main label.
   });
 
   it("the finding's example: Plan and the school page print the gap to the same team average, each labelled with its rating", () => {
     const s = school("x", 9.5, 10.5);
     // Plan used today's 8.20 unlabelled; the school page the 8.7 estimate.
     expect(teamGapSentence(8.2, today, s)).toBe("You 8.20 today: 2.30 below the estimated team average of 10.5");
-    expect(teamGapSentence(8.7, estimate, s)).toBe("You 8.70 by summer 2027, estimate: 1.80 below the estimated team average of 10.5");
+    expect(teamGapSentence(8.7, estimate, s)).toBe("You 8.7 by summer 2027, expected: 1.80 below the estimated team average of 10.5");
     expect(teamGapSentence(8.7, estimate, s, { who: "Bailey" })).toBe(
-      "Bailey 8.70 by summer 2027, estimate: 1.80 below the estimated team average of 10.5"
+      "Bailey 8.7 by summer 2027, expected: 1.80 below the estimated team average of 10.5"
     );
     // A checked roster: the exact average and the exact gap to it.
     const c = checkedSchool("c", 9.97);
     expect(teamGapSentence(8.2, today, c)).toBe("You 8.20 today: 1.77 below the team average of 9.97");
-    expect(teamGapSentence(9.5, { kind: "plan", year: 2027 }, c)).toBe("You 9.50 by summer 2027, your plan: 0.47 below the team average of 9.97");
+    expect(teamGapSentence(9.5, estimate, c)).toBe("You 9.5 by summer 2027, expected: 0.47 below the team average of 9.97");
     expect(teamGapSentence(10.27, today, c)).toBe("You 10.27 today: 0.30 above the team average of 9.97");
     expect(teamGapSentence(9.97, today, c)).toBe("You 9.97 today: at the team average of 9.97");
     // One line and one gap: no floor, no middle, no second clause.
@@ -215,19 +213,15 @@ describe("A1: 'today' is only ever the real rating", () => {
 
 describe("verifier M1: the pure helpers every fit screen consumes", () => {
   const s = school("emory", 9.1, 10.3);
-  const estimateReport = { utr: { value: 8.5, isProjected: true, year: 2027, source: "logged-pace" as const } };
-  const todayReport = { utr: { value: 8.2, isProjected: false, year: 2027, source: "current" as const } };
-  const planReport = { utr: { value: 8.99, isProjected: false, year: 2027, source: "plan" as const } };
+  const estimateReport = { utr: { value: 8.5, isProjected: true, year: 2027 } };
+  const todayReport = { utr: { value: 8.2, isProjected: false, year: 2027 } };
 
-  it("judgingRatingFor: estimate / today / plan / sentinel — the report says which", () => {
+  it("judgingRatingFor: expected / today / sentinel — the report says which", () => {
     expect(judgingRatingFor({ report: estimateReport })).toEqual({ utr: 8.5, basis: { kind: "estimate", year: 2027 } });
     expect(judgingRatingFor({ report: todayReport })).toEqual({ utr: 8.2, basis: { kind: "today" } });
-    // Judged on the Plan UTR: labelled as the plan, never as today (the A1
-    // bug otherwise).
-    expect(judgingRatingFor({ report: planReport })).toEqual({ utr: 8.99, basis: { kind: "plan", year: 2027 } });
     // No report, or the 0 sentinel: nothing.
     expect(judgingRatingFor({ report: null })).toBeNull();
-    expect(judgingRatingFor({ report: { utr: { value: 0, isProjected: false, year: 2027, source: "current" } } })).toBeNull();
+    expect(judgingRatingFor({ report: { utr: { value: 0, isProjected: false, year: 2027 } } })).toBeNull();
     expect(todayRatingFor(0)).toBeNull();
     expect(todayRatingFor(null)).toBeNull();
     expect(todayRatingFor(8.2)).toBe(8.2);
@@ -235,18 +229,18 @@ describe("verifier M1: the pure helpers every fit screen consumes", () => {
 
   it("whyBandGapLines: TODAY's gap from today's rating, only under a label judged on another rating — never the judging value as today", () => {
     const TODAY_LINE = "You 8.20 today: 2.10 below the estimated team average of 10.3";
-    const plan = { utr: 8.99, basis: { kind: "plan", year: 2027 } as RatingBasis };
     const est = { utr: 8.5, basis: estimate };
-    // Judged on the plan, or on the estimate: one line, today's.
-    expect(whyBandGapLines(plan, 8.2, s)).toEqual([TODAY_LINE]);
+    const est2 = { utr: 9.0, basis: estimate };
+    // Judged on the expected UTR: one line, today's.
+    expect(whyBandGapLines(est2, 8.2, s)).toEqual([TODAY_LINE]);
     expect(whyBandGapLines(est, 8.2, s)).toEqual([TODAY_LINE]);
     // The judging rating's own gap is the fit sentence above the line, so the
     // two never repeat each other and the judging value is never "today".
-    expect(fitComparisonSentence(plan, s, "reach")).toMatch(/^Your plan UTR \(8\.99 by summer 2027\) is 1\.31 below the estimated team average of 10\.3\. Stretch \(est\.\)\./);
-    expect(fitComparisonSentence(est, s, "out-of-range")).toMatch(/^Your estimated UTR \(8\.50 by summer 2027\) is 1\.80 below the estimated team average of 10\.3\. Long shot \(est\.\)\./);
-    for (const judging of [plan, est]) {
+    expect(fitComparisonSentence(est2, s, "reach")).toMatch(/^Your expected UTR \(9\.0 by summer 2027\) is 1\.30 below the estimated team average of 10\.3\. Stretch \(est\.\)\./);
+    expect(fitComparisonSentence(est, s, "out-of-range")).toMatch(/^Your expected UTR \(8\.5 by summer 2027\) is 1\.80 below the estimated team average of 10\.3\. Long shot \(est\.\)\./);
+    for (const judging of [est2, est]) {
       const [line] = whyBandGapLines(judging, 8.2, s);
-      expect(line).not.toMatch(/8\.99|8\.50|1\.31|1\.80|plan|estimate:/);
+      expect(line).not.toMatch(/9\.0 |8\.5 |1\.30|1\.80|plan|expected:/);
       expect(line).toBe(`You 8.20 today: ${teamGapPhrase(8.2, s)}`);
       // The school page adds the full stop itself.
       expect(line.endsWith(".")).toBe(false);
@@ -254,7 +248,7 @@ describe("verifier M1: the pure helpers every fit screen consumes", () => {
     // A parent's screen names the player.
     expect(whyBandGapLines(est, 8.2, s, "Bailey")).toEqual(["Bailey 8.20 today: 2.10 below the estimated team average of 10.3"]);
     // A checked roster: the exact gap to its exact average.
-    expect(whyBandGapLines(plan, 8.2, checkedSchool("c", 9.97))).toEqual(["You 8.20 today: 1.77 below the team average of 9.97"]);
+    expect(whyBandGapLines(est2, 8.2, checkedSchool("c", 9.97))).toEqual(["You 8.20 today: 1.77 below the team average of 9.97"]);
     // Judged on today: the fit sentence already IS today's gap. Nothing.
     expect(whyBandGapLines({ utr: 8.2, basis: today }, 8.2, s)).toEqual([]);
     // No real rating today (none logged, or the 0 sentinel): nothing, and
@@ -262,39 +256,39 @@ describe("verifier M1: the pure helpers every fit screen consumes", () => {
     expect(whyBandGapLines(est, null, s)).toEqual([]);
     expect(whyBandGapLines(est, todayRatingFor(0), s)).toEqual([]);
     expect(whyBandGapLines(est, 0, s)).toEqual([]);
-    expect(whyBandGapLines(plan, null, s)).toEqual([]);
+    expect(whyBandGapLines(est2, null, s)).toEqual([]);
     // No report: nothing.
     expect(whyBandGapLines(null, 8.2, s)).toEqual([]);
     expect(whyBandGapLines(null, null, s)).toEqual([]);
   });
 
   it("verifier LOW: a parent's caption starts with a capital", () => {
-    expect(ratingWithBasis(8.7, estimate, "your player")).toBe("Your player 8.70 by summer 2027, estimate");
+    expect(ratingWithBasis(8.7, estimate, "your player")).toBe("Your player 8.7 by summer 2027, expected");
     expect(rangeCaption({ utr: 8.7, basis: estimate }, "your player", { min: 9.1, max: 11.5 })).toBe(
-      "Your player 8.70 by summer 2027, estimate · team 9.xx–11.xx"
+      "Your player 8.7 by summer 2027, expected · team 9.xx–11.xx"
     );
     // A checked roster's exact average follows the banded range (Niran, 2026-11-29).
     expect(rangeCaption({ utr: 8.7, basis: estimate }, "your player", { min: 9.1, max: 11.5 }, 10.34)).toBe(
-      "Your player 8.70 by summer 2027, estimate · team 9.xx–11.xx · average 10.34"
+      "Your player 8.7 by summer 2027, expected · team 9.xx–11.xx · average 10.34"
     );
   });
 
   it("targetRowGapSentence: the gap the label was decided by, from the judging rating, labelled", () => {
     expect(targetRowGapSentence({ utr: 8.5, basis: estimate }, s, "out-of-range")).toBe(
-      "You 8.50 by summer 2027, estimate: 1.80 below the estimated team average of 10.3."
+      "You 8.5 by summer 2027, expected: 1.80 below the estimated team average of 10.3."
     );
     expect(targetRowGapSentence({ utr: 9.9, basis: estimate }, s, "target")).toBe(
-      "You 9.90 by summer 2027, estimate: 0.40 below the estimated team average of 10.3."
+      "You 9.9 by summer 2027, expected: 0.40 below the estimated team average of 10.3."
     );
     expect(targetRowGapSentence({ utr: 9.2, basis: today }, s, "reach")).toBe("You 9.20 today: 1.10 below the estimated team average of 10.3.");
     expect(targetRowGapSentence({ utr: 10.4, basis: today }, s, "likely")).toBe("You 10.40 today: 0.10 above the estimated team average of 10.3.");
-    expect(targetRowGapSentence({ utr: 9.5, basis: { kind: "plan", year: 2027 } }, checkedSchool("c", 9.97), "target")).toBe(
-      "You 9.50 by summer 2027, your plan: 0.47 below the team average of 9.97."
+    expect(targetRowGapSentence({ utr: 9.5, basis: estimate }, checkedSchool("c", 9.97), "target")).toBe(
+      "You 9.5 by summer 2027, expected: 0.47 below the team average of 9.97."
     );
     // One gap whatever the label: no label picks a floor or a middle to name.
     for (const band of ["likely", "target", "reach", "out-of-range"] as const) {
       expect(targetRowGapSentence({ utr: 8.5, basis: estimate }, s, band)).toBe(
-        "You 8.50 by summer 2027, estimate: 1.80 below the estimated team average of 10.3."
+        "You 8.5 by summer 2027, expected: 1.80 below the estimated team average of 10.3."
       );
     }
     expect(targetRowGapSentence(null, s, "reach")).toBe("Log a UTR to see your gap.");
@@ -302,11 +296,11 @@ describe("verifier M1: the pure helpers every fit screen consumes", () => {
   });
 
   it("closestSchoolsMeasuredFrom and rangeBarYouLine carry the basis", () => {
-    expect(closestSchoolsMeasuredFrom({ utr: 8.5, basis: estimate })).toBe("your 8.50 by summer 2027, estimate");
+    expect(closestSchoolsMeasuredFrom({ utr: 8.5, basis: estimate })).toBe("your 8.5 by summer 2027, expected");
     expect(closestSchoolsMeasuredFrom({ utr: 8.2, basis: today })).toBe("your 8.20 today");
     expect(closestSchoolsMeasuredFrom(null)).toBeNull();
-    expect(rangeBarYouLine({ youLabel: "You", you: 8.5, youIsEstimate: true, youBasis: "by summer 2027, estimate", median: 10.3 })).toBe(
-      "You 8.50 by summer 2027, estimate · below the team average (est. 10.3)"
+    expect(rangeBarYouLine({ youLabel: "You", you: 8.5, youIsEstimate: true, youBasis: "by summer 2027, expected", median: 10.3 })).toBe(
+      "You 8.5 by summer 2027, expected · below the team average (est. 10.3)"
     );
     expect(rangeBarYouLine({ youLabel: "You", you: 8.2, youIsEstimate: false, youBasis: null, median: 10.3 })).toBe(
       "You 8.20 · below the team average (est. 10.3)"
@@ -316,26 +310,22 @@ describe("verifier M1: the pure helpers every fit screen consumes", () => {
 
 describe("A3: one chart vocabulary", () => {
   it("names each line once", () => {
-    expect(CHART_LINE_NAMES).toEqual({ logged: "Your UTR", estimate: "Estimate", plan: "Plan" });
+    // The dashed "Plan" line is gone (2026-12-12): the roadmap's checkpoints
+    // are the expected path, and the goal is judged against it in words.
+    expect(CHART_LINE_NAMES).toEqual({ logged: "Your UTR", estimate: "Expected path" });
   });
 
   it("the legend lists only what is drawn, in those words (swatches since 2026-11-27)", () => {
-    expect(chartLegendItems({ estimate: false, planUtr: "11.50" })).toEqual([
+    expect(chartLegendItems({ estimate: true })).toEqual([
       { key: "logged", label: "Your UTR (logged)" },
-      { key: "plan", label: "Plan to 11.50" },
+      { key: "estimate", label: "Expected path" },
     ]);
-    expect(chartLegendItems({ estimate: true, planUtr: null })).toEqual([
-      { key: "logged", label: "Your UTR (logged)" },
-      { key: "estimate", label: "Estimate" },
-    ]);
-    expect(chartLegendItems({ estimate: false, planUtr: null })).toEqual([{ key: "logged", label: "Your UTR (logged)" }]);
+    expect(chartLegendItems({ estimate: false })).toEqual([{ key: "logged", label: "Your UTR (logged)" }]);
   });
 
-  it("both charts use it, and both draw the estimate dotted", () => {
-    expect(codeOnly("components/seeded/roadmap/plan-trajectory-chart.tsx")).toMatch(/chartLegendItems\(\{/);
+  it("the charts use it, and draw the expected path dotted", () => {
     expect(codeOnly("components/seeded/dashboard/seeded-dashboard-layout.tsx")).toMatch(/chartLegendItems\(\{/);
     for (const file of [
-      "components/seeded/roadmap/plan-trajectory-chart.tsx",
       "components/seeded/dashboard/utr-vs-plan-chart.tsx",
       "components/seeded/family/dashboard/utr-trend-chart.tsx",
     ]) {
@@ -344,7 +334,7 @@ describe("A3: one chart vocabulary", () => {
     // /family's legend swatch is dotted and named like the others.
     const family = codeOnly("components/seeded/family/dashboard/utr-trend-chart.tsx");
     expect(family).toMatch(/strokeDasharray="0\.5 6" strokeLinecap="round" \/>\s*<\/svg>\s*\{CHART_LINE_NAMES\.estimate\}/);
-    for (const file of ["components/seeded/roadmap/plan-trajectory-chart.tsx", "components/seeded/dashboard/seeded-dashboard-layout.tsx"]) {
+    for (const file of ["components/seeded/roadmap/seeded-roadmap-layout.tsx", "components/seeded/dashboard/seeded-dashboard-layout.tsx"]) {
       // B24 too: "The line is the UTRs you've logged." was the logged-only
       // case's own wording on /today.
       expect(codeOnly(file), file).not.toMatch(/Green dashes|Dashed: your plan|Dotted: your estimate|The line is the UTRs|UTRs you've logged/);
@@ -359,7 +349,7 @@ describe("A4: the fit report's zero state", () => {
     utr: 5,
     closest: { slug: "m", name: "Middlebury", gap: 3.1, relation: "3.10 below the estimated team average of 8.1" },
   };
-  const utr = { isProjected: true, planningPacePerYear: 1, year: 2027, source: "typical-growth" } as RecruitingTimeUtr;
+  const utr = { isProjected: true, year: 2027, source: "expected" } as RecruitingTimeUtr;
 
   it("leads with the homepage's zero sentence (closest program and its gap to the team average) when nothing is in range now or by the summer", () => {
     const lead = fitReportLead({ todayInRange: 0, recruitingInRange: 0, utr }, "player", zero);
@@ -371,7 +361,7 @@ describe("A4: the fit report's zero state", () => {
   it("keeps the dated headline when the summer projection has programs in range — without '0 programs'", () => {
     const lead = fitReportLead({ todayInRange: 0, recruitingInRange: 3, utr }, "player", zero);
     expect(lead).toBe(fitReportHeadline({ todayInRange: 0, recruitingInRange: 3, utr }, "player"));
-    expect(lead).toMatch(/^Today, no program is in range\. If you gain about 1\.00 UTR a year/);
+    expect(lead).toBe("Today, no program is in range. On your expected path, that could be 3 by summer 2027.");
   });
 
   it("opens on the first non-empty label, Long shot when that is all there is", () => {

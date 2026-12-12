@@ -6,12 +6,6 @@ function Swatch({ kind }: { kind: ChartLegendItem["key"] }) {
   return (
     <svg width="26" height="12" viewBox="0 0 26 12" aria-hidden className="shrink-0">
       {kind === "logged" && <line x1="1" y1="6" x2="25" y2="6" stroke="rgb(var(--c-primary))" strokeWidth="3" />}
-      {kind === "plan" && (
-        <>
-          <line x1="1" y1="6" x2="25" y2="6" stroke="rgb(var(--c-primary))" strokeWidth="2" strokeDasharray="6 5" />
-          <rect x="15" y="2" width="8" height="8" fill="rgb(var(--c-gold))" transform="rotate(45 19 6)" />
-        </>
-      )}
       {kind === "estimate" && (
         <line x1="2" y1="6" x2="24" y2="6" stroke="rgb(var(--c-primary))" strokeWidth="2.5" strokeDasharray="0.5 6" strokeLinecap="round" />
       )}
