@@ -9,9 +9,7 @@ import { seededLinkButtonClass } from "@/components/seeded/ui/button";
 import { EmptyState } from "@/components/seeded/ui/empty-state";
 import { Toast } from "@/components/seeded/ui/toast";
 import { PlanUtrControl } from "@/components/seeded/ui/plan-utr-control";
-import { PlanMilestones } from "@/components/seeded/roadmap/plan-milestones";
-import { DataNote } from "@/components/seeded/ui/data-note";
-import { PlanTrajectoryChart } from "./plan-trajectory-chart";
+import { ExpectedPathCheckpoints, RoadmapStatus } from "./expected-path";
 import { TargetSchoolsList } from "./target-schools-list";
 import { ClosestSchoolsCard } from "./closest-schools";
 import { RecruitingChecklistCard } from "./recruiting-checklist";
@@ -19,14 +17,14 @@ import { opponentLine } from "@/components/matches/result-display";
 import { summerBeforeSeniorYear } from "@/lib/school-fit";
 import {
   closestSchoolsFromReport,
+  expectedPath,
   formatPacePerYear,
   isRealisticTarget,
-  planCheckpoints,
-  planRealismNote,
   playerPacePerYear,
-  projectionPath,
   utrHistoryFromEntries,
 } from "@/lib/fit";
+import { paceCheck } from "@/lib/pace-check";
+import { useProjectionCap } from "@/lib/context/projection-caps-context";
 import { formatShortDate, parseLocalDate } from "@/lib/time";
 import { loadUtrEntries } from "@/lib/db/plan";
 import { loadMatches } from "@/lib/db/events";
@@ -38,12 +36,10 @@ import { useRecruitingChecklist } from "@/lib/hooks/use-recruiting-checklist";
 import { usePlayer } from "@/lib/context/player-context";
 import { winLossRecord } from "@/lib/plan-stats";
 import { utrProfileLinkHref } from "@/lib/utr-profile-link";
-import { cn, formatPlayerUtr, formatUtrOrNotTracked, hasRealUtr } from "@/lib/utils";
+import { cn, formatUtrOrNotTracked, hasRealUtr } from "@/lib/utils";
 import { closestSchoolsMeasuredFrom, judgingRatingFor } from "@/lib/fit-copy";
 import type { RoadmapLayoutProps } from "@/components/roadmap/roadmap-view";
 import { recordTile } from "@/lib/empty-state-copy";
-
-const NO_SCHOOLS: never[] = [];
 
 function initialOf(name: string): string {
   const parts = name.trim().split(/\s+/).filter(Boolean);
@@ -67,38 +63,9 @@ export function SeededRoadmapLayout({ player, targetSchools, pickerSchools, plan
   const { data: matches } = useSWR("matches", () => loadMatches());
   const { data: outreach } = useSWR("coach-outreach-dated", () => loadCoachOutreachDated());
 
-  // Same anchoring rule as /today's chart (components/seeded/dashboard/
-  // utr-vs-plan-chart.tsx): every "actual" point traces back to a real
-  // entry, or — with no logged history yet — the player's own current UTR
-  // as the single "today" anchor, never a bare 0.
-  const actualPoints = useMemo(() => {
-    const real = (utrEntries ?? []).map((e) => ({ date: parseLocalDate(e.recordedAt), utr: e.utr }));
-    // Day-granularity "today" anchor (not a full millisecond timestamp) —
-    // matches the day-only precision every real UTR entry already uses
-    // (localDateKey() elsewhere in this app), and avoids a real SSR/CSR
-    // hydration mismatch: the chart below renders several pixel positions
-    // and text labels derived from this date, and a raw `new Date()` reads
-    // a different millisecond on the server render pass than on the
-    // client's first paint, which the trajectory chart's new gridlines/
-    // tick labels are precise enough to visibly disagree about.
-    const todayAtMidnight = () => {
-      const d = new Date();
-      d.setHours(0, 0, 0, 0);
-      return d;
-    };
-    // No real entries AND no real current UTR means there is nothing to
-    // plot. A synthetic point at the 0 sentinel drew the trajectory from
-    // "UTR 0", which is a rating nobody has.
-    if (real.length > 0) return real;
-    return hasRealUtr(player.currentUTR)
-      ? [{ date: todayAtMidnight(), utr: player.currentUTR, undated: true }]
-      : [];
-  }, [utrEntries, player.currentUTR]);
   // Every tier on this page comes from the SAME fit report /schools,
-  // /today and /family read, judged on the player's stored Plan UTR while
-  // one is set (useFitReport reads it; 2026-11-27) and on the estimate
-  // otherwise. The "what if my UTR…" slider that used to sit here is gone:
-  // the plan UTR above the chart is the one number.
+  // /today and /family read: judged on the expected UTR for the summer
+  // before senior year (THE public projection rule; Niran, 2026-12-12).
   // The report covers every target as well as the picker's list: a target
   // outside the picker (the other team's side) used to get no report label,
   // fall back to one judged on today's rating, and sit beside a gap measured
@@ -183,40 +150,37 @@ export function SeededRoadmapLayout({ player, targetSchools, pickerSchools, plan
     [pickerSchools, player.targetSchoolSlugs]
   );
 
-  // The plan UTR (usePlanGoal — the stored value every screen reads), its
-  // quarterly checkpoint line and the ONE realism note (2026-11-27). The
-  // "a stretch" / "1.5 UTR a year" banners that sat under the chart are gone.
+  // THE roadmap (Niran, 2026-12-12): one status at the top (lib/pace-check.ts
+  // — the player's own goal against the expected number), the expected path
+  // under it (lib/fit expectedPath — THE public projection rule, today then
+  // each August 1), and the goal box. Both read today's rating, so a new
+  // rating (an edit or a logged result) redraws them. The chart, the
+  // quarterly milestones to the goal and the logged-pace realism note that
+  // sat here are gone.
   const { goal } = planGoal;
   const goalDate = useMemo(() => summerBeforeSeniorYear(player.graduationYear), [player.graduationYear]);
   const realUtr = hasRealUtr(player.currentUTR) ? player.currentUTR : null;
-  const checkpoints = useMemo(
-    () => planCheckpoints({ currentUtr: realUtr, planUtr: goal?.value ?? null, goalDate }),
-    [realUtr, goal, goalDate]
+  const cap = useProjectionCap(player.gender);
+  const path = useMemo(
+    () => expectedPath({ currentUtr: realUtr, graduationYear: player.graduationYear, gender: player.gender, cap }),
+    [realUtr, player.graduationYear, player.gender, cap]
   );
-  const realismNote = useMemo(
-    () => planRealismNote({ currentUtr: realUtr, planUtr: goal?.value ?? null, goalDate, ownPacePerYear: pacePerYear }),
-    [realUtr, goal, goalDate, pacePerYear]
-  );
-
-  // The estimate, drawn on the chart only while no Plan UTR applies — it is
-  // where Seeded expects the player to be, and the report the tiers fall
-  // back to then.
-  const estimateReport = useFitReport({ player, schools: NO_SCHOOLS, judgeOn: "estimate" });
-  const estimatePath = useMemo(
+  const check = useMemo(
     () =>
-      checkpoints.length > 0
-        ? []
-        : projectionPath({
-            estimate: estimateReport?.utr,
-            currentUtr: player.currentUTR,
-            graduationYear: player.graduationYear,
-          }),
-    [checkpoints.length, estimateReport, player.currentUTR, player.graduationYear]
+      paceCheck({
+        currentUtr: realUtr,
+        goalUtr: goal?.value ?? null,
+        graduationYear: player.graduationYear,
+        gender: player.gender,
+        cap,
+        today: new Date(),
+      }),
+    [realUtr, goal, player.graduationYear, player.gender, cap]
   );
 
   // "In range only": the targets that are a Good match or Safe bet on the
   // SAME report every tier here reads (lib/fit.ts isRealisticTarget) — the
-  // plan UTR while one is set. Only offered when it would hide something.
+  // expected UTR. Only offered when it would hide something.
   const realisticCount = useMemo(
     () => orderedTargetSchools.filter((s) => isRealisticTarget(fitReport, s.slug)).length,
     [orderedTargetSchools, fitReport]
@@ -297,37 +261,24 @@ export function SeededRoadmapLayout({ player, targetSchools, pickerSchools, plan
 
       <div className="mt-5 rounded-card border border-line bg-card p-5 sm:p-6">
         <h2 className="text-lg font-semibold text-ink">Your plan to senior summer</h2>
-        {/* The one stored Plan UTR (2026-11-27) — the same control as
-            /schools; saving it here re-judges every screen. No default
-            plan (PR D, D1): the estimate is offered, never applied. */}
-        <PlanUtrControl
-          id="plan-page-utr"
-          planUtr={goal?.value ?? (planGoal.loaded ? null : undefined)}
-          loaded={planGoal.loaded}
-          currentUtr={realUtr}
-          estimate={planGoal.estimate}
-          seniorSummerYear={goalDate.getFullYear()}
-          onSave={planGoal.setGoal}
-          className="mt-3"
-        />
-        {/* A plan saved earlier that today's rating has since reached: say
-            so, rather than plotting checkpoints behind the player. */}
-        {goal && realUtr != null && realUtr >= goal.value && new Date() < goalDate && (
-          <p role="status" className="mt-3 text-sm text-stone">
-            You&apos;ve reached your {formatPlayerUtr(goal.value)} plan UTR. Set a higher one.
-          </p>
+        {check && <RoadmapStatus check={check} className="mt-3" />}
+        <ExpectedPathCheckpoints checkpoints={path} className="mt-4" />
+        {/* The player's own goal (2026-11-27), the same control as /schools.
+            No default (PR D, D1): the expected UTR is offered, never applied.
+            Hidden once the target date has passed: there is nothing left to
+            aim for, and the status above says coaches are deciding now. */}
+        {check?.status !== "senior" && (
+          <PlanUtrControl
+            id="plan-page-utr"
+            planUtr={goal?.value ?? (planGoal.loaded ? null : undefined)}
+            loaded={planGoal.loaded}
+            currentUtr={realUtr}
+            estimate={planGoal.estimate}
+            seniorSummerYear={goalDate.getFullYear()}
+            onSave={planGoal.setGoal}
+            className="mt-4"
+          />
         )}
-        <div className="mt-4">
-          <PlanTrajectoryChart actualPoints={actualPoints} checkpoints={checkpoints} planUtr={goal?.value ?? null} estimate={estimatePath} />
-        </div>
-        {/* The checkpoint line: where the player needs to be on the 1st of
-            each quarter to reach the plan on time, on the same straight line
-            the chart draws (lib/fit planCheckpoints). */}
-        {/* Shown as a milestone track (Niran, 2026-11-30): a rail, "Next"
-            and "Plan" marked, each step's height the share of the climb. */}
-        {checkpoints.length > 0 && realUtr != null && <PlanMilestones checkpoints={checkpoints} currentUtr={realUtr} />}
-        {/* THE realism note — shown here once, nowhere else. */}
-        {realismNote && <DataNote className="mt-3">{realismNote}</DataNote>}
       </div>
 
       {/* Recent results gets its own full-width row (D7). It sat in a

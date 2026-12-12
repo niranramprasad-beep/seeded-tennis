@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import type { RoadmapYear, SchoolLite } from "@/lib/types";
+import type { SchoolLite } from "@/lib/types";
 import { programGenderFor } from "@/lib/types";
 import { teamFitNumber } from "@/lib/school-fit";
 import { usePlayer } from "@/lib/context/player-context";
@@ -21,9 +21,9 @@ export function RoadmapView({ schools }: { schools: SchoolLite[] }) {
         // and "What-if planning across up to five programs" — while
         // /pricing, correctly, lists the what-if school planner as FREE (it
         // is on /schools for everyone).
-        blurb="Your plan to the summer before senior year: UTR checkpoints, your target schools in order, and your results beside them."
+        blurb="Your plan to the summer before senior year: your expected UTR path, whether you're on pace for your goal, your target schools in order, and your results beside them."
         perks={[
-          "Year-by-year UTR checkpoints toward your target schools",
+          "Your expected UTR each summer to senior year, and your pace for your goal",
           "Your targets in order, with how you fit each one",
           "Recent results beside the plan",
           "The NCAA contact-date checklist, as general guidance",
@@ -49,7 +49,6 @@ function RoadmapInner({ schools }: { schools: SchoolLite[] }) {
   // player set, or none — never the estimate (PR D, D1). No longer the hardest
   // target's floor — adding a target must not move the plan (C11).
   const planGoal = usePlanGoal(player);
-  const roadmap = planGoal.roadmap;
 
   // Only show programs that match the player's recruiting gender.
   const pickerSchools = useMemo(() => {
@@ -63,7 +62,6 @@ function RoadmapInner({ schools }: { schools: SchoolLite[] }) {
     <SeededRoadmapLayout
       player={player}
       targetSchools={targetSchools}
-      roadmap={roadmap}
       pickerSchools={pickerSchools}
       planGoal={planGoal}
     />
@@ -73,7 +71,6 @@ function RoadmapInner({ schools }: { schools: SchoolLite[] }) {
 export interface RoadmapLayoutProps {
   player: ReturnType<typeof usePlayer>["player"];
   targetSchools: SchoolLite[];
-  roadmap: RoadmapYear[];
   pickerSchools: SchoolLite[];
   planGoal: UsePlanGoalResult;
 }

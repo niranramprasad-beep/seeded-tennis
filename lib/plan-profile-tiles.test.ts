@@ -6,7 +6,7 @@ import { join } from "node:path";
 // With logged ratings but an empty profile current_utr, its UTR and pace
 // tiles read "Not tracked" beside a chart full of them (Niran, 2026-12-05).
 // The tiles now read the latest logged rating in that case; the plan, its
-// checkpoints and the fit report still read player.currentUTR.
+// expected path, the pace check and the fit report still read player.currentUTR.
 const src = readFileSync(join(__dirname, "..", "components/seeded/roadmap/seeded-roadmap-layout.tsx"), "utf8");
 
 describe("the Plan profile tiles agree with the chart", () => {
@@ -23,6 +23,7 @@ describe("the Plan profile tiles agree with the chart", () => {
 
   it("the plan math still reads player.currentUTR only", () => {
     expect(src).toMatch(/const realUtr = hasRealUtr\(player\.currentUTR\) \? player\.currentUTR : null;/);
-    expect(src).toMatch(/planCheckpoints\(\{ currentUtr: realUtr,/);
+    expect(src).toMatch(/expectedPath\(\{ currentUtr: realUtr,/);
+    expect(src).not.toMatch(/expectedPath\(\{ currentUtr: tileUtr/);
   });
 });
