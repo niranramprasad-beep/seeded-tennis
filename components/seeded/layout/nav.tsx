@@ -9,6 +9,8 @@ import { SeededMark } from "@/components/seeded/icons";
 import { Drawer } from "@/components/ui/drawer";
 import { activeNavHref } from "@/lib/nav-active";
 import { seededLinkButtonClass } from "@/components/seeded/ui/button";
+import { FIT_INPUTS_EVENT, quizHref, readFitInputs } from "@/lib/fit-inputs";
+import { focusHeroUtr, HERO_UTR_ID } from "@/components/seeded/home/focus-utr";
 
 type NavLink = { href: string; label: string };
 
@@ -55,6 +57,14 @@ const LOGO_ONLY_ROUTES = ["/login", "/signup", "/reset-password", "/parent-login
 // 1), so it stays a plain link there; "Fit report" keeps aria-current.
 const PLAIN_SIGN_IN_ROUTES = ["/onboarding"];
 
+// The home page's hero is the fit calculator (Niran, 2026-12-12). There the
+// header carries one filled button, "Check my fit": it scrolls to the top
+// and puts the cursor in the hero's UTR input. Only there: the hero's own
+// buttons are white, so this is the screen's one green button (rule 1), and
+// every other public page keeps its own.
+const CHECK_FIT_ROUTES = ["/"];
+const QUIZ_HREF = "/onboarding";
+
 // Where the links move into the header (Tailwind `lg`).
 const DESKTOP_QUERY = "(min-width: 1024px)";
 
@@ -95,6 +105,32 @@ export function SeededNav() {
   // public page's own primary (Choose Player, Save to targets, Continue) is
   // its one green button. Still a plain link on /onboarding.
   const framedSignIn = !PLAIN_SIGN_IN_ROUTES.includes(pathname);
+  const showCheckFit = CHECK_FIT_ROUTES.includes(pathname);
+
+  // "Fit report" opens the quiz with the UTR, team type and grad year this
+  // visit already typed (lib/fit-inputs.ts), so nobody types them twice. The
+  // plain link until the browser has read them: the server knows none.
+  const [quizLink, setQuizLink] = useState(QUIZ_HREF);
+  useEffect(() => {
+    const sync = () => setQuizLink(quizHref(readFitInputs()));
+    sync();
+    window.addEventListener(FIT_INPUTS_EVENT, sync);
+    return () => window.removeEventListener(FIT_INPUTS_EVENT, sync);
+  }, []);
+  const hrefFor = (href: string) => (href === QUIZ_HREF ? quizLink : href);
+
+  const checkFit = (
+    <a
+      href={`/#${HERO_UTR_ID}`}
+      onClick={(e) => {
+        if (focusHeroUtr()) e.preventDefault();
+        closeMenu();
+      }}
+      className={seededLinkButtonClass("primary", "whitespace-nowrap")}
+    >
+      Check my fit
+    </a>
+  );
 
   if (LOGO_ONLY_ROUTES.includes(pathname)) {
     return (
@@ -118,7 +154,7 @@ export function SeededNav() {
           {MARKETING_LINKS.map((l) => (
             <Link
               key={l.href}
-              href={l.href}
+              href={hrefFor(l.href)}
               aria-current={isActive(l.href) ? "page" : undefined}
               className={cn(
                 "inline-flex min-h-6 items-center whitespace-nowrap text-ink hover:text-grass",
@@ -130,7 +166,7 @@ export function SeededNav() {
           ))}
         </div>
 
-        <div className="hidden shrink-0 items-center lg:flex">
+        <div className="hidden shrink-0 items-center gap-3 lg:flex">
           <Link
             href="/login"
             className={cn(
@@ -142,11 +178,17 @@ export function SeededNav() {
           >
             Sign in
           </Link>
+          {showCheckFit && checkFit}
         </div>
 
+        {/* On a phone the button sits beside the menu. */}
+        {showCheckFit && <div className="ml-auto shrink-0 lg:hidden">{checkFit}</div>}
         <button
           type="button"
-          className="ml-auto flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-transparent text-ink hover:border-line lg:hidden"
+          className={cn(
+            "flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-transparent text-ink hover:border-line lg:hidden",
+            !showCheckFit && "ml-auto"
+          )}
           onClick={() => setMenuOpenOn(pathname)}
           aria-label="Open menu"
           aria-haspopup="dialog"
@@ -182,7 +224,7 @@ export function SeededNav() {
           {MARKETING_LINKS.map((l) => (
             <li key={l.href}>
               <Link
-                href={l.href}
+                href={hrefFor(l.href)}
                 aria-current={isActive(l.href) ? "page" : undefined}
                 onClick={closeMenu}
                 className={cn(

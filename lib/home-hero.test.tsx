@@ -144,6 +144,20 @@ describe("the hero's buttons carry the inputs", () => {
     expect(hero).toMatch(/const inputs: FitInputs = \{ utr: answer\?\.utrText \?\? "", gradYear, gender \}/);
   });
 
+  it("the header has one filled 'Check my fit' on the home page, which scrolls up and focuses the UTR", () => {
+    const nav = codeOnly(NAV);
+    expect(nav).toMatch(/const CHECK_FIT_ROUTES = \["\/"\];/);
+    expect(nav).toMatch(/seededLinkButtonClass\("primary", "whitespace-nowrap"\)/);
+    expect(nav.match(/seededLinkButtonClass\("primary"/g)).toHaveLength(1);
+    expect(nav).toMatch(/focusHeroUtr\(\)/);
+    expect(nav).toMatch(/Check my fit/);
+    // "Check a tournament" lives in the header, not the hero.
+    expect(nav).toMatch(/Tournament checker/);
+    const focus = codeOnly("components/seeded/home/focus-utr.ts");
+    expect(focus).toMatch(/HERO_UTR_ID = "your-utr"/);
+    expect(focus).toMatch(/prefers-reduced-motion: reduce/);
+  });
+
 });
 
 describe("the scale section", () => {
