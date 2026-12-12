@@ -206,10 +206,11 @@ Status lines are claims about live systems. Re-check the source each one names.
 - **PR #80 closed unmerged (2026-11-30, Niran):** the canceling-past-period-end
   billing fix and its staging check script; last commit `f902f2b`, restore
   steps in TODO §3.
-- **Database:** every migration through 057 is on production (057,
-  `program_roster_lowest_if_below()`, a function only, for the "Below
-  everyone on this roster today" line, applied 2026-11-30 on Niran's go, §J
-  Step 33; 056, `team_ranges.mean`, 2026-11-29, §J Step 32). Check
+- **Database:** every migration through 060 is on production (058
+  `team_ranges_public()`, 059 the revoke of `team_ranges.low/middle/high/mean`,
+  060 the roster line on whole numbers, applied 2026-12-05/06 on Niran's go,
+  §J Steps 34–36; 057, `program_roster_lowest_if_below()`, 2026-11-30, §J
+  Step 33; re-checked with `list_migrations` 2026-12-12). Check
   `list_migrations` on `tfpjssmhiptbwigarxpx`, not this line. Runbook:
   [`HANDOFF.md`](HANDOFF.md) §J.
 - **Catalog:** phase 1 is on in production, fed by the owner's College Tennis
