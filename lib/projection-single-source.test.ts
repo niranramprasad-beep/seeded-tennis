@@ -2,14 +2,16 @@ import { describe, expect, it } from "vitest";
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import {
   buildFitReport,
-  chartEndLabels,
+  expectedPath,
   projectionPath,
   projectionTargetDate,
   recruitingTimeUtr,
   resolvePlanGoal,
 } from "./fit";
 import { explainSchoolFit } from "./school-fit";
-import { buildRoadmap } from "./db/plan";
+import { paceCheck } from "./pace-check";
+import { buildUtrChart } from "./parent-dashboard";
+import { projectUtr } from "./projection-rule";
 import type { PlayerGender, SchoolLite } from "./types";
 import { FIT_ENGINE_FILES } from "./fit/engine-files";
 
@@ -19,12 +21,13 @@ import { FIT_ENGINE_FILES } from "./fit/engine-files";
 //   note   "Bands use your estimated UTR for summer 2028, the summer before
 //           senior year: 7.5"
 //
-// /today and /plan each shaded their own regression band too. There is now
-// ONE projection — lib/fit.ts projectUtrAtRecruiting — and every screen
-// reaches it through one of the functions below. Same pattern as
-// fit-band-consistency.test.ts: lock the invariant on the shared functions
-// every screen calls (the behaviour), then lock that each screen calls them
-// (the wiring).
+// /today and /plan each shaded their own regression band too. There is ONE
+// projection — since 2026-12-12 THE public rule, lib/projection-rule.ts
+// projectUtr, reached through lib/fit.ts recruitingTimeUtr / expectedPath —
+// and every screen reaches it through one of the functions below. Same
+// pattern as fit-band-consistency.test.ts: lock the invariant on the shared
+// functions every screen calls (the behaviour), then lock that each screen
+// calls them (the wiring).
 
 const NOW = new Date(2026, 10, 18, 12);
 
@@ -33,7 +36,7 @@ const PERSONAS: { name: string; currentUtr: number; graduationYear: number; gend
   { name: "men's 8.7, Class of 2031", currentUtr: 8.7, graduationYear: 2031, gender: "male" },
   { name: "women's 6.0, Class of 2029", currentUtr: 6.0, graduationYear: 2029, gender: "female" },
   { name: "junior — women's 9.0, Class of 2028", currentUtr: 9.0, graduationYear: 2028, gender: "female" },
-  { name: "near the ceiling — women's 12.3, Class of 2030", currentUtr: 12.3, graduationYear: 2030, gender: "female" },
+  { name: "near the top — women's 12.3, Class of 2030", currentUtr: 12.3, graduationYear: 2030, gender: "female" },
 ];
 
 const SCHOOL = {
@@ -52,35 +55,19 @@ const SCHOOL = {
 } as unknown as SchoolLite;
 
 describe("one player + one date = one projected UTR, on every screen", () => {
-  // Real logged history, so whatever rule recruitingTimeUtr applies to a
-  // player WITH history (typical growth today; the logged pace after PR B)
-  // is the rule under test. The assertion never names a rule: every screen
-  // must print report.utr, whatever it is.
-  const history = (p: (typeof PERSONAS)[number]) => ({
-    utrHistory: [
-      { date: new Date(2025, 10, 1), utr: Math.max(1, p.currentUtr - 0.8) },
-      { date: new Date(2026, 4, 1), utr: Math.max(1, p.currentUtr - 0.4) },
-      { date: new Date(2026, 10, 1), utr: p.currentUtr },
-    ],
-    graduationYear: p.graduationYear,
-    gender: p.gender,
-    now: NOW,
-  });
-
   for (const p of PERSONAS) {
-    for (const withHistory of [false, true]) {
-      it(`${p.name}${withHistory ? " · with logged history" : ""}`, () => {
+    for (const cap of [null, 13]) {
+      it(`${p.name}${cap != null ? ` · cap ${cap}` : ""}`, () => {
         // /schools, /today, /plan, /family and the school page: the
         // ProjectionNote prints report.utr.value. THE source.
-        const report = buildFitReport({
-          ...p,
-          schools: [SCHOOL],
-          now: NOW,
-          projectionInput: withHistory ? history(p) : undefined,
-        })!;
+        const report = buildFitReport({ ...p, schools: [SCHOOL], cap, now: NOW })!;
         const source = report.utr;
         expect(source.isProjected).toBe(true);
+        // ...and it is the public rule's number, as the public site shows it.
+        const rule = projectUtr({ currentUtr: p.currentUtr, graduationYear: p.graduationYear, gender: p.gender, today: NOW, cap })!;
+        expect(source.value).toBe(rule.shown);
 
+        const subject = { currentUtr: p.currentUtr, graduationYear: p.graduationYear, gender: p.gender, cap, now: NOW };
         // The school page's Pace row prints explainSchoolFit's pace, handed report.utr.
         const explanation = explainSchoolFit(p.currentUtr, SCHOOL as never, {
           graduationYear: p.graduationYear,
@@ -88,77 +75,84 @@ describe("one player + one date = one projected UTR, on every screen", () => {
           band: report.bandBySlug.get(SCHOOL.slug),
           estimate: report.utr,
         });
-        // /today's and /plan's charts shade projectionPath(report.utr); its end is the label.
-        const path = projectionPath({ estimate: report.utr, currentUtr: p.currentUtr, graduationYear: p.graduationYear, now: NOW });
-        // There is no default goal any more (PR D, D1): with none chosen
-        // there is no goal. The estimate is only OFFERED ("Use 8.10
-        // instead"); picked, it is the goal and the last checkpoint.
+        const checkpoints = expectedPath(subject);
+        const path = projectionPath(subject);
+        // There is no default goal (PR D, D1). The expected UTR is only
+        // OFFERED ("Use my expected UTR").
         expect(resolvePlanGoal({ chosenGoalUtr: null, estimate: report.utr })).toBeNull();
         const offered = resolvePlanGoal({ chosenGoalUtr: 99, estimate: report.utr })!.estimate!;
-        const roadmap = buildRoadmap({ currentUTR: p.currentUtr, graduationYear: p.graduationYear }, offered, NOW);
+        const check = paceCheck({ ...subject, goalUtr: null, today: NOW })!;
+        const parentChart = buildUtrChart({
+          entries: [],
+          currentUtr: p.currentUtr,
+          graduationYear: p.graduationYear,
+          gender: p.gender,
+          targetStart: null,
+          cap,
+          now: NOW,
+        })!;
 
         const values = {
           "school page Pace row": explanation.pace.status === "ready" ? explanation.pace.projectedUTR : NaN,
-          "chart end (/today, /plan)": path[path.length - 1].value,
-          "estimate offered as a goal": offered,
-          "last plan checkpoint once picked": roadmap[roadmap.length - 1].utrTarget,
+          "final roadmap checkpoint (/plan)": checkpoints[checkpoints.length - 1].value,
+          "chart end (/today)": path[path.length - 1].value,
+          "roadmap pace check": check.expected,
+          "expected UTR offered as a goal": offered,
+          "parent chart (/family)": parentChart.projection!.value,
+          recruitingTimeUtr: recruitingTimeUtr(subject)!.value,
         };
-        // The chart's end LABEL is the report's number in the report's format.
-        expect(chartEndLabels(path).plan).toBe(source.value.toFixed(2));
         for (const [where, v] of Object.entries(values)) {
           expect(v, `${where} disagrees with report.utr`).toBe(source.value);
         }
 
-        // Same DATE, too: the summer before senior year.
+        // Same DATE, too: August 1 of the summer before senior year.
         const target = projectionTargetDate(p.graduationYear);
+        expect(target.getMonth()).toBe(7);
+        expect(target.getDate()).toBe(1);
+        expect(checkpoints[checkpoints.length - 1].date.getTime()).toBe(target.getTime());
         expect(path[path.length - 1].date.getTime()).toBe(target.getTime());
+        expect(parentChart.projection!.end.getTime()).toBe(target.getTime());
         if (explanation.pace.status === "ready") {
           const [y, m, d] = explanation.pace.byDate.split("-").map(Number);
           expect(new Date(y, m - 1, d).getTime()).toBe(target.getTime());
         }
-        expect(new Date(roadmap[roadmap.length - 1].calendarYear, 5, 1).getTime()).toBe(target.getTime());
-
-        // And the chart's band is the report's own low–high at that date.
-        expect(path[path.length - 1].low).toBe(source.low);
-        expect(path[path.length - 1].high).toBe(source.high);
       });
     }
   }
 
-  it("without history the report's value is lib/fit's one projection rule", () => {
+  it("the path starts at today's rating, never falls, and never sits below today", () => {
     for (const p of PERSONAS) {
-      const report = buildFitReport({ ...p, schools: [SCHOOL], now: NOW })!;
-      expect(report.utr.value).toBe(recruitingTimeUtr({ ...p, now: NOW })!.value);
+      for (const cap of [null, 13, 7]) {
+        const path = expectedPath({ ...p, cap, now: NOW });
+        expect(path[0].value).toBe(p.currentUtr);
+        expect(path[0].isToday).toBe(true);
+        for (let i = 1; i < path.length; i++) {
+          expect(path[i].value).toBeGreaterThanOrEqual(path[i - 1].value);
+          expect(path[i].value).toBeGreaterThanOrEqual(p.currentUtr);
+          expect(path[i].date.getMonth()).toBe(7);
+        }
+      }
     }
   });
 
-  it("the path starts at today's rating and stays inside the report's low–high", () => {
-    const p = PERSONAS[0];
-    const report = buildFitReport({ ...p, schools: [SCHOOL], now: NOW })!;
-    const path = projectionPath({ estimate: report.utr, currentUtr: p.currentUtr, graduationYear: p.graduationYear, now: NOW, steps: 20 });
-    expect(path[0].value).toBe(p.currentUtr);
-    for (const pt of path) {
-      expect(pt.low).toBeLessThanOrEqual(pt.value);
-      expect(pt.value).toBeLessThanOrEqual(pt.high);
-    }
-  });
-
-  it("no estimate, or today's rating (summer begun), means nothing projected to draw", () => {
+  it("today's rating (target passed) means nothing projected to draw", () => {
     const senior = buildFitReport({ currentUtr: 11, graduationYear: 2027, gender: "male", schools: [SCHOOL], now: NOW })!;
     expect(senior.utr.isProjected).toBe(false);
-    expect(projectionPath({ estimate: senior.utr, currentUtr: 11, graduationYear: 2027, now: NOW })).toEqual([]);
-    expect(projectionPath({ estimate: null, currentUtr: 6, graduationYear: 2030, now: NOW })).toEqual([]);
+    expect(senior.utr.targetPassed).toBe(true);
+    const subject = { currentUtr: 11, graduationYear: 2027, gender: "male" as const, cap: null, now: NOW };
+    expect(projectionPath(subject)).toEqual([]);
+    expect(expectedPath(subject)).toEqual([expect.objectContaining({ isToday: true, isFinal: true, value: 11 })]);
+    expect(projectionPath({ ...subject, currentUtr: null, graduationYear: 2030 })).toEqual([]);
   });
 
-  it("projectionPath and resolvePlanGoal compute no projection of their own", () => {
+  it("the fit engine grows a rating only through projectUtr", () => {
     // lib/fit.ts's code is in lib/fit/*.ts since the 2026-11-21 split.
     const src = FIT_ENGINE_FILES.map((f) => readFileSync(f, "utf8")).join("\n");
-    for (const fn of ["projectionPath", "resolvePlanGoal"]) {
-      const start = src.indexOf(`export function ${fn}(`);
-      expect(start, `${fn} is defined in the fit engine`).toBeGreaterThanOrEqual(0);
-      const body = src.slice(start, src.indexOf("\n}\n", start));
-      expect(body, fn).not.toMatch(/recruitingTimeUtr\(|projectUtrAtRecruiting\(|UTR_GROWTH_PER_YEAR|computeUtrProjection/);
-    }
+    expect(src).not.toMatch(/projectUtrAtRecruiting\(|UTR_GROWTH_PER_YEAR|computeUtrProjection|PLANNING_PACE_CAP_PER_YEAR/);
+    const start = src.indexOf("export function resolvePlanGoal(");
+    expect(start).toBeGreaterThanOrEqual(0);
+    const body = src.slice(start, src.indexOf("\n}\n", start));
+    expect(body).not.toMatch(/recruitingTimeUtr\(|projectUtr\(|expectedPath\(/);
   });
 });
 
@@ -179,15 +173,16 @@ describe("each screen reads the one projection", () => {
     expect(src).not.toMatch(/logged ratings: \$\{/);
   });
 
-  it("/today and /plan: the charts shade projectionPath, never a regression of their own", () => {
+  it("/today and /plan: the expected path from the shared rule, with the server's cap", () => {
     for (const f of ["components/seeded/dashboard/seeded-dashboard-layout.tsx", "components/seeded/roadmap/seeded-roadmap-layout.tsx"]) {
-      expect(code(f), f).toMatch(/projectionPath\(\{\s*estimate: (fitReport|realReport|estimateReport)\?\.utr/);
-    }
-    for (const f of ["components/seeded/dashboard/utr-vs-plan-chart.tsx", "components/seeded/roadmap/plan-trajectory-chart.tsx"]) {
       const src = code(f);
-      expect(src, f).not.toMatch(/computeUtrProjection|\.predict\(|upperBound|lowerBound/);
-      expect(src, f).toMatch(/estimate/);
+      expect(src, f).toMatch(/expectedPath\(/);
+      expect(src, f).toMatch(/useProjectionCap\(player\.gender\)/);
     }
+    expect(code("components/seeded/dashboard/seeded-dashboard-layout.tsx")).toMatch(/projectionPath\(subject\)/);
+    const chart = code("components/seeded/dashboard/utr-vs-plan-chart.tsx");
+    expect(chart).not.toMatch(/computeUtrProjection|\.predict\(|upperBound|lowerBound/);
+    expect(chart).toMatch(/estimate/);
   });
 
   it("/schools, /today, /plan and the school page print the report's value in the ProjectionNote", () => {
@@ -204,7 +199,9 @@ describe("each screen reads the one projection", () => {
 
   it("explainSchoolFit projects nothing itself: no .predict( in lib/school-fit.ts outside classifySchoolFit", () => {
     const src = code("lib/school-fit.ts");
-    const explain = src.slice(src.indexOf("export function explainSchoolFit("), src.indexOf("export function computeGoalPace("));
+    const start = src.indexOf("export function explainSchoolFit(");
+    const explain = src.slice(start, src.indexOf("\n}\n", start));
+    expect(explain.length).toBeGreaterThan(0);
     expect(explain).not.toMatch(/\.predict\(/);
   });
 

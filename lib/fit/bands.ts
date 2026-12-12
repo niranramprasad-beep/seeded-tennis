@@ -17,28 +17,10 @@ import {
   type ClosestSchoolResult,
   type FitTeam,
   type SchoolFitBand,
-  type SchoolFitProjectionInput,
-  summerBeforeSeniorYear,
+  SCHOOL_FIT_BAND_LABEL,
 } from "@/lib/school-fit";
-import {
-  recruitingTimeUtr,
-  type RecruitingTimeUtr,
-  type UtrProjection,
-} from "@/lib/fit/projection";
-
-export interface SchoolBandComparison {
-  slug: string;
-  /** Band from the rating the player has right now. */
-  today: SchoolFitBand;
-  /** Band at the projected rating, normal pace. The headline number. */
-  projected: SchoolFitBand;
-  /** Shown on expand. */
-  projectedSlow: SchoolFitBand;
-  projectedFast: SchoolFitBand;
-  /** True when the projection moves this school into a better band — the
-   * thing worth drawing attention to. */
-  improves: boolean;
-}
+import { formatOwnUtr } from "@/lib/projection-rule";
+import { recruitingTimeUtr, type RecruitingTimeUtr } from "@/lib/fit/projection";
 
 /* ==========================================================================
  * REALISTIC TARGETS (/plan's "Show realistic targets")
@@ -57,37 +39,6 @@ export interface SchoolBandComparison {
 export function isRealisticTarget(report: FitReport | null, slug: string): boolean {
   const row = report?.rows.find((r) => r.slug === slug);
   return row != null && (row.recruitingBand === "target" || row.recruitingBand === "likely");
-}
-
-/**
- * Band today vs band at the projection, per school. Each rating is banded
- * by the one rule (classifySchoolFit): the label depends only on the rating
- * and the team number on the school's row.
- */
-export function compareSchoolBands(
-  schools: (Pick<SchoolLite, "slug"> & FitTeam)[],
-  currentUtr: number,
-  projection: UtrProjection | null
-): SchoolBandComparison[] {
-  const BAND_RANK: Record<SchoolFitBand, number> = {
-    "out-of-range": 0,
-    reach: 1,
-    target: 2,
-    likely: 3,
-  };
-
-  return schools.map((school) => {
-    const today = classifySchoolFit(fitBasis(currentUtr), school);
-    const projected = projection ? classifySchoolFit(fitBasis(projection.normal), school) : today;
-    return {
-      slug: school.slug,
-      today,
-      projected,
-      projectedSlow: projection ? classifySchoolFit(fitBasis(projection.slow), school) : today,
-      projectedFast: projection ? classifySchoolFit(fitBasis(projection.fast), school) : today,
-      improves: BAND_RANK[projected] > BAND_RANK[today],
-    };
-  });
 }
 
 export interface BandCounts {
@@ -121,11 +72,19 @@ export interface FitRow {
   recruitingBand: SchoolFitBand;
   /** The two views disagree for this school, so the row should say so. */
   differs: boolean;
+  /** The label at the player's own Plan UTR (`FitReport.goal`), or null
+   * without one. A second, smaller line where it differs from
+   * `recruitingBand` ("If you reach your goal of 10.5: Good match",
+   * goalLabelLine); it never replaces the main label. */
+  goalBand: SchoolFitBand | null;
 }
 
 export interface FitReport {
   /** The rating that produced every number below. */
   utr: RecruitingTimeUtr;
+  /** The player's own Plan UTR while it applies (lib/fit/goal.ts
+   * activePlanUtr), or null. It judges only `FitRow.goalBand`. */
+  goal: number | null;
   view: FitView;
   /** Counts for the SELECTED view. Headline, tabs and rows all read these,
    * which is the whole point: they cannot disagree. */
@@ -174,13 +133,12 @@ function sameCounts(a: BandCounts, b: BandCounts): boolean {
  * Returns null when there is no usable rating — every surface renders its
  * honest prompt for that case and shows no bands at all.
  *
- * `projectionInput` is the player's logged history. Its `utrHistory` is
- * handed to recruitingTimeUtr, so a player with a logged rating 5–13 months
- * old is projected at THEIR pace (rule 2), the same number the onboarding
- * diagnostic showed them before sign-up. Synthetic points (the homepage's
- * realistic-pace line) are marked and never read as a pace, so a pre-auth
- * visitor still gets typical growth. It decides no label: every label comes
- * from one rating and the team number on the school's row
+ * The recruiting view judges every label on the EXPECTED number for the
+ * summer before senior year: THE public projection rule (recruitingTimeUtr →
+ * projectUtr), with the player's gender and the server-computed cap. The
+ * player's own Plan UTR never replaces it (Niran, 2026-12-12): it judges a
+ * second label per row (`goalBand`), shown only where it differs. Every label
+ * comes from one rating and the team number on the school's row
  * (classifySchoolFit; Niran, 2026-11-30).
  */
 export function buildFitReport(input: {
@@ -189,68 +147,39 @@ export function buildFitReport(input: {
   gender: PlayerGender;
   schools: (Pick<SchoolLite, "slug"> & FitTeam)[];
   view?: FitView;
-  /** Logged history, for the pace the summer estimate is carried at
-   *  (recruitingTimeUtr). It decides no label (D2, 2026-11-30). */
-  projectionInput?: SchoolFitProjectionInput;
+  /** projectionCaps for the player's gender, computed on the server. */
+  cap?: number | null;
+  /** The player's Plan UTR while it applies (activePlanUtr), or null. */
+  goalUtr?: number | null;
   /**
-   * The player's Plan UTR — the one rating they set for the summer before
-   * senior year (lib/db/settings.ts planGoalUtr; lib/fit/goal.ts
-   * activePlanUtr decides when it applies). It is ALREADY a future number,
-   * so it is used exactly as given with no projection applied: running it
-   * through recruitingTimeUtr would add growth to a figure that already
-   * contains growth. The report's `utr.source` is then "plan", which is how
-   * every screen knows to say "your plan UTR" rather than "estimate".
-   */
-  planUtr?: number | null;
-  /**
-   * The recruiting-time rating, already decided by recruitingTimeUtr() —
-   * only ever `diagnosticProjection(...).recruiting`, which reads the
-   * diagnostic's answered past ratings rather than a logged history.
-   * Absent → recruitingTimeUtr() decides from `projectionInput`, as
-   * everywhere else.
+   * The recruiting-time rating, already decided — only ever
+   * `diagnosticProjection(...).recruiting`, the quiz's own projectUtr call.
+   * Absent → recruitingTimeUtr() decides, as everywhere else.
    */
   recruitingUtr?: RecruitingTimeUtr | null;
   now?: Date;
 }): FitReport | null {
-  const override =
-    input.planUtr != null && Number.isFinite(input.planUtr) && input.planUtr > 0
-      ? input.planUtr
-      : null;
-
-  const utr: RecruitingTimeUtr | null = override
-    ? {
-        value: override,
-        basis: "current",
-        low: override,
-        high: override,
-        assumption: null,
-        year: summerBeforeSeniorYear(input.graduationYear).getFullYear(),
-        isProjected: false,
-        source: "plan",
-        pace: null,
-        planningPacePerYear: null,
-        upside: null,
-        cappedByCeiling: false,
-      }
-    : input.recruitingUtr ??
-      recruitingTimeUtr({
-        currentUtr: input.currentUtr,
-        graduationYear: input.graduationYear,
-        gender: input.gender,
-        now: input.now,
-        history: input.projectionInput?.utrHistory,
-      });
+  const utr: RecruitingTimeUtr | null =
+    input.recruitingUtr ??
+    recruitingTimeUtr({
+      currentUtr: input.currentUtr,
+      graduationYear: input.graduationYear,
+      gender: input.gender,
+      cap: input.cap ?? null,
+      now: input.now,
+    });
   if (!utr) return null;
+  const goal =
+    input.goalUtr != null && Number.isFinite(input.goalUtr) && input.goalUtr > 0 ? input.goalUtr : null;
 
-  const current = override ?? (input.currentUtr as number);
+  const current = input.currentUtr as number;
   // ONE rule for every label, in every view: the rating's gap to the team
-  // number on the school's row (classifySchoolFit; Niran, 2026-11-30). The
-  // Plan UTR judges both views when it applies; without one, today's rating
-  // judges the today view and the estimate for the summer before senior
-  // year judges the recruiting view. No history, no growth and no floor
-  // enter a label.
+  // number on the school's row (classifySchoolFit; Niran, 2026-11-30).
+  // Today's rating judges the today view; the expected number for the summer
+  // before senior year judges the recruiting view.
   const todayBasis = fitBasis(current);
-  const recruitingBasis = override ? todayBasis : fitBasis(utr.value);
+  const recruitingBasis = fitBasis(utr.value);
+  const goalBasis = goal != null ? fitBasis(goal) : null;
 
   const todayCounts: BandCounts = { likely: 0, target: 0, reach: 0, outOfRange: 0 };
   const recruitingCounts: BandCounts = { likely: 0, target: 0, reach: 0, outOfRange: 0 };
@@ -269,7 +198,8 @@ export function buildFitReport(input: {
       : todayBand;
     bump(todayCounts, todayBand);
     bump(recruitingCounts, recruitingBand);
-    rows.push({ slug: school.slug, band: todayBand, todayBand, recruitingBand, differs: todayBand !== recruitingBand });
+    const goalBand = goalBasis ? classifySchoolFit(goalBasis, school) : null;
+    rows.push({ slug: school.slug, band: todayBand, todayBand, recruitingBand, differs: todayBand !== recruitingBand, goalBand });
   }
 
   const differ = utr.isProjected && !sameCounts(todayCounts, recruitingCounts);
@@ -286,6 +216,7 @@ export function buildFitReport(input: {
 
   return {
     utr,
+    goal,
     view,
     counts,
     inRange: inRangeOf(counts),
@@ -297,6 +228,19 @@ export function buildFitReport(input: {
     recruitingInRange: inRangeOf(recruitingCounts),
     canToggle: differ,
   };
+}
+
+/**
+ * The second, smaller line under a school's label when the player's own Plan
+ * UTR gives a different one: "If you reach your goal of 10.5: Good match".
+ * Null without a goal, or when the goal gives the label already shown. The
+ * goal prints as the player saved it.
+ */
+export function goalLabelLine(report: Pick<FitReport, "goal" | "rows"> | null | undefined, slug: string): string | null {
+  if (report?.goal == null) return null;
+  const row = report.rows.find((r) => r.slug === slug);
+  if (!row?.goalBand || row.goalBand === row.band) return null;
+  return `If you reach your goal of ${formatOwnUtr(report.goal)}: ${SCHOOL_FIT_BAND_LABEL[row.goalBand]}`;
 }
 
 /**

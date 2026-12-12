@@ -95,7 +95,7 @@ describe("the line", () => {
 describe("when a screen asks at all", () => {
   const checked = { utrRange: { low: 9.6, middle: 9.9, high: 11, mean: 9.97, source: "t", sourceUrl: null, sourceDate: "2026-11-29" }, programSlug: "x-men" } as Pick<SchoolLite, "utrRange" | "programSlug">;
   const unchecked = { programSlug: undefined } as Pick<SchoolLite, "utrRange" | "programSlug">;
-  const judging: JudgingRating = { utr: 9.5, basis: { kind: "plan", year: 2027 } };
+  const judging: JudgingRating = { utr: 9.5, basis: { kind: "estimate", year: 2027 } };
 
   it("only for a checked team with a Good match label and a rating", () => {
     expect(belowRosterApplies(checked, "target", judging)).toBe(true);

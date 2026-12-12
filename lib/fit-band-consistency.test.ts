@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { classifySchoolFit, countSchoolFits, explainSchoolFit, fitBasis, GOOD_MATCH_GAP_UTR, STRETCH_GAP_UTR, teamFitNumber, type FitTeam } from "./school-fit";
-import { syntheticUtrHistoryFor } from "./what-if-utr";
 import { buildFitReport } from "./fit";
 import { sortSchoolsForSeeded } from "./school-sort";
 import type { SchoolLite } from "./types";
@@ -57,16 +56,6 @@ const PLAYER = {
   gender: "male" as const,
 };
 
-const REAL_PROJECTION = {
-  utrHistory: [
-    { date: new Date("2025-01-15"), utr: 5.1 },
-    { date: new Date("2025-06-15"), utr: 5.4 },
-    { date: new Date("2025-11-15"), utr: 5.8 },
-  ],
-  graduationYear: PLAYER.graduationYear,
-  gender: PLAYER.gender,
-  now: NOW,
-};
 
 // Unchecked teams: the row shows the estimate (avgRosterUTR). Each keeps a
 // floor (minCompetitiveUTR) only because a school has one; no label reads it.
@@ -83,17 +72,6 @@ const CHECKED = school({
 });
 
 const RANK = { "out-of-range": 0, reach: 1, target: 2, likely: 3 } as const;
-
-/** A synthetic straight line from `utr` to utr + 3 by the summer before
- *  senior year: every point marked `synthetic`, never read as a pace. */
-function syntheticLine(utr: number, graduationYear: number) {
-  return {
-    utrHistory: syntheticUtrHistoryFor({ currentUTR: utr, targetUTR: utr + 3, graduationYear, now: NOW }),
-    graduationYear,
-    gender: "male" as const,
-    now: NOW,
-  };
-}
 
 /** The rule, written out independently of classifySchoolFit: the number on
  *  the row (a checked average at two decimals, an estimate at one) minus the
@@ -276,16 +254,10 @@ describe("the label depends only on the basis rating and the team number on the 
     }
   });
 
-  it("the report's labels are that rule on the rating each view carries, whatever the history", () => {
+  it("the report's labels are that rule on the rating each view carries, whatever the cap", () => {
     const catalog = [ELITE, MID, BELOW, CHECKED, school({ slug: "near", minCompetitiveUTR: 6.5, avgRosterUTR: 7.4 })];
-    const histories = [
-      undefined,
-      REAL_PROJECTION,
-      { ...REAL_PROJECTION, utrHistory: REAL_PROJECTION.utrHistory.slice(-1) },
-      syntheticLine(PLAYER.currentUTR, 2028),
-    ];
-    for (const projectionInput of histories) {
-      const r = buildFitReport({ currentUtr: PLAYER.currentUTR, graduationYear: 2028, gender: "male", schools: catalog, projectionInput, now: NOW })!;
+    for (const cap of [null, 6, 7, 16]) {
+      const r = buildFitReport({ currentUtr: PLAYER.currentUTR, graduationYear: 2028, gender: "male", schools: catalog, cap, now: NOW })!;
       for (const s of catalog) {
         const row = r.rows.find((x) => x.slug === s.slug)!;
         expect(row.todayBand).toBe(expectedBand(PLAYER.currentUTR, s));
@@ -293,7 +265,7 @@ describe("the label depends only on the basis rating and the team number on the 
       }
       // ...and the same report over the same teams with every floor moved.
       const moved = catalog.map((s) => ({ ...s, minCompetitiveUTR: s.minCompetitiveUTR + 1.9 }));
-      const again = buildFitReport({ currentUtr: PLAYER.currentUTR, graduationYear: 2028, gender: "male", schools: moved, projectionInput, now: NOW })!;
+      const again = buildFitReport({ currentUtr: PLAYER.currentUTR, graduationYear: 2028, gender: "male", schools: moved, cap, now: NOW })!;
       expect(again.rows).toEqual(r.rows);
     }
   });
@@ -369,17 +341,8 @@ describe("a higher rating never gets a worse label; a higher team number never a
 // projection at all.
 describe("P1-FIT-4 pre-auth fit: the same rule, no projection needed", () => {
   const elite = school({ slug: "elite", minCompetitiveUTR: 12.3, avgRosterUTR: 13.6 });
-  // The homepage passes no history at all (its synthetic line was inert and
-  // is gone, PR #104).
-  const report = (utr: number, schools: SchoolLite[], withLine = false) =>
-    buildFitReport({
-      currentUtr: utr,
-      graduationYear: 2028,
-      gender: "male",
-      schools,
-      projectionInput: withLine ? syntheticLine(utr, 2028) : undefined,
-      now: NOW,
-    })!;
+  const report = (utr: number, schools: SchoolLite[]) =>
+    buildFitReport({ currentUtr: utr, graduationYear: 2028, gender: "male", schools, now: NOW })!;
 
   it("marks a gap far more than 1.5 as a Long shot, in both views", () => {
     const r = report(3.0, [elite]);
@@ -388,7 +351,7 @@ describe("P1-FIT-4 pre-auth fit: the same rule, no projection needed", () => {
   });
 
   it("a Stretch where the summer estimate lands within 1.5 of the team number", () => {
-    // 6.0 today, no logged pace: the typical-growth estimate for June 2027.
+    // 6.0 today: the expected number for August 2027 (the shared rule).
     const closeable = school({ slug: "closeable", minCompetitiveUTR: 7.0, avgRosterUTR: 8.5 });
     const r = report(6.0, [closeable]);
     expect(r.rows[0].todayBand).toBe("out-of-range"); // 2.5 below today
@@ -413,53 +376,24 @@ describe("P1-FIT-4 pre-auth fit: the same rule, no projection needed", () => {
     ];
     expect(report(3.0, catalog).counts.outOfRange).toBeGreaterThan(0);
   });
-
-  it("a synthetic line changes no label: with it or without it, the same report", () => {
-    // Every point on it is synthetic, never read as a pace, and no history
-    // decides a label any more.
-    const catalog = [elite, school({ slug: "b", minCompetitiveUTR: 7, avgRosterUTR: 8 })];
-    const a = report(5.81, catalog, true);
-    const b = report(5.81, catalog, false);
-    expect(a.utr.value).toBe(b.utr.value);
-    for (const s of catalog) {
-      expect(a.rows.find((r) => r.slug === s.slug)).toEqual(b.rows.find((r) => r.slug === s.slug));
-    }
-  });
 });
 
-// ---------------------------------------------------------------- PR D, D1
-// Every SCREEN asks through the fit report, and the report plans its estimate
-// with the capped pace (lib/fit.ts PLANNING_PACE_CAP_PER_YEAR). For a player
-// on a hot streak the cap moves the estimate, and the label is read from the
-// estimate — never from the raw trend. Every screen-shaped asker returns one
-// band.
-describe("one band per school for a hot-streak player, through the report (D1)", () => {
-  const HOT = {
-    utrHistory: [
-      { date: new Date(2025, 0, 1), utr: 3.2 },
-      { date: new Date(2025, 5, 1), utr: 4.6 },
-      { date: new Date(2025, 11, 1), utr: 5.8 },
-    ],
-    graduationYear: PLAYER.graduationYear,
-    gender: PLAYER.gender,
-    now: NOW,
-  };
-  // 3.2 above today's rating. The capped estimate for June 2027 (7.9) lands
-  // 1.1 below it; the raw streak (9.5) would clear it.
+// ------------------------------------------------- one band, every asker
+// Every SCREEN asks through the fit report, and the report judges on the
+// expected number from the shared rule (lib/projection-rule.ts). Every
+// screen-shaped asker returns one band.
+describe("one band per school, through the report", () => {
+  // The expected number for August 2027 (7.7) lands 1.3 below this team.
   const STRETCH = school({ slug: "stretch", minCompetitiveUTR: 7.8, avgRosterUTR: 9.0 });
   const catalog = [ELITE, MID, BELOW, CHECKED, STRETCH];
-  const P = { currentUtr: 5.8, graduationYear: 2028, gender: "male" as const, now: NOW };
+  const P = { currentUtr: 5.8, graduationYear: 2028, gender: "male" as const, cap: null, now: NOW };
 
-  it("today's rating and the capped estimate each get the gap rule", () => {
-    const today = buildFitReport({ ...P, schools: catalog, view: "today", projectionInput: HOT })!;
+  it("today's rating and the expected number each get the gap rule", () => {
+    const today = buildFitReport({ ...P, schools: catalog, view: "today" })!;
     expect(today.bandBySlug.get("stretch")).toBe("out-of-range");
-    const recruiting = buildFitReport({ ...P, schools: catalog, projectionInput: HOT })!;
-    expect(recruiting.utr.value).toBeLessThanOrEqual(5.8 + 1.5 * 1.5 + 1e-9); // the cap, not the raw ~2.6 a year
+    const recruiting = buildFitReport({ ...P, schools: catalog })!;
     expect(recruiting.bandBySlug.get("stretch")).toBe(expectedBand(recruiting.utr.value, STRETCH));
     expect(recruiting.bandBySlug.get("stretch")).toBe("reach");
-    // The streak's own number is carried as an upside and labels nothing: on
-    // it this team would be a Safe bet.
-    expect(expectedBand(recruiting.utr.upside!.value, STRETCH)).toBe("likely");
     for (const s of catalog) {
       expect(today.bandBySlug.get(s.slug), s.slug).toBe(expectedBand(5.8, s));
       expect(recruiting.bandBySlug.get(s.slug), s.slug).toBe(expectedBand(recruiting.utr.value, s));
@@ -467,10 +401,10 @@ describe("one band per school for a hot-streak player, through the report (D1)",
   });
 
   it("report rows, a one-school report, the school page and the sort agree", () => {
-    const report = buildFitReport({ ...P, schools: catalog, projectionInput: HOT })!;
+    const report = buildFitReport({ ...P, schools: catalog })!;
     for (const s of catalog) {
-      const one = buildFitReport({ ...P, schools: [s], projectionInput: HOT })!;
-      const page = explainSchoolFit(5.8, s, { graduationYear: HOT.graduationYear, now: NOW, band: one.bandBySlug.get(s.slug), estimate: one.utr });
+      const one = buildFitReport({ ...P, schools: [s] })!;
+      const page = explainSchoolFit(5.8, s, { graduationYear: P.graduationYear, now: NOW, band: one.bandBySlug.get(s.slug), estimate: one.utr });
       const bands = new Set([report.bandBySlug.get(s.slug), one.bandBySlug.get(s.slug), page.band]);
       expect(bands.size, s.slug).toBe(1);
     }

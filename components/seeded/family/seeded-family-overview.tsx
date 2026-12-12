@@ -30,6 +30,7 @@ import { SendNoteModal } from "./send-note-modal";
 import { EditBudgetModal } from "./budget-modals";
 import { Toast } from "@/components/seeded/ui/toast";
 import { useFitReport } from "@/lib/hooks/use-fit-report";
+import { useProjectionCap } from "@/lib/context/projection-caps-context";
 import { DashboardBody } from "./dashboard/dashboard-body";
 import { FamilyDashboardSkeleton } from "./dashboard/dashboard-skeleton";
 import { FamilyPlanPaywall } from "./dashboard/family-plan-paywall";
@@ -106,7 +107,7 @@ export function SeededFamilyOverview({ schools }: { schools: SchoolLite[] }) {
   const targetSlugs = useMemo(() => playerMember?.targetSchoolSlugs ?? [], [playerMember]);
   const targetSchools = useMemo(() => schools.filter((s) => targetSlugs.includes(s.slug)), [schools, targetSlugs]);
 
-  // The one fit report, on the child's real history. Without a class year
+  // The one fit report, on the child's numbers (the shared rule). Without a class year
   // AND a gender there is no honest projection (the growth curve differs),
   // so the rating is withheld and the report is null — never a default.
   const projectable = facts.graduationYear != null && facts.gender != null;
@@ -118,8 +119,10 @@ export function SeededFamilyOverview({ schools }: { schools: SchoolLite[] }) {
     },
     schools: targetSchools,
     historyUserId: playerId,
-    withHistory: live,
   });
+
+  // The same server ceiling the fit report above reads, for the chart line.
+  const childCap = useProjectionCap(facts.gender ?? "female");
 
   const seasonLabel = seasonBudget.data?.seasonLabel ?? seasonTitle(now);
   const model = useMemo(() => {
@@ -144,10 +147,12 @@ export function SeededFamilyOverview({ schools }: { schools: SchoolLite[] }) {
       familyEntries: familyEntries.data ?? [],
       expenses: expenses.data ?? [],
       outreachUpdatedAt: Object.values(outreach.data ?? {}).map((v) => v.updatedAt),
+      cap: childCap,
       now,
     });
   }, [
     live,
+    childCap,
     seasonBudget.data,
     facts.currentUtr,
     facts.graduationYear,

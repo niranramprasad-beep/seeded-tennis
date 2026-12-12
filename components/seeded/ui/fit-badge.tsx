@@ -71,10 +71,6 @@ export const FIT_BAND_RULE: Record<FitPillState, string> = {
   locked: "The player has a rating; this plan hides it. The Family plan shows how they fit.",
 };
 
-/** The same rule, naming the rating when fit was judged on the player's Plan
- *  UTR (the pill's `plan` tooltip). */
-export const FIT_BAND_RULE_PLAN: Record<SchoolFitBand, string> = fitBandRules("Your plan UTR");
-
 /** Said on every label for a team whose roster has not been checked: its
  *  team average is our estimate (Niran, 2026-11-29). One sentence,
  *  shared with the expanded row (lib/fit-copy.ts). */
@@ -83,11 +79,11 @@ const FIT_ESTIMATE_NOTE = FIT_ESTIMATE_SENTENCE;
 /** The pill's words for an estimated team: "Good match est." */
 export const FIT_ESTIMATE_SUFFIX = "est.";
 
-/** The pill's tooltip: the rule (the plan's when fit was judged on the plan),
- *  plus the estimate note for an unchecked team. */
-export function fitBadgeTitle(band: FitPillState, opts: { plan?: boolean; estimated?: boolean } = {}): string {
+/** The pill's tooltip: the rule, plus the estimate note for an unchecked
+ *  team. */
+export function fitBadgeTitle(band: FitPillState, opts: { estimated?: boolean } = {}): string {
   const isBand = band !== "unverified" && band !== "locked";
-  const rule = opts.plan && isBand ? FIT_BAND_RULE_PLAN[band] : FIT_BAND_RULE[band];
+  const rule = FIT_BAND_RULE[band];
   return opts.estimated && isBand ? `${rule} ${FIT_ESTIMATE_NOTE}` : rule;
 }
 
@@ -138,13 +134,10 @@ export function FitBandIcon({ band, className }: { band: FitPillState; className
 export function FitBadge({
   band,
   className,
-  plan = false,
   estimated = false,
 }: {
   band: FitPillState;
   className?: string;
-  /** Fit was judged on the player's Plan UTR: the tooltip says the plan rule. */
-  plan?: boolean;
   /** The team's roster is not checked (no `utrRange`): the label is based on
    *  our estimate of its average, and says so (Niran, 2026-11-29). */
   estimated?: boolean;
@@ -153,7 +146,7 @@ export function FitBadge({
   const showEstimate = estimated && isBand;
   return (
     <span
-      title={fitBadgeTitle(band, { plan, estimated })}
+      title={fitBadgeTitle(band, { estimated })}
       className={cn(
         PILL_BASE,
         FIT_BAND_TONE[band],

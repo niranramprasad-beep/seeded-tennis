@@ -1,6 +1,6 @@
 import type { SchoolLite } from "@/lib/types";
 import type { BandCounts, FitReport, RecruitingTimeUtr } from "@/lib/fit";
-import { PLANNING_PACE_CAP_PER_YEAR, formatPacePerYear, projectionTargetLabel } from "@/lib/fit";
+import { projectionTargetLabel } from "@/lib/fit";
 import { GOOD_MATCH_GAP_UTR, SCHOOL_FIT_BAND_LABEL as SCHOOL_FIT_LABELS, STRETCH_GAP_UTR, fitGap, teamGapPhrase, type FitTeam } from "@/lib/school-fit";
 import { formatPlayerUtr, formatTeamAverage, formatTeamEstimate, formatTeamUtr, formatTeamUtrRange, formatUtrEstimate, formatUtrFor, hasRealUtr, plural, pluralNoun } from "@/lib/utils";
 
@@ -87,42 +87,22 @@ export const SEE_ALL_PROGRAMS = { label: "See all programs", href: "/schools" } 
 export const UTR_RANGE_NOTE = "UTRs run from 1.00 to 16.50. Enter one in that range to see your counts.";
 
 /**
- * Where the headline's pace comes from, said in its parenthesis:
- *  - the player's own logged pace, under the cap → "your pace so far", or
- *    "your player's pace so far" on a parent's screen (the pace is the
- *    player's, never the reader's);
- *  - their own pace was faster and is capped at 1.5 → "our planning limit";
- *  - no logged pace, the default growth assumption → "our default assumption".
- */
-export function headlinePaceSource(
-  utr: Pick<RecruitingTimeUtr, "source" | "pace">,
-  audience: "player" | "parent"
-): string {
-  if (utr.source === "logged-pace") {
-    if (utr.pace && utr.pace.perYear > PLANNING_PACE_CAP_PER_YEAR) return "our planning limit";
-    return audience === "parent" ? "your player's pace so far" : "your pace so far";
-  }
-  return "our default assumption";
-}
-
-/**
- * The fit report's headline (A-006): today first, then what the planning
- * pace could make it by the summer before senior year.
+ * The fit report's headline (A-006): today first, then the count on the
+ * expected path by the summer before senior year.
  *
- *   "Today, 2 programs are in range. If you gain about 1.00 UTR a year (our
- *    default assumption), that could be 6 by summer 2028."
+ *   "Today, 2 programs are in range. On your expected path, that could be 6
+ *    by summer 2028."
  *
  * Both counts are labelled with their date, so neither is read as the other
- * whichever view the tabs below show. `{pace}` is report.utr
- * .planningPacePerYear — min(own pace, PLANNING_PACE_CAP_PER_YEAR), or the
- * default assumption — and the parenthesis says which (headlinePaceSource).
- * The projected count is report.recruitingInRange, the same projection the
- * bands use; nothing is projected here.
+ * whichever view the tabs below show. The projected count is
+ * report.recruitingInRange, judged on THE public projection rule's number;
+ * nothing is projected here. No pace is quoted: the rule's yearly gain
+ * changes with the rating, so one figure would mislead.
  *
- * Only the first sentence when there is no projection (the summer has
- * begun), when the planning pace is flat or falling (the projection holds at
- * today), or when the projected count is 0 too (the zero state below says
- * what is closest instead of "that could be 0").
+ * Only the first sentence when there is no projection (the target has
+ * passed, or the rule adds nothing), or when the projected count is 0 too
+ * (the zero state below says what is closest instead of "that could be 0").
+ * `audience` "parent" says "your player's expected path".
  */
 export function fitReportHeadline(
   report: Pick<FitReport, "todayInRange" | "recruitingInRange" | "utr">,
@@ -134,16 +114,13 @@ export function fitReportHeadline(
   const today =
     n === 0 ? "Today, no program is in range." : `Today, ${plural(n, "program", "programs")} ${n === 1 ? "is" : "are"} in range.`;
   if (!headlineProjects(report)) return today;
-  const pace = report.utr.planningPacePerYear as number;
-  const perYear = formatPacePerYear(pace, { signed: false }).replace(/ a year$/, "");
-  const who = audience === "parent" ? "your player gains" : "you gain";
-  return `${today} If ${who} about ${perYear} UTR a year (${headlinePaceSource(report.utr, audience)}), that could be ${m} by ${projectionTargetLabel(report.utr.year)}.`;
+  const whose = audience === "parent" ? "your player's" : "your";
+  return `${today} On ${whose} expected path, that could be ${m} by ${projectionTargetLabel(report.utr.year)}.`;
 }
 
 /** Whether fitReportHeadline adds its "that could be {m} by summer …" half. */
 function headlineProjects(report: Pick<FitReport, "recruitingInRange" | "utr">): boolean {
-  const pace = report.utr.planningPacePerYear;
-  return report.utr.isProjected && pace != null && pace > 0 && report.recruitingInRange > 0;
+  return report.utr.isProjected && report.recruitingInRange > 0;
 }
 
 /**
@@ -235,41 +212,34 @@ function teamLineRelation(
 // rating printed next to a team line now carries its basis, in one
 // vocabulary, from here:
 //   - "today"                        — the rating the player logged
-//   - "by summer 2027, estimate"     — the fit report's projection
-//   - "by summer 2027, your plan"    — the Plan UTR the player set
-//     (2026-11-27; it replaced the "what if" slider's "what-if" basis)
+//   - "by summer 2027, expected"     — the fit report's projection (THE
+//                                      public rule; the Plan UTR judges no
+//                                      main label since 2026-12-12)
 // The year is always the report's own (report.utr.year) — never a
 // hardcoded one.
 // ---------------------------------------------------------------------
 
-export type RatingBasis =
-  | { kind: "today" }
-  | { kind: "estimate"; year: number }
-  /** The Plan UTR the player set, for the summer before senior year. */
-  | { kind: "plan"; year: number };
+export type RatingBasis = { kind: "today" } | { kind: "estimate"; year: number };
 
-/** The basis of a fit report's rating: the player's plan when the report
- *  was judged on it (utr.source "plan"), the estimate when it is
+/** The basis of a fit report's rating: the expected number when it is
  *  projected, today's rating otherwise. */
-export function basisOfReportUtr(utr: Pick<RecruitingTimeUtr, "isProjected" | "year" | "source">): RatingBasis {
-  if (utr.source === "plan") return { kind: "plan", year: utr.year };
+export function basisOfReportUtr(utr: Pick<RecruitingTimeUtr, "isProjected" | "year">): RatingBasis {
   return utr.isProjected ? { kind: "estimate", year: utr.year } : { kind: "today" };
 }
 
-/** "today" · "by summer 2027, estimate" · "by summer 2027, your plan". */
+/** "today" · "by summer 2027, expected". */
 export function ratingBasisLabel(basis: RatingBasis): string {
   if (basis.kind === "today") return "today";
-  if (basis.kind === "estimate") return `by ${projectionTargetLabel(basis.year)}, estimate`;
-  return `by ${projectionTargetLabel(basis.year)}, your plan`;
+  return `by ${projectionTargetLabel(basis.year)}, expected`;
 }
 
-/** A rating printed the way its basis is: a logged rating or a plan at two
- *  decimals, an estimate at one (lib/utils.ts, C10). */
+/** A rating printed the way its basis is: a logged rating at two decimals,
+ *  an expected number at one (lib/utils.ts, C10). */
 function formatRatingForBasis(value: number, basis: RatingBasis): string {
   return basis.kind === "estimate" ? formatUtrEstimate(value) : formatPlayerUtr(value);
 }
 
-/** "You 8.20 today" · "Bailey 8.7 by summer 2027, estimate". Null without a
+/** "You 8.20 today" · "Bailey 8.7 by summer 2027, expected". Null without a
  *  real rating — the caller shows "Not tracked" or its own prompt. */
 export function ratingWithBasis(value: number | null | undefined, basis: RatingBasis, who = "You"): string | null {
   if (!hasRealUtr(value)) return null;
@@ -305,7 +275,7 @@ export function teamGapSentence(
 // another — and a source regex was all that held it. Nine mutations of that
 // wiring survived, the original A1 bug among them. Every screen now asks
 // these pure functions, and lib/final-check-a.test.ts tests them with the
-// plan / estimate / today / sentinel cases.
+// expected / today / sentinel cases.
 // ---------------------------------------------------------------------
 
 /** The rating the labels on a screen were judged on, and which one it is. */
@@ -316,12 +286,11 @@ export interface JudgingRating {
 
 /**
  * THE judging rating for a fit screen: the fit report's value, labelled
- * with its basis — the player's plan, the estimate, or today. The report
- * says which itself (utr.source), so no screen assembles the label. Null
- * without a report or a real rating.
+ * with its basis — the expected number, or today. Null without a report or
+ * a real rating.
  */
 export function judgingRatingFor(input: {
-  report: { utr: Pick<RecruitingTimeUtr, "value" | "isProjected" | "year" | "source"> } | null | undefined;
+  report: { utr: Pick<RecruitingTimeUtr, "value" | "isProjected" | "year"> } | null | undefined;
 }): JudgingRating | null {
   const utr = input.report?.utr;
   if (!utr || !hasRealUtr(utr.value)) return null;
@@ -336,8 +305,7 @@ export function todayRatingFor(currentUtr: number | null | undefined): number | 
 /**
  * The line under the fit sentence on /schools' expanded row and on the
  * school page (its "UTR" row): today's gap,
- * when the label was judged on a different rating (the plan or the
- * estimate) — "You 8.20 today: 1.77 below the team average of 9.97". The
+ * when the label was judged on a different rating (the expected number) — "You 8.20 today: 1.77 below the team average of 9.97". The
  * judging rating's own gap is the fit sentence above it
  * (fitComparisonSentence), so it is not repeated here. Empty when the label
  * was judged on today's rating.
@@ -385,7 +353,7 @@ export function schoolsListTeamLine(school: Pick<SchoolLite, "avgRosterUTR" | "u
   return mean != null ? `Team avg ${formatTeamAverage(mean)}` : `Team ${formatTeamUtr(school.avgRosterUTR)}`;
 }
 
-/** "You 8.7 by summer 2027, estimate · team 9.xx–11.xx · average 10.34" —
+/** "You 8.7 by summer 2027, expected · team 9.xx–11.xx · average 10.34" —
  *  a range bar's caption. */
 export function rangeCaption(
   judging: JudgingRating,
@@ -397,7 +365,7 @@ export function rangeCaption(
   return `${ratingWithBasis(judging.utr, judging.basis, who)} · team ${formatTeamUtrRange(range.min, range.max)}${avg}`;
 }
 
-/** "your 8.5 by summer 2027, estimate" — the rating /plan's Closest schools
+/** "your 8.5 by summer 2027, expected" — the rating /plan's Closest schools
  *  measures from, mid-sentence. Null without one. */
 export function closestSchoolsMeasuredFrom(judging: JudgingRating | null): string | null {
   if (!judging) return null;
@@ -440,13 +408,12 @@ export function rangeBarYouLine(input: {
 // (SCHOOL_FIT_BAND_LABEL), so they never differ. Never the word "band".
 // ---------------------------------------------------------------------
 
-/** "Your plan UTR (11.50 by summer 2027)" · "Your estimated UTR (9.40 by
- *  summer 2027)" · "Your UTR (9.40)" — and "Avery's …" for a parent. */
+/** "Your expected UTR (9.4 by summer 2027)" · "Your UTR (9.40)" — and
+ *  "Avery's …" for a parent. */
 function judgingSubject(judging: JudgingRating, who = "You"): string {
   const whose = who === "You" ? "Your" : `${who}'s`;
   const value = formatRatingForBasis(judging.utr, judging.basis);
-  if (judging.basis.kind === "plan") return `${whose} plan UTR (${value} by ${projectionTargetLabel(judging.basis.year)})`;
-  if (judging.basis.kind === "estimate") return `${whose} estimated UTR (${value} by ${projectionTargetLabel(judging.basis.year)})`;
+  if (judging.basis.kind === "estimate") return `${whose} expected UTR (${value} by ${projectionTargetLabel(judging.basis.year)})`;
   return `${whose} UTR (${value})`;
 }
 
@@ -457,7 +424,7 @@ export function fitLabelText(band: "likely" | "target" | "reach" | "out-of-range
 }
 
 /**
- * "Your plan UTR (9.50 by summer 2027) is 0.47 below the team average of
+ * "Your expected UTR (9.5 by summer 2027) is 0.47 below the team average of
  * 9.97. Good match."
  *
  * Null without a judging rating or a label (no rating logged): the caller

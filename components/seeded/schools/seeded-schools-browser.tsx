@@ -39,10 +39,9 @@ import { SchoolsFiltersPanel, maxRankForAcademic, type AcademicChoice } from "@/
 import { FIT_BAND_LABEL, FIT_BAND_ORDER, FIT_BAND_TONE, FitBandIcon, FitBadge, type FitBand } from "@/components/seeded/ui/fit-badge";
 import type { DataChipStatus } from "@/components/seeded/ui/data-chip";
 import { DataNote } from "@/components/seeded/ui/data-note";
-import { PARENT_FIT_BASIS_LINE } from "@/lib/parent-fit-basis";
 import { SchoolsFitForm } from "@/components/seeded/schools/schools-fit-form";
 import { PROJECTION_LABEL, type ProjectionCaps } from "@/lib/projection-rule";
-import { buildDiagnosticFitReport, isUsableUtr } from "@/lib/fit";
+import { buildDiagnosticFitReport, goalLabelLine, isUsableUtr } from "@/lib/fit";
 import { PILL_COLUMN_PX, PILL_COLUMN_WIDTH, Pill } from "@/components/seeded/ui/pill";
 import { EmptyCell, Num, NUM_CLASS, NumText } from "@/components/seeded/ui/num";
 import { RangeBar } from "@/components/seeded/ui/range-bar";
@@ -182,10 +181,11 @@ export function SeededSchoolsBrowser({
   const { isStarred, toggleStar, toast, dismissToast, canStar, addManyToTargets } = useStarSchools();
 
   // "Set your plan UTR" (2026-11-27) replaced the "what if my UTR is ___
-  // by June {year}?" slider: the ONE stored number every fit screen judges
-  // on (lib/hooks/use-plan-utr.ts). useFitReport reads it itself, so this
-  // page only shows the control; the report below is already judged on it.
-  // usePlanGoal: the saved plan, and the estimate the control offers.
+  // by June {year}?" slider. Since 2026-12-12 the main label is judged on
+  // the expected UTR (lib/projection-rule.ts) and the plan is the player's
+  // own goal: where it gives a different label, the expanded row says so on
+  // a second, smaller line (goalLabelLine). useFitReport reads it itself.
+  // usePlanGoal: the saved plan, and the expected UTR the control offers.
   const planGoal = usePlanGoal(player);
   const effectiveUtr = player.currentUTR;
 
@@ -307,8 +307,8 @@ export function SeededSchoolsBrowser({
         }
       : player,
     schools: ranked,
-    // A parent's view must read the CHILD's logged history (the pace the
-    // summer estimate is carried at), not their own.
+    // A parent's view is judged on the CHILD's numbers and carries no goal
+    // (the player's settings are theirs alone, RLS).
     historyUserId: playerUserId,
   });
 
@@ -336,10 +336,8 @@ export function SeededSchoolsBrowser({
   // Which rating `judgingUtr` is — printed beside every number that came
   // from it (final-check A2) — from the ONE pure helper every fit screen
   // uses (lib/fit-copy.ts judgingRatingFor; verifier M1). The report says
-  // itself whether it was judged on the plan, the estimate or today.
+  // itself whether it was judged on the expected UTR or today's.
   const judging = judgingRatingFor({ report });
-  // The pill's tooltip says the plan's rule when the plan judged fit.
-  const judgedOnPlan = report?.utr.source === "plan";
   const judgingWho = viewingAsParent ? (subjectName ?? "Player") : "You";
   // TODAY's real rating — the only number "today" may ever describe (the
   // old what-if summary printed a what-if value as "You're 8.99 today" for
@@ -707,7 +705,7 @@ export function SeededSchoolsBrowser({
           <div className="space-y-2">
             <p className="px-1 text-sm text-stone">
               {playerFacts.currentUtr != null ? (
-                <>Fit below uses the rating on {subjectName}&rsquo;s profile. {PARENT_FIT_BASIS_LINE}</>
+                <>Fit below uses {subjectName}&rsquo;s expected UTR, the same number {subjectName} sees.</>
               ) : (
                 <>
                   {missingPlayerUtrPhrase(subjectName ?? "Your player", statsLocked)}, so programs
@@ -962,8 +960,6 @@ export function SeededSchoolsBrowser({
                   ? explainSchoolFit(rowTodayUtr, s, {
                       ...explanationInput,
                       band: fit ?? undefined,
-                      // A plan-judged tier gets a plan-worded next step, no pace read.
-                      planUtr: judgedOnPlan ? judgingUtr : null,
                     })
                   : null;
               return (
@@ -1045,7 +1041,7 @@ export function SeededSchoolsBrowser({
                         </span>
                       </Link>
                     </div>
-                    {showFitCol && (fit ? <FitBadge band={fit} plan={judgedOnPlan} estimated={!s.utrRange} className={PILL_COLUMN_WIDTH} /> : <EmptyCell label="No fit" />)}
+                    {showFitCol && (fit ? <FitBadge band={fit} estimated={!s.utrRange} className={PILL_COLUMN_WIDTH} /> : <EmptyCell label="No fit" />)}
                     <RangeBar
  checked={Boolean(s.utrRange)}
                       rangeStartPct={bar.rangeStartPct}
@@ -1129,6 +1125,13 @@ export function SeededSchoolsBrowser({
                           "… is 0.47 below the team average of 9.97. Good
                           match." (Niran, 2026-11-30). */}
                       <p>{fitComparisonSentence(judging, s, fit, judgingWho) ?? explanation.summary}</p>
+                      {/* The player's own goal, when it gives a different
+                          label: a second, smaller line (2026-12-12). */}
+                      {goalLabelLine(report, s.slug) && (
+                        <p className="mt-1 text-xs text-stone">
+                          <NumText text={goalLabelLine(report, s.slug) ?? ""} />
+                        </p>
+                      )}
                       {/* A Good match below every reliable player on the
                           roster says so; the label stays (2026-11-30). */}
                       {fit === "target" && expandedBelowRoster && (
@@ -1185,15 +1188,14 @@ export function SeededSchoolsBrowser({
             page title: it arrives when the fit report does, and up there it
             pushed the search box, what-if panel, chips and filters down
             ~100px (CLS 0.13 at 375 for a signed-in player). Below the table
-            it moves nothing on screen. The plan UTR control at the top
-            already names the plan and its date. */}
+            it moves nothing on screen. */}
         {publicMode && publicFit ? (
           <DataNote className="mt-3">
             {publicFit.projection.isEstimate ? `Fit uses your UTR ${PROJECTION_LABEL}: ` : "Fit uses your UTR today: "}
             <span className="tabular-nums">{publicFit.projection.display}</span>. {publicFit.projection.note}{" "}
             {teamRangeNote(visible, { rowsMarked: true })}
           </DataNote>
-        ) : report?.utr.isProjected || report?.utr.source === "plan" ? (
+        ) : report?.utr.isProjected || report?.utr.targetPassed ? (
           <ProjectionNote
             utr={report.utr}
             who={viewingAsParent ? subjectName : null}
@@ -1248,7 +1250,7 @@ export function SeededSchoolsBrowser({
               <div key={s.id} className="rounded-xl border border-line p-4">
                 <div className="flex items-center justify-between gap-2">
                   <p className="font-semibold text-ink">{s.shortName}</p>
-                  {fit ? <FitBadge band={fit} plan={judgedOnPlan} estimated={!s.utrRange} /> : null}
+                  {fit ? <FitBadge band={fit} estimated={!s.utrRange} /> : null}
                 </div>
                 <p className="mt-1 text-xs text-stone-light">
                   {[s.conference, s.division, placeLine(s)].filter(Boolean).join(" · ")}

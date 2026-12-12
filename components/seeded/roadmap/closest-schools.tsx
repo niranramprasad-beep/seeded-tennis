@@ -62,7 +62,7 @@ export function ClosestSchoolsCard({ results, isStarred, onToggleStar, judging }
               <span className="min-w-0 text-[13px] text-stone">
                 <NumText text={teamGapPhrase(judging.utr, school)} />
               </span>
-              <FitBadge band={band} plan={judging.basis.kind === "plan"} estimated={!school.utrRange} className={PILL_COLUMN_WIDTH} />
+              <FitBadge band={band} estimated={!school.utrRange} className={PILL_COLUMN_WIDTH} />
             </div>
           </li>
         ))}

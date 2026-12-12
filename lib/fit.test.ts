@@ -1,36 +1,21 @@
 import { describe, expect, it } from "vitest";
-import {
-  buildFitReport,
-  compareSchoolBands,
-  countBands,
-  projectUtrAtRecruiting,
-  projectedUtrOn,
-  projectionReachDate,
-  projectionTargetDate,
-  yearsUntilRecruiting,
-} from "./fit";
-import { UTR_GROWTH_PER_YEAR } from "./config/growth";
-import { REALISTIC_UTR_CEILING } from "./config/recruiting";
+import { buildFitReport, countBands, expectedPath, projectionPath, projectionTargetDate, recruitingTimeUtr } from "./fit";
+import { projectUtr, projectionYearlyGain, yearsToProjectionTarget } from "./projection-rule";
 import type { SchoolLite } from "./types";
 
-// TASK 3. Every case the brief names, plus the two that decide whether this
-// is honest: a junior gets no invented growth, and a missing UTR produces
-// nothing at all rather than a default.
+// The fit engine's projection is THE public rule (lib/projection-rule.ts)
+// since 2026-12-12: recruitingTimeUtr is projectUtr, mapped. These pin the
+// cases the old suite named — a senior gets no growth, a missing UTR
+// produces nothing, the target is the summer before senior year — against
+// that rule.
 //
 // All dates are injected. A test whose answer depends on the day it runs is
 // a test that will fail on some future morning for no reason.
-
-// Grades at the pinned date, read from getCurrentGrade rather than assumed —
-// the first draft of this file guessed and was a year out on every case:
 //
-//   class of 2027 -> grade 12 (senior)
-//   class of 2028 -> grade 11 (JUNIOR — being recruited right now)
-//   class of 2029 -> grade 10
-//   class of 2030 -> grade 9
+// Grades at the pinned date:
+//   class of 2027 -> grade 12 (senior)    class of 2028 -> grade 11 (junior)
+//   class of 2029 -> grade 10             class of 2030 -> grade 9
 //   class of 2031 -> grade 8
-//
-// So the brief's "Class of 2028, UTR 6" case and its "a current junior" case
-// are the same player, which is worth knowing rather than papering over.
 const NOW = new Date("2026-11-14T12:00:00");
 
 // Unchecked teams: `avgRosterUTR` is the estimate the school's row shows, and
@@ -56,284 +41,152 @@ function school(over: Partial<SchoolLite> & { slug: string }): SchoolLite {
   };
 }
 
-const project = (currentUtr: number | null, graduationYear: number, gender: "male" | "female" = "female") =>
-  projectUtrAtRecruiting({ currentUtr, graduationYear, gender, now: NOW });
+const project = (currentUtr: number | null, graduationYear: number, gender: "male" | "female" = "female", cap: number | null = null) =>
+  recruitingTimeUtr({ currentUtr, graduationYear, gender, cap, now: NOW });
+const publicRule = (currentUtr: number, graduationYear: number, gender: "male" | "female" = "female", cap: number | null = null) =>
+  projectUtr({ currentUtr, graduationYear, gender, cap, today: NOW })!;
 
-// The target is June 1 of the summer before senior year (2026-11-16
-// decision: the homepage already promised "by the summer before senior
-// year"; the projection used to stop at junior year). From NOW that is:
-//   2031 -> June 2030 (~3.55 yr)  2030 -> June 2029 (~2.55)
-//   2029 -> June 2028 (~1.55)     2028 -> June 2027 (~0.55, a junior)
-//   2027 -> June 2026 (passed: 0) 2026 -> passed: 0
-const Y = (target: string) => (new Date(target).getTime() - NOW.getTime()) / (365.25 * 24 * 3600 * 1000);
+describe("the target is August 1 of the summer before senior year", () => {
+  it("projectionTargetDate is August 1 of graduation year − 1", () => {
+    for (const y of [2027, 2028, 2029, 2030, 2031]) {
+      const d = projectionTargetDate(y);
+      expect([d.getFullYear(), d.getMonth(), d.getDate()], String(y)).toEqual([y - 1, 7, 1]);
+    }
+  });
 
-describe("how far away the summer before senior year is", () => {
-  it("counts fractional years to June 1 of that summer and never goes negative", () => {
-    expect(yearsUntilRecruiting(2031, NOW)).toBeCloseTo(Y("2030-06-01T00:00:00"), 6);
-    expect(yearsUntilRecruiting(2030, NOW)).toBeCloseTo(Y("2029-06-01T00:00:00"), 6);
-    expect(yearsUntilRecruiting(2029, NOW)).toBeCloseTo(Y("2028-06-01T00:00:00"), 6);
-    expect(yearsUntilRecruiting(2028, NOW)).toBeCloseTo(Y("2027-06-01T00:00:00"), 6); // a junior still has months
-    expect(yearsUntilRecruiting(2028, NOW)).toBeGreaterThan(0.5);
-    expect(yearsUntilRecruiting(2027, NOW)).toBe(0); // that summer has passed
-    expect(yearsUntilRecruiting(2026, NOW)).toBe(0); // graduated
+  it("a junior still has the coming summer; a senior has none", () => {
+    expect(yearsToProjectionTarget(2028, NOW)).toBeGreaterThan(0.5);
+    expect(yearsToProjectionTarget(2027, NOW)).toBe(0);
+    expect(yearsToProjectionTarget(2026, NOW)).toBe(0);
   });
 });
 
-describe("Class of 2031, UTR 9 — the case that read as 'all reaches'", () => {
-  const p = project(9, 2031)!;
-
-  it("projects to the summer before senior year (June 2030)", () => {
-    expect(p.yearsOfGrowth).toBeCloseTo(Y("2030-06-01T00:00:00"), 6);
-    expect(p.isAtOrPastRecruiting).toBe(false);
-    expect(p.recruitingYear).toBe(2030);
+describe("recruitingTimeUtr is the public rule, number for number", () => {
+  it.each([
+    [6, 2029, "male"],
+    [9.4, 2028, "male"],
+    [9.4, 2028, "female"],
+    [6, 2029, "female"],
+    [9, 2031, "female"],
+    [11, 2027, "female"],
+  ] as const)("%s, class of %s, %s", (utr, grad, gender) => {
+    const app = project(utr, grad, gender)!;
+    const pub = publicRule(utr, grad, gender);
+    expect(app.value).toBe(pub.shown);
+    expect(app.isProjected).toBe(pub.isProjected);
+    expect(app.targetPassed).toBe(pub.targetPassed);
+    expect(app.year).toBe(grad - 1);
   });
 
-  it("uses the stated assumptions and nothing else", () => {
-    const yrs = Y("2030-06-01T00:00:00");
-    const r = (v: number) => Math.round(v * 10) / 10;
-    expect(p.slow).toBe(r(9 + UTR_GROWTH_PER_YEAR.slow * yrs)); // ~10.8
-    expect(p.normal).toBe(r(Math.min(REALISTIC_UTR_CEILING.female, 9 + UTR_GROWTH_PER_YEAR.normal * yrs))); // 12.5 (ceiling)
-    // 9 + 1.5*3 = 13.5, above the 12.5 female ceiling.
-    expect(p.fast).toBe(REALISTIC_UTR_CEILING.female);
-  });
-
-  it("no longer shows every program as a reach", () => {
-    // The brief's acceptance criterion, as a number rather than a feeling.
-    const catalog = [
-      school({ slug: "a", avgRosterUTR: 10.5 }),
-      school({ slug: "b", avgRosterUTR: 11.5 }),
-      school({ slug: "c", avgRosterUTR: 12.2 }),
-      school({ slug: "d", avgRosterUTR: 9.0 }),
-    ];
-    const today = countBands(catalog, 9);
-    const atRecruiting = countBands(catalog, p.normal);
-
-    // Today: one Safe bet (9.0, level with the rating), one Stretch (10.5,
-    // exactly 1.5 above it) and two Long shots.
-    expect(today).toEqual({ likely: 1, target: 0, reach: 1, outOfRange: 2 });
-    expect(today.likely + today.target).toBe(1);
-    // By the summer before senior year every one of them is in play.
-    expect(atRecruiting.likely + atRecruiting.target).toBe(4);
-    expect(atRecruiting.reach + atRecruiting.outOfRange).toBe(0);
-  });
-
-  it("reports when the ceiling capped it instead of silently rounding", () => {
-    expect(p.cappedByCeiling).toBe(true);
-    expect(p.fast).toBeLessThanOrEqual(REALISTIC_UTR_CEILING.female);
+  it("the same cap gives the same number", () => {
+    expect(project(9, 2031, "female", 10)!.value).toBe(publicRule(9, 2031, "female", 10).shown);
+    expect(project(9, 2031, "female", 10)!.cappedByCeiling).toBe(true);
   });
 });
 
 describe("Class of 2027, UTR 11 — a senior", () => {
   const p = project(11, 2027)!;
 
-  it("gets no growth at all, at any pace", () => {
-    // They are being recruited now. Inventing a better player than the one
-    // coaches are looking at is the worst possible month to do it in.
-    expect(p.yearsOfGrowth).toBe(0);
-    expect(p.isAtOrPastRecruiting).toBe(true);
-    expect(p.slow).toBe(11);
-    expect(p.normal).toBe(11);
-    expect(p.fast).toBe(11);
+  it("gets no growth: coaches are deciding now, on today's rating", () => {
+    expect(p.value).toBe(11);
+    expect(p.isProjected).toBe(false);
+    expect(p.targetPassed).toBe(true);
+    expect(p.assumption).toBeNull();
   });
 
-  it("leaves every band unchanged", () => {
-    const catalog = [school({ slug: "a", avgRosterUTR: 12.5 })];
-    const rows = compareSchoolBands(catalog, 11, p);
-    expect(rows[0].today).toBe("reach"); // exactly 1.5 below the 12.5 on the row
-    expect(rows[0].today).toBe(rows[0].projected);
-    expect(rows[0].projectedSlow).toBe(rows[0].today);
-    expect(rows[0].projectedFast).toBe(rows[0].today);
-    expect(rows[0].improves).toBe(false);
+  it("leaves every band on today's rating", () => {
+    const r = buildFitReport({ currentUtr: 11, graduationYear: 2027, gender: "female", schools: [school({ slug: "a", avgRosterUTR: 12.5 })], now: NOW })!;
+    expect(r.rows[0].todayBand).toBe("reach"); // exactly 1.5 below the 12.5 on the row
+    expect(r.rows[0].recruitingBand).toBe(r.rows[0].todayBand);
+    expect(r.canToggle).toBe(false);
   });
 });
 
-describe("Class of 2028, UTR 6 — a junior at this date", () => {
-  const p = project(6, 2028)!;
-
-  it("projects only to the coming summer (June 2027), not past it", () => {
-    const yrs = Y("2027-06-01T00:00:00");
-    expect(p.isAtOrPastRecruiting).toBe(false);
-    expect(p.recruitingYear).toBe(2027);
-    expect(p.yearsOfGrowth).toBeCloseTo(yrs, 6);
-    expect(p.normal).toBe(Math.round((6 + UTR_GROWTH_PER_YEAR.normal * yrs) * 10) / 10); // 6.5
-  });
-
-  it("does not pretend a 5-point gap closes", () => {
-    const far = school({ slug: "far", avgRosterUTR: 11 });
-    const rows = compareSchoolBands([far], 6, p);
-    expect(rows[0].projected).not.toBe("likely");
-    expect(rows[0].projected).not.toBe("target");
-    // 6.5 by June against 11.0: 4.5 below, a Long shot at every pace.
-    expect(rows[0]).toMatchObject({ today: "out-of-range", projected: "out-of-range", projectedFast: "out-of-range", improves: false });
+describe("Class of 2031, UTR 9 — the case that read as 'all reaches'", () => {
+  it("no longer shows every program as a reach", () => {
+    const p = project(9, 2031)!;
+    expect(p.isProjected).toBe(true);
+    const catalog = [
+      school({ slug: "a", avgRosterUTR: 10.5 }),
+      school({ slug: "b", avgRosterUTR: 11.5 }),
+      school({ slug: "d", avgRosterUTR: 9.0 }),
+    ];
+    const today = countBands(catalog, 9);
+    const atRecruiting = countBands(catalog, p.value);
+    expect(today.likely + today.target).toBe(1);
+    expect(atRecruiting.likely + atRecruiting.target).toBeGreaterThan(today.likely + today.target);
   });
 });
 
-describe("Class of 2029, UTR 6 — a sophomore", () => {
-  const p = project(6, 2029)!;
-
-  it("projects about a year and a half, to June 2028, at each pace", () => {
-    const yrs = Y("2028-06-01T00:00:00");
-    const r = (v: number) => Math.round(v * 10) / 10;
-    expect(p.yearsOfGrowth).toBeCloseTo(yrs, 6);
-    expect(p.slow).toBe(r(6 + UTR_GROWTH_PER_YEAR.slow * yrs)); // 6.8
-    expect(p.normal).toBe(r(6 + UTR_GROWTH_PER_YEAR.normal * yrs)); // 7.5
-    expect(p.fast).toBe(r(6 + UTR_GROWTH_PER_YEAR.fast * yrs)); // 8.3
-  });
-
-  it("does not pretend one year closes a five-point gap", () => {
-    const far = school({ slug: "far", avgRosterUTR: 11 });
-    const rows = compareSchoolBands([far], 6, p);
-    expect(rows[0].projected).not.toBe("likely");
-    expect(rows[0].projected).not.toBe("target");
-    // 7.5 by June 2028 against 11.0: 3.5 below, still a Long shot.
-    expect(rows[0]).toMatchObject({ today: "out-of-range", projected: "out-of-range", improves: false });
-  });
-});
-
-describe("the summer before senior year", () => {
-  it("gets no growth once that summer has begun", () => {
-    // Class of 2029: about a year and a half of growth at NOW, and none on
-    // or after June 1 2028 — the transition worth pinning.
-    expect(project(8.4, 2029)!.yearsOfGrowth).toBeGreaterThan(1.5);
-    const juniorNow = new Date("2028-06-02T12:00:00");
-    const p = projectUtrAtRecruiting({
-      currentUtr: 8.4,
-      graduationYear: 2029,
-      gender: "female",
-      now: juniorNow,
-    })!;
-    expect(p.yearsOfGrowth).toBe(0);
-    expect(p.isAtOrPastRecruiting).toBe(true);
-    expect(p.normal).toBe(8.4);
+describe("Class of 2029, UTR 6 — a five-point gap does not close", () => {
+  it("is a Long shot today and at the expected number", () => {
+    const r = buildFitReport({ currentUtr: 6, graduationYear: 2029, gender: "female", schools: [school({ slug: "far", avgRosterUTR: 11 })], now: NOW })!;
+    expect(r.rows[0]).toMatchObject({ todayBand: "out-of-range", recruitingBand: "out-of-range" });
   });
 });
 
 describe("missing or impossible UTR", () => {
   it("returns null rather than a default", () => {
-    // A caller that forgets to handle this should break loudly. There is no
-    // honest projection from a number we do not have.
     expect(project(null, 2030)).toBeNull();
-    expect(projectUtrAtRecruiting({ currentUtr: undefined, graduationYear: 2030, gender: "male" })).toBeNull();
+    expect(recruitingTimeUtr({ currentUtr: undefined, graduationYear: 2030, gender: "male", cap: null })).toBeNull();
     expect(project(0, 2030)).toBeNull();
     expect(project(Number.NaN, 2030)).toBeNull();
-  });
-
-  it("leaves bands on today's rating when there is no projection", () => {
-    const catalog = [school({ slug: "a", avgRosterUTR: 10 })];
-    const rows = compareSchoolBands(catalog, 9.5, null);
-    expect(rows[0].today).toBe("target"); // exactly 0.5 below the 10.0 on the row
-    expect(rows[0].projected).toBe(rows[0].today);
-    expect(rows[0].improves).toBe(false);
+    expect(buildFitReport({ currentUtr: null, graduationYear: 2030, gender: "male", schools: [], now: NOW })).toBeNull();
   });
 });
 
-describe("out-of-range UTR", () => {
-  it("never projects past the per-gender realistic ceiling", () => {
-    const male = project(13.8, 2031, "male")!;
-    expect(male.fast).toBeLessThanOrEqual(REALISTIC_UTR_CEILING.male);
-    expect(male.normal).toBeLessThanOrEqual(REALISTIC_UTR_CEILING.male);
-    expect(male.slow).toBeLessThanOrEqual(REALISTIC_UTR_CEILING.male);
-  });
-
-  it("caps a rating already above the ceiling instead of climbing further", () => {
-    const p = project(16.4, 2031, "female")!;
-    expect(p.fast).toBe(REALISTIC_UTR_CEILING.female);
-    expect(p.slow).toBe(REALISTIC_UTR_CEILING.female);
-  });
-});
-
-describe("the comparison a school row renders", () => {
-  it("marks the schools the trajectory actually moves", () => {
-    const p = project(8, 2031)!; // ~3.55 yr at normal pace -> 11.5
-    const catalog = [
-      school({ slug: "moves", avgRosterUTR: 11 }),
-      school({ slug: "already", avgRosterUTR: 7 }),
-    ];
-    const rows = compareSchoolBands(catalog, 8, p);
-    // 3.0 below the 11.0 on the row today; at or above it at 11.5.
-    expect(rows.find((r) => r.slug === "moves")).toMatchObject({ today: "out-of-range", projected: "likely", improves: true });
-    // Already "likely" today — a projection cannot improve on it.
-    expect(rows.find((r) => r.slug === "already")!.improves).toBe(false);
-  });
-
-  it("exposes slow and fast for the expanded row", () => {
-    const p = project(7, 2030)!;
-    const rows = compareSchoolBands([school({ slug: "a", avgRosterUTR: 10 })], 7, p);
-    expect(rows[0]).toHaveProperty("projectedSlow");
-    expect(rows[0]).toHaveProperty("projectedFast");
+describe("never below today, never past the cap", () => {
+  it("holds for any rating, class year, gender and cap", () => {
+    for (const gender of ["male", "female"] as const)
+      for (const grad of [2026, 2027, 2028, 2029, 2030, 2031])
+        for (const utr of [1, 3.3, 6, 8.75, 10, 12.4, 14, 16.5])
+          for (const cap of [null, 5, 11, 16]) {
+            const p = project(utr, grad, gender, cap)!;
+            const tag = `${gender} ${grad} ${utr} cap ${cap}`;
+            expect(p.value, tag).toBeGreaterThanOrEqual(utr);
+            if (cap != null) expect(p.value, tag).toBeLessThanOrEqual(Math.max(cap, utr));
+          }
   });
 });
 
 describe("the numbers are deterministic", () => {
   it("gives the same answer for the same inputs, every time", () => {
-    const a = project(9.25, 2030);
-    const b = project(9.25, 2030);
-    expect(a).toEqual(b);
+    expect(project(9.25, 2030)).toEqual(project(9.25, 2030));
   });
 
-  it("rounds to one decimal, not two", () => {
-    // UTR publishes two. A projection carrying two implies a precision the
-    // assumption does not have.
+  it("a projection prints to one decimal, not two", () => {
     const p = project(7.33, 2030)!;
-    for (const v of [p.slow, p.normal, p.fast]) {
-      expect(Math.round(v * 10) / 10).toBe(v);
-    }
+    expect(p.isProjected).toBe(true);
+    expect(Math.round(p.value * 10) / 10).toBe(p.value);
   });
 });
 
 describe("one rating on one date gets one band (verifier H1, 2026-11-16)", () => {
-  // Team numbers spread from below to far above the projected rating (11.5).
-  // Each team's floor sits 1.2 under its number; no label reads it.
+  // Team numbers spread from below to far above the expected rating. Each
+  // team's floor sits 1.2 under its number; no label reads it.
   const schools = [9, 10, 11, 11.5, 11.6, 12, 12.1, 12.5, 13, 13.1, 13.5, 14, 15].map((number, i) =>
     school({ slug: `s${i}`, avgRosterUTR: number, minCompetitiveUTR: number - 1.2 })
   );
-  // A logged trend of about 0.8/yr: slower than the 1.0/yr assumption.
-  const history = [
-    { date: new Date("2025-11-14T12:00:00"), utr: 7.9 },
-    { date: new Date("2026-05-14T12:00:00"), utr: 8.3 },
-    { date: new Date("2026-11-14T12:00:00"), utr: 8.7 },
-  ];
-  const base = {
-    currentUtr: 8.7,
-    graduationYear: 2031,
-    gender: "male" as const,
-    schools,
-    projectionInput: { utrHistory: history, graduationYear: 2031, gender: "male" as const, now: NOW },
-    now: NOW,
-  };
+  const base = { currentUtr: 8.7, graduationYear: 2031, gender: "male" as const, schools, now: NOW };
 
-  it("the default projected view and the what-if at the same rating agree school by school", () => {
+  it("a goal equal to the expected number gives the same label on every row", () => {
     const projected = buildFitReport({ ...base, view: "recruiting" })!;
     expect(projected.utr.isProjected).toBe(true);
-    // Since 2026-11-18 the Nov 14 2025 entry (12 months) sets the summer
-    // estimate itself — the player's own ~0.8/yr, not typical growth — and
-    // the two views must still agree at that number.
-    expect(projected.utr.source).toBe("logged-pace");
-    const chosen = buildFitReport({ ...base, planUtr: projected.utr.value })!;
-    // The same rating against the same team numbers, by the same rule (a
-    // Plan UTR since 2026-11-29, the estimate since D2, 2026-11-30): one
-    // band, all four tiers.
-    for (const s of schools) {
-      expect(chosen.bandBySlug.get(s.slug), s.slug).toBe(projected.bandBySlug.get(s.slug));
-    }
-    expect(new Set(projected.bandBySlug.values()).size).toBe(4);
+    const withGoal = buildFitReport({ ...base, goalUtr: projected.utr.value })!;
+    for (const r of withGoal.rows) expect(r.goalBand, r.slug).toBe(r.recruitingBand);
+    // The goal never replaces the main label.
+    for (const s of schools) expect(withGoal.bandBySlug.get(s.slug), s.slug).toBe(projected.bandBySlug.get(s.slug));
   });
 
-  it("does not grow the rating past the summer before senior year to manufacture Stretches", () => {
+  it("every label is the expected number's gap to the row's team number", () => {
     const projected = buildFitReport({ ...base, view: "recruiting" })!;
-    // Below a team's number, only the estimate's own gap to it counts: up to
-    // 0.5 is a Good match, up to 1.5 a Stretch, more a Long shot (Niran,
-    // 2026-11-30; it was 1.0 below the floor). No further growth enters.
     const v = projected.utr.value;
-    expect(v).toBe(11.5);
     const hundredths = (x: number) => Math.round(x * 100);
     for (const s of schools) {
       const gap = hundredths(s.avgRosterUTR) - hundredths(v);
       const expected = gap <= 0 ? "likely" : gap <= 50 ? "target" : gap <= 150 ? "reach" : "out-of-range";
       expect(projected.bandBySlug.get(s.slug), `${s.slug} (${s.avgRosterUTR})`).toBe(expected);
     }
-    // 11.5 and under; 11.6 and 12; 12.1, 12.5 and 13; 13.1 and over.
-    expect(projected.counts).toEqual({ likely: 4, target: 2, reach: 3, outOfRange: 4 });
   });
 
   it("no floor moves a label: the same teams with every floor moved give the same report rows", () => {
@@ -345,43 +198,41 @@ describe("one rating on one date gets one band (verifier H1, 2026-11-16)", () =>
   });
 });
 
-describe("projectedUtrOn / projectionReachDate (the parent chart's line and caption)", () => {
-  // Class of 2029 seen on 2026-11-15: the summer before senior year is
-  // June 1 2028, about 1.54 years away.
-  const NOW = new Date(2026, 10, 15, 12);
-  const base = { currentUtr: 8, graduationYear: 2029, gender: "male" as const, now: NOW };
+describe("expectedPath / projectionPath (the roadmap's checkpoints and the charts' line)", () => {
+  // Class of 2029 seen on 2026-11-15: checkpoints Aug 1 2027 and Aug 1 2028.
+  const NOW2 = new Date(2026, 10, 15, 12);
+  const base = { currentUtr: 8, graduationYear: 2029, gender: "male" as const, cap: null, now: NOW2 };
 
-  it("starts at today's rating and ends where projectUtrAtRecruiting ends", () => {
-    expect(projectedUtrOn(base, NOW)).toBe(8);
-    const end = projectedUtrOn(base, projectionTargetDate(2029))!;
-    const official = projectUtrAtRecruiting(base)!;
-    // unrounded here; the official number is rounded to one decimal
-    expect(Math.abs(end - official.normal)).toBeLessThan(0.05);
-    expect(projectedUtrOn(base, projectionTargetDate(2029), "slow")!).toBeLessThan(end);
-    expect(projectedUtrOn(base, projectionTargetDate(2029), "fast")!).toBeGreaterThan(end);
+  it("starts at today's rating and ends at the expected number, one Aug 1 at a time", () => {
+    const path = expectedPath(base);
+    expect(path[0]).toMatchObject({ value: 8, isToday: true });
+    expect(path.slice(1).map((c) => [c.date.getFullYear(), c.date.getMonth(), c.date.getDate()])).toEqual([
+      [2027, 7, 1],
+      [2028, 7, 1],
+    ]);
+    expect(path[path.length - 1].value).toBe(recruitingTimeUtr(base)!.value);
+    expect(path[path.length - 1].isFinal).toBe(true);
+    for (let i = 1; i < path.length; i++) expect(path[i].value).toBeGreaterThanOrEqual(path[i - 1].value);
   });
 
-  it("never runs past the summer before senior year, or before today", () => {
-    const end = projectedUtrOn(base, projectionTargetDate(2029))!;
-    expect(projectedUtrOn(base, new Date(2031, 0, 1))).toBe(end);
-    expect(projectedUtrOn(base, new Date(2020, 0, 1))).toBe(8);
+  it("each checkpoint is the public rule aimed at that August", () => {
+    const path = expectedPath(base);
+    const mid = projectUtr({ currentUtr: 8, graduationYear: 2028, gender: "male", cap: null, today: NOW2 })!;
+    expect(path[1].value).toBe(mid.shown);
+    // and the first full step grows at the rule's own yearly gain or less
+    expect(path[1].value - 8).toBeLessThanOrEqual(projectionYearlyGain(8, "male") + 0.05);
   });
 
-  it("is capped at the realistic ceiling and null without a rating", () => {
-    expect(projectedUtrOn({ ...base, currentUtr: 13.9 }, projectionTargetDate(2029))).toBe(REALISTIC_UTR_CEILING.male);
+  it("a senior's path is today alone, and the chart line is empty", () => {
+    const senior = { ...base, graduationYear: 2027 };
+    expect(expectedPath(senior)).toHaveLength(1);
+    expect(projectionPath(senior)).toEqual([]);
+  });
+
+  it("is empty without a rating", () => {
     for (const currentUtr of [null, undefined, 0, Number.NaN]) {
-      expect(projectedUtrOn({ ...base, currentUtr }, NOW)).toBeNull();
-      expect(projectionReachDate({ ...base, currentUtr }, 9)).toBeNull();
+      expect(expectedPath({ ...base, currentUtr })).toEqual([]);
+      expect(projectionPath({ ...base, currentUtr })).toEqual([]);
     }
-  });
-
-  it("reach date: when the typical pace crosses the line, or null when it does not by then", () => {
-    const at = projectionReachDate(base, 9)!;
-    const years = 1 / UTR_GROWTH_PER_YEAR.normal;
-    expect(Math.abs(at.getTime() - (NOW.getTime() + years * 365.25 * 86_400_000))).toBeLessThan(1000);
-    expect(at.getTime()).toBeLessThan(projectionTargetDate(2029).getTime());
-    expect(projectionReachDate(base, 10)).toBeNull();
-    expect(projectionReachDate(base, 7.5)).toBe(NOW);
-    expect(projectionReachDate({ ...base, currentUtr: 13 }, 14.5)).toBeNull();
   });
 });

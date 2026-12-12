@@ -26,9 +26,12 @@ describe("seniorSummerPhase", () => {
   it("class of 2027 -> summer 2026", () => expect(seniorSummerYear(2027)).toBe(2026));
   it.each([
     [MAY_2026, "upcoming"],
-    [new Date(2026, 5, 1, 0, 0), "underway"],
-    [JULY_2026, "underway"],
-    [new Date(2026, 6, 31, 23, 59), "underway"],
+    // Since 2026-12-12 the summer starts on the projection's target date,
+    // August 1 (the public rule's), which is also the school-year rollover:
+    // so June and July are still "upcoming" and "underway" is empty.
+    [new Date(2026, 5, 1, 0, 0), "upcoming"],
+    [JULY_2026, "upcoming"],
+    [new Date(2026, 6, 31, 23, 59), "upcoming"],
     [new Date(2026, 7, 1, 0, 0), "passed"],
     [NOV_2026, "passed"],
   ] as const)("%s -> %s", (now, phase) => expect(seniorSummerPhase(2026, now)).toBe(phase));
@@ -43,9 +46,8 @@ describe("the onboarding result heading", () => {
   it("future tense only while the summer is ahead", () => {
     const rated = (now: Date) => ({ hasRating: true, now });
     expect(seniorSummerMeasureSentence("you", 2026, rated(MAY_2026))).toBe("We'll measure you at summer 2026, the summer before senior year.");
-    expect(seniorSummerMeasureSentence("you", 2026, rated(JULY_2026))).toBe(
-      "Summer 2026, the summer before senior year, has started, so we measure you at today's rating."
-    );
+    // July 10 is before the August 1 target: still ahead.
+    expect(seniorSummerMeasureSentence("you", 2026, rated(JULY_2026))).toBe("We'll measure you at summer 2026, the summer before senior year.");
     expect(seniorSummerMeasureSentence("your player", 2026, rated(NOV_2026))).toBe(
       "Summer 2026, the summer before senior year, has passed, so we measure your player at today's rating."
     );
@@ -56,7 +58,7 @@ describe("the onboarding result heading", () => {
   });
 
   it("no rating ('I don't have a UTR yet'): never claims to measure today's rating", () => {
-    for (const now of [JULY_2026, NOV_2026]) {
+    for (const now of [new Date(2026, 7, 1, 12), NOV_2026]) {
       const s = seniorSummerMeasureSentence("you", 2026, { hasRating: false, now });
       expect(s).not.toMatch(/today's rating|measure/);
     }
@@ -106,8 +108,9 @@ describe("one tense across the report, the school page and the pace message (Nov
     } as SchoolLite;
     const nov = explainSchoolFit(8, school, { graduationYear: 2027, now: NOV_2026 });
     expect(nov.nextBand?.message).toMatch(/^The summer before senior year has passed, /);
+    // July 10: the August 1 target is still ahead, so the step names it.
     const july = explainSchoolFit(8, school, { graduationYear: 2027, now: JULY_2026 });
-    expect(july.nextBand?.message).toMatch(/^The summer before senior year has started, /);
+    expect(july.nextBand?.message).toMatch(/^Reaching est\. 10\.5 by Aug 1, 2026 /);
   });
 
   it("no screen hardcodes 'has begun' / 'already passed' for that summer any more", () => {
@@ -117,15 +120,22 @@ describe("one tense across the report, the school page and the pace message (Nov
     ]) {
       const src = codeOnly(join(ROOT, f));
       expect(src, f).not.toMatch(/summer before senior year (has begun|has already passed|\([^)]*\) has passed)/);
-      expect(src, f).toMatch(/seniorSummerVerb\(seniorSummerPhase\(/);
     }
+    // The school page names no summer tense of its own any more (its
+    // ProjectionNote says "Coaches are deciding now"); lib/school-fit.ts's
+    // step still says it through the helper.
+    expect(codeOnly(join(ROOT, "lib/school-fit.ts"))).toMatch(/seniorSummerVerb\(seniorSummerPhase\(/);
   });
 
-  it("the band logic is untouched: from June 1 the judged rating is today's in every phase", () => {
-    for (const now of [JULY_2026, NOV_2026]) {
-      const r = recruitingTimeUtr({ currentUtr: 9, graduationYear: 2027, gender: "male", now, history: [] })!;
+  it("from August 1 the judged rating is today's; before it, the expected UTR, never below today", () => {
+    for (const now of [new Date(2026, 7, 1, 0, 0), NOV_2026]) {
+      const r = recruitingTimeUtr({ currentUtr: 9, graduationYear: 2027, gender: "male", cap: null, now })!;
       expect(r.isProjected).toBe(false);
+      expect(r.targetPassed).toBe(true);
       expect(r.value).toBe(9);
     }
+    const july = recruitingTimeUtr({ currentUtr: 9, graduationYear: 2027, gender: "male", cap: null, now: JULY_2026 })!;
+    expect(july.targetPassed).toBe(false);
+    expect(july.value).toBeGreaterThanOrEqual(9);
   });
 });

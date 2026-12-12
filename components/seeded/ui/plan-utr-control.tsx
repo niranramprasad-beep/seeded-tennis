@@ -4,20 +4,22 @@ import { useState } from "react";
 import { Pencil } from "lucide-react";
 import { planGoalInputError } from "@/lib/fit";
 import { SeededButton } from "@/components/seeded/ui/button";
-import { cn, formatPlayerUtr, formatTargetUtr } from "@/lib/utils";
+import { cn, formatPlayerUtr, formatTargetUtr, formatUtrEstimate } from "@/lib/utils";
 
 /**
  * "Set your plan UTR" (2026-11-27). It replaced the unlabeled "What if my
  * UTR is ___ by June {year}?" slider on /schools and the goal editor on
- * /plan: ONE stored number (lib/hooks/use-plan-utr.ts) that every fit screen
- * judges on — Schools, Plan, Today, a school page, the tournament checker.
- * Saving it here updates all of them (one SWR key, optimistic).
+ * /plan: ONE stored number (lib/hooks/use-plan-utr.ts), the player's own
+ * goal. Since 2026-12-12 it judges no main label (that is the expected UTR,
+ * THE public rule); /plan's pace check compares it with the expected number
+ * and Schools shows its label on a second line where it differs. Saving it
+ * here updates all of them (one SWR key, optimistic).
  *
  * Nothing is saved until the player presses Save: the slider, the box, "Use
  * my estimate" and "Clear" only change the draft, so dragging never rewrites
  * the stored value. The editor is closed until "Change plan UTR" / "Set your
  * plan UTR" opens it (Niran, 2026-11-30).
- * There is no default plan: the estimate is OFFERED ("Use my estimate"),
+ * There is no default plan: the expected UTR is OFFERED ("Use my expected UTR"),
  * never applied on its own (PR D, D1).
  */
 export function PlanUtrControl({
@@ -37,7 +39,8 @@ export function PlanUtrControl({
   loaded: boolean;
   /** Today's real rating, or null. A plan must be above it (planGoalInputError). */
   currentUtr: number | null;
-  /** The fit report's planning estimate, offered as a plan. Null without one. */
+  /** The expected UTR for the summer before senior year (THE public rule),
+   * offered as a plan. Null without one. */
   estimate: number | null;
   /** The calendar year of the summer before senior year. */
   seniorSummerYear: number;
@@ -66,7 +69,7 @@ export function PlanUtrControl({
   const [saving, setSaving] = useState(false);
   const [justSaved, setJustSaved] = useState(false);
 
-  const when = `by June ${seniorSummerYear}`;
+  const when = `by August ${seniorSummerYear}`;
   const draftNum = Number(draft);
   const sliderValue = Number.isFinite(draftNum) && draft !== "" ? Math.min(maxUtr, Math.max(minUtr, draftNum)) : (currentUtr ?? minUtr);
   const unchanged = cleared
@@ -129,17 +132,17 @@ export function PlanUtrControl({
   // A plan needs a real rating to plan from (activePlanUtr ignores one
   // without), and nothing to plan for once the summer before senior year
   // has begun — fit then uses today's rating (verifier HIGH 1 and 3).
-  const datePassed = new Date() >= new Date(seniorSummerYear, 5, 1);
+  const datePassed = new Date() >= new Date(seniorSummerYear, 7, 1);
   if (currentUtr == null || datePassed) {
     return (
       <div className={cn("rounded-card border border-line bg-card p-[18px]", !loaded && "invisible", className)}>
         <p className="text-[15px] font-semibold text-ink">Set your plan UTR</p>
         <p className="mt-1 text-sm text-stone">
           {datePassed
-            ? "The summer before senior year has started, so fit uses your UTR today. There's no plan date left to aim for."
+            ? "The summer before senior year has passed, so coaches are deciding now on your UTR today. There's no goal date left to aim for."
             : "Log your UTR first. Your plan UTR is the rating you're aiming for from there."}
         </p>
-        {/* A plan saved earlier stays clearable, though it no longer judges fit. */}
+        {/* A plan saved earlier stays clearable, though it is no longer in use. */}
         {saved != null ? (
           <div className="mt-3 flex flex-wrap items-center gap-2 text-sm text-stone">
             <span>
@@ -153,7 +156,7 @@ export function PlanUtrControl({
       </div>
     );
   }
-  // A saved plan today's rating has reached no longer judges fit.
+  // A saved plan today's rating has reached is spent.
   const reached = saved != null && Math.round(saved * 100) <= Math.round(currentUtr * 100);
 
   const canOfferEstimate =
@@ -161,8 +164,8 @@ export function PlanUtrControl({
 
   const help = (
     <p id={`${id}-help`} className="mt-1 text-sm text-stone">
-      The UTR you&apos;re aiming for {when}, the summer before senior year. Your Schools, Plan, Today and
-      tournament checker screens all use it. A parent&apos;s screens use your estimate.
+      The UTR you&apos;re aiming for {when}, the summer before senior year. Fit labels use your expected UTR;
+      where your goal would give a different label, Schools shows it on a second line.
     </p>
   );
 
@@ -181,7 +184,7 @@ export function PlanUtrControl({
                   Plan UTR <span className="font-mono tabular-nums">{formatPlayerUtr(saved)}</span>
                 </span>{" "}
                 <span className={cn("font-normal text-stone", !reached && "whitespace-nowrap")}>
-                  {reached ? "· reached, so fit uses the estimate. Set a higher one." : `· ${when}`}
+                  {reached ? "· reached. Set a higher one." : `· ${when}`}
                 </span>
               </>
             ) : (
@@ -210,7 +213,7 @@ export function PlanUtrControl({
         ) : null}
         {justSaved ? (
           <p role="status" className="mt-2 text-sm text-stone">
-            Saved. Your screens now use it.
+            Saved.
           </p>
         ) : null}
       </div>
@@ -273,7 +276,7 @@ export function PlanUtrControl({
             {/* One flex child: the button's 8px gap put spaces inside the
                 brackets, "( 8.20 )" (Niran, 2026-11-29). */}
             <span>
-              Use my estimate (<span className="font-mono tabular-nums">{formatTargetUtr(estimate as number)}</span>)
+              Use my expected UTR (<span className="font-mono tabular-nums">{formatUtrEstimate(estimate as number)}</span>)
             </span>
           </SeededButton>
         )}
@@ -292,7 +295,7 @@ export function PlanUtrControl({
         )}
       </div>
       {cleared ? (
-        <p className="mt-2 text-sm text-stone">Save to remove your plan UTR. Fit will use your estimate.</p>
+        <p className="mt-2 text-sm text-stone">Save to remove your plan UTR.</p>
       ) : null}
       <div className="mt-3 flex flex-wrap items-center gap-2">
         <SeededButton onClick={submit} disabled={saving || unchanged}>

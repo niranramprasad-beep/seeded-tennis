@@ -66,15 +66,16 @@ export interface SchoolFitProjectionInput {
   now?: Date;
 }
 
-/** "Summer" = June 1, the same convention plan-trajectory-chart.tsx already
- * uses for roadmap checkpoints (`new Date(calendarYear, 5, 1)`) — kept
- * identical so a player's roadmap and their fit band never disagree about
- * what "the summer before senior year" means. Exported so the what-if
- * slider (lib/what-if-utr.ts) anchors to the exact same date instead of
- * forking a second "senior summer" calculation. */
+/** "The summer before senior year" = AUGUST 1 of the year before
+ * graduation: the public projection rule's target date
+ * (lib/projection-rule.ts projectionTargetYear; Niran, 2026-12-12). It was
+ * June 1 until then, which put the signed-in app two months away from the
+ * public site for the same player. Every date the app reads for that summer
+ * (the projection, the Plan UTR's "by" date, the roadmap's last checkpoint)
+ * comes from here, so they cannot disagree. Local midnight. */
 export function summerBeforeSeniorYear(graduationYear: number): Date {
   const year = getSummerBeforeGradeYear(graduationYear, 12);
-  return new Date(year, 5, 1);
+  return new Date(year, 7, 1);
 }
 
 /**
@@ -308,42 +309,6 @@ export function utrToPct(utr: number): number {
 // "Why this band" card, and Plan's target-schools list — all three read
 // from this one function so they can never disagree.
 
-/** Most players' realistic year-over-year UTR improvement — used only as a
- * plain-language yardstick for the "UTR/year needed" read (point 5 of the
- * redesign spec). Not a hard cap like the realistic UTR ceiling
- * (lib/config/recruiting.ts); a player can genuinely beat it. It decides no
- * label: classifySchoolFit reads only the rating and the team number. */
-export const REALISTIC_UTR_IMPROVEMENT_PER_YEAR = { min: 0.5, max: 1.5 };
-
-/**
- * THE sentence that states the planning cap, said one way on every screen
- * that compares a pace with it (A-008, 2026-11-21). It replaced "most players
- * improve 0.5–1.5 a year": Seeded has no measurement of how fast juniors
- * improve, so 1.5 is stated as what it is — our planning rule. Lives here
- * (not lib/fit.ts) because this module's next-band message says it and
- * lib/fit.ts imports this module; lib/fit.ts re-exports it, and
- * lib/honest-zero-state.test.ts pins its number to PLANNING_PACE_CAP_PER_YEAR.
- */
-export const PLANNING_RULE_SENTENCE = `We plan with at most ${REALISTIC_UTR_IMPROVEMENT_PER_YEAR.max} UTR a year. That's our planning rule, not a measured average.`;
-
-const MS_PER_YEAR = 365.25 * 24 * 60 * 60 * 1000;
-
-export type PaceRead =
-  | "faster-than-realistic"
-  | "within-realistic-range"
-  | "slower-than-realistic"
-  | "no-time-left";
-
-/** The one place a raw UTR/year rate gets classified against
- * REALISTIC_UTR_IMPROVEMENT_PER_YEAR — computeGoalPace (whole-roadmap)
- * below. No school's "what would move it" reads a pace any more (D2,
- * 2026-11-30): the label decides realism. */
-function paceReadFor(requiredPaceUtrPerYear: number): Exclude<PaceRead, "no-time-left"> {
-  if (requiredPaceUtrPerYear > REALISTIC_UTR_IMPROVEMENT_PER_YEAR.max) return "faster-than-realistic";
-  if (requiredPaceUtrPerYear < REALISTIC_UTR_IMPROVEMENT_PER_YEAR.min) return "slower-than-realistic";
-  return "within-realistic-range";
-}
-
 /** The four tier names a player reads (Niran, 2026-11-27 — they replaced
  *  Likely / Target / Reach / Out of range, and the word "band" left every
  *  screen). The one copy: the fit pill (components/seeded/ui/fit-badge.tsx)
@@ -518,21 +483,18 @@ export function labelStartsAt(
  * time: a Long shot's next label is Stretch, a Stretch's Good match, a Good
  * match's Safe bet.
  *
- * A Plan UTR keeps its own words ("A plan UTR at or above …"). Once the
- * summer before senior year has begun there is no date left to name, and
- * the sentence says so.
+ * Once the summer before senior year has begun there is no date left to
+ * name, and the sentence says so.
  */
 function computeNextBandChange(
   band: SchoolFitBand,
-  /** The rating the gap is measured from: the plan when the label was
-   *  judged on one, else today's rating. */
+  /** The rating the gap is measured from: today's rating. */
   fromUtr: number,
   school: FitTeam,
   now: Date,
   milestone: Date,
   /** Whose label — a parent reads "would make this a Good match for Avery". */
-  who: string | null,
-  onPlan: boolean
+  who: string | null
 ): NextBandChange | null {
   const targetBand = NEXT_LABEL_UP[band];
   if (targetBand == null) return null; // already a Safe bet — nothing better to move into
@@ -549,9 +511,6 @@ function computeNextBandChange(
   const byDate = localDateKey(milestone);
   const label = SCHOOL_FIT_BAND_LABEL[targetBand];
 
-  if (onPlan) {
-    return { targetBand, utrNeeded, gap, byDate, line, message: `A plan UTR at or above ${line} would make this a ${label}${who ? ` for ${who}` : ""}.` };
-  }
   if (milestone.getTime() <= now.getTime()) {
     return {
       targetBand,
@@ -636,12 +595,6 @@ export interface SchoolFitExplanationInput {
   /** The fit report's rating at the summer before senior year
    * (`report.utr`). The Pace row prints exactly this. */
   estimate?: { value: number; isProjected: boolean } | null;
-  /** The band was judged on the player's Plan UTR: "What would move it"
-   *  names the plan that would ("A plan UTR at or above …"). Like every
-   *  basis it reads no pace; a plan Long shot gets alternatives like any
-   *  Long shot (D2, 2026-11-30). The plan itself; null or absent when the
-   *  band was judged on the estimate or today. */
-  planUtr?: number | null;
 }
 
 /**
@@ -715,8 +668,7 @@ export function explainSchoolFit(
         isProjected: estimate.isProjected,
       };
 
-  const plan = input.planUtr ?? null;
-  const nextBand = computeNextBandChange(band, plan ?? playerUtr, school, now, milestone, who, plan != null);
+  const nextBand = computeNextBandChange(band, playerUtr, school, now, milestone, who);
   // The label decides realism (D2, 2026-11-30): a Long shot is out of reach
   // and gets alternatives; a Stretch is close and never does.
   const unreachable = band === "out-of-range";
@@ -735,56 +687,6 @@ export function explainSchoolFit(
     timing,
   };
 }
-
-// ---------------------------------------------------------------------
-// GOAL PACE — whole-roadmap version of computeNextBandChange's per-school
-// pace check, used by /plan's goal-pace warning (the goal is the plan the
-// player set — this just asks "is the
-// REQUIRED pace to close player -> goal by senior summer realistic?" using
-// the exact same REALISTIC_UTR_IMPROVEMENT_PER_YEAR yardstick and
-// summerBeforeSeniorYear milestone every other pace read in this file uses.
-// ---------------------------------------------------------------------
-
-export interface GoalPace {
-  /** goalUTR - currentUTR, never negative (a goal already met needs 0/yr). */
-  gap: number;
-  /** ISO "summer before senior year" date. */
-  byDate: string;
-  /** Null once byDate has already passed — no runway left to divide by. */
-  requiredPaceUtrPerYear: number | null;
-  paceRead: PaceRead;
-}
-
-/**
- * Real pace required to close the gap between a player's actual current
- * UTR and their real roadmap goal (buildRoadmap's goalUTR) by the summer
- * before senior year. Never fabricates a pace from a hypothetical UTR —
- * callers that want the what-if slider's number should pass it in as
- * `currentUTR` explicitly rather than this function inventing a second
- * convention.
- */
-export function computeGoalPace(
-  currentUTR: number,
-  goalUTR: number,
-  graduationYear: number,
-  now: Date = new Date()
-): GoalPace {
-  const milestone = summerBeforeSeniorYear(graduationYear);
-  const byDate = localDateKey(milestone);
-  const gap = Math.max(0, Math.round((goalUTR - currentUTR) * 100) / 100);
-
-  const yearsRemaining = (milestone.getTime() - now.getTime()) / MS_PER_YEAR;
-  if (yearsRemaining <= 0) {
-    return { gap, byDate, requiredPaceUtrPerYear: null, paceRead: gap > 0 ? "no-time-left" : "within-realistic-range" };
-  }
-
-  const requiredPaceUtrPerYear = Math.round((gap / yearsRemaining) * 100) / 100;
-  return { gap, byDate, requiredPaceUtrPerYear, paceRead: paceReadFor(requiredPaceUtrPerYear) };
-}
-
-// The rule for showing the unrealistic-pace warning moved to lib/fit.ts
-// (planGoalNeedsPaceWarning) on 2026-11-19: it needs the plan goal (a goal
-// the player set) and the planning cap, both of which live there.
 
 // ---------------------------------------------------------------------
 // "CLOSEST SCHOOLS TO YOU" — real catalog schools ranked by the gap fit is

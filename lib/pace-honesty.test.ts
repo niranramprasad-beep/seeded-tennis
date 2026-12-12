@@ -57,12 +57,11 @@ describe("one pace phrasing", () => {
     expect(hits).toEqual([]);
   });
 
-  it("the plan tile, the realism note and the school page use the formatter", () => {
-    for (const f of [
-      "components/seeded/roadmap/seeded-roadmap-layout.tsx",
-      "lib/fit/goal.ts",
-      "components/seeded/schools/seeded-school-detail.tsx",
-    ]) {
+  // The realism note (lib/fit/goal.ts) and the school page's pace sentence
+  // were removed on 2026-12-12: the roadmap's pace check (lib/pace-check.ts)
+  // and the school page's expected UTR replaced them.
+  it("the plan's pace tile uses the formatter", () => {
+    for (const f of ["components/seeded/roadmap/seeded-roadmap-layout.tsx"]) {
       expect(code(f), f).toMatch(/formatPacePerYear\(/);
     }
   });
@@ -130,7 +129,6 @@ describe("one pace phrasing", () => {
     for (const f of [
       "components/seeded/roadmap/seeded-roadmap-layout.tsx",
       "components/seeded/dashboard/seeded-dashboard-layout.tsx",
-      "components/seeded/roadmap/plan-trajectory-chart.tsx",
       "components/seeded/dashboard/utr-vs-plan-chart.tsx",
     ]) {
       const src = code(f);

@@ -129,7 +129,8 @@ const CHECKED = { shortName: "Fake U", minCompetitiveUTR: 9.1, avgRosterUTR: 10.
 const ESTIMATED = { shortName: "Est U", minCompetitiveUTR: 9, avgRosterUTR: 10.5 } as unknown as SchoolLite;
 const NO_MEAN = { shortName: "Old U", minCompetitiveUTR: 9.1, avgRosterUTR: 10.05, utrRange: fakeRange(null) } as unknown as SchoolLite;
 
-const BASES: RatingBasis[] = [{ kind: "plan", year: 2027 }, { kind: "estimate", year: 2027 }, { kind: "today" }];
+// The plan basis is gone (2026-12-12): a goal no longer judges the main label.
+const BASES: RatingBasis[] = [{ kind: "estimate", year: 2027 }, { kind: "today" }];
 const LABELS = ["likely", "target", "reach", "out-of-range"] as const;
 /** Every rating from 7.50 to 11.50, a hundredth apart: all four labels at
  *  both teams, and every threshold crossed. */
@@ -138,30 +139,32 @@ const GRID = Array.from({ length: 401 }, (_, i) => (750 + i) / 100);
 const OLD_DECIDERS = /\b(floor|middle|median|quartile|range)\b/i;
 /** A sentence with the judging rating's own parenthesis taken out, so what
  *  is left holds only the gap and the team number. */
-const withoutSubject = (sentence: string) => sentence.replace(/\(\d+\.\d{2}(?: by summer \d{4})?\)/, "");
+// An expected UTR prints at one decimal (as the public site prints it,
+// 2026-12-12), a logged rating at two.
+const withoutSubject = (sentence: string) => sentence.replace(/\(\d+\.\d{1,2}(?: by summer \d{4})?\)/, "");
 const bandFor = (utr: number, school: SchoolLite): SchoolFitBand => classifySchoolFit(fitBasis(utr), school);
 
 describe("fitComparisonSentence — the gap to the team average, then the label (Niran, 2026-11-30)", () => {
-  const plan: JudgingRating = { utr: 9.5, basis: { kind: "plan", year: 2027 } };
+  const plan: JudgingRating = { utr: 9.5, basis: { kind: "estimate", year: 2027 } };
   const est: JudgingRating = { utr: 8.9, basis: { kind: "estimate", year: 2027 } };
   const today: JudgingRating = { utr: 9.6, basis: { kind: "today" } };
 
   it("one sentence per label: the rating fit was judged on, its gap to the team average, the label", () => {
     // The owner's own example.
     expect(fitComparisonSentence(plan, CHECKED, "target")).toBe(
-      "Your plan UTR (9.50 by summer 2027) is 0.47 below the team average of 9.97. Good match."
+      "Your expected UTR (9.5 by summer 2027) is 0.47 below the team average of 9.97. Good match."
     );
-    expect(fitComparisonSentence({ ...plan, utr: 10.27 }, CHECKED, "likely")).toBe(
-      "Your plan UTR (10.27 by summer 2027) is 0.30 above the team average of 9.97. Safe bet."
+    expect(fitComparisonSentence({ ...plan, utr: 10.3 }, CHECKED, "likely")).toBe(
+      "Your expected UTR (10.3 by summer 2027) is 0.33 above the team average of 9.97. Safe bet."
     );
-    expect(fitComparisonSentence({ ...plan, utr: 9.97 }, CHECKED, "likely")).toBe(
-      "Your plan UTR (9.97 by summer 2027) is at the team average of 9.97. Safe bet."
+    expect(fitComparisonSentence({ ...today, utr: 9.97 }, CHECKED, "likely")).toBe(
+      "Your UTR (9.97) is at the team average of 9.97. Safe bet."
     );
     expect(fitComparisonSentence(est, CHECKED, "reach")).toBe(
-      "Your estimated UTR (8.90 by summer 2027) is 1.07 below the team average of 9.97. Stretch."
+      "Your expected UTR (8.9 by summer 2027) is 1.07 below the team average of 9.97. Stretch."
     );
     expect(fitComparisonSentence({ ...est, utr: 8.2 }, CHECKED, "out-of-range", "Avery")).toBe(
-      "Avery's estimated UTR (8.20 by summer 2027) is 1.77 below the team average of 9.97. Long shot."
+      "Avery's expected UTR (8.2 by summer 2027) is 1.77 below the team average of 9.97. Long shot."
     );
     expect(fitComparisonSentence(today, CHECKED, "target")).toBe("Your UTR (9.60) is 0.37 below the team average of 9.97. Good match.");
   });
@@ -180,13 +183,13 @@ describe("fitComparisonSentence — the gap to the team average, then the label 
   it("an unchecked team: the gap to the ESTIMATED team average, to one decimal, the label marked (est.) and the estimate sentence (Niran, 2026-11-29 / 2026-11-30)", () => {
     expect(FIT_ESTIMATE_SENTENCE).toBe("This label is based on our estimate of the team's average: its roster hasn't been checked.");
     expect(fitComparisonSentence({ ...plan, utr: 10 }, ESTIMATED, "target")).toBe(
-      `Your plan UTR (10.00 by summer 2027) is 0.50 below the estimated team average of 10.5. Good match (est.). ${FIT_ESTIMATE_SENTENCE}`
+      `Your expected UTR (10.0 by summer 2027) is 0.50 below the estimated team average of 10.5. Good match (est.). ${FIT_ESTIMATE_SENTENCE}`
     );
     expect(fitComparisonSentence({ ...today, utr: 10.5 }, ESTIMATED, "likely")).toBe(
       `Your UTR (10.50) is at the estimated team average of 10.5. Safe bet (est.). ${FIT_ESTIMATE_SENTENCE}`
     );
     expect(fitComparisonSentence(est, ESTIMATED, "out-of-range")).toBe(
-      `Your estimated UTR (8.90 by summer 2027) is 1.60 below the estimated team average of 10.5. Long shot (est.). ${FIT_ESTIMATE_SENTENCE}`
+      `Your expected UTR (8.9 by summer 2027) is 1.60 below the estimated team average of 10.5. Long shot (est.). ${FIT_ESTIMATE_SENTENCE}`
     );
     // Not banded like a player's rating, and not the guessed floor or the
     // drawn top (avg + (avg − floor) = 12.0).
@@ -355,24 +358,21 @@ describe("every other fit explanation states the same gap, and names no floor or
   });
 
   it("'What would move it' goes one label up, at the rating that label starts at: exact for a checked average, 'est.' for an estimate", () => {
-    const next = (utr: number, school: SchoolLite, planUtr: number | null = null) =>
-      explainSchoolFit(utr, school, { graduationYear: 2029, now: NOW, planUtr, band: bandFor(planUtr ?? utr, school) }).nextBand;
+    const next = (utr: number, school: SchoolLite) =>
+      explainSchoolFit(utr, school, { graduationYear: 2029, now: NOW, band: bandFor(utr, school) }).nextBand;
     const [checked, estimated] = TEAMS;
     // Long shot → Stretch at average − 1.5; Stretch → Good match at average − 0.5; Good match → Safe bet at the average.
     expect(next(8.2, checked)).toMatchObject({ targetBand: "reach", utrNeeded: 8.47, line: "8.47", gap: 0.27 });
-    expect(next(8.2, checked)!.message).toBe("Reaching 8.47 by Jun 1, 2028 would make this a Stretch for you.");
+    expect(next(8.2, checked)!.message).toBe("Reaching 8.47 by Aug 1, 2028 would make this a Stretch for you.");
     expect(next(8.9, checked)).toMatchObject({ targetBand: "target", utrNeeded: 9.47, line: "9.47", gap: 0.57 });
-    expect(next(8.9, checked)!.message).toBe("Reaching 9.47 by Jun 1, 2028 would make this a Good match for you.");
+    expect(next(8.9, checked)!.message).toBe("Reaching 9.47 by Aug 1, 2028 would make this a Good match for you.");
     expect(next(9.5, checked)).toMatchObject({ targetBand: "likely", utrNeeded: 9.97, line: "9.97", gap: 0.47 });
-    expect(next(9.5, checked)!.message).toBe("Reaching 9.97 by Jun 1, 2028 would make this a Safe bet for you.");
+    expect(next(9.5, checked)!.message).toBe("Reaching 9.97 by Aug 1, 2028 would make this a Safe bet for you.");
     expect(next(9.97, checked)).toBeNull(); // already a Safe bet
-    // Judged on the Plan UTR: the plan that would move it, and no date.
-    expect(next(8.2, checked, 8.9)!.message).toBe("A plan UTR at or above 9.47 would make this a Good match.");
     // An unchecked team: the line is an estimate, one decimal, labelled.
-    expect(next(8.2, estimated)!.message).toBe("Reaching est. 9.0 by Jun 1, 2028 would make this a Stretch for you.");
-    expect(next(9.2, estimated)!.message).toBe("Reaching est. 10.0 by Jun 1, 2028 would make this a Good match for you.");
-    expect(next(10.2, estimated)!.message).toBe("Reaching est. 10.5 by Jun 1, 2028 would make this a Safe bet for you.");
-    expect(next(9.2, estimated, 9.4)!.message).toBe("A plan UTR at or above est. 10.0 would make this a Good match.");
+    expect(next(8.2, estimated)!.message).toBe("Reaching est. 9.0 by Aug 1, 2028 would make this a Stretch for you.");
+    expect(next(9.2, estimated)!.message).toBe("Reaching est. 10.0 by Aug 1, 2028 would make this a Good match for you.");
+    expect(next(10.2, estimated)!.message).toBe("Reaching est. 10.5 by Aug 1, 2028 would make this a Safe bet for you.");
   });
 
   it("GRID: the line a next-step names really is where that label starts, and the message names no floor or middle", () => {
@@ -792,16 +792,13 @@ describe("below a Good match, the next step never grades a pace: the label decid
   const teamNumbers = Array.from({ length: 41 }, (_, i) => Math.round((7 + i * 0.15) * 100) / 100);
   const schools = teamNumbers.flatMap((t) => [mk(`a${t}`, t, "avg"), mk(`e${t}`, t, "est"), mk(`m${t}`, t, "median")]);
   const ONE_UP: Record<SchoolFitBand, SchoolFitBand | null> = { "out-of-range": "reach", reach: "target", target: "likely", likely: null };
-  const slow = [
-    { date: new Date(2025, 10, 30, 12), utr: 6.8 },
-    { date: new Date(2026, 4, 30, 12), utr: 6.9 },
-    { date: new Date(2026, 10, 20, 12), utr: 7.0 },
-  ];
+  // Logged history no longer moves the number (the shared rule reads today's
+  // rating only), and a saved goal judges only its own second line.
   const players = [
-    { name: "no history", history: [] as typeof slow, planUtr: null as number | null, graduationYear: 2030 },
-    { name: "3+ slow ratings", history: slow, planUtr: null, graduationYear: 2029 },
-    { name: "plan 9.0", history: slow, planUtr: 9.0, graduationYear: 2029 },
-    { name: "summer passed", history: slow, planUtr: null, graduationYear: 2027 },
+    { name: "class of 2030", goalUtr: null as number | null, graduationYear: 2030 },
+    { name: "class of 2029", goalUtr: null, graduationYear: 2029 },
+    { name: "goal 9.0", goalUtr: 9.0, graduationYear: 2029 },
+    { name: "summer passed", goalUtr: null, graduationYear: 2027 },
   ];
 
   for (const p of players) {
@@ -809,8 +806,7 @@ describe("below a Good match, the next step never grades a pace: the label decid
       const { buildFitReport } = await import("./fit");
       const { nextTierSuffix } = await import("./fit-copy");
       const report = buildFitReport({
-        currentUtr: 7.0, graduationYear: p.graduationYear, gender: "male", schools, planUtr: p.planUtr,
-        projectionInput: { utrHistory: p.history, graduationYear: p.graduationYear, gender: "male", now: NOW }, now: NOW,
+        currentUtr: 7.0, graduationYear: p.graduationYear, gender: "male", schools, goalUtr: p.goalUtr, now: NOW,
       })!;
       let below = 0;
       for (const s of schools) {
@@ -818,7 +814,7 @@ describe("below a Good match, the next step never grades a pace: the label decid
         // The report's label is the one rule on the report's rating.
         expect(band, s.slug).toBe(bandFor(report.utr.value, s));
         const ex = explainSchoolFit(7.0, s, {
-          graduationYear: p.graduationYear, now: NOW, band, estimate: report.utr, catalog: [s, ALT], planUtr: p.planUtr,
+          graduationYear: p.graduationYear, now: NOW, band, estimate: report.utr, catalog: [s, ALT],
         });
         // A roster judged on its median (no stored average) has no line a
         // screen may print, so it names no next step (verifier, 2026-11-30).

@@ -7,7 +7,6 @@ import {
   recruitingTimeUtr,
   resolvePlanGoal,
 } from "./fit";
-import { buildRoadmap } from "./db/plan";
 import { parsePlanGoalUtr } from "./db/settings";
 import { buildNextSteps, todayHeadline } from "./today-actions";
 import type { SchoolLite } from "./types";
@@ -15,7 +14,7 @@ import { FIT_ENGINE_FILES } from "./fit/engine-files";
 
 const NOW = new Date(2026, 10, 18, 12);
 // The sweep persona: men's 5.95, Class of 2029, four targets incl. Duke.
-const P = { currentUtr: 5.95, graduationYear: 2029, gender: "male" as const };
+const P = { currentUtr: 5.95, graduationYear: 2029, gender: "male" as const, cap: null };
 // What the fit report hands usePlanGoal (report.utr).
 const EST = recruitingTimeUtr({ ...P, now: NOW });
 
@@ -41,12 +40,9 @@ describe("D1 (was C11) — the plan goal is the player's, or there is none", () 
 
   it("adding a target cannot move it — targets are not an input", () => {
     // The old buildRoadmap(player, targets) took the max floor: 8.90 → 9.0 →
-    // 9.50 as targets were added. Its signature now takes the goal.
-    expect(buildRoadmap.length).toBeGreaterThanOrEqual(2);
-    const goal = resolvePlanGoal({ chosenGoalUtr: 7.5, estimate: EST })!;
-    const a = buildRoadmap({ currentUTR: P.currentUtr, graduationYear: P.graduationYear }, goal.value, NOW);
-    const b = buildRoadmap({ currentUTR: P.currentUtr, graduationYear: P.graduationYear }, goal.value, NOW);
-    expect(a).toEqual(b);
+    // 9.50 as targets were added. buildRoadmap is gone (2026-12-12); the goal
+    // is exactly what the player chose.
+    expect(resolvePlanGoal({ chosenGoalUtr: 7.5, estimate: EST })!.value).toBe(7.5);
     const src = readFileSync("lib/db/plan.ts", "utf8");
     expect(src).not.toMatch(/minCompetitiveUTR/);
   });
@@ -68,7 +64,7 @@ describe("D1 (was C11) — the plan goal is the player's, or there is none", () 
   it("the plan UTR control says 'No plan UTR set' when there is none, and offers the estimate only as a button", () => {
     const src = readFileSync("components/seeded/ui/plan-utr-control.tsx", "utf8");
     expect(src).toMatch(/"No plan UTR set"/);
-    expect(src).toMatch(/Use my estimate \(/);
+    expect(src).toMatch(/Use my expected UTR \(/);
     expect(src).not.toMatch(/\(your estimate\)/);
   });
 
@@ -76,7 +72,7 @@ describe("D1 (was C11) — the plan goal is the player's, or there is none", () 
     const src = readFileSync("components/seeded/ui/plan-utr-control.tsx", "utf8");
     // SeededButton is inline-flex with gap-2: bare text + <span> + ")" were
     // three items and read "Use my estimate ( 8.20 )".
-    expect(src).toMatch(/<span>\s*Use my estimate \(<span className="font-mono tabular-nums">\{formatTargetUtr\(estimate as number\)\}<\/span>\)\s*<\/span>/);
+    expect(src).toMatch(/<span>\s*Use my expected UTR \(<span className="font-mono tabular-nums">\{formatUtrEstimate\(estimate as number\)\}<\/span>\)\s*<\/span>/);
   });
 
   it("no rating and no chosen goal → no goal at all, not a plan from 0", () => {
@@ -216,6 +212,7 @@ describe("a chosen goal must be above today's rating (decision 2026-11-18)", () 
 
   it("the plan UTR control uses it, and a passed plan is said out loud", () => {
     expect(readFileSync("components/seeded/ui/plan-utr-control.tsx", "utf8")).toMatch(/planGoalInputError\(draftNum, currentUtr\)/);
-    expect(readFileSync("components/seeded/roadmap/seeded-roadmap-layout.tsx", "utf8")).toMatch(/You&apos;ve reached your/);
+    // The roadmap's pace check says a reached goal (lib/pace-check.ts).
+    expect(readFileSync("lib/pace-check.ts", "utf8")).toMatch(/You've already reached your goal/);
   });
 });

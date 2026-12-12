@@ -7,60 +7,43 @@
       "LOGGED_PACE_MAX_MONTHS",
       "LOGGED_PACE_MIN_MONTHS",
       "LOGGED_PACE_YEAR_AGO_FROM_MONTHS",
-      "PLANNING_PACE_CAP_PER_YEAR",
-      "PLANNING_RULE_SENTENCE",
       "SUMMER_STARTED_NOTE",
       "activePlanUtr",
       "buildDiagnosticFitReport",
       "buildFitReport",
-      "chartEndLabels",
       "closestSchoolsFromReport",
-      "compareSchoolBands",
       "countBands",
       "diagnosticProjection",
-      "estimateOnDate",
+      "expectedPath",
       "formatPacePerYear",
+      "goalLabelLine",
       "isRealisticTarget",
       "isUsableUtr",
-      "loggedPaceAssumption",
       "loggedPaceFor",
-      "paceUpsideSentence",
-      "planCheckpoints",
       "planGoalInputError",
-      "planRealismNote",
-      "planningPacePerYear",
       "playerPacePerYear",
-      "projectUtrAtRecruiting",
-      "projectedUtrOn",
-      "projectionAssumptionLabel",
       "projectionPath",
-      "projectionReachDate",
       "projectionTargetDate",
       "projectionTargetLabel",
       "recruitingTimeUtr",
       "resolvePlanGoal",
-      "upsideProjectionPath",
-      "utrHistoryFromEntries",
-      "yearsUntilRecruiting"
+      "utrHistoryFromEntries"
     ],
     "types": [
       "BandCounts",
       "DiagnosticProjection",
       "DiagnosticProjectionBasis",
+      "ExpectedCheckpoint",
       "FitBasisKind",
       "FitReport",
       "FitRow",
       "FitView",
       "LoggedPace",
-      "PaceUpside",
-      "PlanCheckpoint",
       "PlanGoal",
       "ProjectionSubject",
       "RecruitingTimeUtr",
       "RecruitingUtrSource",
-      "SchoolBandComparison",
-      "UtrEstimatePoint",
-      "UtrProjection"
+      "UtrEstimatePoint"
     ]
   },
   "declarations": [
@@ -74,35 +57,11 @@
     },
     {
       "names": [
-        "PLANNING_PACE_CAP_PER_YEAR"
-      ],
-      "kind": "VariableStatement",
-      "exported": true,
-      "sha256": "fd92c62413cb1804d2991729e88726c8e90b9e121cd9b5bc63a778cab1243f78"
-    },
-    {
-      "names": [
-        "planningPacePerYear"
-      ],
-      "kind": "FunctionDeclaration",
-      "exported": true,
-      "sha256": "74184100e02eda7232edd95f8233abb782a5e9a733aaacd78eb2d53dea7a30c9"
-    },
-    {
-      "names": [
-        "PLANNING_RULE_SENTENCE"
-      ],
-      "kind": "ExportDeclaration",
-      "exported": true,
-      "sha256": "9689b7fdbc9fe15499653892b1cefceb2ae251c8e50e6b7637dc63a62209f62c"
-    },
-    {
-      "names": [
         "LOGGED_PACE_MIN_MONTHS"
       ],
       "kind": "VariableStatement",
       "exported": true,
-      "sha256": "fe09aab77973775feceef0ba255cd3272d8ade4ba77559ddef014937f9fce3fc"
+      "sha256": "27379b033a4fc7eb040572e699c48f214085e53919448c0de19e4f0e0118f196"
     },
     {
       "names": [
@@ -142,7 +101,7 @@
       ],
       "kind": "InterfaceDeclaration",
       "exported": true,
-      "sha256": "24ae4f7b1ae636628b455fda941bd8b20625f18709b95283532be7e4bbf81d9d"
+      "sha256": "5adc41184b43c98ce2ad8c2caa2fbb3a8a47aa65b52225809129777cdd5d5aff"
     },
     {
       "names": [
@@ -150,7 +109,7 @@
       ],
       "kind": "FunctionDeclaration",
       "exported": true,
-      "sha256": "3678f8bd538ceebbbf9f562ef253d37ba03eea82005ee71c4d845ddf80503199"
+      "sha256": "64a5b250c535f52a8b278362611837e0379663f33a3b7e0873fb7e7894762227"
     },
     {
       "names": [
@@ -158,15 +117,7 @@
       ],
       "kind": "FunctionDeclaration",
       "exported": true,
-      "sha256": "61c86b5756849d383102f7082729d19a5676b0e71aab7503993dd0b3b93b177f"
-    },
-    {
-      "names": [
-        "loggedPaceAssumption"
-      ],
-      "kind": "FunctionDeclaration",
-      "exported": true,
-      "sha256": "a558d7027cc29b6435a0b624c3c82946f4655c83c87b2b895c9864a9030167fb"
+      "sha256": "9f5c8fd8b51b3f022acb2249aae8e86d26af536dc3622f90477602968d812a0c"
     },
     {
       "names": [
@@ -174,7 +125,7 @@
       ],
       "kind": "FunctionDeclaration",
       "exported": true,
-      "sha256": "894c03a199417c3d4de56df85dab6dcce3423ea22c5f4ec3e52e400dde20d797"
+      "sha256": "12b7a0304d1d638a87dad64d3f07364b96481e2af8da89f881fce9507003c7c5"
     },
     {
       "names": [
@@ -186,27 +137,11 @@
     },
     {
       "names": [
-        "UtrProjection"
-      ],
-      "kind": "InterfaceDeclaration",
-      "exported": true,
-      "sha256": "9aaea91f26c22d42c88fc249f0c659d69b5084cd692c9ef2cd76a1e1ce965496"
-    },
-    {
-      "names": [
-        "MS_PER_YEAR"
-      ],
-      "kind": "VariableStatement",
-      "exported": false,
-      "sha256": "dc2a54ed9782aae026412ba08916f69422231197c58c2100153840ff0d6cb8db"
-    },
-    {
-      "names": [
         "projectionTargetDate"
       ],
       "kind": "FunctionDeclaration",
       "exported": true,
-      "sha256": "ae5b572de9a84551bfd46d8b4069a36cb8b7d92054ad3c5dfebeedde7d03f39f"
+      "sha256": "aefedcf56d8b6ac7d9e0b85c7072a4a9fb3f8d4a3ef91ddd9e57408accd006fe"
     },
     {
       "names": [
@@ -218,99 +153,11 @@
     },
     {
       "names": [
-        "yearsUntilRecruiting"
-      ],
-      "kind": "FunctionDeclaration",
-      "exported": true,
-      "sha256": "71977f66817938e9b5165fd512b36630effb80bc34fe2f6754b8bdf48acd7e31"
-    },
-    {
-      "names": [
-        "projectUtrAtRecruiting"
-      ],
-      "kind": "FunctionDeclaration",
-      "exported": true,
-      "sha256": "6917dcf38e51bc94824281585ccf2d0087b85ab52431942a780252ab69ae74d4"
-    },
-    {
-      "names": [
-        "ProjectionSubject"
-      ],
-      "kind": "InterfaceDeclaration",
-      "exported": true,
-      "sha256": "245a4e2ff3c7e6d9daa2251d8042923b28a392a1805d37069ce48cd0b2db7115"
-    },
-    {
-      "names": [
-        "projectedUtrOn"
-      ],
-      "kind": "FunctionDeclaration",
-      "exported": true,
-      "sha256": "8cbf497df169a07dfadc18c008409c66d26fcbee45eb50d5c7b2f7d50b37df35"
-    },
-    {
-      "names": [
-        "projectionReachDate"
-      ],
-      "kind": "FunctionDeclaration",
-      "exported": true,
-      "sha256": "f357fa099430606dcfefb6ea20389428c8e28dd665b5741f744a985337c0704b"
-    },
-    {
-      "names": [
-        "UtrEstimatePoint"
-      ],
-      "kind": "InterfaceDeclaration",
-      "exported": true,
-      "sha256": "bdc82d7dae9daeb4f75f3408aa1fc2fd2e424a58e4b69f0e6d148ea736dc4680"
-    },
-    {
-      "names": [
-        "projectionPath"
-      ],
-      "kind": "FunctionDeclaration",
-      "exported": true,
-      "sha256": "b8c6bd070591ee688c2c6fbef000467588525a9d49a4919b8675f4f24bac204d"
-    },
-    {
-      "names": [
-        "upsideProjectionPath"
-      ],
-      "kind": "FunctionDeclaration",
-      "exported": true,
-      "sha256": "f4c3e6d335a7ea86e4345055304a42ff7b542881c2e4ef85f2c5dc6bdc8a2bbf"
-    },
-    {
-      "names": [
-        "chartEndLabels"
-      ],
-      "kind": "FunctionDeclaration",
-      "exported": true,
-      "sha256": "409e6c58b2b23dc1f1d375911bedd304274e4acbf6d6e1cd41a2883890db5fce"
-    },
-    {
-      "names": [
-        "estimateOnDate"
-      ],
-      "kind": "FunctionDeclaration",
-      "exported": true,
-      "sha256": "02f5c6266a0c80b2d231a728f17041e3b0da0294cb360b5c32b3e742703ff17f"
-    },
-    {
-      "names": [
-        "projectionAssumptionLabel"
-      ],
-      "kind": "FunctionDeclaration",
-      "exported": true,
-      "sha256": "53e52873e3c5114f7825d2debbda89fe83541e72177ab8f763fa19bd997255eb"
-    },
-    {
-      "names": [
         "FitBasisKind"
       ],
       "kind": "TypeAliasDeclaration",
       "exported": true,
-      "sha256": "7bc374e0f3514bf13542a9eac837b36298f43ea6bb9ce518e02dc60a5903f3e0"
+      "sha256": "58d812ae88c1b9eded53aca67ef50e19540c91d46305a05456768040f691320b"
     },
     {
       "names": [
@@ -318,7 +165,7 @@
       ],
       "kind": "TypeAliasDeclaration",
       "exported": true,
-      "sha256": "b05d75e12b5af43d22a370d24fd2a7944cf5dcb1f9a4975e859851964e41b8d9"
+      "sha256": "b5cf6e2d3bd121bb244b3a6de5c161e3d65510e08f24ef1640c05e25d8610765"
     },
     {
       "names": [
@@ -326,23 +173,15 @@
       ],
       "kind": "InterfaceDeclaration",
       "exported": true,
-      "sha256": "89de9e2cf80d44341806561fed2c3b3cc1b26f6ed34de3c28c6b85c7f4100425"
+      "sha256": "ae432ba99b02e621c6260572798f4aed2d1cda7cacce90086bef26ef5c6275a7"
     },
     {
       "names": [
-        "PaceUpside"
+        "ProjectionSubject"
       ],
       "kind": "InterfaceDeclaration",
       "exported": true,
-      "sha256": "8947991398814f99695e6e2dd131c5c10f2fe6e6bd241afc0e2dfa4a10280907"
-    },
-    {
-      "names": [
-        "paceUpsideSentence"
-      ],
-      "kind": "FunctionDeclaration",
-      "exported": true,
-      "sha256": "2d3d32ed041c926e8f53763592bcfcdb97b493303baf02bca6927a2921995753"
+      "sha256": "a5c84e2dd821e617ea252ee5178ad178d9a1b560a10a82bca42721f2957c724b"
     },
     {
       "names": [
@@ -350,7 +189,39 @@
       ],
       "kind": "FunctionDeclaration",
       "exported": true,
-      "sha256": "aed4c5a0b5e6ca0e1cfd13f88851880a817f99623972d13b14f04f4d30347fc2"
+      "sha256": "2849db37f2848faeadbd494612e92a12ca653ea00e8763fa1e1965dc9d8533c4"
+    },
+    {
+      "names": [
+        "ExpectedCheckpoint"
+      ],
+      "kind": "InterfaceDeclaration",
+      "exported": true,
+      "sha256": "65791ceef088680d0b5853294307219dba7c495f5da74192f7d8049f4d025e71"
+    },
+    {
+      "names": [
+        "expectedPath"
+      ],
+      "kind": "FunctionDeclaration",
+      "exported": true,
+      "sha256": "38e29f3548ddcdbab8ddbeb112aaab5f8ec73ae10c315ba7fff0980fed434e77"
+    },
+    {
+      "names": [
+        "UtrEstimatePoint"
+      ],
+      "kind": "InterfaceDeclaration",
+      "exported": true,
+      "sha256": "b22e948acd7e1d163d204a00713a87a5f3b204f98e35a09b0274b6106e392672"
+    },
+    {
+      "names": [
+        "projectionPath"
+      ],
+      "kind": "FunctionDeclaration",
+      "exported": true,
+      "sha256": "c30958e9b6f3e8464f2201267739f29805e73f54a5dbe48ec6a4f3a4c55a35ab"
     },
     {
       "names": [
@@ -374,47 +245,7 @@
       ],
       "kind": "FunctionDeclaration",
       "exported": true,
-      "sha256": "6d3a392163e27cbe3b6537a742ccb156e1c4437759b004e6cb981996aceb7f4d"
-    },
-    {
-      "names": [
-        "PlanCheckpoint"
-      ],
-      "kind": "InterfaceDeclaration",
-      "exported": true,
-      "sha256": "a6df7ba9da78d0935847cccb2723187fbe4ecff2acec047e901f7ed16fdb3395"
-    },
-    {
-      "names": [
-        "QUARTER_MONTHS"
-      ],
-      "kind": "VariableStatement",
-      "exported": false,
-      "sha256": "1f9ae6a90a2eca89d99b4bfea825afa59b46ae1e64ed18e789f725d7d596893a"
-    },
-    {
-      "names": [
-        "MONTH_SHORT"
-      ],
-      "kind": "VariableStatement",
-      "exported": false,
-      "sha256": "3e290c02bab2c89f8b24fc61059bfb2a6b180b957bfeaf8bd1e9ce0826f014a7"
-    },
-    {
-      "names": [
-        "planCheckpoints"
-      ],
-      "kind": "FunctionDeclaration",
-      "exported": true,
-      "sha256": "66acb868decb872244fde5d3e8f644f25a2f2cc058c2fed80a5454d507595f24"
-    },
-    {
-      "names": [
-        "planRealismNote"
-      ],
-      "kind": "FunctionDeclaration",
-      "exported": true,
-      "sha256": "44c765050e720c78bd6f7719981ddab4d1d6d8e4f268260e67a1de188d945d29"
+      "sha256": "c7957b2e6bf07faf37b613a0646321d0a5db1bebb96c346841ed27e91beed6ef"
     },
     {
       "names": [
@@ -426,27 +257,11 @@
     },
     {
       "names": [
-        "SchoolBandComparison"
-      ],
-      "kind": "InterfaceDeclaration",
-      "exported": true,
-      "sha256": "785f07e29fece73aa18335e011fee81daab94e3c5809bb0744d56c624e997cb3"
-    },
-    {
-      "names": [
         "isRealisticTarget"
       ],
       "kind": "FunctionDeclaration",
       "exported": true,
       "sha256": "9cf246991dad73b44a250eecb2aa89b7a5bc7631e83afa528823978064e855f9"
-    },
-    {
-      "names": [
-        "compareSchoolBands"
-      ],
-      "kind": "FunctionDeclaration",
-      "exported": true,
-      "sha256": "b154f67e4255910ab94d7fd0a6e18a93d4193d4a3f6c5ab61f4fdccdaac9954e"
     },
     {
       "names": [
@@ -478,7 +293,7 @@
       ],
       "kind": "InterfaceDeclaration",
       "exported": true,
-      "sha256": "e3f5bbe62350ba07ea80fa48f225f0fddce5a7900d34fa7a7a8581e663ab6398"
+      "sha256": "88067ea3e48159906cdb3cc2ffc04b460efb2f94af5490407146cfbe3253b5cf"
     },
     {
       "names": [
@@ -486,7 +301,7 @@
       ],
       "kind": "InterfaceDeclaration",
       "exported": true,
-      "sha256": "db49fd45c5b5ea232aeb52452bcca0ea441993f6fd77cb528a7b622e014787c2"
+      "sha256": "fdfe6579904f599b66bde6dcd3179f792426fe28594d83b52845554b9f83db9a"
     },
     {
       "names": [
@@ -510,7 +325,15 @@
       ],
       "kind": "FunctionDeclaration",
       "exported": true,
-      "sha256": "7bdf31cb6dd1f8069b0c1c77ba13b8a5a7961be004fd00a73583b4f852bc28f6"
+      "sha256": "38d80c9e3c7de9235b9fd2755f15745c43e0c5079ac1dad20321bf6518c5a1c5"
+    },
+    {
+      "names": [
+        "goalLabelLine"
+      ],
+      "kind": "FunctionDeclaration",
+      "exported": true,
+      "sha256": "344b361635a7b364eb0f144912c1366f9011ece01c038e2f438ec46656169553"
     },
     {
       "names": [
@@ -526,7 +349,7 @@
       ],
       "kind": "TypeAliasDeclaration",
       "exported": true,
-      "sha256": "8f3e057ec5299c3d553f9fa061dc6063b0f03bd65c3b736b25ca1ed4aa6a42f7"
+      "sha256": "a3322d6bc377b16ce2f4973a442c614b0f45c7bb27e967ac73a67cb08941b5f2"
     },
     {
       "names": [
@@ -550,7 +373,7 @@
       ],
       "kind": "FunctionDeclaration",
       "exported": true,
-      "sha256": "68b850fca3b79957fa38a161b06d7a8be1d5fd8fd4d2b9edd21157560d731e10"
+      "sha256": "db815622bef0c74bcc940bf83c6084a1f938ea0e19ef4c47b0cb9186973f659d"
     },
     {
       "names": [

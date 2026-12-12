@@ -59,10 +59,6 @@ export function TodayPreview({ targetSchools }: { targetSchools: SchoolLite[] })
   const [sundayError, setSundayError] = useState("");
 
   const actualPoints = utrEntries.map((e) => ({ date: parseLocalDate(e.recordedAt), utr: e.utr }));
-  const targetPoints = [
-    { date: now, utr: player.currentUTR },
-    { date: new Date(now.getFullYear() + 1, 5, 1), utr: 11.2 },
-  ];
 
   const handleSaveSundayCheckin = async (input: SundayCheckinSaveInput) => {
     setSundayStatus("saving");
@@ -120,13 +116,11 @@ export function TodayPreview({ targetSchools }: { targetSchools: SchoolLite[] })
         firstName="Maya"
         player={player}
         actualPoints={actualPoints}
-        targetPoints={targetPoints}
         targetSchools={targetSchools}
         setUtrDrawerOpen={() => {}}
         setCheckinDrawerOpen={() => {}}
         sundayCheckinDue
         setSundayCheckinOpen={setSundayCheckinOpen}
-        planGoal={{ value: 11.2, estimate: null }}
       />
       <SundayCheckinDrawer
         open={sundayCheckinOpen}

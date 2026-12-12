@@ -248,7 +248,7 @@ describe("the schools browser gates every derived output on hasRealUtr", () => {
     // shifted the page on phones, 2026-11-16); whose fit it is is said by
     // the parent line above the table and by the fit column's header.
     expect(source, "the page must say whose fit this is").toMatch(
-      /Fit below uses the rating on \{subjectName\}/
+      /Fit below uses \{subjectName\}&rsquo;s expected UTR/
     );
     expect(source, "the fit column must name the player").toMatch(/\$\{subjectName\}\\u2019s fit/);
   });

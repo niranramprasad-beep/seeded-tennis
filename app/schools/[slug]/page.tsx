@@ -9,6 +9,8 @@ import {
   utrSourceShortLabel,
 } from "@/lib/db/schools";
 import { SeededSchoolDetail } from "@/components/seeded/schools/seeded-school-detail";
+import { ProjectionCapsProvider } from "@/lib/context/projection-caps-context";
+import { projectionCaps } from "@/lib/projection-rule";
 import { loadProgramRosterPage } from "@/lib/db/roster";
 import { schoolPageDescription, schoolPageTitle } from "@/lib/seo/school-meta";
 
@@ -125,7 +127,10 @@ export default async function SchoolDetailPage({
     { label: "Seeded score", value: score === null ? "Not tracked" : String(score) },
   ];
 
+  // The shared projection's caps, from the server (lib/projection-rule.ts),
+  // so this page's label matches the /schools row.
   return (
+    <ProjectionCapsProvider caps={projectionCaps(allSchools)}>
     <SeededSchoolDetail
       school={school}
       nationalRank={nationalRank}
@@ -135,5 +140,6 @@ export default async function SchoolDetailPage({
       allSchools={allSchools}
       roster={roster}
     />
+    </ProjectionCapsProvider>
   );
 }

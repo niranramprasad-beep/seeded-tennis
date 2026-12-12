@@ -5,9 +5,6 @@ import useSWR from "swr";
 import { Check } from "lucide-react";
 import type { SchoolLite } from "@/lib/types";
 import { usePlayer } from "@/lib/context/player-context";
-import { usePlanGoal } from "@/lib/hooks/use-plan-goal";
-import { planCheckpoints, type PlanGoal } from "@/lib/fit";
-import { summerBeforeSeniorYear } from "@/lib/school-fit";
 import { Toast } from "@/components/seeded/ui/toast";
 import { AuthGate } from "@/components/shared/auth-gate";
 import { Button } from "@/components/ui/button";
@@ -108,12 +105,6 @@ function DashboardInner({ schools }: DashboardViewProps) {
     [schools, player.targetSchoolSlugs]
   );
 
-  // The same goal and checkpoints /plan shows (lib/hooks/use-plan-goal.ts):
-  // the one the player set, or none (PR D, D1: never the estimate). It used
-  // to be the hardest target's floor, so "Next checkpoint" jumped whenever a
-  // target was added (C11).
-  const planGoal = usePlanGoal(player);
-
   const firstName = player.name.trim().split(/\s+/)[0] || "";
   const [savedToast, setSavedToast] = useState<string | null>(null);
 
@@ -129,20 +120,6 @@ function DashboardInner({ schools }: DashboardViewProps) {
       utr: e.utr,
     }));
   }, [utrEntries, player.currentUTR]);
-
-  // The SAME quarterly checkpoint line /plan shows (lib/fit planCheckpoints,
-  // 2026-11-27), so "Next checkpoint" here is the first box on /plan.
-  const targetPoints = useMemo(
-    () => [
-      { date: new Date(), utr: player.currentUTR },
-      ...planCheckpoints({
-        currentUtr: hasRealUtr(player.currentUTR) ? player.currentUTR : null,
-        planUtr: planGoal.goal?.value ?? null,
-        goalDate: summerBeforeSeniorYear(player.graduationYear),
-      }).map((c) => ({ date: c.date, utr: c.utr })),
-    ],
-    [player.currentUTR, player.graduationYear, planGoal.goal]
-  );
 
   const handleSaveUtr = async (input: { utr: number; recordedAt: string; note: string }) => {
     setUtrStatus("saving");
@@ -240,13 +217,11 @@ function DashboardInner({ schools }: DashboardViewProps) {
     firstName,
     player,
     actualPoints,
-    targetPoints,
     targetSchools,
     setUtrDrawerOpen,
     setCheckinDrawerOpen,
     sundayCheckinDue,
     setSundayCheckinOpen,
-    planGoal: planGoal.goal,
   };
 
   return (
@@ -290,7 +265,6 @@ export interface DashboardLayoutProps {
   firstName: string;
   player: ReturnType<typeof usePlayer>["player"];
   actualPoints: { date: Date; utr: number }[];
-  targetPoints: { date: Date; utr: number }[];
   targetSchools: SchoolLite[];
   setUtrDrawerOpen: (v: boolean) => void;
   setCheckinDrawerOpen: (v: boolean) => void;
@@ -299,8 +273,6 @@ export interface DashboardLayoutProps {
    * yet today) or when genuinely overdue (7+ days since the last entry). */
   sundayCheckinDue: boolean;
   setSundayCheckinOpen: (v: boolean) => void;
-  /** lib/hooks/use-plan-goal.ts — the same goal /plan shows. */
-  planGoal: PlanGoal | null;
 }
 
 function UtrLogDrawer({

@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { getSchoolsLite } from "@/lib/db/schools";
 import { RoadmapView } from "@/components/roadmap/roadmap-view";
+import { ProjectionCapsProvider } from "@/lib/context/projection-caps-context";
+import { projectionCaps } from "@/lib/projection-rule";
 
 // Seeded's new home for what /roadmap used to serve. Phase 4 rebuilds its
 // Seeded-side content pixel-exact to PlayerProfile.dc.html.
@@ -14,5 +16,10 @@ export const metadata: Metadata = {
 
 export default async function PlanPage() {
   const schools = await getSchoolsLite();
-  return <RoadmapView schools={schools} />;
+  // The shared projection's caps, from the server (lib/projection-rule.ts).
+  return (
+    <ProjectionCapsProvider caps={projectionCaps(schools)}>
+      <RoadmapView schools={schools} />
+    </ProjectionCapsProvider>
+  );
 }

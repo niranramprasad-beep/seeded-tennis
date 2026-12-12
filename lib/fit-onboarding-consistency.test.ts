@@ -2,11 +2,10 @@ import { describe, expect, it } from "vitest";
 import { execFileSync } from "node:child_process";
 import { buildSync } from "esbuild";
 import { emptyPlayer } from "@/lib/data/user";
-import { buildDiagnosticFitReport, buildFitReport, diagnosticProjection, utrHistoryFromEntries } from "./fit";
+import { buildDiagnosticFitReport, buildFitReport, diagnosticProjection } from "./fit";
 import {
   EMPTY_ANSWERS,
   diagnosticPlayerProfile,
-  diagnosticUtrEntries,
   diagnosticValues,
   type DiagnosticAnswers,
 } from "./onboarding/diagnostic";
@@ -19,9 +18,9 @@ import type { SchoolLite } from "./types";
 // (DECISIONS 2026-11-18). Since then the quiz uses THE public projection rule
 // (lib/projection-rule.ts, Niran's brief of 2026-12-06): the same number as
 // the home page fit card and the Schools page form, with past ratings as
-// context only. The signed-in app keeps its own estimate (recruitingTimeUtr,
-// which does read the logged pace), so the two can differ after sign-up; that
-// is recorded in docs/MASTER_ROADMAP.md as an open question.
+// context only. Since 2026-12-12 the signed-in app uses that rule too
+// (recruitingTimeUtr reads no logged pace), so a player's number does not
+// change when they sign up: asserted below, in every case and time zone.
 //
 // What must still hold: sign-up saves the answers exactly (the profile's
 // current_utr and one dated utr_entries row per rating,
@@ -68,14 +67,11 @@ const MOMENTS: Array<[string, Date]> = [
  * `now`, read at `now`. */
 function appReportAfterSaving(a: DiagnosticAnswers, now: Date) {
   const profile = diagnosticPlayerProfile({ ...emptyPlayer }, a);
-  const rows = diagnosticUtrEntries(a, now); // what POST /api/utr-entries stores
-  const history = utrHistoryFromEntries(rows.map((r) => ({ utr: r.utr, recordedAt: r.recordedAt })));
   return buildFitReport({
     currentUtr: profile.currentUTR,
     graduationYear: profile.graduationYear,
     gender: profile.gender,
     schools: SCHOOLS,
-    projectionInput: { utrHistory: history, graduationYear: profile.graduationYear, gender: profile.gender },
     now,
   });
 }
@@ -112,8 +108,11 @@ describe("the quiz's number, and what sign-up carries into the app", () => {
           cap: null,
         })!;
         expect(card.value).toBe(rule.shown);
-        // The app starts from the same rating today, aimed at the same summer.
+        // The app gives the SAME number, aimed at the same summer, and so
+        // the same labels: nothing moves at sign-up.
         expect(app.utr.year).toBe(card.targetYear);
+        expect(app.utr.value).toBe(card.value);
+        for (const s of SCHOOLS) expect(app.bandBySlug.get(s.slug), s.slug).toBe(built.report.bandBySlug.get(s.slug));
         if (card.basis === "summer-started") expect(app.utr.value).toBe(card.todayUtr);
       });
     }
@@ -140,12 +139,12 @@ describe("the quiz's number, and what sign-up carries into the app", () => {
         const card = diagnosticProjection({ todayUtr: 8.25, sixMonthsAgoUtr: 7.9, yearAgoUtr: 7.4,
           graduationYear: 2031, gender: "male", now });
         const history = utrHistoryFromEntries(diagnosticUtrEntries(a, now));
-        const app = buildFitReport({ currentUtr: 8.25, graduationYear: 2031, gender: "male", schools: [],
-          projectionInput: { utrHistory: history, graduationYear: 2031, gender: "male" }, now });
+        const first = history[0].date;
+        const app = buildFitReport({ currentUtr: 8.25, graduationYear: 2031, gender: "male", schools: [], now });
         console.log(JSON.stringify({
           offset: new Date(2026, 10, 18).getTimezoneOffset(),
           card: card.value, app: app.utr.value, source: app.utr.source,
-          months: app.utr.pace && app.utr.pace.months,
+          months: (now.getFullYear() - first.getFullYear()) * 12 + now.getMonth() - first.getMonth(),
         }));
       `,
       resolveDir: process.cwd(),
@@ -168,9 +167,11 @@ describe("the quiz's number, and what sign-up carries into the app", () => {
         execFileSync(process.execPath, ["-"], { input: probe, env: { ...process.env, TZ: tz }, encoding: "utf8" })
       );
       expect(out.offset, "the child really ran in this zone").toBe(offset);
-      expect(out.source).toBe("logged-pace");
+      expect(out.source).toBe("expected");
+      // The saved rows read back as a 12-month history (context only).
       expect(out.months).toBe(12);
       expect(out.card).toBe(10.8);
+      expect(out.app).toBe(out.card);
     });
   }
 });

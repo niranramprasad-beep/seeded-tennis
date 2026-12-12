@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
   classifySchoolFit,
-  computeGoalPace,
   countSchoolFits,
   explainSchoolFit,
   findAlternativeSchools,
@@ -9,7 +8,6 @@ import {
   fitGap,
   GOOD_MATCH_GAP_UTR,
   labelStartsAt,
-  REALISTIC_UTR_IMPROVEMENT_PER_YEAR,
   STRETCH_GAP_UTR,
   teamFitNumber,
   teamGapPhrase,
@@ -420,7 +418,7 @@ describe("explainSchoolFit — pace projection (point 4)", () => {
   const school = schoolLite({ slug: "pace-school", avgRosterUTR: 11 });
 
   // C8 (2026-11-18): the Pace row used to print its OWN regression
-  // projection ("8.5 by Jun 1, 2028") above the report's "7.5 for summer
+  // projection ("8.5 by Aug 1, 2028") above the report's "7.5 for summer
   // 2028". It now prints the estimate it is handed — the fit report's — and
   // never projects a number itself.
   it("has nothing to print without the report's estimate — it never projects on its own", () => {
@@ -437,7 +435,7 @@ describe("explainSchoolFit — pace projection (point 4)", () => {
     expect(explanation.pace.status).toBe("ready");
     if (explanation.pace.status !== "ready") throw new Error("unreachable");
     expect(explanation.pace.projectedUTR).toBe(9.6);
-    expect(explanation.pace.byDate).toBe("2026-06-01");
+    expect(explanation.pace.byDate).toBe("2026-08-01");
     expect(explanation.pace.isProjected).toBe(true);
   });
 
@@ -449,7 +447,7 @@ describe("explainSchoolFit — pace projection (point 4)", () => {
     const est = { value: 9.6, isProjected: true };
     for (const band of ["reach", "out-of-range", "target"] as const) {
       const e = explainSchoolFit(9, school, { graduationYear: 2027, band, estimate: est });
-      expect(e.pace).toEqual({ status: "ready", projectedUTR: 9.6, byDate: "2026-06-01", isProjected: true });
+      expect(e.pace).toEqual({ status: "ready", projectedUTR: 9.6, byDate: "2026-08-01", isProjected: true });
     }
   });
 });
@@ -473,9 +471,9 @@ describe("explainSchoolFit — what would move it (point 5+6): one label up, the
     expect(nextBand.targetBand).toBe("likely");
     expect(nextBand.utrNeeded).toBe(11);
     expect(nextBand.gap).toBe(0.5);
-    expect(nextBand.byDate).toBe("2027-06-01");
+    expect(nextBand.byDate).toBe("2027-08-01");
     expect(nextBand.line).toBe("est. 11.0");
-    expect(nextBand.message).toBe("Reaching est. 11.0 by Jun 1, 2027 would make this a Safe bet for you.");
+    expect(nextBand.message).toBe("Reaching est. 11.0 by Aug 1, 2027 would make this a Safe bet for you.");
     noVerdict(nextBand.message);
     expect(explanation.unreachable).toBe(false);
     expect(explanation.alternatives).toEqual([]);
@@ -490,7 +488,7 @@ describe("explainSchoolFit — what would move it (point 5+6): one label up, the
     expect(nextBand.utrNeeded).toBe(10.5);
     expect(nextBand.gap).toBe(0.5);
     expect(nextBand.line).toBe("est. 10.5");
-    expect(nextBand.message).toBe("Reaching est. 10.5 by Jun 1, 2027 would make this a Good match for you.");
+    expect(nextBand.message).toBe("Reaching est. 10.5 by Aug 1, 2027 would make this a Good match for you.");
     noVerdict(nextBand.message);
   });
 
@@ -504,7 +502,7 @@ describe("explainSchoolFit — what would move it (point 5+6): one label up, the
       expect(explanation.nextBand!.utrNeeded).toBe(9.5);
       expect(explanation.nextBand!.gap).toBe(1.5);
       expect(explanation.nextBand!.line).toBe("est. 9.5");
-      expect(explanation.nextBand!.message).toMatch(/^Reaching est\. 9\.5 by Jun 1, 20\d\d would make this a Stretch for you\.$/);
+      expect(explanation.nextBand!.message).toMatch(/^Reaching est\. 9\.5 by Aug 1, 20\d\d would make this a Stretch for you\.$/);
       noVerdict(explanation.nextBand!.message);
       expect(explanation.unreachable).toBe(true);
     }
@@ -515,17 +513,17 @@ describe("explainSchoolFit — what would move it (point 5+6): one label up, the
     const stretch = explainSchoolFit(9.2, CHECKED, { graduationYear: 2028, now: d("2025-11-08") });
     expect(stretch.band).toBe("reach");
     expect(stretch.nextBand).toMatchObject({ targetBand: "target", utrNeeded: 9.47, gap: 0.27, line: "9.47" });
-    expect(stretch.nextBand!.message).toBe("Reaching 9.47 by Jun 1, 2027 would make this a Good match for you.");
+    expect(stretch.nextBand!.message).toBe("Reaching 9.47 by Aug 1, 2027 would make this a Good match for you.");
 
     const longShot = explainSchoolFit(8, CHECKED, { graduationYear: 2028, now: d("2025-11-08") });
     expect(longShot.band).toBe("out-of-range");
     expect(longShot.nextBand).toMatchObject({ targetBand: "reach", utrNeeded: 8.47, gap: 0.47, line: "8.47" });
-    expect(longShot.nextBand!.message).toBe("Reaching 8.47 by Jun 1, 2027 would make this a Stretch for you.");
+    expect(longShot.nextBand!.message).toBe("Reaching 8.47 by Aug 1, 2027 would make this a Stretch for you.");
 
     const goodMatch = explainSchoolFit(9.5, CHECKED, { graduationYear: 2028, now: d("2025-11-08") });
     expect(goodMatch.band).toBe("target");
     expect(goodMatch.nextBand).toMatchObject({ targetBand: "likely", utrNeeded: 9.97, gap: 0.47, line: "9.97" });
-    expect(goodMatch.nextBand!.message).toBe("Reaching 9.97 by Jun 1, 2027 would make this a Safe bet for you.");
+    expect(goodMatch.nextBand!.message).toBe("Reaching 9.97 by Aug 1, 2027 would make this a Safe bet for you.");
   });
 
   it("a Stretch is never unreachable, however short the runway", () => {
@@ -535,14 +533,14 @@ describe("explainSchoolFit — what would move it (point 5+6): one label up, the
     // planning limit" + alternatives.
     const explanation = explainSchoolFit(9.5, school, { graduationYear: 2027, now: d("2025-11-08") });
     expect(explanation.band).toBe("reach");
-    expect(explanation.nextBand!.message).toBe("Reaching est. 10.5 by Jun 1, 2026 would make this a Good match for you.");
+    expect(explanation.nextBand!.message).toBe("Reaching est. 10.5 by Aug 1, 2026 would make this a Good match for you.");
     noVerdict(explanation.nextBand!.message);
     expect(explanation.unreachable).toBe(false);
   });
 
   it("once the summer before senior year has passed, says there is no runway left; only a Long shot is unreachable", () => {
     const school = schoolLite({ slug: "no-runway-school", avgRosterUTR: 11 });
-    // Class of 2026 -> summer before senior year (June 1, 2025) is already behind "now".
+    // Class of 2026 -> summer before senior year (August 1, 2025) is already behind "now".
     const ls = explainSchoolFit(8, school, { graduationYear: 2026, now: d("2025-11-08") });
     // B20: the tense follows the date — Nov 2025 is after summer 2025.
     expect(ls.nextBand!.message).toContain("The summer before senior year has passed");
@@ -726,60 +724,6 @@ describe("findAlternativeSchools", () => {
   });
 });
 
-describe("computeGoalPace — whole-roadmap pace warning math (point 2)", () => {
-  it("reads 'within-realistic-range' for the same gap/runway as the per-school version", () => {
-    // Class of 2028 -> summer before senior year June 1, 2027, ~1.56 years
-    // out from "now" below. gap (10 - 9) = 1 -> ~0.64/yr.
-    const pace = computeGoalPace(9, 10, 2028, d("2025-11-08"));
-    expect(pace.byDate).toBe("2027-06-01");
-    expect(pace.gap).toBe(1);
-    expect(pace.paceRead).toBe("within-realistic-range");
-    expect(pace.requiredPaceUtrPerYear).toBeGreaterThanOrEqual(REALISTIC_UTR_IMPROVEMENT_PER_YEAR.min);
-    expect(pace.requiredPaceUtrPerYear).toBeLessThanOrEqual(REALISTIC_UTR_IMPROVEMENT_PER_YEAR.max);
-  });
-
-  it("reads 'slower-than-realistic' when there's plenty of runway for the gap", () => {
-    // Class of 2029 -> ~2.56 years out; gap 1 -> ~0.39/yr, below the 0.5 floor.
-    const pace = computeGoalPace(9, 10, 2029, d("2025-11-08"));
-    expect(pace.paceRead).toBe("slower-than-realistic");
-    expect(pace.requiredPaceUtrPerYear).toBeLessThan(REALISTIC_UTR_IMPROVEMENT_PER_YEAR.min);
-  });
-
-  it("reads 'faster-than-realistic' when the gap is too big for the runway — the warning-banner case", () => {
-    // Class of 2027 -> ~0.56 years out; gap 2 -> ~3.6/yr, well past 1.5.
-    const pace = computeGoalPace(8, 10, 2027, d("2025-11-08"));
-    expect(pace.paceRead).toBe("faster-than-realistic");
-    expect(pace.requiredPaceUtrPerYear).toBeGreaterThan(REALISTIC_UTR_IMPROVEMENT_PER_YEAR.max);
-  });
-
-  it("reads 'no-time-left' with a null pace once the milestone has already passed and the goal isn't met", () => {
-    // Class of 2026 -> summer before senior year (June 1, 2025) already behind "now".
-    const pace = computeGoalPace(8, 10, 2026, d("2025-11-08"));
-    expect(pace.byDate).toBe("2025-06-01");
-    expect(pace.requiredPaceUtrPerYear).toBeNull();
-    expect(pace.paceRead).toBe("no-time-left");
-  });
-
-  it("never reports a warning pace once the goal is already met, even with no runway left", () => {
-    const pace = computeGoalPace(11, 10, 2026, d("2025-11-08"));
-    expect(pace.gap).toBe(0);
-    expect(pace.requiredPaceUtrPerYear).toBeNull();
-    expect(pace.paceRead).toBe("within-realistic-range");
-  });
-
-  it("floors the gap at 0 when currentUTR is already above the goal, with real runway left", () => {
-    const pace = computeGoalPace(11, 10, 2029, d("2025-11-08"));
-    expect(pace.gap).toBe(0);
-    expect(pace.requiredPaceUtrPerYear).toBe(0);
-    // 0/yr is below the realistic pace band's minimum, not "within range" — "there's room," never a warning.
-    expect(pace.paceRead).toBe("slower-than-realistic");
-  });
-});
-
-// closestSchoolsByUtrGap (ranked by |avgRosterUTR − rating|, tie-broken on the
-// floor, and classified on its own) is gone (Niran, 2026-11-30). Its
-// successor reads the fit report: the report's rating, the report's labels,
-// and the one gap fit is judged on.
 describe("closestSchoolsFromReport — 'closest schools to you' (point 4)", () => {
   const near = schoolLite({ slug: "near", shortName: "Near", avgRosterUTR: 9 }); // gap 0
   const slightlyOff = schoolLite({ slug: "slightly-off", shortName: "SlightlyOff", avgRosterUTR: 9.5 }); // gap 0.5
@@ -788,7 +732,7 @@ describe("closestSchoolsFromReport — 'closest schools to you' (point 4)", () =
   const all = [twoAbove, twoBelow, slightlyOff, near];
 
   // A senior: no projection, so the report's rating is today's 9.00.
-  const reportFor = (schools: SchoolLite[], over: { currentUtr?: number; planUtr?: number; graduationYear?: number } = {}) =>
+  const reportFor = (schools: SchoolLite[], over: { currentUtr?: number; graduationYear?: number } = {}) =>
     buildFitReport({ currentUtr: 9, graduationYear: 2026, gender: "male", schools, now: d("2025-11-08"), ...over })!;
 
   it("ranks real schools by the smallest gap to the team number, on either side, first", () => {
@@ -835,15 +779,16 @@ describe("closestSchoolsFromReport — 'closest schools to you' (point 4)", () =
   });
 
   it("measures from the rating that judged the labels (the report's), not today's", () => {
-    // Today 8.00, plan 9.50, class of 2029: the plan judges fit.
-    const report = reportFor(all, { currentUtr: 8, planUtr: 9.5, graduationYear: 2029 });
-    expect(report.utr.value).toBe(9.5);
+    // Today 8.00, class of 2029, men: the expected UTR for summer 2028 (the
+    // shared rule, lib/projection-rule.ts) judges fit — 10.1, not 8.00.
+    const report = reportFor(all, { currentUtr: 8, graduationYear: 2029 });
+    expect(report.utr.value).toBe(10.1);
     const results = closestSchoolsFromReport(report, all);
     expect(results.map((r) => [r.school.slug, r.gap])).toEqual([
-      ["slightly-off", 0],
-      ["near", -0.5],
-      ["two-above", 1.5],
-      ["two-below", -2.5],
+      ["slightly-off", -0.6],
+      ["two-above", 0.9],
+      ["near", -1.1],
+      ["two-below", -3.1],
     ]);
   });
 
@@ -886,7 +831,7 @@ describe("explainSchoolFit — the school page agrees with the /schools row", ()
     const e = explainSchoolFit(8.7, school, { graduationYear: 2031, subjectName: "Avery" });
     expect(e.summary).toBe("Avery is 8.70 today, 4.90 below the estimated team average of 13.6.");
     expect(e.summary).not.toMatch(/\bYou\b/);
-    expect(e.nextBand!.message).toMatch(/^Reaching est\. 12\.1 by Jun 1, 2030 would make this a Stretch for Avery\.$/);
+    expect(e.nextBand!.message).toMatch(/^Reaching est\. 12\.1 by Aug 1, 2030 would make this a Stretch for Avery\.$/);
     const none = explainSchoolFit(null, school, { graduationYear: 2031, subjectName: "Avery" });
     expect(none.summary).toMatch(/^Avery hasn't logged a UTR/);
   });

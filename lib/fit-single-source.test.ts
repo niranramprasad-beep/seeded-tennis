@@ -103,8 +103,7 @@ describe("(a) every number on the fit report comes from the same arithmetic", ()
     const junior = buildFitReport({ ...PERSONAS[2], schools: SCHOOLS, now: NOW })!;
     expect(junior.utr.isProjected).toBe(false);
     expect(junior.utr.value).toBe(PERSONAS[2].currentUtr);
-    expect(junior.utr.low).toBe(junior.utr.value);
-    expect(junior.utr.high).toBe(junior.utr.value);
+    expect(junior.utr.targetPassed).toBe(true);
     expect(junior.utr.assumption, "today's rating is not an estimate").toBeNull();
     expect(junior.canToggle, "nothing to toggle between for a junior").toBe(false);
   });
@@ -131,22 +130,23 @@ describe("(a) every number on the fit report comes from the same arithmetic", ()
         buildFitReport({ currentUtr, graduationYear: 2030, gender: "male", schools: SCHOOLS, now: NOW })
       ).toBeNull();
       expect(
-        recruitingTimeUtr({ currentUtr, graduationYear: 2030, gender: "male", now: NOW })
+        recruitingTimeUtr({ currentUtr, graduationYear: 2030, gender: "male", cap: null, now: NOW })
       ).toBeNull();
     }
   });
 
-  it("an explicitly chosen rating is used as given, never projected twice", () => {
-    // The what-if slider's value is already a future number.
-    const chosen = 11.5;
-    const r = buildFitReport({
-      ...PERSONAS[0],
-      schools: SCHOOLS,
-      planUtr: chosen,
-      now: NOW,
-    })!;
-    expect(r.utr.value).toBe(chosen);
-    expect(r.utr.isProjected).toBe(false);
+  it("a goal never replaces the expected number: it judges only its own second label", () => {
+    // A Plan UTR is the player's own goal (2026-12-12). The main label stays
+    // on the expected number; the goal only fills `goalBand`.
+    const goal = 13.6; // at team "a"'s number: a Safe bet there, unlike the expected number
+    const plain = buildFitReport({ ...PERSONAS[0], schools: SCHOOLS, now: NOW })!;
+    const r = buildFitReport({ ...PERSONAS[0], schools: SCHOOLS, goalUtr: goal, now: NOW })!;
+    expect(r.utr).toEqual(plain.utr);
+    expect(r.goal).toBe(goal);
+    expect([...r.bandBySlug]).toEqual([...plain.bandBySlug]);
+    expect(r.counts).toEqual(plain.counts);
+    for (const row of plain.rows) expect(row.goalBand).toBeNull();
+    expect(r.rows.some((row) => row.goalBand !== row.recruitingBand)).toBe(true);
   });
 });
 

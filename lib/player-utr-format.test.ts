@@ -42,9 +42,12 @@ describe("formatPlayerUtr — always two decimals", () => {
     expect(utrInputValue(0)).toBe("");
   });
 
-  it("a player's estimate prints two decimals too (Niran, 2026-11-30, D6); formatUtrFor picks by what the number is", () => {
-    expect(formatUtrEstimate(7.5)).toBe("7.50");
-    expect(formatUtrFor(7.5, true)).toBe("7.50");
+  // D6 (2026-11-30) printed a player's estimate to two decimals. Since
+  // 2026-12-12 the expected UTR prints to one decimal, as the public site
+  // prints the same projection (lib/projection-rule.ts formatProjection).
+  it("a player's expected UTR prints one decimal, as on the public site; formatUtrFor picks by what the number is", () => {
+    expect(formatUtrEstimate(7.5)).toBe("7.5");
+    expect(formatUtrFor(7.5, true)).toBe("7.5");
     expect(formatUtrFor(5.95, false)).toBe("5.95");
   });
 });

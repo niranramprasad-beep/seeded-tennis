@@ -6,14 +6,16 @@
 // begun" while the same panel said "has already passed".
 //
 // Wording only. Which rating a band is judged on does not change here: from
-// June 1 of that summer on it is today's rating (lib/fit/projection.ts,
-// recruitingTimeUtr), whichever phase the words below name.
+// August 1 of that summer on it is today's rating (lib/projection-rule.ts,
+// the shared rule; lib/fit/projection.ts recruitingTimeUtr).
 //
 // The phases:
-//   upcoming — before June 1 of the summer (projectionTargetDate / lib/school-fit
-//              summerBeforeSeniorYear);
-//   underway — June 1 up to the school-year rollover (August 1, the same
-//              date lib/time uses to start the next school year);
+//   upcoming — before August 1 of the summer (the projection's target date,
+//              projectionTargetDate / lib/school-fit summerBeforeSeniorYear);
+//   underway — from that date up to the school-year rollover. Both are
+//              August 1 since 2026-12-12 (the target moved from June 1 to
+//              the public site's August 1), so this phase is empty unless
+//              the rollover moves;
 //   passed   — from the rollover on: senior year has started.
 
 import { SCHOOL_YEAR_ROLLOVER_DAY, SCHOOL_YEAR_ROLLOVER_MONTH } from "@/lib/config/recruiting";
@@ -28,7 +30,7 @@ export function seniorSummerYear(graduationYear: number): number {
 /** Where that summer stands on `now`. `summerYear` is the summer's own
  * calendar year (graduation year − 1; RecruitingTimeUtr.year). */
 export function seniorSummerPhase(summerYear: number, now: Date = new Date()): SeniorSummerPhase {
-  const start = new Date(summerYear, 5, 1); // June 1, local
+  const start = new Date(summerYear, 7, 1); // August 1, local: the projection's target date
   const end = new Date(summerYear, SCHOOL_YEAR_ROLLOVER_MONTH - 1, SCHOOL_YEAR_ROLLOVER_DAY);
   if (now.getTime() < start.getTime()) return "upcoming";
   if (now.getTime() < end.getTime()) return "underway";

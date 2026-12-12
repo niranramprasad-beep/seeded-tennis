@@ -2,17 +2,6 @@
 // changes (e.g. the contact-period open date), update it here only —
 // nothing else in the app should hardcode a recruiting-calendar date.
 
-import type { PlayerGender } from "@/lib/types";
-
-// Realistic ceiling on UTR goals/projections — top-of-college-tennis level
-// per gender on the real UTR scale (max 16.50). Used as the roadmap's
-// default goal when no target schools are picked, and as a cap on the
-// projected-trajectory line so a hot recent streak never extrapolates into a
-// number that doesn't exist on the real scale.
-export const REALISTIC_UTR_CEILING: Record<PlayerGender, number> = {
-  female: 12.5,
-  male: 14,
-};
 
 // The school year advances a grade on this date. August 1 is used because
 // most US high seasons/semesters are underway by then even though the
@@ -74,34 +63,3 @@ export const DEFAULT_COMMIT_MONTH = 9; // September (1-indexed)
 export const DEFAULT_COMMIT_DAY = 1;
 export const DEFAULT_COMMIT_BEFORE_GRADE = 12;
 
-// Roadmap milestones, keyed by the grade the summer precedes — e.g. "10"
-// means "the summer before 10th grade". 13 means the summer before college.
-// No counts: "Bank 6+ sectional results" and "2+ national L1/L2 events"
-// were targets with no source behind the number (removed 2026-11-20).
-export const MILESTONES_BEFORE_GRADE: Record<number, string[]> = {
-  9: [
-    "Lock in a year-round training base",
-    "Start banking sectional results",
-    "Have a dependable second serve",
-  ],
-  10: [
-    "Be a fixture in sectional L4-L5 main draws",
-    "Own one weapon you can win points with",
-    "Start a realistic target-school shortlist",
-  ],
-  11: [
-    "Be ready for national L1/L2 events your level fits",
-    "NCAA contact opens June 15 — have your email ready",
-    "Take unofficial visits to top-choice campuses",
-  ],
-  12: [
-    "Hit your target UTR by the summer before senior year",
-    "Send personalized notes to target coaches",
-    "Convert interest into official-visit invitations",
-  ],
-  13: [
-    "Lock in your verbal commitment",
-    "Hold your UTR through the signing window",
-    "Arrive on campus physically college-ready",
-  ],
-};

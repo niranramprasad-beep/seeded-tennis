@@ -3,9 +3,10 @@
 // the Schools page's "enter your UTR" form all project a rating with this
 // file and nothing else, so one player gets one answer.
 //
-// Not used by the signed-in app: a player's Plan UTR is a number they set by
-// hand (lib/fit/goal.ts), and the signed-in estimate keeps its own rule
-// (lib/fit/projection.ts recruitingTimeUtr).
+// The signed-in app uses it too (Niran, 2026-12-12): lib/fit/projection.ts
+// recruitingTimeUtr and expectedPath call projectUtr and nothing else, with
+// the caps the server computes here (ProjectionCapsProvider). A player's
+// Plan UTR stays a number they set by hand (lib/fit/goal.ts).
 //
 // The rule:
 //   base  = clamp(2.25 − utr / 6, 0.50, 1.5)

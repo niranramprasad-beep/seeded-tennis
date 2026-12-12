@@ -145,11 +145,15 @@ purpose and keys are in [DATABASE_SPEC.md](DATABASE_SPEC.md).
   ([`fit-gap-rule.test.ts`](../lib/fit-gap-rule.test.ts),
   [`fit-band-consistency.test.ts`](../lib/fit-band-consistency.test.ts),
   [`fit-single-source.test.ts`](../lib/fit-single-source.test.ts)).
-- Bands plan with **min(the player's own pace, 1.5 UTR/year)**
-  (`PLANNING_PACE_CAP_PER_YEAR` in [`lib/fit.ts`](../lib/fit.ts)). A faster
-  pace is shown only as a dashed "Estimate", never banded
-  ([`pace-cap.test.ts`](../lib/pace-cap.test.ts),
-  [`pace-honesty.test.ts`](../lib/pace-honesty.test.ts)).
+- Labels are judged on the **expected UTR** for the summer before senior
+  year, from the one projection rule the public site uses
+  ([`lib/projection-rule.ts`](../lib/projection-rule.ts)), with the server's
+  caps; never below today's rating
+  ([`app-public-projection-parity.test.ts`](../lib/app-public-projection-parity.test.ts),
+  [`projection-caps-pages.test.ts`](../lib/projection-caps-pages.test.ts)).
+  A Plan UTR is the player's goal: /plan's one pace status
+  ([`pace-check.test.ts`](../lib/pace-check.test.ts)) and a second line on
+  Schools, never the main label.
 - **No invented data.** Missing data shows "Not tracked". Team UTR ranges are
   labelled estimates with their source; invented coach names, emails and
   rankings were deleted and a test fails if they return

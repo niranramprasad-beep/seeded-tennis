@@ -2,16 +2,19 @@ import type { RecruitingTimeUtr } from "@/lib/fit";
 import { projectionTargetLabel } from "@/lib/fit";
 import { EARLY_DECISION_NOTE } from "@/lib/config/growth";
 import { DataNote, EstimateChip } from "@/components/seeded/ui/data-note";
-import { formatPlayerUtr, formatUtrEstimate } from "@/lib/utils";
+import { formatUtrEstimate } from "@/lib/utils";
+import { PROJECTION_NOTE } from "@/lib/projection-rule";
+
+/** The line a senior sees once the target date has passed (Niran,
+ * 2026-12-12). */
+export const COACHES_DECIDING_NOTE = "Coaches are deciding now, so fit uses today's UTR.";
 
 /**
- * The one sentence every screen shows when its fit comes from the player's
- * Plan UTR or the PROJECTED rating rather than today's: which rating, for
- * when — and that top programs decide before then.
- *
- * Before this, /schools printed the projection as plain "You 11.7" for a
- * player whose UTR is 8.7, and /today, /plan and /family banded schools on
- * it without saying so. Renders nothing when the bands use today's rating.
+ * The one sentence every screen shows beside fit labels judged on the
+ * EXPECTED number rather than today's: which number, for when. Once the
+ * target date (August 1 of the summer before senior year) has passed, the
+ * labels are today's rating and the note says coaches are deciding now.
+ * Renders nothing otherwise.
  */
 export function ProjectionNote({
   utr,
@@ -29,37 +32,28 @@ export function ProjectionNote({
   after?: string;
   /**
    * Adds "Top D1 programs often decide earlier, during junior year." ONE
-   * screen passes this: the /schools list (C16, 2026-11-18). It used to
-   * ride along on every ProjectionNote — Today, Plan, the school page,
-   * /family — four times in one session. Niran's 2026-11-16 call that the
-   * line exists is kept; it now exists once, where a player picks schools.
+   * screen passes this: the /schools list (C16, 2026-11-18).
    */
   withEarlyDecisionNote?: boolean;
 }) {
   const whose = who ? `${who}'s` : "your";
-  // Judged on the player's own Plan UTR (2026-11-27): say so, with the
-  // number exactly as they saved it — it is theirs, not an estimate.
-  if (utr?.source === "plan") {
+  if (utr?.targetPassed) {
     return (
       <DataNote className={className}>
-        Fit uses {whose} plan UTR for {projectionTargetLabel(utr.year)}, the summer before senior year:{" "}
-        <span className="tabular-nums text-ink">{formatPlayerUtr(utr.value)}</span>.
-        {withEarlyDecisionNote ? ` ${EARLY_DECISION_NOTE}` : null}
+        {COACHES_DECIDING_NOTE}
         {after ? ` ${after}` : null}
       </DataNote>
     );
   }
   if (!utr?.isProjected) return null;
   // Design system v2, rule 2: one calm data note — the dashed Estimate
-  // chip, one sentence, and "About our data". The growth assumption lives
-  // in /methodology, where it is the subject rather than a caveat on every
-  // screen.
+  // chip, one sentence, and "About our data".
   return (
     <DataNote className={className}>
       {/* -my-1: the 24px pill sits in a 13px line without stretching it. */}
       <EstimateChip className="-my-1 mr-1.5" />
-      Fit uses {whose} estimated UTR for {projectionTargetLabel(utr.year)}, the summer before senior year:{" "}
-      <span className="tabular-nums text-ink">{formatUtrEstimate(utr.value)}</span>.
+      Fit uses {whose} expected UTR for {projectionTargetLabel(utr.year)}, the summer before senior year:{" "}
+      <span className="tabular-nums text-ink">{formatUtrEstimate(utr.value)}</span>. {PROJECTION_NOTE}
       {withEarlyDecisionNote ? ` ${EARLY_DECISION_NOTE}` : null}
       {after ? ` ${after}` : null}
     </DataNote>

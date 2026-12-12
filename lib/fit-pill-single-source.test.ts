@@ -6,7 +6,6 @@ import {
   FIT_BAND_ICON,
   FIT_BAND_LABEL,
   FIT_BAND_RULE,
-  FIT_BAND_RULE_PLAN,
   FIT_ESTIMATE_SUFFIX,
   FIT_TEAM_AVERAGE_RULE,
   fitBadgeTitle,
@@ -14,7 +13,6 @@ import {
 import { FIT_ESTIMATE_SENTENCE } from "./fit-copy";
 import { classifySchoolFit, fitBasis, GOOD_MATCH_GAP_UTR, SCHOOL_FIT_BAND_LABEL, STRETCH_GAP_UTR } from "./school-fit";
 import { decodeSourceText, readableSource } from "./testing/source-text";
-import { PLANNING_PACE_CAP_PER_YEAR } from "./fit";
 import { HelpCircle, Lock } from "lucide-react";
 
 // Herdy's design review (2026-11-22): ONE fit pill. Every Safe bet / Good
@@ -142,16 +140,13 @@ describe("the pill's words match the rule the code applies (the gap to the team 
     expect(FIT_BAND_RULE["out-of-range"]).toBe(`Your rating is more than ${stretch} below the team average.`);
     expect(FIT_BAND_RULE.reach).toBe("Your rating is below the team average by more than 0.5, up to 1.5.");
     expect(FIT_BAND_RULE["out-of-range"]).toBe("Your rating is more than 1.5 below the team average.");
-    // The plan's tooltip is the same rule, naming the plan.
-    for (const band of BANDS) {
-      expect(FIT_BAND_RULE_PLAN[band]).toBe(FIT_BAND_RULE[band].replace(/^Your rating/, "Your plan UTR"));
-    }
-    // No projection decides a label, so no tooltip may say one does.
-    for (const s of [...Object.values(FIT_BAND_RULE), ...Object.values(FIT_BAND_RULE_PLAN)]) {
-      expect(s).not.toMatch(/pace|summer|a year|projection|three ratings/i);
-      // The planning cap (1.5 a year) is never a label's rule. The Stretch
-      // gap happens to be the same figure, so the cap is matched as a rate.
-      expect(s).not.toMatch(new RegExp(`${String(PLANNING_PACE_CAP_PER_YEAR).replace(".", "\\.")}( UTR)? (a|per) year`));
+    // No projection decides a label, so no tooltip may say one does. (The
+    // plan's own tooltip was removed on 2026-12-12: a goal no longer decides
+    // the pill, only a second line beside it.)
+    for (const s of Object.values(FIT_BAND_RULE)) {
+      expect(s).not.toMatch(/pace|summer|a year|projection|three ratings|plan UTR|goal/i);
+      // No rate ("1.5 a year") is ever a label's rule.
+      expect(s).not.toMatch(/\d\.\d( UTR)? (a|per) year/);
     }
     // Up to 1.5 below the 10.0 average is a Stretch; more is a Long shot —
     // whatever the history behind the rating, and wherever the floor is.
@@ -184,14 +179,13 @@ describe("the pill's words match the rule the code applies (the gap to the team 
         const band = classifySchoolFit(basis(utr), team);
         for (const b of BANDS) {
           expect(holds(FIT_BAND_RULE[b], gap), `${utr} ${b}`).toBe(b === band);
-          expect(holds(FIT_BAND_RULE_PLAN[b], gap), `${utr} plan ${b}`).toBe(b === band);
         }
       }
     }
   });
 
   it("no rule names a floor, a middle or a range as what decides a label", () => {
-    for (const s of [...Object.values(FIT_BAND_RULE), ...Object.values(FIT_BAND_RULE_PLAN)]) {
+    for (const s of Object.values(FIT_BAND_RULE)) {
       expect(s).not.toMatch(OLD_DECIDERS);
     }
     for (const band of BANDS) {
@@ -229,9 +223,7 @@ describe("the pill's words match the rule the code applies (the gap to the team 
     expect(FIT_ESTIMATE_SUFFIX).toBe("est.");
     for (const band of BANDS) {
       expect(fitBadgeTitle(band, { estimated: true })).toBe(`${FIT_BAND_RULE[band]} ${FIT_ESTIMATE_SENTENCE}`);
-      expect(fitBadgeTitle(band, { estimated: true, plan: true })).toBe(`${FIT_BAND_RULE_PLAN[band]} ${FIT_ESTIMATE_SENTENCE}`);
       expect(fitBadgeTitle(band)).toBe(FIT_BAND_RULE[band]);
-      expect(fitBadgeTitle(band, { plan: true })).toBe(FIT_BAND_RULE_PLAN[band]);
       expect(fitBadgeTitle(band)).not.toMatch(/estimate/i);
     }
     // The two non-label states never claim an estimate.
@@ -275,7 +267,9 @@ describe("the pill's words match the rule the code applies (the gap to the team 
     const judged = decodeSourceText(raw.slice(from, to));
     expect(judged.length).toBeGreaterThan(500);
     expect(judged).toMatch(/One subtraction decides every label: the team average on the school's row, minus your rating\./);
-    expect(judged).toMatch(/Your pace never decides a label/);
+    // Since 2026-12-12 no logged pace is read at all; the goal is what a
+    // reader might think decides it, and the page says it does not.
+    expect(judged).toMatch(/Your goal never decides a\s+label/);
     expect(judged).toMatch(/states the gap its label came from, like "0\.47 below the team average of 9\.97\. Good match\."/);
     expect(judged).not.toMatch(/\b(floor|middle|median|quartile)\b/i);
     // The short version at the top: the average, not a range.
