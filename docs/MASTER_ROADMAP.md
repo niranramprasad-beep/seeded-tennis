@@ -17,6 +17,24 @@ Status lines are claims about live systems. Re-check the source each one names.
 
 ## Status (2026-12-05)
 
+- **One projection rule in the signed-in app (2026-12-12, Niran):** the app
+  now uses the public rule, `lib/projection-rule.ts` `projectUtr`, with the
+  server's caps (`projectionCaps` → `ProjectionCapsProvider` on /today,
+  /plan, /schools, /schools/[slug], /family). Target: August 1 of graduation
+  year − 1 (was June 1); past it, today's rating and "Coaches are deciding
+  now". The main fit label is judged on that expected number for players and
+  parents alike; a saved Plan UTR is the player's own goal and only adds a
+  second, smaller line where it gives a different label ("If you reach your
+  goal of 10.5: Good match", `goalLabelLine`). /plan's card is now one
+  status (`lib/pace-check.ts`: On pace / Close / Ahead of the typical pace
+  needed / no goal / senior) over the expected path (today, then each August
+  1, `expectedPath`); the quarterly milestones, the trajectory chart and the
+  realism note are gone. Deleted: the logged-pace estimate, the 1.5/yr
+  planning cap, the low/high range, `computeUtrProjection`, `buildRoadmap`,
+  `lib/what-if-utr.ts`, the parent "Based on current pace" line. Guards:
+  `lib/app-public-projection-parity.test.ts` (five cases, app = public; no
+  number below today), `lib/pace-check.test.ts`,
+  `lib/projection-caps-pages.test.ts`.
 - **Home "Check your fit" card, simpler (2026-12-12, Niran):** one card for
   phones and desktop: the title, three inputs on one row from 640 up (Current
   UTR, Grad year, the Men's / Women's switch `GenderToggle`; on a phone the
@@ -436,9 +454,10 @@ Updated 2026-11-27. Previous lists are in `archive/ROADMAP_HISTORY.md`.
    numbers and the average only; `team_ranges.low/middle/high/mean` are not
    readable by any client role (059); the roster line compares whole
    numbers (060). Left: the public repo's history and tests still hold real
-   exact ratings (TODO §2, "Real ratings in the public repo"). Also: parents
-   still see fit on the estimate, because the Plan UTR lives in the player's
-   own `user_settings` (TODO §4).
+   exact ratings (TODO §2, "Real ratings in the public repo"). Parents now
+   see the player's labels (2026-12-12: both judged on the expected UTR);
+   only the goal line is the player's alone, because the Plan UTR lives in
+   their own `user_settings` (TODO §4).
 2. **Family follow-ups.**
    - Settings → Family shows who approved whom and each parent's home family.
      This needs a new `family_members()` column, so 038's shape test and

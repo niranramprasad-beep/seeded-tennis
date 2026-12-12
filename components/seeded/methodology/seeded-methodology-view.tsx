@@ -100,9 +100,10 @@ export function SeededMethodologyView() {
         </h1>
         <p className="mt-4 max-w-[720px] text-lg leading-[1.55] text-stone">
           Short version: we compare your UTR to each team&apos;s average, the number on its row, and say plainly
-          how far apart they are: Safe bet, Good match, Stretch or Long shot. Once you set a plan UTR, we judge you at that
-          number for the summer before senior year; until you do, at our estimate for that summer, labelled as an
-          estimate &mdash; and top D1 programs often decide earlier, during junior year.
+          how far apart they are: Safe bet, Good match, Stretch or Long shot. We judge you at your expected UTR for
+          the summer before senior year, from one projection that is the same before and after you sign in, labelled
+          as an estimate &mdash; and top D1 programs often decide earlier, during junior year. If you set a goal, we
+          show whether you&apos;re on pace for it.
           Some team averages come from a hand check of the official roster, with the date; the rest are our
           estimates, and every one says which it is. We never show a percent chance, because nobody can know that.
         </p>
@@ -152,54 +153,31 @@ export function SeededMethodologyView() {
 
             <Section id="ratings-count" number={2} title="Your rating">
               <p className="text-stone">
-                Your fit uses the UTR you enter yourself, the ratings you log over time, and the plan UTR you set. Seeded never fetches,
+                Your fit uses the UTR you enter yourself. Seeded never fetches,
                 checks or scrapes a rating from anywhere, so everything about you here is self-reported &mdash; and
                 the coach emails Seeded drafts say so.
               </p>
-              <p className="text-stone">
-                <strong className="text-ink">Your plan UTR.</strong> You set one number: the UTR you&apos;re aiming
-                for by the summer before senior year. Schools, Plan, Today and the tournament checker all use it, and
-                changing it on one of them changes it on all of them. Seeded never sets it for you. Your plan shows the
-                UTR you&apos;d need on the 1st of each quarter to get there on time, on a straight line from today, and
-                one note comparing the pace that needs with your own pace so far. It needs a logged UTR to plan
-                from. Once today&apos;s rating reaches your plan UTR, or the summer before senior year begins, fit
-                goes back to the estimate below (or your rating today) until you set a higher one. The plan UTR is
-                your own setting, so a parent&apos;s screens judge fit on the estimate instead.
-              </p>
-              <p className="text-stone">
-                With a plan UTR set, all four labels come from it and nothing is projected: it is already the
-                number for the summer before senior year.
-              </p>
-              <p className="text-stone">
-                With no plan UTR set, and until the summer before senior year, the rating that decides your fit is a
-                projection to June 1 of that summer. If you&apos;ve logged a rating from about 5 to 13 months ago, it carries your own pace
-                forward from that rating (the one closest to a year ago, otherwise the one closest to 6 months ago),
-                but never faster than 1.5 UTR a year, capped near the top of college tennis and never below
-                today&apos;s rating &mdash; a rating that went down is held where it is. Without one, it grows
-                today&apos;s rating at our default assumption of 1.0 UTR a year, the same for everyone. The same rule
-                runs before you sign up and after. It is
-                labelled &ldquo;Estimate&rdquo; with its assumption wherever it&apos;s used, and on your fit report you
-                can switch to today&apos;s rating instead. Once that summer has begun, it is simply today&apos;s rating.
-                Top D1 programs often decide earlier, during junior year, so treat the projection as a ceiling on
-                what the summer can show, not a promise.
-              </p>
-              <p className="text-stone">
-                <strong className="text-ink">Why at most 1.5 a year.</strong> We plan with at most 1.5 UTR a year.
-                That&apos;s our planning rule, not a measured average &mdash; Seeded has no data on how fast junior
-                players improve. A few months of fast gains can be followed by a long flat stretch, so when your own
-                pace is faster than 1.5 a year, the estimate uses the slower number. Your pace is shown one way everywhere:
-                UTR gained a year since the rating that set it, to two decimals, like &ldquo;+1.45 a year&rdquo;.
-              </p>
               <p id="public-projection" className="text-stone">
-                <strong className="text-ink">Before you sign in.</strong> The home page fit card, the free fit report
-                and the Schools page&apos;s fit form all use one simple projection, so they give you one answer. It
-                starts from today&apos;s UTR and adds a yearly gain that is bigger at lower ratings and smaller at
-                higher ones: 2.25 minus a sixth of your UTR, never less than 0.5 a year and never more than 1.5, for men, and 70% of that
-                (never under 0.35) for women. It works the gain out again at the start of each year and stops at
-                August 1 of the summer before senior year. It never goes past the highest team top on our list for
-                your gender plus 1, and never below today&apos;s rating. If that summer has passed, it is today&apos;s
-                rating. Your past ratings are shown as context, not used. Fit is judged on the projection as printed,
-                to one decimal. Projection is an estimate, not a promise.
+                <strong className="text-ink">Your expected UTR.</strong> The home page fit card, the free fit report,
+                the Schools page&apos;s fit form and every screen after you sign in use one simple projection, so they
+                give you one answer. It starts from today&apos;s UTR and adds a yearly gain that is bigger at lower
+                ratings and smaller at higher ones: 2.25 minus a sixth of your UTR, never less than 0.5 a year and never
+                more than 1.5, for men, and 70% of that (never under 0.35) for women. It works the gain out again at the
+                start of each year and stops at August 1 of the summer before senior year. It never goes past the highest
+                team top on our list for your gender plus 1, and never below today&apos;s rating. If that summer has
+                passed, it is today&apos;s rating, because coaches are deciding now. Your past ratings are shown as
+                context, not used. Fit is judged on the projection as printed, to one decimal. Projection is an
+                estimate, not a promise.
+              </p>
+              <p className="text-stone">
+                <strong className="text-ink">Your goal.</strong> You can set one number, your plan UTR: the UTR
+                you&apos;re aiming for by the summer before senior year. Seeded never sets it or changes it for you.
+                Your plan shows your expected path &mdash; today, then each August 1 up to that summer &mdash; and one
+                status: On pace (your expected UTR is at or above your goal), Close (up to 0.3 below it), or Ahead of
+                the typical pace needed, with the yearly gain your goal needs beside the typical gain at your level.
+                Your goal doesn&apos;t decide your fit labels. Where it would give a different label, Schools and the
+                school page show that on a second, smaller line. Your goal is your own setting, so a parent sees your
+                expected UTR and the same labels, without the goal line.
               </p>
             </Section>
 
@@ -280,11 +258,10 @@ export function SeededMethodologyView() {
                 better one.
               </p>
               <p className="mt-3 text-stone">
-                &ldquo;Your rating&rdquo; is the one rating your fit is judged on: your plan UTR when you&apos;ve set
-                one; otherwise our estimate for the summer before senior year (section 2), or your rating today once
-                that summer has begun or when you switch your fit report to today. A parent&apos;s screens use the
-                estimate. Your pace never decides a label: it moves the estimate, and the label is read from where
-                the estimate lands.
+                &ldquo;Your rating&rdquo; is the one rating your fit is judged on: your expected UTR for the summer
+                before senior year (section 2), or your rating today once that summer has passed or when you switch
+                your fit report to today. A parent&apos;s screens use the same number. Your goal never decides a
+                label.
               </p>
               <p className="mt-3 text-stone">{FIT_TEAM_AVERAGE_RULE}</p>
               <p className="mt-3 text-stone">

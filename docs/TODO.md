@@ -673,11 +673,13 @@ none was changed.
 - **Tiers can flash on first load (LOW).** useFitReport judges on the
   estimate until the stored Plan UTR arrives, then re-judges. Holding the
   report until it loads would trade the flash for a longer skeleton.
-- **Parents see fit on the estimate, not the player's Plan UTR
-  (2026-11-27).** The methodology and the plan control now say so. The Plan UTR lives in the player's own
+- **Parents don't see the player's goal line (updated 2026-12-12).** Since
+  2026-12-12 the main labels are judged on the expected UTR for players and
+  parents alike, so a parent sees the same numbers and labels. Only the
+  second line ("If you reach your goal of 10.5: Good match") and /plan's
+  pace status are the player's alone: the Plan UTR lives in the player's own
   `user_settings.notification_preferences.planGoalUtr`, which RLS keeps
-  own-row only, so a parent's Schools, school page and family screens fall
-  back to the estimate. Sharing it needs a family-scoped read (a new
+  own-row only. Showing it to a parent needs a family-scoped read (a new
   SECURITY DEFINER field or a column), so it waits for a decision.
 - **The tournament checker's field labels ("In range", "A bit easy", "Out of
   range") are about a draw, not a school.** They don't say "band" any more on

@@ -406,6 +406,12 @@ const BANNED: { pattern: RegExp; why: string; allow?: string[] }[] = [
     // (lib/config/growth.ts DEFAULT_GROWTH_LABEL) and the copy says so.
     pattern: /\btypical (?:growth|pace|rate|improvement)\b|\bAssumes typical\b/i,
     why: "Seeded has no growth data; 1.0 a year is our default assumption, not what is typical",
+    // The roadmap's pace check says "Ahead of the typical pace needed" in
+    // Niran's own words (brief, 2026-12-12). There "typical" names the shared
+    // projection rule's yearly gain (lib/projection-rule.ts
+    // projectionYearlyGain), shown beside it as a number. Only the pace check
+    // and the methodology line that explains it may say it.
+    allow: ["lib/pace-check.ts", "components/seeded/methodology/seeded-methodology-view.tsx"],
   },
   {
     // A-005. The diagnostic is up to ten questions; it does not take 60

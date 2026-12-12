@@ -61,10 +61,17 @@ pre-redesign commits that never landed — don't merge it.
 - **4-tier fit model**: Safe bet / Good match / Stretch / Long shot on
   screen (internal keys likely / target / reach / out-of-range; Niran,
   2026-11-27), per `/methodology`, in `lib/school-fit.ts`. Never say "band"
-  to a player. Fit is judged on the player's stored Plan UTR
-  (`planGoalUtr`) while it applies, else the estimate (or today's rating
-  in the today view and once the summer before senior year has begun); a
-  parent's screens use the estimate. **One rule for every team, checked or
+  to a player. Fit is judged on the player's EXPECTED UTR for the summer
+  before senior year (August 1 of graduation year − 1), from THE one
+  projection rule, `lib/projection-rule.ts` (`projectUtr`), with the
+  server's caps (`projectionCaps` → `ProjectionCapsProvider`), on the public
+  site and in the signed-in app alike (Niran, 2026-12-12); once that date
+  has passed, on today's rating ("coaches are deciding now"). The Plan UTR
+  (`planGoalUtr`) is the player's own goal: it never decides the main
+  label, only a second, smaller line where it would give a different one
+  (`goalLabelLine`), and /plan's one pace status (`lib/pace-check.ts`). A
+  parent sees the same expected number and labels, without the goal line.
+  **One rule for every team, checked or
   estimated (Niran, 2026-11-30)**: the gap between that rating and the team
   number SHOWN ON THE ROW — a checked roster's exact average
   (`utrRange.mean`), an unchecked team's estimate (`avgRosterUTR`), read by
@@ -245,9 +252,14 @@ this list in sync with `docs/MASTER_ROADMAP.md`.
   on plan, estimate and today bases alike. A function that hands a team to
   the classifier must pass `utrRange` through: a checked team stripped of it
   would be judged as an estimate on its median.
-- With no Plan UTR set, the estimate plans with min(own pace,
-  `PLANNING_PACE_CAP_PER_YEAR` = 1.5/yr), in `lib/fit/pace.ts`. A set Plan
-  UTR judges fit as typed (`activePlanUtr`, DECISIONS 2026-11-27).
+- One projection everywhere: `recruitingTimeUtr` / `expectedPath`
+  (lib/fit/projection.ts) are `projectUtr` (lib/projection-rule.ts) with the
+  server's caps; no expected or estimated number is ever below today's
+  rating (`lib/app-public-projection-parity.test.ts`); every signed-in page
+  that projects wraps its view in `ProjectionCapsProvider`
+  (`lib/projection-caps-pages.test.ts`). The logged-pace estimate, the
+  1.5/yr planning cap and the Plan-UTR-judges-fit rule were deleted on
+  2026-12-12.
 
 **Environments and migrations**
 - Local dev and Vercel Preview read staging; production has its own three
