@@ -1,6 +1,8 @@
 // The fit engine — THE PLAN GOAL. The goal a player chose (never a default),
-// when it judges fit, its quarterly checkpoints and realism note, and why a
-// typed goal can't be saved.
+// when it is a live goal, and why a typed goal can't be saved. Whether the
+// player is on pace for it is lib/pace-check.ts; the quarterly checkpoint
+// line and the logged-pace realism note were deleted on 2026-12-12 (the
+// roadmap shows the expected path instead).
 //
 // Moved verbatim from lib/fit.ts on 2026-11-21 (the fit.ts split; every
 // declaration below is byte-identical to the original, which
@@ -10,7 +12,7 @@
 // "lib/fit.ts". "This module" and "here" in the comments below mean the fit
 // engine as a whole.
 
-import { formatPacePerYear, formatPlayerUtr } from "@/lib/utils";
+import { formatPlayerUtr } from "@/lib/utils";
 import type { RecruitingTimeUtr } from "@/lib/fit/projection";
 
 /* ==========================================================================
@@ -52,25 +54,27 @@ export function resolvePlanGoal(input: {
 }
 
 /**
- * THE rule for when the Plan UTR judges fit (2026-11-27): the value the
- * player saved, while it is still ahead of them and its date is still
- * ahead. Null — fit then uses the estimate, or today's rating — when:
+ * THE rule for when the Plan UTR is a live goal: the value the player saved,
+ * while it is still ahead of them and its date is still ahead. While it
+ * applies it judges a SECOND label per school ("If you reach your goal of
+ * 10.5: Good match", lib/fit/bands.ts goalLabelLine); the main label is
+ * always the expected number (Niran, 2026-12-12). Null when:
  *  - there is no real rating (null or the 0 sentinel): a typed plan is not
  *    a UTR, and every tier derived from one needs a real rating first
  *    (CLAUDE.md, hasRealUtr; verifier HIGH 3);
  *  - today's rating has reached it: the plan is spent, and judging a player
  *    on a number below the one they hold would understate them; /plan says
  *    "Set a higher one";
- *  - the summer before senior year (`goalDate`) has begun: a plan "by June
- *    2026" says nothing in November 2026, and a senior must be judged on
- *    their rating today (verifier HIGH 1).
+ *  - the summer before senior year (`goalDate`, August 1) has come: a plan
+ *    "by August 2026" says nothing in November 2026, and a senior is judged
+ *    on their rating today (verifier HIGH 1).
  * Every screen gets this through useFitReport, so Schools, Plan, Today and a
- * school page cannot disagree about which number they used.
+ * school page cannot disagree about it.
  */
 export function activePlanUtr(input: {
   planUtr: number | null | undefined;
   currentUtr: number | null | undefined;
-  /** June 1 of the summer before senior year (summerBeforeSeniorYear). */
+  /** August 1 of the summer before senior year (summerBeforeSeniorYear). */
   goalDate: Date;
   now?: Date;
 }): number | null {
@@ -80,100 +84,6 @@ export function activePlanUtr(input: {
   if (Math.round(planUtr * 100) <= Math.round(currentUtr * 100)) return null;
   if ((input.now ?? new Date()).getTime() >= input.goalDate.getTime()) return null;
   return planUtr;
-}
-
-export interface PlanCheckpoint {
-  date: Date;
-  /** Where the player needs to be on `date`, on the straight line from
-   * today's rating to the plan. Rounded to the hundredth; the last one is
-   * the plan itself, exactly as saved. */
-  utr: number;
-  /** "Mar 2027" — the label every checkpoint prints. */
-  label: string;
-  isPlan: boolean;
-}
-
-const QUARTER_MONTHS = [2, 5, 8, 11]; // Mar, Jun, Sep, Dec — the 1st of each.
-const MONTH_SHORT = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-
-/**
- * The quarterly checkpoint line to the Plan UTR (2026-11-27): the 1st of
- * every March, June, September and December from a month out to the summer
- * before senior year (June 1, which is itself a quarter date), each on the straight
- * line in TIME from today's rating to the plan — the same line buildRoadmap's
- * per-grade checkpoints sit on, so /today's "Next checkpoint" agrees with
- * every point here. Empty without a real rating, without an active plan, or
- * once the summer before senior year has begun (there is no "by" left).
- */
-export function planCheckpoints(input: {
-  currentUtr: number | null | undefined;
-  planUtr: number | null | undefined;
-  /** June 1 of the summer before senior year (summerBeforeSeniorYear). */
-  goalDate: Date;
-  now?: Date;
-}): PlanCheckpoint[] {
-  const now = input.now ?? new Date();
-  const current = input.currentUtr;
-  const plan = activePlanUtr({ planUtr: input.planUtr, currentUtr: current, goalDate: input.goalDate, now });
-  if (plan == null || current == null || !(current > 0)) return [];
-  const end = input.goalDate.getTime();
-  const start = now.getTime();
-  if (end <= start) return [];
-  const out: PlanCheckpoint[] = [];
-  const d = new Date(now.getFullYear(), now.getMonth(), 1);
-  // The first quarter date at least a month away: a checkpoint four days
-  // out says nothing today's rating doesn't. (The plan date always stays.)
-  const soonest = start + 30 * 86_400_000;
-  while (!(QUARTER_MONTHS.includes(d.getMonth()) && (d.getTime() >= soonest || d.getTime() >= end))) d.setMonth(d.getMonth() + 1);
-  while (d.getTime() <= end) {
-    const t = d.getTime();
-    const isPlan = t === end;
-    const utr = isPlan ? plan : Math.round((current + ((plan - current) * (t - start)) / (end - start)) * 100) / 100;
-    out.push({ date: new Date(t), utr, label: `${MONTH_SHORT[d.getMonth()]} ${d.getFullYear()}`, isPlan });
-    d.setMonth(d.getMonth() + 3);
-  }
-  // A goal date that is not itself a quarter date still ends the line.
-  if (out.length === 0 || !out[out.length - 1].isPlan) {
-    const g = input.goalDate;
-    out.push({ date: new Date(end), utr: plan, label: `${MONTH_SHORT[g.getMonth()]} ${g.getFullYear()}`, isPlan: true });
-  }
-  return out;
-}
-
-/**
- * The one realism note under the plan (/plan only — 2026-11-27, it replaced
- * the "a stretch" and "1.5 UTR a year" banners on /plan and /today). It
- * compares the pace the plan needs with the player's OWN logged pace, the
- * one real number Seeded has about how fast this player improves. With no
- * logged pace it says what would let us tell. Null without a real rating or
- * an active plan, or once there is no time left.
- */
-export function planRealismNote(input: {
-  currentUtr: number | null | undefined;
-  planUtr: number | null | undefined;
-  goalDate: Date;
-  /** lib/fit playerPacePerYear — null without a logged pace. */
-  ownPacePerYear: number | null | undefined;
-  now?: Date;
-}): string | null {
-  const now = input.now ?? new Date();
-  const current = input.currentUtr;
-  const plan = activePlanUtr({ planUtr: input.planUtr, currentUtr: current, goalDate: input.goalDate, now });
-  if (plan == null || current == null || !(current > 0)) return null;
-  const years = (input.goalDate.getTime() - now.getTime()) / (365.25 * 86_400_000);
-  if (years <= 0) return null;
-  const needs = Math.round(((plan - current) / years) * 100) / 100;
-  // The one pace formatter ("+1.32 a year"), like every other pace.
-  const needsText = formatPacePerYear(needs);
-  const own = input.ownPacePerYear;
-  if (own == null || !Number.isFinite(own)) {
-    return `Your plan needs about ${needsText}. Log your UTR every few months and Seeded will show whether you're keeping up.`;
-  }
-  const ownText = formatPacePerYear(own);
-  if (Math.round(own * 100) >= Math.round(needs * 100)) {
-    return `Your plan needs about ${needsText}, and your pace so far is ${ownText}. Keep that up and you're on track.`;
-  }
-  return `Your plan needs about ${needsText}, but your pace so far is ${ownText}. You'd need to speed up, so keep some schools on your list that fit your UTR today.`;
 }
 
 /**

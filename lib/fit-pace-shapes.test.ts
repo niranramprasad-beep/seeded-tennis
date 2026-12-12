@@ -1,45 +1,38 @@
 import { describe, expect, it } from "vitest";
 import {
-  PLANNING_PACE_CAP_PER_YEAR,
   buildDiagnosticFitReport,
   buildFitReport,
-  chartEndLabels,
   closestSchoolsFromReport,
   diagnosticProjection,
+  expectedPath,
   isRealisticTarget,
-  paceUpsideSentence,
-  playerPacePerYear,
-  projectedUtrOn,
   projectionPath,
-  projectionReachDate,
   projectionTargetDate,
-  recruitingTimeUtr,
   resolvePlanGoal,
-  upsideProjectionPath,
-  utrHistoryFromEntries,
-  yearsUntilRecruiting,
   type FitReport,
 } from "./fit";
 import { projectUtr } from "./projection-rule";
-import { computeGoalPace, explainSchoolFit } from "./school-fit";
+import { explainSchoolFit } from "./school-fit";
 import { sortSchoolsForSeeded } from "./school-sort";
-import { formatPacePerYear, formatPlayerUtr, formatUtrEstimate } from "./utils";
 import type { PlayerGender, SchoolLite } from "./types";
 
-// PR D, D1 (owner's decisions, 2026-11-19). Three player shapes, and every
+// PR D, D1 (owner's decisions, 2026-11-19), re-pointed 2026-12-12. Three
+// player shapes — a fast recent jump, a steady climb, no history — and every
 // screen's source for "where is this player headed" and "which band":
 //
 //   fit report            buildFitReport — /schools, /today, /plan, /family
 //   school page           a ONE-school report + explainSchoolFit (Pace row)
 //   /schools rows         the catalog report's bandBySlug, and its sort
 //   /today headline       a TARGETS-only report's on-track count + note
-//   /plan                 closest schools, realistic targets, pace tile, goal
+//   /plan                 closest schools, realistic targets, expected path
 //   onboarding            diagnosticProjection / buildDiagnosticFitReport
-//   charts' end label     chartEndLabels(projectionPath(report.utr))
+//   /today chart          projectionPath
 //
-// Every one must show the same CONSERVATIVE number — min(own pace, 1.5 a
-// year) — and the same bands. The faster own pace is shown as an upside and
-// never moves a band.
+// Until 2026-12-12 the app planned with the player's own logged pace (capped
+// at 1.5 a year) and showed a faster pace as an "upside". Now every screen
+// shows THE public rule's number (lib/projection-rule.ts): logged ratings are
+// context only and change nothing, so the three shapes differ only in
+// today's rating — and the app's number is the onboarding quiz's number.
 
 const NOW = new Date(2026, 10, 19, 12); // Thu Nov 19 2026, local noon
 
@@ -74,11 +67,8 @@ const checkedSchool = (slug: string, mean: number, median: number, floor: number
 /** The number on a team's row, read straight off the fixture. */
 const shown = (s: SchoolLite) => s.utrRange?.mean ?? s.avgRosterUTR;
 
-// Team numbers chosen around the owner's two numbers: 9.0 and 9.4 are a
-// Stretch on the conservative 8.1 (0.9 and 1.3 below) and would be a Good
-// match on the uncapped 8.9 (0.1 and 0.5 below) — the "2 programs flipped to
-// Target" from the audit. 8.6 is exactly 0.5 above 8.1; the checked team's
-// 8.37 average is 0.27 above it, under a 9.1 median.
+// Team numbers from the owner's 2026-11-19 audit (chosen around the old
+// capped and uncapped numbers); any spread of team numbers serves here.
 const CATALOG = [
   school("elite", 13.6),
   school("high", 11.5),
@@ -148,29 +138,22 @@ const subject = (s: Shape) => ({
   gender: s.gender,
   now: NOW,
 });
-const projectionInput = (s: Shape) =>
-  s.entries.length
-    ? { utrHistory: utrHistoryFromEntries(s.entries), graduationYear: s.graduationYear, gender: s.gender, now: NOW }
-    : undefined;
-const reportFor = (s: Shape, schools: SchoolLite[]) =>
-  buildFitReport({ ...subject(s), schools, projectionInput: projectionInput(s) })!;
+const reportFor = (s: Shape, schools: SchoolLite[]) => buildFitReport({ ...subject(s), schools })!;
 const bandsOf = (r: FitReport) => Object.fromEntries(r.rows.map((row) => [row.slug, row.band]));
 
-describe("every screen shows the same conservative number and the same bands", () => {
+describe("every screen shows the public rule's number and the same bands", () => {
   for (const s of SHAPES) {
     describe(s.name, () => {
       const report = reportFor(s, CATALOG);
       const value = report.utr.value;
       const bands = bandsOf(report);
 
-      it("the number is the conservative one: today + min(own pace, cap) × years", () => {
-        const years = yearsUntilRecruiting(s.graduationYear, NOW);
-        const own = playerPacePerYear({ currentUtr: s.currentUtr, history: utrHistoryFromEntries(s.entries), now: NOW });
-        const planned = own == null ? 1.0 : Math.min(own, PLANNING_PACE_CAP_PER_YEAR);
+      it("the number is the public rule's — logged ratings are context only", () => {
+        const rule = projectUtr({ currentUtr: s.currentUtr, graduationYear: s.graduationYear, gender: s.gender, today: NOW, cap: null })!;
         expect(report.utr.isProjected).toBe(true);
-        expect(value).toBe(Math.max(s.currentUtr, Math.round((s.currentUtr + planned * years) * 10) / 10));
-        expect(report.utr.planningPacePerYear).toBeCloseTo(planned, 12);
-        expect(report.utr.planningPacePerYear!).toBeLessThanOrEqual(PLANNING_PACE_CAP_PER_YEAR);
+        expect(report.utr.source).toBe("expected");
+        expect(value).toBe(rule.shown);
+        expect(value).toBeGreaterThanOrEqual(s.currentUtr);
       });
 
       it("school page: a one-school report and its Pace row agree with the catalog report", () => {
@@ -213,12 +196,11 @@ describe("every screen shows the same conservative number and the same bands", (
         const onTrack = (r: FitReport) =>
           targets.filter((sch) => ["target", "likely"].includes(r.bandBySlug.get(sch.slug) ?? "")).length;
         expect(onTrack(today)).toBe(onTrack(report));
-        // No plan set → no plan on Today, whatever the pace.
-        const goal = resolvePlanGoal({ chosenGoalUtr: null, estimate: today.utr });
-        expect(goal).toBeNull();
+        // No plan set → no plan on Today.
+        expect(resolvePlanGoal({ chosenGoalUtr: null, estimate: today.utr })).toBeNull();
       });
 
-      it("/plan: closest schools, realistic targets and the chart all read the report", () => {
+      it("/plan: closest schools, realistic targets and the expected path all read the report", () => {
         const closest = closestSchoolsFromReport(report, CATALOG, 5);
         expect(closest).toHaveLength(5);
         for (const row of closest) {
@@ -234,110 +216,24 @@ describe("every screen shows the same conservative number and the same bands", (
         for (const sch of CATALOG) {
           expect(isRealisticTarget(report, sch.slug)).toBe(["target", "likely"].includes(bands[sch.slug]));
         }
-        // The chart line under the label, and the reach-date helper, use the same capped rule.
-        const end = projectedUtrOn({ ...subject(s), history: utrHistoryFromEntries(s.entries) }, projectionTargetDate(s.graduationYear))!;
-        expect(Math.round(end * 10) / 10).toBe(value);
-        // The unrounded line reaches its own end on the target date, not before.
-        const reach = projectionReachDate({ ...subject(s), history: utrHistoryFromEntries(s.entries) }, end - 1e-6);
-        expect(reach).not.toBeNull();
-        expect(Math.abs(reach!.getTime() - projectionTargetDate(s.graduationYear).getTime())).toBeLessThan(86_400_000);
-      });
-
-      it("charts' end label is the conservative number; the upside label only above the cap", () => {
-        const path = projectionPath({ estimate: report.utr, currentUtr: s.currentUtr, graduationYear: s.graduationYear, now: NOW });
-        const up = upsideProjectionPath({ estimate: report.utr, currentUtr: s.currentUtr, graduationYear: s.graduationYear, now: NOW });
-        const labels = chartEndLabels(path, up);
+        // The roadmap's last checkpoint is the report's number, on August 1.
+        const path = expectedPath({ ...subject(s), cap: null });
         expect(path[path.length - 1].value).toBe(value);
-        expect(labels.plan).toBe(formatUtrEstimate(value));
-        if (report.utr.upside) {
-          expect(labels.upside).toBe(`Estimate ${formatPlayerUtr(report.utr.upside.value)}`);
-          expect(up[up.length - 1].value).toBe(report.utr.upside.value);
-        } else {
-          expect(labels.upside).toBeNull();
-          expect(up).toEqual([]);
-        }
+        expect(path[path.length - 1].date.getTime()).toBe(projectionTargetDate(s.graduationYear).getTime());
       });
 
-      it("onboarding: the diagnostic judges at its own printed number, with the app's labels for that number", () => {
+      it("/today's chart ends at the report's number", () => {
+        const path = projectionPath({ ...subject(s), cap: null });
+        expect(path[path.length - 1].value).toBe(value);
+      });
+
+      it("onboarding: the quiz's number is the app's number, with the same labels", () => {
         const diag = diagnosticProjection({ todayUtr: s.currentUtr, ...s.diagnostic, ...subject(s) })!;
-        // The quiz uses THE public rule (lib/projection-rule.ts, 2026-12-06):
-        // no pace, past ratings context only.
-        const rule = projectUtr({ currentUtr: s.currentUtr, graduationYear: s.graduationYear, gender: s.gender, today: NOW, cap: null })!;
-        expect(diag.value).toBe(rule.shown);
+        expect(diag.value).toBe(value);
         const built = buildDiagnosticFitReport({ todayUtr: s.currentUtr, ...s.diagnostic, ...subject(s), schools: CATALOG })!;
-        expect(built.report.utr.value).toBe(diag.value);
-        // Every label comes from the number alone (D2, 2026-11-30): the same
-        // number, the same four labels as the app gives it.
-        const same = buildFitReport({ ...subject(s), schools: CATALOG, planUtr: diag.value })!;
-        for (const sch of CATALOG) expect(built.report.bandBySlug.get(sch.slug), sch.slug).toBe(same.bandBySlug.get(sch.slug));
+        expect(built.report.utr.value).toBe(value);
+        for (const sch of CATALOG) expect(built.report.bandBySlug.get(sch.slug), sch.slug).toBe(bands[sch.slug]);
       });
     });
   }
-});
-
-describe("the fast recent jump (owner's audit) in numbers", () => {
-  const s = SHAPES[0];
-  const report = reportFor(s, CATALOG);
-
-  it("plans at the cap and shows the faster pace as an upside, with the owner's sentence", () => {
-    const own = report.utr.pace!.perYear;
-    expect(own).toBeGreaterThan(PLANNING_PACE_CAP_PER_YEAR);
-    expect(report.utr.planningPacePerYear).toBe(PLANNING_PACE_CAP_PER_YEAR);
-    expect(report.utr.value).toBe(8.1);
-    expect(report.utr.upside).toEqual({ value: 8.9, perYear: own });
-    expect(formatPacePerYear(own)).toBe("+2.04 a year");
-    expect(paceUpsideSentence(report.utr)).toBe(
-      "At your current pace you'd reach 8.90, but we plan with 8.10. We plan with at most 1.5 UTR a year. That's our planning rule, not a measured average."
-    );
-    expect(report.utr.assumption).toBe(paceUpsideSentence(report.utr));
-    expect(paceUpsideSentence(report.utr, "Avery")).toBe(
-      "At Avery's current pace Avery would reach 8.90, but we plan with 8.10. We plan with at most 1.5 UTR a year. That's our planning rule, not a measured average."
-    );
-  });
-
-  it("the two programs the uncapped pace flipped to Target are not Target", () => {
-    // 9.0 and 9.4 on the rows: within 0.5 of the 8.9 upside, not of the 8.1 plan.
-    expect(report.bandBySlug.get("flip-a")).not.toBe("target");
-    expect(report.bandBySlug.get("flip-b")).not.toBe("target");
-    expect(report.bandBySlug.get("mid")).toBe("target"); // 8.6: exactly 0.5 above the plan
-    expect(report.bandBySlug.get("checked")).toBe("target"); // avg 8.37: 0.27 above it (its 9.1 median is 1.0 above)
-    // ...they are judged on the capped 8.1, not the 8.9 upside: 0.9 and 1.3
-    // below the team number, so a Stretch (more than 0.5, up to 1.5 below;
-    // Niran, 2026-11-30).
-    expect(report.bandBySlug.get("flip-a")).toBe("reach");
-    expect(report.bandBySlug.get("flip-b")).toBe("reach");
-    // The fixture does what it says: judged on the 8.9 upside instead, both
-    // would be a Good match.
-    const onUpside = buildFitReport({ ...subject(s), schools: CATALOG, planUtr: report.utr.upside!.value })!;
-    expect(onUpside.utr.value).toBe(8.9);
-    expect(onUpside.bandBySlug.get("flip-a")).toBe("target");
-    expect(onUpside.bandBySlug.get("flip-b")).toBe("target");
-  });
-
-  it("the onboarding diagnostic shows the jump as context, not as a pace", () => {
-    const diag = diagnosticProjection({ todayUtr: s.currentUtr, sixMonthsAgoUtr: 4.5, ...subject(s) })!;
-    const none = diagnosticProjection({ todayUtr: s.currentUtr, ...subject(s) })!;
-    expect(diag.value).toBe(none.value);
-    expect(diag.recentChange).toBe("up 1.3 in the last 6 months");
-    expect(diag.note).toBe("Projection is an estimate, not a promise.");
-  });
-});
-
-describe("the steady and no-history shapes have no upside", () => {
-  it("steady: own pace within the cap is the planning pace, said as 'your logged pace'", () => {
-    const r = reportFor(SHAPES[1], CATALOG);
-    expect(r.utr.pace!.perYear).toBeCloseTo(1, 10);
-    expect(r.utr.upside).toBeNull();
-    expect(paceUpsideSentence(r.utr)).toBeNull();
-    expect(r.utr.assumption).toBe("At your logged pace (+1.00 a year since November 2025).");
-  });
-
-  it("no history: typical growth, which is within the cap", () => {
-    const r = reportFor(SHAPES[2], CATALOG);
-    expect(r.utr.source).toBe("typical-growth");
-    expect(r.utr.upside).toBeNull();
-    expect(r.utr.planningPacePerYear!).toBeLessThanOrEqual(PLANNING_PACE_CAP_PER_YEAR);
-    expect(playerPacePerYear({ currentUtr: 6.5, history: [], now: NOW })).toBeNull();
-    expect(recruitingTimeUtr({ ...subject(SHAPES[2]) })!.value).toBe(r.utr.value);
-  });
 });

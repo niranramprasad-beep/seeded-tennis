@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { getSchoolsLite } from "@/lib/db/schools";
 import { DashboardView } from "@/components/dashboard/dashboard-view";
+import { ProjectionCapsProvider } from "@/lib/context/projection-caps-context";
+import { projectionCaps } from "@/lib/projection-rule";
 
 // The player's home (what /dashboard used to serve; /dashboard now
 // redirects here). DashboardView owns the data; SeededDashboardLayout is
@@ -15,5 +17,11 @@ export const metadata: Metadata = {
 
 export default async function TodayPage() {
   const schools = await getSchoolsLite();
-  return <DashboardView schools={schools} />;
+  // The shared projection's caps (lib/projection-rule.ts), worked out on the
+  // server exactly as the public pages do, so /today projects as they do.
+  return (
+    <ProjectionCapsProvider caps={projectionCaps(schools)}>
+      <DashboardView schools={schools} />
+    </ProjectionCapsProvider>
+  );
 }

@@ -1,13 +1,10 @@
-// Real data access behind /plan: the recruiting roadmap (derived, not
-// stored), UTR history, daily check-ins, the "Recruiting timeline"
+// Real data access behind /plan: UTR history, daily check-ins, the "Recruiting timeline"
 // checklist's persisted state, and the static training-plan-by-UTR
 // catalog /training's legacy view reads. Consolidates what used to be the
 // former lib/data/index.ts's roadmap/training-plan exports, lib/supabase/
 // utr.ts, lib/supabase/recruiting-checklist.ts, and daily_checkins' slice
 // of lib/supabase/features.ts — same bodies, moved, not rewritten.
-import type { Player, RoadmapYear } from "@/lib/types";
-import { MILESTONES_BEFORE_GRADE } from "@/lib/config/recruiting";
-import { getCurrentGrade, getSummerBeforeGradeYear, isCalendarDateKey, localDateKey, ordinalGrade, startOfLocalDay } from "@/lib/time";
+import { isCalendarDateKey, localDateKey, startOfLocalDay } from "@/lib/time";
 import type { RecruitingChecklistState } from "@/lib/recruiting-checklist";
 import { getAuthedUser, getSupabase } from "@/lib/supabase/client";
 import { resolveMyFamilyCode, subjectUserIds, type DataSubject } from "./family-scope";
@@ -15,61 +12,6 @@ import type { TypedSupabaseClient } from "@/lib/supabase/client";
 import { UTR_MAX, UTR_MIN } from "@/lib/tournament-fit";
 import type { Tables } from "./database.types";
 import { DatabaseWriteError, UserFacingError } from "./write-error";
-
-/* ---------------------------------------------------------------- roadmap */
-
-// Pure derivation. Given a player and their plan goal, produce a
-// checkpoint-by-checkpoint UTR roadmap. Each checkpoint is the SUMMER BEFORE a
-// grade (the recruiting-relevant window), on the straight line from today's
-// rating to the goal at the summer before senior year.
-//
-// The goal comes from lib/fit.ts `resolvePlanGoal` — the one the player set;
-// with no goal there is no roadmap (PR D, D1). It used to be
-// the floor of the HARDEST target school, so every checkpoint (and /today's
-// "Next checkpoint") moved whenever a target was added: 8.90 → 9.0 → 9.50,
-// and a default plan needing 3.9 UTR a year (C11, 2026-11-18).
-export function buildRoadmap(
-  player: Pick<Player, "currentUTR" | "graduationYear">,
-  goalUTR: number,
-  now: Date = new Date()
-): RoadmapYear[] {
-  const startGrade = Math.min(getCurrentGrade(player.graduationYear, now), 12);
-
-  // Upcoming summers: before each remaining grade. The final target is always
-  // due by the summer before senior year, not during senior year or college.
-  const grades: number[] = [];
-  for (let g = startGrade + 1; g <= 12; g++) grades.push(g);
-  if (grades.length === 0) grades.push(12);
-
-  // The goal UTR must be reached by the SUMMER BEFORE SENIOR YEAR (the summer
-  // before 12th grade) — the key recruiting window — then held through to
-  // college. So we ramp to the goal at the grade-12 checkpoint, not at college.
-  // Progress is by TIME, so every checkpoint sits on one straight line from
-  // today to the goal — the line the chart draws. Rounded to the hundredth,
-  // the precision a UTR has.
-  const goalTime = new Date(getSummerBeforeGradeYear(player.graduationYear, 12), 5, 1).getTime();
-  const nowTime = now.getTime();
-  return grades.map((g) => {
-    const calendarYear = getSummerBeforeGradeYear(player.graduationYear, g);
-    const at = new Date(calendarYear, 5, 1).getTime();
-    const progress = goalTime <= nowTime ? 1 : Math.min(1, Math.max(0, (at - nowTime) / (goalTime - nowTime)));
-    const utrTarget =
-      Math.round((player.currentUTR + (goalUTR - player.currentUTR) * progress) * 100) / 100;
-
-    return {
-      calendarYear,
-      gradeLabel: `By summer before ${ordinalGrade(g)} grade`,
-      shortLabel: `${ordinalGrade(g)}`,
-      utrTarget,
-      milestones: MILESTONES_BEFORE_GRADE[g] ?? [
-        "Keep building your UTR steadily",
-        "Stay active on the tournament circuit",
-        "Refine your school shortlist",
-      ],
-    };
-  });
-}
-
 
 /* ------------------------------------------------------------ utr history */
 

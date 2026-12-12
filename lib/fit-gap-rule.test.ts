@@ -251,7 +251,9 @@ describe("same shown number, same label; a higher number, never a better label",
   const NOW = new Date(2026, 10, 30);
   const teams = generatedTeams(8, 80);
   const bases: { name: string; input: Partial<Parameters<typeof buildFitReport>[0]>; source: string }[] = [
-    { name: "a Plan UTR", input: { currentUtr: 7.4, planUtr: 9.5 }, source: "plan" },
+    // A saved goal no longer decides the main label (2026-12-12): it judges
+    // only the second, smaller line (goalBand), by the same rule.
+    { name: "a saved goal (main label on the expected UTR)", input: { currentUtr: 7.4, goalUtr: 9.5 }, source: "goal" },
     { name: "the summer estimate (no plan)", input: { currentUtr: 8.2 }, source: "estimate" },
     { name: "today's rating (today view)", input: { currentUtr: 9.47, view: "today" }, source: "today" },
   ];
@@ -259,7 +261,14 @@ describe("same shown number, same label; a higher number, never a better label",
     it(`buildFitReport on ${basis.name}`, () => {
       const report = buildFitReport({ graduationYear: 2029, gender: "female", schools: teams, now: NOW, currentUtr: null, ...basis.input });
       expect(report).not.toBeNull();
-      if (basis.source === "plan") expect(report!.utr.source).toBe("plan");
+      if (basis.source === "goal") {
+        expect(report!.utr.source).toBe("expected");
+        expect(report!.goal).toBe(9.5);
+        expectConsistent(teams, (s) => report!.rows.find((r) => r.slug === s.slug)!.goalBand!, `${basis.name}, goal line`);
+        for (const t of teams) {
+          expect(report!.rows.find((r) => r.slug === t.slug)!.goalBand, t.slug).toBe(classifySchoolFit(fitBasis(9.5), t));
+        }
+      }
       const judged = basis.input.view === "today" ? (basis.input.currentUtr as number) : report!.utr.value;
       expectConsistent(teams, (s) => report!.bandBySlug.get(s.slug)!, basis.name);
       // And the report's label IS the rule on the rating it judged.
@@ -293,11 +302,11 @@ describe("'Fit (best first)' sorts by the gap, smallest first", () => {
 });
 
 describe("every explanation states the gap to the team average, then the label", () => {
-  const plan: JudgingRating = { utr: 9.5, basis: { kind: "plan", year: 2027 } };
+  const plan: JudgingRating = { utr: 9.5, basis: { kind: "estimate", year: 2027 } };
   it("Niran's example", () => {
     const t = checkedTeam("t", 9.97, rng(2));
     expect(fitComparisonSentence(plan, t, classifySchoolFit(fitBasis(9.5), t))).toBe(
-      "Your plan UTR (9.50 by summer 2027) is 0.47 below the team average of 9.97. Good match."
+      "Your expected UTR (9.5 by summer 2027) is 0.47 below the team average of 9.97. Good match."
     );
   });
   it("an estimated team keeps the est. mark on the label", () => {
@@ -405,9 +414,9 @@ describe("the screens' wiring", () => {
 });
 
 describe("the parent chart's caption never promises a label the pills don't show", () => {
-  // Class of 2028 on 2026-11-30, no history: today's 9.04 is estimated 9.50
-  // (grown at 1.0 a year, rounded to 0.1). The unrounded path passes 9.52; the
-  // estimate the pills are judged on stops 0.02 short of it.
+  // Class of 2028 on 2026-11-30, no cap: today's 9.04 is expected 9.4 by
+  // summer 2027 on the shared rule (lib/projection-rule.ts, rounded to 0.1).
+  // The caption reads the same rounded number the pills are judged on.
   const NOW = new Date(2026, 10, 30);
   const input = (targetStart: number): ChartInput & { childFirst: string } => ({
     entries: [],
@@ -419,19 +428,21 @@ describe("the parent chart's caption never promises a label the pills don't show
     now: NOW,
     childFirst: "Avery",
   });
-  it("a line the rounded estimate stops short of is 'still short', matching the Stretch pill", () => {
-    const team = checkedTeam("t", 10.02, rng(4)); // a Good match starts at 9.52
-    const model = buildUtrChart(input(9.52))!;
-    expect(model.projection!.value).toBe(9.5);
+  it("a line the rounded expected number stops short of is 'still short', matching the Stretch pill", () => {
+    const team = checkedTeam("t", 9.92, rng(4)); // a Good match starts at 9.42
+    const model = buildUtrChart(input(9.42))!;
+    expect(model.projection!.value).toBe(9.4);
     expect(classifySchoolFit(fitBasis(model.projection!.value), team)).toBe("reach");
-    expect(utrChartCaption(model, input(9.52))).toBe(
-      "At our default assumption of 1.0 UTR a year, Avery is still short of 9.52, where a Good match starts on the target list, by summer 2027."
+    expect(utrChartCaption(model, input(9.42))).toBe(
+      "On Avery's expected path, Avery is still short of 9.42, where a Good match starts on the target list, by summer 2027."
     );
   });
-  it("a line the estimate reaches says when", () => {
-    const team = checkedTeam("t", 10.0, rng(4)); // a Good match starts at 9.50
-    const model = buildUtrChart(input(9.5))!;
+  it("a line the expected number reaches says by when", () => {
+    const team = checkedTeam("t", 9.9, rng(4)); // a Good match starts at 9.40
+    const model = buildUtrChart(input(9.4))!;
     expect(classifySchoolFit(fitBasis(model.projection!.value), team)).toBe("target");
-    expect(utrChartCaption(model, input(9.5))).toMatch(/^At our default assumption of 1\.0 UTR a year, Avery becomes a Good match for a first target school around \w+ 2027\.$/);
+    expect(utrChartCaption(model, input(9.4))).toBe(
+      "On Avery's expected path, Avery could be a Good match for a first target school by summer 2027."
+    );
   });
 });

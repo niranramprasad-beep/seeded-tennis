@@ -29,8 +29,7 @@ describe("diagnosticProjection", () => {
     expect(p.isEstimate).toBe(true);
     expect(p.note).toBe(PROJECTION_NOTE);
     expect(p.recruiting.value).toBe(p.value);
-    expect(p.recruiting.low).toBe(p.value);
-    expect(p.recruiting.high).toBe(p.value);
+    expect(p.recruiting.source).toBe("expected");
     const rule = projectUtr({ currentUtr: 8, graduationYear: 2030, gender: "men", today: NOW, cap: null })!;
     expect(p.value).toBe(rule.shown);
   });
@@ -117,7 +116,6 @@ describe("buildDiagnosticFitReport: the report bands at the number the card show
     expect(built.report.utr.value).toBe(10.1);
     expect(built.report.utr.isProjected).toBe(true);
     expect(built.report.view).toBe("recruiting");
-    expect(built.report.utr.low).toBe(built.report.utr.high);
     expect(built.report.utr.assumption).toBe(built.projection.note);
     expect(built.report.inRange).toBe(built.report.counts.target + built.report.counts.likely);
     // 10.1 vs a team average of 9.6: at or above → Safe bet.
@@ -211,8 +209,9 @@ describe("month arithmetic and local dates (leap years, short months, time zones
       expect(out.lateLabel12).toBe("November 2025");
       expect(out.midnightMinus12).toBe("2025-11-01");
       expect(out.leapMinus6).toBe("2028-02-29");
-      // The projection target is local June 1 wherever you are.
-      expect(out.target).toBe("2029-06-01");
+      // The projection target is local August 1 wherever you are (the
+      // public rule's target, shared with the app since 2026-12-12).
+      expect(out.target).toBe("2029-08-01");
       expect(out.entries).toEqual(["2025-11-18", "2026-05-18", "2026-11-18"]);
     });
   }

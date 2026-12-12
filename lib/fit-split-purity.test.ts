@@ -191,7 +191,10 @@ describe.skipIf(!!RECORD_FROM)("the fit.ts split is a pure move", () => {
   const found = RECORD_FROM ? [] : SUBMODULES.flatMap((file) => declarationsOf(file).map((d) => ({ file, d })));
 
   it("the manifest is the whole original file", () => {
-    expect(manifest.declarations.length).toBeGreaterThan(50);
+    // 50+ at the split; 42 since 2026-12-12, when the logged-pace
+    // projection, the plan checkpoints and their helpers were deleted for
+    // the shared rule (lib/projection-rule.ts). A sanity floor, not a count.
+    expect(manifest.declarations.length).toBeGreaterThan(35);
     expect(manifest.exports.values).toContain("buildFitReport");
     expect(manifest.exports.types).toContain("FitReport");
   });

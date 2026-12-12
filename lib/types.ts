@@ -356,10 +356,3 @@ export interface Tournament {
   result?: string;
 }
 
-export interface RoadmapYear {
-  calendarYear: number; // the summer this checkpoint falls in
-  gradeLabel: string; // e.g. "By summer before 11th grade"
-  shortLabel: string; // compact label for charts, e.g. "Pre-11"
-  utrTarget: number;
-  milestones: string[];
-}

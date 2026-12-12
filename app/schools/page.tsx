@@ -4,6 +4,7 @@ import { SchoolsBrowser } from "@/components/schools/schools-browser";
 import { ImportedProgramsSection } from "@/components/schools/imported-programs-section";
 import { CATALOG_PHASE1_ENABLED } from "@/lib/config/catalog";
 import { projectionCaps } from "@/lib/projection-rule";
+import { ProjectionCapsProvider } from "@/lib/context/projection-caps-context";
 
 export const metadata: Metadata = {
   title: "College tennis programs by UTR fit — Seeded",
@@ -29,7 +30,10 @@ export default async function SchoolsPage() {
         {/* The title/subtitle/search row lives inside SeededSchoolsBrowser
             (it needs the live ranked count). */}
         <div className="mt-8">
-          <SchoolsBrowser schools={schools} divisions={divisions} projectionCaps={caps} />
+          {/* The same caps for a signed-in player's own fit (useFitReport). */}
+          <ProjectionCapsProvider caps={caps}>
+            <SchoolsBrowser schools={schools} divisions={divisions} projectionCaps={caps} />
+          </ProjectionCapsProvider>
         </div>
 
         {/* Catalog phase 1 (048). Off by default; off = this page unchanged. */}

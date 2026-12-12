@@ -26,8 +26,9 @@ import { buildFitReport, type FitReport, type FitView } from "@/lib/fit/bands";
  * a year ago) are context only ("up 0.6 in the last year"), never an input.
  * The fit report judges the projection as printed, to one decimal.
  *
- * The signed-in app keeps its own estimate (recruitingTimeUtr) and the Plan
- * UTR a player sets by hand; neither is touched here.
+ * The signed-in app uses the same rule (lib/fit/projection.ts
+ * recruitingTimeUtr calls projectUtr too; Niran, 2026-12-12), so the number
+ * shown here is the number the app shows after sign-up.
  */
 
 export type DiagnosticProjectionBasis = "projection-rule" | "summer-started";
@@ -86,15 +87,11 @@ export function diagnosticProjection(input: {
   const recruiting: RecruitingTimeUtr = {
     value: p.shown,
     basis: p.isProjected ? "projected" : "current",
-    low: p.shown,
-    high: p.shown,
     assumption: p.isProjected ? note : null,
     year: p.targetYear,
     isProjected: p.isProjected,
-    source: p.isProjected ? "typical-growth" : "current",
-    pace: null,
-    planningPacePerYear: null,
-    upside: null,
+    targetPassed: p.targetPassed,
+    source: p.isProjected ? "expected" : "current",
     cappedByCeiling: p.capped,
   };
   return {
