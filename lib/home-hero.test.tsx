@@ -158,6 +158,12 @@ describe("the hero's buttons carry the inputs", () => {
     expect(focus).toMatch(/prefers-reduced-motion: reduce/);
   });
 
+  it("the Schools page reads the link, then this visit's inputs, and filters to the group", () => {
+    const schools = codeOnly("components/seeded/schools/seeded-schools-browser.tsx");
+    expect(schools).toMatch(/const linked = parseSchoolsFitQuery\(window\.location\.search, years\);\s*const kept = linked \?\? readFitInputs\(\);/);
+    expect(schools).toMatch(/setChip\(linked\.band\);/);
+    expect(schools).toMatch(/if \(isAuthed\) return;[\s\S]{0,200}writeFitInputs\(\{/);
+  });
 });
 
 describe("the scale section", () => {

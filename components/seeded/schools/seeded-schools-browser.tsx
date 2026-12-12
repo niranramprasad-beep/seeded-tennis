@@ -39,7 +39,8 @@ import { SchoolsFiltersPanel, maxRankForAcademic, type AcademicChoice } from "@/
 import { FIT_BAND_LABEL, FIT_BAND_ORDER, FIT_BAND_TONE, FitBandIcon, FitBadge, type FitBand } from "@/components/seeded/ui/fit-badge";
 import type { DataChipStatus } from "@/components/seeded/ui/data-chip";
 import { DataNote } from "@/components/seeded/ui/data-note";
-import { SchoolsFitForm } from "@/components/seeded/schools/schools-fit-form";
+import { SchoolsFitForm, schoolsFitGradYears } from "@/components/seeded/schools/schools-fit-form";
+import { parseSchoolsFitQuery, readFitInputs, writeFitInputs, type FitInputs } from "@/lib/fit-inputs";
 import { PROJECTION_LABEL, type ProjectionCaps } from "@/lib/projection-rule";
 import { buildDiagnosticFitReport, goalLabelLine, isUsableUtr } from "@/lib/fit";
 import { PILL_COLUMN_PX, PILL_COLUMN_WIDTH, Pill } from "@/components/seeded/ui/pill";
@@ -448,6 +449,63 @@ export function SeededSchoolsBrowser({
     }
   }, [filtersHydrated, division, maxRank, query, region, chip, sort]);
 
+  // A link from the home page ("See the 26 teams", a band of its scale)
+  // arrives with the fit form already filled in and the list set to one fit
+  // group: /schools?utr=9.4&gradYear=2028&gender=women&fit=good-match
+  // (lib/fit-inputs.ts). With no such link, what the visitor typed earlier in
+  // this visit is put back, so nobody types a UTR twice. Declared after the
+  // restore above so a link's fit group wins over last visit's filters.
+  useEffect(() => {
+    const years = schoolsFitGradYears();
+    const linked = parseSchoolsFitQuery(window.location.search, years);
+    const kept = linked ?? readFitInputs();
+    if (!kept) return;
+    if (kept.utr) setPublicUtrText(kept.utr);
+    if (kept.gradYear !== null && years.includes(kept.gradYear)) setPublicGradYear(kept.gradYear);
+    if (kept.gender && kept.gender !== gender) setGender(kept.gender);
+    if (!linked) return;
+    if (linked.band) {
+      // The whole group, as the home page counted it: no other filter on.
+      reset();
+      setRegion("all");
+      setChip(linked.band);
+      setSort("fit");
+    }
+    // The link has done its work: a reload keeps whatever the visitor
+    // changes next, not the link's filter.
+    const params = new URLSearchParams(window.location.search);
+    for (const key of ["utr", "gradYear", "gender", "fit"]) params.delete(key);
+    const rest = params.toString();
+    window.history.replaceState(window.history.state, "", `${window.location.pathname}${rest ? `?${rest}` : ""}`);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- mount-only read of the home page's link and this visit's inputs
+  }, []);
+
+  // What a signed-out visitor types here is remembered for the visit, for
+  // the home page and the quiz (sessionStorage only; nothing is saved to an
+  // account). Only on a real change, never on load.
+  const rememberFit = (next: Partial<FitInputs>) => {
+    if (isAuthed) return;
+    const utr = next.utr ?? publicUtrText;
+    writeFitInputs({
+      gradYear: publicGradYear,
+      gender,
+      ...next,
+      utr: isUsableUtr(parseFloat(utr.trim())) ? utr.trim() : "",
+    });
+  };
+  const typePublicUtr = (v: string) => {
+    setPublicUtrText(v);
+    rememberFit({ utr: v });
+  };
+  const pickPublicGradYear = (v: number | null) => {
+    setPublicGradYear(v);
+    rememberFit({ gradYear: v });
+  };
+  const pickGender = (g: Gender) => {
+    setGender(g);
+    rememberFit({ gender: g });
+  };
+
   const academicValue: AcademicChoice =
     maxRank <= 25 ? "top25" : maxRank <= 50 ? "top50" : maxRank <= 100 ? "top100" : "all";
 
@@ -746,9 +804,9 @@ export function SeededSchoolsBrowser({
                   <div className="pre-session-signedout-text">
                     <SchoolsFitForm
                       utrText={publicUtrText}
-                      setUtrText={setPublicUtrText}
+                      setUtrText={typePublicUtr}
                       gradYear={publicGradYear}
-                      setGradYear={setPublicGradYear}
+                      setGradYear={pickPublicGradYear}
                       invalid={publicUtrText.trim() !== "" && !publicUtrUsable}
                     />
                   </div>
@@ -758,9 +816,9 @@ export function SeededSchoolsBrowser({
               ) : !isAuthed ? (
                 <SchoolsFitForm
                   utrText={publicUtrText}
-                  setUtrText={setPublicUtrText}
+                  setUtrText={typePublicUtr}
                   gradYear={publicGradYear}
-                  setGradYear={setPublicGradYear}
+                  setGradYear={pickPublicGradYear}
                   invalid={publicUtrText.trim() !== "" && !publicUtrUsable}
                 />
               ) : (
@@ -853,7 +911,7 @@ export function SeededSchoolsBrowser({
             own. The Filters panel (Niran, 2026-11-29) is unchanged. */}
         <div className="order-first flex flex-wrap items-center gap-3" aria-label="Filters" role="group">
           <div role="group" aria-label="Gender">
-            <GenderToggle value={gender} onChange={setGender} />
+            <GenderToggle value={gender} onChange={pickGender} />
           </div>
           <SchoolsFiltersPanel
             division={division}
