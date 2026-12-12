@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { getCurrentSchoolYear } from "@/lib/time";
+import { fitGradYears } from "@/lib/fit-inputs";
 
 // The Schools page's fit form for a visitor who is not signed in (Niran,
 // 2026-12-06). It replaced "Sign in to see your fit.": a UTR and a grad year
@@ -10,8 +10,7 @@ import { getCurrentSchoolYear } from "@/lib/time";
 // Nothing typed here is saved anywhere.
 
 export function schoolsFitGradYears(): number[] {
-  const start = getCurrentSchoolYear();
-  return Array.from({ length: 6 }, (_, i) => start + i);
+  return fitGradYears();
 }
 
 export function SchoolsFitForm({
