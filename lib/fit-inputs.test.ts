@@ -14,8 +14,21 @@ describe("the Schools link carries the inputs and the fit group", () => {
     expect(parseSchoolsFitQuery(href.split("?")[1], YEARS)).toEqual({ ...INPUTS, band: "target" });
   });
 
-  it("each band of the scale opens its own group", () => {
-    expect(FIT_FILTER_SLUG).toEqual({ likely: "safe-bet", target: "good-match", reach: "stretch", "out-of-range": "long-shot" });
+  it("the headline's button opens Safe bet and Good match together", () => {
+    // Niran, 2026-12-12: "in range" is both groups, and one link carries it.
+    const href = schoolsFitHref({ utr: "10", gradYear: 2029, gender: "men" }, "in-range");
+    expect(href).toBe("/schools?utr=10&gradYear=2029&gender=men&fit=in-range");
+    expect(parseSchoolsFitQuery(href.split("?")[1], YEARS)).toEqual({ utr: "10", gradYear: 2029, gender: "men", band: "in-range" });
+  });
+
+  it("each fit under the scale opens its own group", () => {
+    expect(FIT_FILTER_SLUG).toEqual({
+      "in-range": "in-range",
+      likely: "safe-bet",
+      target: "good-match",
+      reach: "stretch",
+      "out-of-range": "long-shot",
+    });
     for (const band of ["likely", "target", "reach", "out-of-range"] as const) {
       const query = schoolsFitHref({ utr: "6.0", gradYear: 2029, gender: "men" }, band).split("?")[1];
       expect(parseSchoolsFitQuery(query, YEARS)).toEqual({ utr: "6.0", gradYear: 2029, gender: "men", band });
