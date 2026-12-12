@@ -17,6 +17,24 @@ Status lines are claims about live systems. Re-check the source each one names.
 
 ## Status (2026-12-05)
 
+- **Home "Check your fit" card, simpler (2026-12-12, Niran):** one card for
+  phones and desktop: the title, three inputs on one row from 640 up (Current
+  UTR, Grad year, the Men's / Women's switch `GenderToggle`; on a phone the
+  switch sits under the other two), the projection as the headline
+  ("Projected 9.7", `landingHeadline`) with "by the summer before senior year
+  (9.4 today)" under it, the four counts as one sentence in the order Niran
+  gave (Good matches, Safe bets, Stretches, Long shots; a zero group left out;
+  each with its fit icon in the pill's colour, `landingCountParts`), three
+  teams (`closestToLevel`: the closest to the projection either side, with a
+  Good match when one exists), one button and "An estimate, not a promise. How
+  we calculate fit". Gone: the GPA field (it never changed fit; the quiz still
+  asks), the four count tiles, "Nearest in range", the team numbers on the
+  rows, the longer footnote and the Division 1 coverage note. The fit rule,
+  the projection and every number are unchanged. The headline and counts are
+  a `role="status"` region; the switch is a labelled group of `aria-pressed`
+  buttons. Card height at 1440: 670px → 567px. Guards:
+  `lib/home-fit-card.test.ts`, `lib/landing-fit.test.ts`,
+  `lib/honest-zero-state.test.ts`, `lib/home-calculator.test.ts`.
 - **Landing and Schools polish (2026-12-06, Niran's 14-item brief):** the
   hero has court lines only inside the green, faint and masked behind the
   copy and the card; one filled button with "Or check a tournament" as a

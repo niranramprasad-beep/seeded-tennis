@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useState } from "react";
 import Link from "next/link";
 import { onboardingQueryFor } from "@/lib/home-calculator";
 import { CalendarDays, Check, ChevronDown, Clock, Mail, Route, School, TrendingUp, Trophy, UserRound } from "lucide-react";
@@ -8,15 +8,18 @@ import { FREE_TIER_TARGET_SCHOOL_LIMIT, type Gender, type SchoolLite } from "@/l
 import { getCurrentSchoolYear } from "@/lib/time";
 import { isUsableUtr } from "@/lib/fit";
 import type { BandCounts } from "@/lib/fit";
-import { UTR_RANGE_NOTE, schoolsListTeamLine } from "@/lib/fit-copy";
+import { UTR_RANGE_NOTE } from "@/lib/fit-copy";
 import {
-  LANDING_PROJECTION_NOTE,
+  LANDING_FOOTNOTE,
   type LandingGender,
-  landingContextLine,
+  landingCountParts,
   landingFit,
   type LandingFitResult,
+  landingHeadline,
+  landingSubline,
 } from "@/lib/landing-fit";
-import { FIT_BAND_LABEL, FIT_BAND_ORDER, FIT_BAND_RULE, FIT_BAND_TONE, FitBadge, FitBandIcon } from "@/components/seeded/ui/fit-badge";
+import { FIT_BAND_ICON_TONE, FIT_BAND_LABEL_COUNTED, FitBadge, FitBandIcon } from "@/components/seeded/ui/fit-badge";
+import { GenderToggle } from "@/components/shared/gender-toggle";
 import { NumText } from "@/components/seeded/ui/num";
 import { cn } from "@/lib/utils";
 import { Pill } from "@/components/seeded/ui/pill";
@@ -184,22 +187,17 @@ function HeroCopy({ teamCount }: { teamCount: number }) {
   );
 }
 
-const GENDER_OPTIONS: { value: Gender; label: string }[] = [
-  { value: "women", label: "Women's" },
-  { value: "men", label: "Men's" },
-];
-
 function gradYearOptions(): number[] {
   const start = getCurrentSchoolYear();
   return Array.from({ length: 6 }, (_, i) => start + i);
 }
 
-// The live preview — genuinely computes Reach/Target/Likely from the real
-// catalog via lib/school-fit.ts as the visitor types. GPA is collected (and
-// passed along to /onboarding) but doesn't change the counts: the school
-// data model has no academic-range field yet, so pretending GPA moved the
-// numbers would be exactly the kind of fabricated precision the redesign
-// is explicitly removing elsewhere. Flagged in the phase report, not hidden.
+// The live fit checker: computes the four labels from the real catalogue
+// via lib/landing-fit.ts as the visitor types. Niran, 2026-12-12: one card
+// for phones and desktop, shorter — a title, three inputs (UTR, grad year,
+// a Men's / Women's switch), one headline number, one counts sentence,
+// three teams, one button and one small line. GPA left the card: it does
+// not change fit (the quiz still asks for it).
 function FitCalculatorCard({
   schools,
   renderedAt,
@@ -214,11 +212,10 @@ function FitCalculatorCard({
   const [utr, setUtr] = useState("9.4");
   const [gradYear, setGradYear] = useState(() => gradYearOptions()[1] ?? getCurrentSchoolYear());
   const [gender, setGender] = useState<Gender>("women");
-  const [gpa, setGpa] = useState("3.7");
+  const teamLabelId = useId();
   // Niran, 2026-12-06: the card is a live tool, not an example. "Get my full
-  // fit report" carries every input the card SHOWS into the quiz, which
-  // fills those answers in (the visitor can go Back and change them). The
-  // phone card has no GPA field, so it sends no GPA (lib/home-calculator.ts).
+  // fit report" carries every input the card shows into the quiz, which
+  // fills those answers in (the visitor can go Back and change them).
 
   // The projection counts from today. The first render uses the page's own
   // render date so it matches the prerendered HTML (no hydration mismatch),
@@ -236,8 +233,7 @@ function FitCalculatorCard({
   // as the rating rises, to the summer before senior year, capped at the
   // highest whole-number team top for the gender + 1. Same
   // thresholds, same team numbers, same "est." marks; only the rating
-  // differs. A 6.0 in the class of 2029 used to see only "None of our
-  // programs are in range" — nothing about where they could be by college.
+  // differs.
   const result = useMemo(
     () =>
       landingFit({
@@ -247,87 +243,29 @@ function FitCalculatorCard({
         graduationYear: gradYear,
         gender: gender === "women" ? "female" : "male",
         schools: filtered,
-        programLabel: gender === "women" ? "women's" : "men's",
         today,
         cap: projectionCaps[gender],
       }),
     [utrNum, gradYear, gender, filtered, today, projectionCaps]
   );
-  const prompt = result ? null : utrNum > 0 ? UTR_RANGE_NOTE : "Add a UTR to see your counts.";
+  const prompt = result ? null : utrNum > 0 ? UTR_RANGE_NOTE : "Add a UTR to see your fit.";
 
-  const query = onboardingQueryFor(
-    { utr, gradYear: String(gradYear), gender, gpa },
-    mobile ? ["utr", "gradYear", "gender"] : ["utr", "gradYear", "gender", "gpa"]
-  );
+  const query = onboardingQueryFor({ utr, gradYear: String(gradYear), gender }, ["utr", "gradYear", "gender"]);
   const reportHref = query ? `/onboarding?${query}` : "/onboarding";
 
-  if (mobile) {
-    return (
-      <div className="flex flex-col gap-3 rounded-card border border-line bg-card p-4 text-ink shadow-card-lg">
-        <div className="grid grid-cols-2 gap-2.5">
-          <MiniField label="UTR">
-            <input
-              value={utr}
-              onChange={(e) => {
-                setUtr(e.target.value);
-              }}
-              className="h-12 rounded-lg border border-input bg-card px-3 text-base tabular-nums text-ink"
-              inputMode="decimal"
-            />
-          </MiniField>
-          <MiniField label="Grad year">
-            <select
-              value={gradYear}
-              onChange={(e) => {
-                setGradYear(Number(e.target.value));
-              }}
-              className="h-12 rounded-lg border border-input bg-card px-3 text-base text-ink"
-            >
-              {gradYearOptions().map((y) => (
-                <option key={y} value={y}>
-                  {y}
-                </option>
-              ))}
-            </select>
-          </MiniField>
-        </div>
-        <MiniField label="Team">
-          <select
-            value={gender}
-            onChange={(e) => {
-              setGender(e.target.value as Gender);
-            }}
-            className="h-12 rounded-lg border border-input bg-card px-3 text-base text-ink"
-          >
-            {GENDER_OPTIONS.map((g) => (
-              <option key={g.value} value={g.value}>
-                {g.label}
-              </option>
-            ))}
-          </select>
-        </MiniField>
-        <LandingResults result={result} prompt={prompt} />
-        <Link
-          href={reportHref}
-          className="flex min-h-[52px] items-center justify-center rounded-lg bg-grass font-sans text-base font-semibold text-on-primary transition-colors hover:bg-grass-600 active:bg-grass-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
-        >
-          Get my full fit report
-        </Link>
-      </div>
-    );
-  }
-
   return (
-    <div className="mx-auto max-w-none rounded-card border border-line bg-card p-5 sm:p-6 text-ink shadow-card-lg">
-      <strong className="block text-[15px]">Your fit</strong>
-      <div className="mt-4 grid grid-cols-2 gap-3">
+    <div className={cn("flex flex-col gap-6 rounded-card border border-line bg-card text-ink shadow-card-lg", mobile ? "p-5" : "p-6")}>
+      <h2 className="m-0 text-[17px] font-semibold leading-tight">Check your fit</h2>
+      {/* One row from 640 up; on a phone UTR and grad year share a row and
+          the switch sits under them. */}
+      <div className="grid grid-cols-2 items-end gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]">
         <MiniField label="Current UTR">
           <input
             value={utr}
             onChange={(e) => {
               setUtr(e.target.value);
             }}
-            className="h-11 rounded-md border border-input bg-card px-3 text-base tabular-nums text-ink"
+            className="h-11 w-full min-w-0 rounded-md border border-input bg-card px-3 text-base tabular-nums text-ink"
             inputMode="decimal"
           />
         </MiniField>
@@ -337,7 +275,7 @@ function FitCalculatorCard({
             onChange={(e) => {
               setGradYear(Number(e.target.value));
             }}
-            className="h-11 rounded-md border border-input bg-card px-2.5 text-base text-ink"
+            className="h-11 w-full min-w-0 rounded-md border border-input bg-card px-2.5 text-base text-ink"
           >
             {gradYearOptions().map((y) => (
               <option key={y} value={y}>
@@ -346,112 +284,122 @@ function FitCalculatorCard({
             ))}
           </select>
         </MiniField>
-        <MiniField label="Team">
-          <select
+        <div className="col-span-2 flex flex-col gap-1.5 sm:col-span-1">
+          <span id={teamLabelId} className="text-[13px] font-medium text-stone">
+            Team
+          </span>
+          <GenderToggle
             value={gender}
-            onChange={(e) => {
-              setGender(e.target.value as Gender);
-            }}
-            className="h-11 rounded-md border border-input bg-card px-2.5 text-base text-ink"
-          >
-            {GENDER_OPTIONS.map((g) => (
-              <option key={g.value} value={g.value}>
-                {g.label}
-              </option>
-            ))}
-          </select>
-        </MiniField>
-        <MiniField label="Unweighted GPA">
-          <input
-            value={gpa}
-            onChange={(e) => {
-              setGpa(e.target.value);
-            }}
-            className="h-11 rounded-md border border-input bg-card px-3 text-base tabular-nums text-ink"
-            inputMode="decimal"
+            onChange={setGender}
+            labelledBy={teamLabelId}
+            layoutId={mobile ? "home-fit-team-phone" : "home-fit-team"}
+            className="grid grid-cols-2 sm:inline-flex sm:h-11"
           />
-        </MiniField>
+        </div>
       </div>
-      <div className="mt-5">
-        <LandingResults result={result} prompt={prompt} />
+      <LandingResults result={result} prompt={prompt} />
+      <div className="flex flex-col gap-3">
+        {/* Secondary on desktop (design system v2 rule 1): beside it, the
+            hero copy's "Get my free fit report" is the screen's one filled
+            button. On phones that copy is hidden, so this one is filled. It
+            names no count: the fit report it opens judges the summer before
+            senior year with the same rule (lib/projection-rule.ts). */}
+        {mobile ? (
+          <Link
+            href={reportHref}
+            className="flex min-h-[52px] items-center justify-center rounded-lg bg-grass font-sans text-base font-semibold text-on-primary transition-colors hover:bg-grass-600 active:bg-grass-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+          >
+            Get my full fit report
+          </Link>
+        ) : (
+          <Link href={reportHref} className={seededLinkButtonClass("secondary", "flex w-full")}>
+            Get my full fit report
+          </Link>
+        )}
+        <p className="m-0 text-center text-[13px] leading-[1.5] text-stone">
+          {LANDING_FOOTNOTE}{" "}
+          <Link
+            href="/methodology#public-projection"
+            className="whitespace-nowrap font-medium text-grass underline underline-offset-4 hover:text-grass-700"
+          >
+            How we calculate fit
+          </Link>
+        </p>
       </div>
-      {/* Secondary on purpose (design system v2 rule 1): beside it, the hero
-          copy's "Get my free fit report" is the screen's one filled button.
-          It names no count: the fit report it opens judges the summer before
-          senior year with the same rule (lib/projection-rule.ts). */}
-      <Link href={reportHref} className={seededLinkButtonClass("secondary", "mt-4 flex w-full")}>
-        Get my full fit report
-      </Link>
     </div>
   );
 }
 
 function MiniField({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <label className="flex flex-col gap-1.5 text-[13px] font-medium text-stone">
+    <label className="flex min-w-0 flex-col gap-1.5 text-[13px] font-medium text-stone">
       {label}
       {children}
     </label>
   );
 }
 
-// Label, tint and icon from the one fit pill (components/seeded/ui/fit-badge.tsx),
-// in the one order (FIT_BAND_ORDER: Safe bet first).
-const COUNT_KEY = { likely: "likely", target: "target", reach: "reach", "out-of-range": "outOfRange" } as const;
-
-function CountTiles({ counts }: { counts: BandCounts }) {
+// "26 Good matches · 73 Safe bets · 23 Stretches · 2 Long shots": plain text
+// in the body colour, each label with its fit icon in the pill's colour so
+// colour is never the only signal. A zero group is left out.
+function CountsSentence({ counts }: { counts: BandCounts }) {
+  const parts = landingCountParts(counts, FIT_BAND_LABEL_COUNTED);
   return (
-    <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4">
-      {FIT_BAND_ORDER.map((band) => (
-        <div key={band} className={cn("rounded-lg border px-2.5 py-2", FIT_BAND_TONE[band])} title={FIT_BAND_RULE[band]}>
-          <div className="font-mono text-lg font-semibold leading-tight tabular-nums">{counts[COUNT_KEY[band]]}</div>
-          <div className="flex items-center gap-1 whitespace-nowrap text-[13px] text-stone">
-            <FitBandIcon band={band} className="h-3 w-3" />
-            {FIT_BAND_LABEL[band]}
-          </div>
-        </div>
+    <p className="m-0 flex flex-wrap items-center gap-x-2 gap-y-1 text-[15px] leading-[1.5] text-ink">
+      {/* The dot rides at the END of a group, so a wrapped line never starts
+          with one. */}
+      {parts.map((part, i) => (
+        <span key={part.band} className="inline-flex items-center gap-1.5 whitespace-nowrap">
+          <FitBandIcon band={part.band} className={FIT_BAND_ICON_TONE[part.band]} />
+          <NumText text={part.text} />
+          {i < parts.length - 1 && (
+            <span aria-hidden className="ml-0.5 text-stone">
+              ·
+            </span>
+          )}
+        </span>
       ))}
-    </div>
+    </p>
   );
 }
 
-// The card's answer: where the visitor could stand by the summer before senior year
-// college, judged on the projected rating only, with one line of context
-// (today → projected) and the nearest teams on both sides of it. Never
-// empty: with nothing in range it lists the closest teams by gap and says
-// what the list covers.
+// The card's answer, judged on the projected rating only: the projection as
+// the headline, today's rating under it, the counts in one sentence and the
+// three teams closest to the player's level. Never empty: with nothing in
+// range the sentence says what there is and the three closest still show.
+// The headline and the counts are announced to screen readers as they change.
 function LandingResults({ result, prompt }: { result: LandingFitResult | null; prompt: string | null }) {
-  if (!result) return <p className="m-0 text-sm text-stone">{prompt}</p>;
-  const { currentUtr, projection, counts, inRange, list, coverageNote } = result;
+  if (!result) {
+    return (
+      <p role="status" className="m-0 text-[15px] text-stone">
+        {prompt}
+      </p>
+    );
+  }
+  const { currentUtr, projection, counts, list } = result;
   return (
-    <div className="flex flex-col">
-      <p className="m-0 text-[13px] font-semibold text-ink">
-        <NumText text={landingContextLine(currentUtr, projection)} />
-      </p>
-      <CountTiles counts={counts} />
-      <p className="mb-0 mt-3 text-[13px] font-semibold uppercase tracking-[0.06em] text-stone">
-        {inRange > 0 ? "Nearest in range" : "Closest teams by gap"}
-      </p>
-      <ul className="m-0 mt-1 list-none divide-y divide-line p-0">
+    <div className="flex flex-col gap-5">
+      <div role="status" aria-atomic="true" className="flex flex-col gap-3">
+        <div>
+          <p className="m-0 text-[32px] font-semibold leading-[1.1] tracking-[-0.01em] text-ink">
+            <NumText text={landingHeadline(projection)} />
+          </p>
+          <p className="m-0 mt-1.5 text-pretty text-[15px] text-stone">
+            <NumText text={landingSubline(currentUtr)} />
+          </p>
+        </div>
+        <CountsSentence counts={counts} />
+      </div>
+      <ul className="m-0 list-none divide-y divide-line border-y border-line p-0">
         {list.map((row) => (
-          <li key={row.school.slug} className="flex min-h-10 items-center gap-3 py-1.5">
-            <span className="min-w-0 flex-1 truncate text-sm text-ink" title={`${row.school.name} · ${schoolsListTeamLine(row.school)}`}>
+          <li key={row.school.slug} className="flex min-h-11 items-center gap-3 py-2">
+            <span className="min-w-0 flex-1 truncate text-[15px] text-ink" title={row.school.name}>
               {row.school.shortName}
             </span>
-            {/* Beside the name from 640 up; a phone row has room for the
-                name and the pill only (one line per row, LAYOUT_RULES §4). */}
-            <NumText text={schoolsListTeamLine(row.school)} className="hidden shrink-0 text-[13px] text-stone sm:inline" />
             <FitBadge band={row.band} estimated={!row.school.utrRange} className="shrink-0 text-[13px]" />
           </li>
         ))}
       </ul>
-      {coverageNote && <p className="mb-0 mt-2 text-[13px] leading-[1.5] text-stone">{coverageNote}</p>}
-      <p className="mb-0 mt-2 text-[13px] leading-[1.5] text-stone">
-        {LANDING_PROJECTION_NOTE}{" "}
-        <Link href="/methodology#public-projection" className="font-medium text-grass underline underline-offset-4 hover:text-grass-700">
-          How we calculate fit
-        </Link>
-      </p>
     </div>
   );
 }
