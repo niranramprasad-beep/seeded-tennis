@@ -9,7 +9,6 @@ import { usePlayer } from "@/lib/context/player-context";
 import { explainSchoolFit, schoolRangeBar, schoolUtrRange, utrToPct } from "@/lib/school-fit";
 import { StaffDirectoryHint } from "@/components/seeded/ui/staff-directory-hint";
 import { loadCoachOutreach } from "@/lib/db/outreach";
-import { loadUtrEntries, loadUtrEntriesFor } from "@/lib/db/plan";
 import { loadFamilyMembers, type FamilyMember } from "@/lib/db/family";
 import {
   missingPlayerUtrPhrase,
@@ -20,19 +19,17 @@ import {
 import { loadFamilyPlanStatus, type FamilyPlanStatus } from "@/lib/db/family-plan";
 import { useFitReport } from "@/lib/hooks/use-fit-report";
 import { useBelowRosterLine } from "@/lib/hooks/use-below-roster";
-import { formatPacePerYear, projectionTargetLabel } from "@/lib/fit";
+import { goalLabelLine } from "@/lib/fit";
 import { fitComparisonSentence, judgingRatingFor, rangeCaption, ratingBasisLabel, teamRangeCaption, todayRatingFor, whyBandGapLines } from "@/lib/fit-copy";
 import { ProjectionNote } from "@/components/seeded/ui/projection-note";
 import { DataNote, EstimateChip } from "@/components/seeded/ui/data-note";
-import { PARENT_FIT_BASIS_LINE } from "@/lib/parent-fit-basis";
-import { formatDate, parseLocalDate } from "@/lib/time";
+import { formatDate } from "@/lib/time";
 import { FitBadge } from "@/components/seeded/ui/fit-badge";
 import { RangeBar } from "@/components/seeded/ui/range-bar";
 import { SeededButton, seededButtonVariants } from "@/components/seeded/ui/button";
 import { Toast } from "@/components/seeded/ui/toast";
 import { SUPPORT_EMAIL } from "@/lib/config/contact";
 import { SchoolMark } from "@/components/seeded/ui/school-mark";
-import { seniorSummerPhase, seniorSummerVerb } from "@/lib/senior-summer";
 import { useStarSchools, STAR_TOAST_DURATION_MS } from "@/lib/hooks/use-star-schools";
 import { cn, formatPlayerUtr, formatUtrEstimate, hasRealUtr } from "@/lib/utils";
 import { formatIsoDate } from "@/lib/catalog/programs";
@@ -107,10 +104,6 @@ export function SeededSchoolDetail({ school, programType, allSchools, roster }: 
   const reportBand = report?.bandBySlug.get(school.slug);
   const judging = report?.utr ?? null;
 
-  const { data: utrEntries } = useSWR(
-    historyUserId ? ["utr-entries", historyUserId] : "utr-entries",
-    () => (historyUserId ? loadUtrEntriesFor(historyUserId) : loadUtrEntries())
-  );
   const explanationInput = useMemo(
     () => ({
       graduationYear: subject.graduationYear,
@@ -121,14 +114,12 @@ export function SeededSchoolDetail({ school, programType, allSchools, roster }: 
     [subject.graduationYear, allSchools, subjectFirst, statsLocked, subjectUtr]
   );
 
-  // The fit card waits for WHO (a parent's family roster) and for the
-  // logged history the summer estimate's pace reads (useFitReport shares
-  // this SWR key). Rendering before either arrived judged the parent's own
-  // empty profile, then the child; and judged one estimate, then another —
+  // The fit card waits for WHO (a parent's family roster). Rendering before
+  // it arrived judged the parent's own empty profile, then the child —
   // visible as rows vanishing and reappearing (measured CLS 0.13 at 320 for
-  // persona f).
-  const fitReady =
-    (!isParent || (familyMembersData !== undefined && plan !== undefined)) && utrEntries !== undefined;
+  // persona f). The expected UTR reads no logged history (lib/projection-rule.ts),
+  // so nothing else is waited for.
+  const fitReady = !isParent || (familyMembersData !== undefined && plan !== undefined);
 
   // `estimate`: the Pace row prints the report's own projection — ONE
   // number for the summer before senior year on this card (C8).
@@ -136,7 +127,6 @@ export function SeededSchoolDetail({ school, programType, allSchools, roster }: 
     ...explanationInput,
     band: reportBand,
     estimate: report?.utr ?? null,
-    planUtr: report?.utr.source === "plan" ? report.utr.value : null,
   });
   // The gaps, the chip and the range bar's marker all use the rating that
   // judged the band — the same one the /schools row shows — so the two pages
@@ -173,32 +163,23 @@ export function SeededSchoolDetail({ school, programType, allSchools, roster }: 
   // for a remembered parent: they are never drawn, so nothing disappears.
   const playerOnlyUntilHydrated = hydrated ? undefined : "pre-session-player-only";
 
-  // C8: this row used to extend a regression through the logged ratings
-  // and print "8.5 by Jun 1, 2028" two lines above the ProjectionNote's
-  // "7.5 for summer 2028" — two projections for one date. It now prints the
-  // report's estimate (the same number). No pace decides a label (D2,
+  // C8: ONE number for the summer before senior year on this card — the
+  // report's expected UTR from the shared rule (lib/projection-rule.ts), the
+  // same number the public site shows. No pace decides a label (D2,
   // 2026-11-30), so the row says nothing about reaching a team's number.
   const whose = subjectFirst ? `${subjectFirst}'s` : "your";
-  const Whose = subjectFirst ? `${subjectFirst}'s` : "Your";
   const pace = explanation.pace;
-  // THE pace number (the report's logged pace, lib/fit.ts) through the one
-  // pace formatter. The "we plan with at most 1.5 a year" upside sentence
-  // no longer repeats here: the plan's one realism note lives on /plan
-  // (2026-11-27).
-  const ownPace = judging?.source === "logged-pace" && judging.pace ? judging.pace.perYear : null;
-  const paceSentence = ownPace != null ? ` ${Whose} pace: ${formatPacePerYear(ownPace)}.` : "";
   const paceDescription =
-    judging?.source === "plan"
-      ? // A Plan UTR is judged on itself, all four labels (Niran, 2026-11-29).
-        `Judged on ${whose} plan UTR: ${formatPlayerUtr(judging.value)} by ${projectionTargetLabel(judging.year)}.` +
-        paceSentence
-      : pace.status !== "ready"
+    pace.status !== "ready"
       ? subjectFirst
         ? `${missingPlayerUtrPhrase(subjectFirst, statsLocked)}.`
-        : "Log a UTR to see your pace."
+        : "Log a UTR to see your expected path."
       : !pace.isProjected
-        ? `Judged on ${whose} rating today, ${formatPlayerUtr(pace.projectedUTR)}: the summer before senior year ${seniorSummerVerb(seniorSummerPhase(parseLocalDate(pace.byDate).getFullYear()))}.`
-        : `Estimated ${formatUtrEstimate(pace.projectedUTR)} by ${formatDate(pace.byDate)}.` + paceSentence;
+        ? `Judged on ${whose} UTR today, ${formatPlayerUtr(pace.projectedUTR)}.`
+        : `${formatUtrEstimate(pace.projectedUTR)} by ${formatDate(pace.byDate)}, the summer before senior year.`;
+  // The player's own goal, when it gives a different label: one smaller line
+  // under the main label (null for a parent, who has no goal to read).
+  const goalLine = goalLabelLine(report, school.slug);
 
   const fitSkeleton = (
     <div key="fit-skeleton" className="mt-6 grid gap-5 lg:grid-cols-2" aria-busy="true">
@@ -217,7 +198,6 @@ export function SeededSchoolDetail({ school, programType, allSchools, roster }: 
         <h2 className={seededPanelHeading}>{subjectFirst ? `${subjectFirst}'s chances here` : "Your chances here"}</h2>
         <FitBadge
           band={explanationInput.ratingHidden && explanation.band === "unverified" ? "locked" : explanation.band}
-          plan={judging?.source === "plan"}
           estimated={!school.utrRange}
         />
       </div>
@@ -238,15 +218,15 @@ export function SeededSchoolDetail({ school, programType, allSchools, roster }: 
           fitComparisonSentence(judgingRating, school, explanation.band, subjectWho) ?? explanation.summary
         )}
       </p>
-      {/* A parent's label is judged on the estimate, not the player's Plan
-          UTR (D3), so it can differ from what the player sees. */}
       {belowRoster && explanation.band === "target" && (
         <p className="mb-3 text-sm text-stone">
           <NumText text={belowRoster} />
         </p>
       )}
-      {isParent && explanation.band !== "unverified" && (
-        <p className="mb-3 text-sm text-stone">{PARENT_FIT_BASIS_LINE}</p>
+      {goalLine && explanation.band !== "unverified" && (
+        <p className="mb-3 text-xs text-stone">
+          <NumText text={goalLine} />
+        </p>
       )}
 
       {todayGapLines.length > 0 && judging && explanation.band !== "unverified" && (
@@ -255,7 +235,7 @@ export function SeededSchoolDetail({ school, programType, allSchools, roster }: 
           description={`${todayGapLines.join(". ")}.`}
         />
       )}
-      <FitDriverRow label="Pace" description={paceDescription} />
+      <FitDriverRow label="Expected" description={paceDescription} />
       <FitDriverRow label="Timing" description={explanation.timing} />
 
       {explanation.nextBand && (
@@ -275,7 +255,7 @@ export function SeededSchoolDetail({ school, programType, allSchools, roster }: 
       {/* Design system v2 rule 2: one calm data note per card. It used to
           carry a projection paragraph, three driver chips ("Needs data",
           "Projected", "General") and a closing two-caveat line. */}
-      {judging?.isProjected || judging?.source === "plan" ? (
+      {judging?.isProjected || judging?.targetPassed ? (
         <ProjectionNote utr={judging} who={subjectFirst} className="mt-4" />
       ) : (
         <DataNote className="mt-4">Roster openings and academics aren&apos;t part of this fit.</DataNote>

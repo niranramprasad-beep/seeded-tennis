@@ -26,16 +26,17 @@ export function formatPlayerUtr(value: number): string {
 }
 
 /**
- * A PLAYER's rating that Seeded estimated rather than one they logged: the
- * projection to the summer before senior year and its low–high range. Two
- * decimals, like every player rating (Niran, 2026-11-30, D6): the same
- * estimate printed "8.2" on some screens and "8.20" on the "Use my estimate"
- * button. The estimate is rounded to 0.1 where it is made (lib/fit/
- * projection.ts), so the second decimal is always 0 and claims nothing.
- * A TEAM's estimate stays one decimal (`formatTeamEstimate`).
+ * A PLAYER's rating that Seeded projected rather than one they logged: the
+ * expected UTR for the summer before senior year. One decimal, as the public
+ * site prints the same projection (lib/projection-rule.ts formatProjection;
+ * Niran, 2026-12-12: "to one decimal"). It replaced D6's two decimals
+ * (2026-11-30), which printed the same number "7.40" in the app and "7.4"
+ * on the public site. The rule rounds to 0.1 where it is made, so nothing is
+ * lost. A player's own logged rating stays exact (`formatPlayerUtr`); a
+ * TEAM's estimate is `formatTeamEstimate`.
  */
 export function formatUtrEstimate(value: number): string {
-  return value.toFixed(2);
+  return value.toFixed(1);
 }
 
 /**

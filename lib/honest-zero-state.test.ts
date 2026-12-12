@@ -1,10 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import {
-  PLANNING_PACE_CAP_PER_YEAR,
-  PLANNING_RULE_SENTENCE,
   buildFitReport,
-  paceUpsideSentence,
   type BandCounts,
   type RecruitingTimeUtr,
 } from "./fit";
@@ -12,12 +9,10 @@ import {
   UTR_RANGE_NOTE,
   closestProgramAbove,
   fitReportHeadline,
-  headlinePaceSource,
   nothingInRangeSentence,
   rangeBarYouLine,
 } from "./fit-copy";
 import { classifySchoolFit, explainSchoolFit, fitBasis, teamGapPhrase } from "./school-fit";
-import { DEFAULT_GROWTH_LABEL, growthAssumptionLabel } from "./config/growth";
 import { getSchoolsLite } from "./db/schools";
 import { codeOnly, readableSource } from "./testing/source-text";
 import type { SchoolLite } from "./types";
@@ -302,86 +297,45 @@ describe("the screens render through these functions", () => {
   });
 });
 
-describe("fitReportHeadline — today first (A-006), and says where the pace came from", () => {
-  // Fixed date: Class of 2029's summer before senior year is June 1 2028.
+describe("fitReportHeadline — today first (A-006), then the expected path", () => {
+  // Fixed date: Class of 2029's summer before senior year is Aug 1 2028.
+  // Since 2026-12-12 the headline names no pace: the signed-in app uses the
+  // shared rule (lib/projection-rule.ts), so it says "on your expected path".
   const NOW = new Date(2026, 10, 21, 12);
-  const YEAR_AGO = new Date(2025, 10, 21, 12);
   const catalog = [
     school("in-today", 8.5, 9.0), // a Safe bet today (9.40 is above the 9.0 estimate)
-    school("by-summer", 10.0, 11.0), // a Long shot today (1.60 below 11.0), in range at the projection
+    school("by-summer", 9.5, 10.5), // a Stretch today (1.10 below), in range at the expected 10.2
     school("never", 13.0, 14.0), // a Long shot at either
   ];
-  const build = (currentUtr: number, graduationYear = 2029, yearAgoUtr?: number) =>
-    buildFitReport({
-      currentUtr,
-      graduationYear,
-      gender: "female",
-      schools: catalog,
-      now: NOW,
-      projectionInput: yearAgoUtr
-        ? { utrHistory: [{ date: YEAR_AGO, utr: yearAgoUtr }], graduationYear, gender: "female", now: NOW }
-        : undefined,
-    })!;
+  const build = (currentUtr: number, graduationYear = 2029) =>
+    buildFitReport({ currentUtr, graduationYear, gender: "female", schools: catalog, now: NOW })!;
 
-  it("no logged pace: '(our default assumption)'", () => {
+  it("today first, then what the expected path could reach by the summer before senior year", () => {
     const report = build(9.4);
-    expect(report.utr.source).toBe("typical-growth");
+    expect(report.utr.source).toBe("expected");
+    expect(report.utr.value).toBe(10.2);
     expect(report.todayInRange).toBe(1);
     expect(report.recruitingInRange).toBe(2);
-    expect(report.utr.planningPacePerYear).toBe(1);
     expect(fitReportHeadline(report, "player")).toBe(
-      "Today, 1 program is in range. If you gain about 1.00 UTR a year (our default assumption), that could be 2 by summer 2028."
+      "Today, 1 program is in range. On your expected path, that could be 2 by summer 2028."
     );
     expect(fitReportHeadline(report, "parent")).toBe(
-      "Today, 1 program is in range. If your player gains about 1.00 UTR a year (our default assumption), that could be 2 by summer 2028."
+      "Today, 1 program is in range. On your player's expected path, that could be 2 by summer 2028."
     );
   });
 
-  it("their own logged pace under the cap: '(your pace so far)'", () => {
-    const report = build(9.4, 2029, 8.2); // +1.20 a year
-    expect(report.utr.source).toBe("logged-pace");
-    expect(report.utr.planningPacePerYear).toBeCloseTo(1.2, 10);
-    expect(headlinePaceSource(report.utr, "player")).toBe("your pace so far");
-    expect(fitReportHeadline(report, "player")).toBe(
-      `Today, 1 program is in range. If you gain about 1.20 UTR a year (your pace so far), that could be ${report.recruitingInRange} by summer 2028.`
-    );
-  });
-
-  it("a parent reads the PLAYER's pace, never 'your pace so far' (round-2 verifier)", () => {
-    const report = build(9.4, 2029, 8.2);
-    expect(headlinePaceSource(report.utr, "parent")).toBe("your player's pace so far");
-    expect(fitReportHeadline(report, "parent")).toBe(
-      `Today, 1 program is in range. If your player gains about 1.20 UTR a year (your player's pace so far), that could be ${report.recruitingInRange} by summer 2028.`
-    );
-    expect(fitReportHeadline(report, "parent")).not.toMatch(/\(your pace so far\)/);
-    // The cap and the default are Seeded's, whoever reads them.
-    expect(headlinePaceSource(build(9.4, 2029, 7.0).utr, "parent")).toBe("our planning limit");
-    expect(headlinePaceSource(build(9.4).utr, "parent")).toBe("our default assumption");
-  });
-
-  it("their own pace above the cap, planned at 1.5: '(our planning limit)'", () => {
-    const report = build(9.4, 2029, 7.0); // +2.40 a year, planned at 1.5
-    expect(report.utr.planningPacePerYear).toBe(PLANNING_PACE_CAP_PER_YEAR);
-    expect(headlinePaceSource(report.utr, "player")).toBe("our planning limit");
-    expect(fitReportHeadline(report, "player")).toBe(
-      `Today, 1 program is in range. If you gain about 1.50 UTR a year (our planning limit), that could be ${report.recruitingInRange} by summer 2028.`
-    );
-  });
-
-  it("never says '(our assumption)' about a measured pace", () => {
-    for (const r of [build(9.4), build(9.4, 2029, 8.2), build(9.4, 2029, 7.0)]) {
-      expect(fitReportHeadline(r, "player")).not.toMatch(/\(our assumption\)/);
+  it("never says 'will', 'guaranteed' or a percent", () => {
+    for (const who of ["player", "parent"] as const) {
+      expect(fitReportHeadline(build(9.4), who)).not.toMatch(/\bwill\b|guarantee|%/i);
     }
   });
 
-  it("only today's sentence when nothing is projected, the pace is flat, or the projection is 0 too", () => {
-    const summerBegun = build(9.4, 2027); // June 1 2026 has passed
+  it("only today's sentence when nothing is projected, or nothing is in range by then", () => {
+    const summerBegun = build(9.4, 2027); // Aug 1 2026 has passed
     expect(summerBegun.utr.isProjected).toBe(false);
     expect(fitReportHeadline(summerBegun, "player")).toBe("Today, 1 program is in range.");
-    const base = { todayInRange: 0, recruitingInRange: 0, utr: { isProjected: true, planningPacePerYear: 1, year: 2028, source: "typical-growth" } as RecruitingTimeUtr };
+    const base = { todayInRange: 0, recruitingInRange: 0, utr: { isProjected: true, year: 2028 } as RecruitingTimeUtr };
     expect(fitReportHeadline(base, "player")).toBe("Today, no program is in range.");
-    const falling = { ...base, recruitingInRange: 2, utr: { ...base.utr, planningPacePerYear: -0.2 } };
-    expect(fitReportHeadline(falling, "player")).toBe("Today, no program is in range.");
   });
 });
 
@@ -490,31 +444,10 @@ describe("rangeBarYouLine — the range bar's tooltip: which side of the drawn l
   });
 });
 
-describe("the planning rule replaces the growth claim (A-008)", () => {
-  it("states the cap the estimate actually plans with", () => {
-    expect(PLANNING_RULE_SENTENCE).toBe(
-      `We plan with at most ${PLANNING_PACE_CAP_PER_YEAR} UTR a year. That's our planning rule, not a measured average.`
-    );
-  });
-
-  it("the upside sentence: one 'but we plan with' clause, then the required sentence", () => {
-    const s = paceUpsideSentence({ value: 8.1, upside: { value: 8.9, perYear: 2 } } as never);
-    expect(s).toBe(
-      "At your current pace you'd reach 8.90, but we plan with 8.10. We plan with at most 1.5 UTR a year. That's our planning rule, not a measured average."
-    );
-    expect(s).not.toMatch(/most players|instead: we plan/i);
-    // The required sentence appears whole, exactly once.
-    expect(s!.split(PLANNING_RULE_SENTENCE).length - 1).toBe(1);
-    expect(paceUpsideSentence({ value: 8.1, upside: { value: 8.9, perYear: 2 } } as never, "Avery")).toBe(
-      `At Avery's current pace Avery would reach 8.90, but we plan with 8.10. ${PLANNING_RULE_SENTENCE}`
-    );
-  });
-
-  it("the default growth assumption is ours, not 'typical'", () => {
-    expect(DEFAULT_GROWTH_LABEL).toBe("1.0 UTR a year");
-    expect(growthAssumptionLabel("normal")).toBe("Uses our default assumption of 1.0 UTR a year.");
-  });
-
+// The planning rule (1.5 a year), the upside sentence and the "1.0 UTR a
+// year" default growth label are gone (2026-12-12): the app projects with
+// the shared rule (lib/projection-rule.ts), the public site's.
+describe("the next step names a line and a date (A-008)", () => {
   it("the next-step line names the line and the date, never a pace verdict (D2, 2026-11-30)", () => {
     // It used to grade the climb from today against our 1.5-a-year rule
     // ("a stretch: right at our 1.5-a-year planning limit", "more than our
@@ -525,16 +458,15 @@ describe("the planning rule replaces the growth claim (A-008)", () => {
     const NOW = new Date(2025, 5, 1, 12);
     const averaged = checkedSchool("s", 11.0, { low: 10.0, middle: 11.2, high: 12.0 });
     const cases: [number, string][] = [
-      [10.49, "Reaching 10.50 by Jun 1, 2026 would make this a Good match for you."], // a Stretch, 0.51 below
-      [9.5, "Reaching 10.50 by Jun 1, 2026 would make this a Good match for you."], // a Stretch, 1.50 below
-      [9.49, "Reaching 9.50 by Jun 1, 2026 would make this a Stretch for you."], // a Long shot, 1.51 below
-      [8.44, "Reaching 9.50 by Jun 1, 2026 would make this a Stretch for you."],
-      [10.6, "Reaching 11.00 by Jun 1, 2026 would make this a Safe bet for you."], // a Good match
+      [10.49, "Reaching 10.50 by Aug 1, 2026 would make this a Good match for you."], // a Stretch, 0.51 below
+      [9.5, "Reaching 10.50 by Aug 1, 2026 would make this a Good match for you."], // a Stretch, 1.50 below
+      [9.49, "Reaching 9.50 by Aug 1, 2026 would make this a Stretch for you."], // a Long shot, 1.51 below
+      [8.44, "Reaching 9.50 by Aug 1, 2026 would make this a Stretch for you."],
+      [10.6, "Reaching 11.00 by Aug 1, 2026 would make this a Safe bet for you."], // a Good match
     ];
     for (const [utr, message] of cases) {
       const ex = explainSchoolFit(utr, averaged, { graduationYear: 2027, now: NOW });
       expect(ex.nextBand!.message, `${utr}`).toBe(message);
-      expect(ex.nextBand!.message).not.toContain(PLANNING_RULE_SENTENCE);
       expect(ex.nextBand!.message).not.toMatch(/\bpace\b|planning limit|a year|realistic|\bstretch\b/);
       // The floor, the median and the top are one player's rating each: never printed.
       expect(ex.nextBand!.message).not.toMatch(/10\.0\b|11\.2|12\.0/);
@@ -549,7 +481,7 @@ describe("the planning rule replaces the growth claim (A-008)", () => {
     }
     // An unchecked team: our estimate, labelled.
     expect(explainSchoolFit(9.5, school("e", 10.0, 11.0), { graduationYear: 2027, now: NOW }).nextBand!.message).toBe(
-      "Reaching est. 10.5 by Jun 1, 2026 would make this a Good match for you."
+      "Reaching est. 10.5 by Aug 1, 2026 would make this a Good match for you."
     );
   });
 });
