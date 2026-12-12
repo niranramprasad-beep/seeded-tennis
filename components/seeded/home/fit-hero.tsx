@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { AlertCircle, ArrowLeft, ArrowRight, ChevronDown } from "lucide-react";
 import type { Gender, SchoolLite } from "@/lib/types";
@@ -14,22 +14,21 @@ import {
   heroButtonLabel,
   heroClampLine,
   heroCountsSentence,
+  heroDivisionLine,
   heroMarkerLabel,
-  heroOthersLine,
+  heroMarkerSentence,
   heroScale,
   heroSentence,
   heroSentenceText,
   type HeroAnswer,
   type HeroScale,
   type LandingGender,
-  scaleLabelLayout,
-  SCALE_LAYOUT_PX,
 } from "@/lib/landing-fit";
-import { fitGradYears, type FitInputs, quizHref, readFitInputs, schoolsFitHref, writeFitInputs } from "@/lib/fit-inputs";
-import { FIT_BAND_LABEL, FIT_BAND_LABEL_COUNTED, FIT_BAND_TONE, FitBandIcon } from "@/components/seeded/ui/fit-badge";
-import { seededSectionHeading } from "@/components/seeded/ui/heading";
-import { NumText } from "@/components/seeded/ui/num";
-import { cn, pluralNoun } from "@/lib/utils";
+import { fitGradYears, type FitFilter, type FitInputs, readFitInputs, schoolsFitHref, writeFitInputs } from "@/lib/fit-inputs";
+import { FIT_BAND_LABEL, FIT_BAND_SOLID } from "@/components/seeded/ui/fit-badge";
+import { seededCardHeading } from "@/components/seeded/ui/heading";
+import { Num, NumText } from "@/components/seeded/ui/num";
+import { cn } from "@/lib/utils";
 import { focusHeroUtr, HERO_UTR_ID } from "./focus-utr";
 
 /** The landing projection's cap per gender: whole numbers, worked out on
@@ -37,10 +36,15 @@ import { focusHeroUtr, HERO_UTR_ID } from "./focus-utr";
 export type LandingCaps = Record<LandingGender, number | null>;
 
 // The top of the home page (Niran, 2026-12-12): a hero whose headline IS the
-// calculator ("A [9.4] UTR is a Good match at 26 college teams.") and, right
-// under it, the same answer drawn to scale on a line of team averages. One
-// set of inputs drives both; every number comes from lib/landing-fit.ts (the
-// one fit rule on THE public projection, lib/projection-rule.ts).
+// calculator ("A [9.4] UTR is in range at 99 college teams.", in range being
+// Safe bets and Good matches together) and, right under it, the same answer
+// drawn to scale on a line of team averages. One set of inputs drives both;
+// every number comes from lib/landing-fit.ts (the one fit rule on THE public
+// projection, lib/projection-rule.ts).
+//
+// Kept calm on purpose (Niran's second brief, 2026-12-12): a headline that
+// stops growing at 96px, two small selectors, one button, one muted line;
+// the scale is one bar, one marker and one row of four counts.
 //
 // The first paint is complete on the server: 9.4, women's teams and the
 // default class, judged on the page's own render date. What a visitor types
@@ -120,7 +124,8 @@ export function HomeFitTop({
   }, [said]);
 
   const invalid = left && parsed.state !== "ok";
-  const listHref = schoolsFitHref(inputs, answer?.band);
+  // The button opens the headline's group: Safe bet and Good match together.
+  const listHref = schoolsFitHref(inputs, answer?.group as FitFilter | null | undefined);
   const bandHref = (band: SchoolFitBand) => schoolsFitHref(inputs, band);
 
   // "UTR" stays on the input's line; the rest of the sentence wraps freely.
@@ -132,8 +137,8 @@ export function HomeFitTop({
   return (
     <>
       <section className={cn("bg-[rgb(var(--c-court-deep))]", ON_COURT)}>
-        <div className="mx-auto max-w-content px-6 pb-8 pt-7">
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+        <div className="mx-auto max-w-content px-6 pb-9 pt-6 md:pt-7">
+          <div className="flex items-center gap-2">
             <HeroSelect
               id="hero-team"
               label="Team type"
@@ -162,12 +167,11 @@ export function HomeFitTop({
                 </option>
               ))}
             </HeroSelect>
-            <p className={cn("m-0 text-[15px] leading-snug", ON_COURT_MUTED)}>Change the number. The answer changes with it.</p>
           </div>
 
-          {/* Three lines are held for the sentence (four on a phone), so a
-              shorter answer does not pull the page up under the visitor. */}
-          <h1 className={cn("home-hero-title m-0 mt-5 min-h-[4em] font-seeded font-bold md:min-h-[3em] lg:mt-4", ON_COURT)}>
+          {/* Two lines are held for the sentence from a tablet up (three on
+              a phone), so a shorter answer does not pull the page up. */}
+          <h1 className={cn("home-hero-title m-0 mt-5 min-h-[3em] font-seeded font-bold md:min-h-[2em]", ON_COURT)}>
             <span className="whitespace-nowrap">
               {sentence.article}{" "}
               <input
@@ -215,7 +219,9 @@ export function HomeFitTop({
             {announced}
           </p>
 
-          <div className="mt-6 flex flex-col gap-x-6 gap-y-4 md:flex-row md:items-center lg:mt-5">
+          {/* The button and ONE muted line. The scale under the hero carries
+              the four counts. */}
+          <div className="mt-6 flex flex-col gap-x-6 gap-y-4 md:flex-row md:items-center">
             <Link
               href={listHref}
               className={cn(
@@ -225,17 +231,15 @@ export function HomeFitTop({
             >
               <NumText text={heroButtonLabel(answer, teams.length)} />
             </Link>
-            <div id="hero-fit-lines" className={cn("flex min-h-[109px] min-w-0 flex-col text-[15px] leading-[1.45] md:min-h-[66px] md:justify-center lg:min-h-[44px]", ON_COURT_MUTED)}>
+            <div id="hero-fit-lines" className={cn("flex min-h-[66px] min-w-0 flex-col text-[15px] leading-[1.45] md:min-h-[44px] md:justify-center lg:min-h-0", ON_COURT_MUTED)}>
               {answer ? (
                 <>
+                  {/* Only when the typed number was outside 1.0 to 16.5. */}
                   {answer.clamped && (
                     <p className={cn("m-0", ON_COURT)}>
                       <NumText text={heroClampLine(answer.currentUtr)} />
                     </p>
                   )}
-                  <p className="m-0">
-                    <NumText text={heroOthersLine(answer, FIT_BAND_LABEL_COUNTED)} />
-                  </p>
                   <p className="m-0">
                     <NumText text={heroBasisLine(answer)} />{" "}
                     <HowWeCalculate />
@@ -251,22 +255,10 @@ export function HomeFitTop({
               )}
             </div>
           </div>
-          <p className="m-0 mt-4 md:mt-3">
-            <Link
-              href={quizHref(inputs)}
-              className={cn(
-                "inline-flex min-h-11 items-center text-[15px] font-medium underline decoration-[rgb(var(--c-court-text)/0.5)] underline-offset-4 hover:decoration-[rgb(var(--c-court-text))] md:min-h-6",
-                ON_COURT,
-                COURT_FOCUS
-              )}
-            >
-              Or get my full fit report
-            </Link>
-          </p>
         </div>
       </section>
 
-      <ScaleSection scale={scale} answer={answer} bandHref={bandHref} />
+      <ScaleSection scale={scale} answer={answer} bandHref={bandHref} divisionLine={heroDivisionLine(teams)} />
     </>
   );
 }
@@ -308,14 +300,15 @@ function HeroSelect({
         value={value}
         onChange={(e) => onChange(e.target.value)}
         className={cn(
-          "h-11 cursor-pointer appearance-none rounded-pill border border-[rgb(var(--c-court-text)/0.45)] bg-transparent pl-3.5 pr-9 font-sans text-[15px] font-medium transition-colors hover:border-[rgb(var(--c-court-text)/0.8)] hover:bg-[rgb(var(--c-court-text)/0.08)] [&>option]:bg-card [&>option]:text-ink",
+          // 44px to touch on a phone, 36px with a pointer.
+          "h-11 cursor-pointer appearance-none rounded-pill border border-[rgb(var(--c-court-text)/0.4)] bg-transparent pl-3 pr-8 font-sans text-sm font-medium transition-colors hover:border-[rgb(var(--c-court-text)/0.8)] hover:bg-[rgb(var(--c-court-text)/0.08)] sm:h-9 [&>option]:bg-card [&>option]:text-ink",
           ON_COURT,
           COURT_FOCUS
         )}
       >
         {children}
       </select>
-      <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2" aria-hidden />
+      <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 h-4 w-4 -translate-y-1/2" aria-hidden />
     </span>
   );
 }
@@ -324,91 +317,94 @@ function HeroSelect({
 
 /** The marker's label is held this far inside each end of the line, so it
  *  is never cut off (half its own width). */
-const MARKER_HALF_PX = 84;
+const MARKER_HALF_PX = 40;
 const pct = (fraction: number) => `${(fraction * 100).toFixed(3)}%`;
 
 function ScaleSection({
   scale,
   answer,
   bandHref,
+  divisionLine,
 }: {
   scale: HeroScale | null;
   answer: HeroAnswer | null;
   bandHref: (band: SchoolFitBand) => string;
+  /** The one caption, or null when it would not be true. */
+  divisionLine: string | null;
 }) {
   const bands = HERO_SCALE_ORDER.map(
     (band) => scale?.bands.find((b) => b.band === band) ?? { band, start: 0, width: 0, count: 0 }
   );
-  const slots = scaleLabelLayout(bands);
   const marker = scale?.marker ?? null;
   const off = scale?.markerOff ?? null;
 
   return (
     <section aria-labelledby="fit-scale-heading" className="bg-cream">
-      <div className="mx-auto max-w-content px-6 pb-11 pt-8 md:pb-16 lg:pt-7">
-        <h2 id="fit-scale-heading" className={cn(seededSectionHeading, "m-0")}>
+      <div className="mx-auto max-w-content px-6 pb-10 pt-7">
+        <h2 id="fit-scale-heading" className={cn(seededCardHeading, "m-0")}>
           See where your UTR gets you.
         </h2>
         {/* The same information as one sentence, for a screen reader. */}
         <p className="sr-only">
           {answer
-            ? `${heroCountsSentence(answer)} ${heroMarkerLabel(answer)}, ${off === "below" ? "below" : off === "above" ? "above" : "on"} a line of team average UTR from ${scale?.min} to ${scale?.max}.`
+            ? `${heroCountsSentence(answer)} ${heroMarkerSentence(answer)}, ${off === "below" ? "below" : off === "above" ? "above" : "on"} a line of team average UTR from ${scale?.min} to ${scale?.max}.`
             : "Type your UTR above to see how many teams are a Safe bet, a Good match, a Stretch and a Long shot."}
         </p>
 
-        {/* The marker's label, above the bar. */}
-        <div className="relative mt-4 h-9 lg:mt-3" aria-hidden>
+        {/* The marker's label sits above the bar and the tick numbers below
+            it, so the two can never meet. */}
+        <div className="relative mt-3 h-7" aria-hidden>
           <span
             className={cn(
-              "absolute bottom-2 inline-flex h-7 -translate-x-1/2 items-center gap-1.5 whitespace-nowrap rounded-md bg-ink px-2.5 text-[13px] font-semibold text-cream transition-[left,opacity]",
+              "absolute bottom-1.5 inline-flex -translate-x-1/2 items-center gap-1 whitespace-nowrap text-[13px] font-semibold leading-none text-ink transition-[left,opacity]",
               MOVE,
               marker === null && "opacity-0"
             )}
             style={{ left: `clamp(${MARKER_HALF_PX}px, ${pct(marker ?? 0.5)}, calc(100% - ${MARKER_HALF_PX}px))` }}
           >
-            {/* Off the line: an arrow says which way, in place of the dot. */}
-            {off === "below" ? <ArrowLeft className="h-3.5 w-3.5" /> : off === null && <span className="h-2 w-2 rounded-full bg-lime-accent" />}
+            {/* Off the line: an arrow says which way. */}
+            {off === "below" && <ArrowLeft className="h-3.5 w-3.5" />}
             <NumText text={answer ? heroMarkerLabel(answer) : "You"} />
             {off === "above" && <ArrowRight className="h-3.5 w-3.5" />}
           </span>
         </div>
 
-        {/* The bar: a number line of team average UTR, split by the fit rule. */}
-        <div className="relative h-12">
-          <div className="absolute inset-0 flex items-center justify-center rounded-lg border border-line bg-card px-3 text-[15px] text-stone" aria-hidden>
+        {/* The bar: a number line of team average UTR, split by the fit rule
+            into four solid colours. */}
+        <div className="relative h-7">
+          <div className="absolute inset-0 flex items-center justify-center rounded-md bg-line px-3 text-[13px] text-stone" aria-hidden>
             {!answer && "Type your UTR above to fill this in."}
           </div>
-          {bands.map((b, i) => {
-            const open = b.width > 0 && b.count > 0;
-            return (
-              <Link
-                key={b.band}
-                href={bandHref(b.band)}
-                aria-label={heroBandLinkLabel(b.count, b.band)}
-                aria-hidden={!open || undefined}
-                tabIndex={open ? undefined : -1}
-                onClick={open ? undefined : (e) => e.preventDefault()}
-                title={`${b.count} ${FIT_BAND_LABEL[b.band]}`}
-                className={cn(
-                  "group absolute inset-y-0 flex items-center justify-center overflow-hidden border transition-[left,width,filter,box-shadow] hover:z-10 hover:brightness-95 focus-visible:z-10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus",
-                  MOVE,
-                  FIT_BAND_TONE[b.band],
-                  i === 0 && "rounded-l-lg",
-                  i === bands.length - 1 && "rounded-r-lg",
-                  b.width <= 0 && "invisible",
-                  open ? "hover:shadow-[inset_0_-3px_0_currentColor]" : "pointer-events-none"
-                )}
-                style={{ left: pct(b.start), width: pct(b.width) }}
-              >
-                <FitBandIcon band={b.band} className="h-4 w-4" />
-              </Link>
-            );
-          })}
-          {/* You: a dark line through the bar at the projected rating. */}
+          <div className="absolute inset-0 overflow-hidden rounded-md">
+            {bands.map((b) => {
+              const open = b.width > 0 && b.count > 0;
+              // A pointer's shortcut to the same list as the count under
+              // the bar, which is the link a keyboard and a screen reader use.
+              return (
+                <Link
+                  key={b.band}
+                  href={bandHref(b.band)}
+                  aria-hidden
+                  tabIndex={-1}
+                  onClick={open ? undefined : (e) => e.preventDefault()}
+                  title={`${FIT_BAND_LABEL[b.band]} ${b.count}`}
+                  className={cn(
+                    "absolute inset-y-0 border-r-2 border-cream transition-[left,width,filter] last:border-r-0",
+                    MOVE,
+                    FIT_BAND_SOLID[b.band],
+                    b.width <= 0 && "invisible",
+                    open ? "hover:brightness-90" : "pointer-events-none"
+                  )}
+                  style={{ left: pct(b.start), width: pct(b.width) }}
+                />
+              );
+            })}
+          </div>
+          {/* You: one dark line through the bar at the rating fit is judged on. */}
           <span
             aria-hidden
             className={cn(
-              "pointer-events-none absolute -bottom-1.5 -top-2 z-20 w-[3px] -translate-x-1/2 rounded-full bg-ink transition-[left,opacity]",
+              "pointer-events-none absolute -bottom-1 -top-1.5 z-20 w-[3px] -translate-x-1/2 rounded-full bg-ink transition-[left,opacity]",
               MOVE,
               (marker === null || off !== null) && "opacity-0"
             )}
@@ -416,8 +412,8 @@ function ScaleSection({
           />
         </div>
 
-        {/* A tick and a number at each whole UTR. */}
-        <div className="relative h-8" aria-hidden>
+        {/* Whole UTR values only, small and muted. */}
+        <div className="relative mt-1.5 h-5" aria-hidden>
           {scale?.ticks.map((t, i) => {
             const at = i / (scale.ticks.length - 1);
             const end = i === 0 ? "start" : i === scale.ticks.length - 1 ? "end" : "mid";
@@ -425,108 +421,64 @@ function ScaleSection({
               <span
                 key={t}
                 className={cn(
-                  "absolute top-0 flex flex-col text-[13px] leading-none tabular-nums text-stone",
-                  end === "start" ? "items-start" : end === "end" ? "-translate-x-full items-end" : "-translate-x-1/2 items-center",
+                  "absolute top-0 text-[13px] leading-none tabular-nums text-stone",
+                  end === "end" ? "-translate-x-full" : end === "mid" && "-translate-x-1/2",
                   // A long line on a phone: a number at every other tick.
-                  scale.ticks.length > 11 && i % 2 === 1 && "max-sm:[&>span:last-child]:hidden"
+                  scale.ticks.length > 11 && i % 2 === 1 && "max-sm:hidden"
                 )}
                 style={{ left: pct(at) }}
               >
-                <span className="h-1.5 w-px bg-stone-light" />
-                <span className="mt-1.5">{t}</span>
+                {t}
               </span>
             );
           })}
         </div>
 
-        {/* Desktop: the count under each band; a narrow band's on a leader. */}
-        <div className="relative mt-1 hidden h-[132px] lg:block" aria-hidden>
-          {bands.map((b, i) => {
-            const slot = slots[i];
-            const open = b.count > 0;
-            const x = slot?.x ?? b.start;
-            const anchor = slot?.anchor ?? b.start;
-            const dropped = slot?.row === 1;
-            return (
-              <div key={b.band} className={cn("transition-opacity", MOVE, !slot && "invisible opacity-0")}>
-                {/* The leader: down from the band, across, down to the label. */}
-                <span aria-hidden className={cn("absolute top-0 w-px bg-stone-light transition-[left,height,opacity]", MOVE, !dropped && "opacity-0")} style={{ left: pct(anchor), height: 66 }} />
-                <span
-                  aria-hidden
-                  className={cn("absolute h-px bg-stone-light transition-[left,width,opacity]", MOVE, !dropped && "opacity-0")}
-                  style={{ top: 66, left: pct(Math.min(anchor, x)), width: pct(Math.abs(x - anchor)) }}
-                />
-                <span aria-hidden className={cn("absolute w-px bg-stone-light transition-[left,opacity]", MOVE, !dropped && "opacity-0")} style={{ top: 66, left: pct(x), height: 8 }} />
-                <BandCount
-                  band={b.band}
-                  count={b.count}
-                  href={open ? bandHref(b.band) : null}
-                  className={cn("absolute -translate-x-1/2 items-center text-center transition-[left,top]", MOVE)}
-                  style={{ left: pct(x), top: dropped ? 76 : 6, width: SCALE_LAYOUT_PX.label }}
-                />
-              </div>
-            );
-          })}
-        </div>
-
-        {/* Phones and tablets: the four counts as a grid, with their colours. */}
-        <ul className="m-0 mt-3 grid list-none grid-cols-2 gap-x-4 gap-y-4 p-0 sm:grid-cols-4 lg:hidden" aria-hidden>
+        {/* One row of four, in the bar's order; two by two on a phone. */}
+        <ul className="m-0 mt-4 grid list-none grid-cols-2 gap-x-6 gap-y-1 p-0 sm:grid-cols-4">
           {bands.map((b) => (
             <li key={b.band} className="min-w-0">
-              <BandCount band={b.band} count={answer ? b.count : null} href={answer && b.count > 0 ? bandHref(b.band) : null} className="items-start" />
+              <BandCount band={b.band} count={answer ? b.count : null} href={answer && b.count > 0 ? bandHref(b.band) : null} />
             </li>
           ))}
         </ul>
 
-        <p className="m-0 mt-4 text-[13px] leading-snug text-stone lg:mt-1 lg:text-right">
-          Team average UTR. Estimates are included and marked on the Schools page.
-        </p>
+        {divisionLine && <p className="m-0 mt-4 text-[13px] leading-snug text-stone">{divisionLine}</p>}
       </div>
     </section>
   );
 }
 
-/** "73 teams" large over its fit name, with the fit's own colour tile. A
- *  second way into the same list as the band above it, so it is skipped by
- *  the keyboard and a screen reader (the band is the link they use). */
+/** "■ Safe bet 73": the fit's colour, its name and its count, and the way
+ *  into the Schools list filtered to it. A fit with no team is not a link. */
 function BandCount({
   band,
   count,
   href,
-  className,
-  style,
 }: {
   band: SchoolFitBand;
   /** Null while there is no rating to count with. */
   count: number | null;
   href: string | null;
-  className?: string;
-  style?: CSSProperties;
 }) {
   const body = (
     <>
-      <span className="flex items-baseline gap-1.5 whitespace-nowrap">
-        <span className="font-mono text-[26px] font-semibold leading-none tabular-nums text-ink">{count ?? "–"}</span>
-        <span className="text-[15px] leading-none text-stone">{pluralNoun(count ?? 0, "team", "teams")}</span>
-      </span>
-      <span className="mt-2 flex items-center gap-1.5 whitespace-nowrap text-[13px] font-semibold leading-none text-ink">
-        <span className={cn("flex h-[18px] w-[18px] items-center justify-center rounded border", FIT_BAND_TONE[band])}>
-          <FitBandIcon band={band} className="h-3 w-3" />
-        </span>
-        {FIT_BAND_LABEL[band]}
-      </span>
+      <span aria-hidden className={cn("h-3 w-3 shrink-0 rounded-[3px]", FIT_BAND_SOLID[band])} />
+      <span className="whitespace-nowrap">{FIT_BAND_LABEL[band]}</span>
+      {count !== null && <Num className="font-semibold">{count}</Num>}
     </>
   );
-  const shape = cn("flex flex-col rounded-md", className);
-  if (!href) {
-    return (
-      <span className={shape} style={style}>
-        {body}
-      </span>
-    );
-  }
+  const shape = "inline-flex min-h-11 items-center gap-2 text-[15px] leading-none sm:min-h-8";
+  if (!href) return <span className={cn(shape, "text-stone")}>{body}</span>;
   return (
-    <Link href={href} tabIndex={-1} aria-hidden className={cn(shape, "transition-colors hover:[&_.font-mono]:text-grass")} style={style}>
+    <Link
+      href={href}
+      aria-label={heroBandLinkLabel(count ?? 0, band)}
+      className={cn(
+        shape,
+        "rounded-md font-medium text-ink underline decoration-transparent underline-offset-4 transition-colors hover:decoration-current focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+      )}
+    >
       {body}
     </Link>
   );

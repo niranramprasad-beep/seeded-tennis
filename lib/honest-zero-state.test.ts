@@ -192,12 +192,11 @@ describe("the screens render through these functions", () => {
     // before senior year (lib/landing-fit.ts). Before that it showed the fit
     // report's first-view counts, and a 6.0 in the class of 2029 saw only
     // the zero sentence. Niran, 2026-12-12: the white card became the hero's
-    // headline ("A 9.4 UTR is a Good match at 26 college teams."), every
-    // word of it built by heroAnswer / heroSentence / heroOthersLine.
+    // headline ("A 9.4 UTR is in range at 99 college teams."), every word
+    // of it built by heroAnswer / heroSentence / heroBasisLine.
     const src = codeOnly("components/seeded/home/fit-hero.tsx");
     expect(src).toMatch(/heroAnswer\(\{ utrText, graduationYear: gradYear, gender, schools: teams, today, cap: projectionCaps\[gender\] \}\)/);
     expect(src).toMatch(/heroSentence\(answer, utrText\)/);
-    expect(src).toMatch(/heroOthersLine\(answer, FIT_BAND_LABEL_COUNTED\)/);
     expect(src).toMatch(/heroBasisLine\(answer\)/);
     expect(src).not.toMatch(/CountTiles|<CountsSentence|landingCountParts|landingTodayHeading|today\.counts/);
     const lib = codeOnly("lib/landing-fit.ts");
@@ -205,8 +204,6 @@ describe("the screens render through these functions", () => {
     expect(lib).toMatch(/currentUtr: parsed\.utr,/);
     // The result is announced as it changes.
     expect(src).toMatch(/aria-live="polite" aria-atomic="true"/);
-    // The plain link names no count: the report it opens asks more.
-    expect(src).toMatch(/>\s*Or get my full fit report\s*</);
     expect(src).not.toMatch(/See my \{/);
     expect(src).not.toMatch(/buildFitReport|classifySchoolFit/);
     expect(codeOnly("components/seeded/home/seeded-home-view.tsx")).not.toMatch(/buildFitReport|classifySchoolFit|landingFit/);
@@ -238,10 +235,14 @@ describe("the screens render through these functions", () => {
     // "est." or "avg" (schoolsListTeamLine).
     expect(home).toMatch(/A hand-checked roster where we have one, our estimate elsewhere\./);
     expect(home).not.toMatch(/against the range for|real rosters|\d+ college teams/);
-    // The hero's count is worked out, never typed; its caption says estimates are in it.
+    // The hero's count is worked out, never typed. The scale's one caption
+    // is about divisions and shows only while it is true (heroDivisionLine);
+    // "est." and "avg" are said on every row of the Schools page.
     const hero = readableSource("components/seeded/home/fit-hero.tsx");
     expect(hero).not.toMatch(/against the range for|real rosters|\d+ (college|women's|men's) teams/);
-    expect(hero).toMatch(/Team average UTR\. Estimates are included and marked on the Schools page\./);
+    const heroCode = codeOnly("components/seeded/home/fit-hero.tsx");
+    expect(heroCode).toMatch(/divisionLine=\{heroDivisionLine\(teams\)\}/);
+    expect(heroCode).toMatch(/\{divisionLine && <p /);
     const page = readFileSync("app/page.tsx", "utf8");
     expect(page).toMatch(/getCatalogCounts\(\)/);
     expect(page).toContain(

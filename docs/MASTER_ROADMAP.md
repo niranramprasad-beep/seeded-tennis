@@ -35,43 +35,52 @@ Status lines are claims about live systems. Re-check the source each one names.
   `lib/app-public-projection-parity.test.ts` (five cases, app = public; no
   number below today), `lib/pace-check.test.ts`,
   `lib/projection-caps-pages.test.ts`.
-- **Home page top rebuilt: the headline is the calculator (2026-12-12,
-  Niran):** the old hero and its white "Check your fit" card are gone. The
-  hero (`components/seeded/home/fit-hero.tsx`, on the new fixed token
-  `--c-court-deep` #12432F, used only there) is one sentence with a real
-  input in it: "A [9.4] UTR is a Good match at 26 college teams." Two
-  outlined selectors above it (Women's / Men's teams, Class of 20XX), a white
-  button under it ("See the 26 teams") with two muted lines ("Plus 73 Safe
-  bets and 23 Stretches, out of 124 women's teams." / "Based on a projected
-  9.7 by the summer before senior year. An estimate, not a promise. How we
-  calculate fit") and one plain link, "Or get my full fit report". Right
-  under it, on cream, "See where your UTR gets you.": one bar that is a
-  number line of team average UTR (lowest team rounded down to highest
-  rounded up), cut into the four fit groups by the fit rule from the
-  projected rating, widths to scale, a dark marker "You: 9.7 projected",
-  the count under each group (a narrow group's on a leader line; a 2 by 2
-  grid on phones), each band a link to Schools filtered to that fit.
+- **Home page top: the headline is the calculator, kept calm (2026-12-12,
+  Niran, two briefs the same day):** the old hero and its white "Check your
+  fit" card are gone. The hero (`components/seeded/home/fit-hero.tsx`, on
+  the fixed token `--c-court-deep` #12432F, used only there) is one sentence
+  with a real input in it: "A [9.4] UTR is in range at 99 college teams."
+  **In range = Safe bets + Good matches together.** With nothing in range it
+  falls back to "… is a Stretch at 9 college teams.", then "… is a Long shot
+  at every team we track, for now." Two small outlined selectors above it
+  (Women's / Men's teams, Class of 20XX); under it one white button ("See
+  the 99 teams", which opens Schools on Safe bet and Good match together)
+  and ONE muted line ("Projected 9.7 by the summer before senior year. An
+  estimate, not a promise. How we calculate fit"). The headline is 44px at
+  390, 72px at 1440 and stops at 92px (the brief's ceiling was 96; at 93 the
+  longest sentence needs a third line), two lines from a tablet up. Right
+  under it, on cream, "See where your UTR gets you." (card-title size): one
+  28px bar that is a number line of team average UTR (lowest team rounded
+  down to highest rounded up), cut into four solid fit colours by the fit
+  rule from the projected rating, widths to scale; one dark marker labelled
+  "You 9.7" above the bar, whole-UTR numbers below it; then one row of four
+  ("Safe bet 73", "Good match 26", "Stretch 23", "Long shot 2"; 2 by 2 on a
+  phone), each a link to Schools filtered to that fit. One caption, only
+  while true: more than 60% of the chosen team type's teams are Division 1
+  (`heroDivisionLine`).
   - Every word and number is a pure function in `lib/landing-fit.ts`
-    (`heroAnswer`, `heroSentence`, `heroOthersLine`, `heroBasisLine`,
-    `heroScale`, `scaleLabelLayout`), on the one fit rule and
-    `lib/projection-rule.ts`, both unchanged. The headline names the first
-    non-empty group in the order Good match, Safe bet, Stretch, Long shot;
-    Long shot only reads "A 4.0 UTR is a Long shot at every team we track,
-    for now." with "See the closest teams".
+    (`heroAnswer`, `heroSentence`, `heroBasisLine`, `heroScale`,
+    `divisionMix`), on the one fit rule and `lib/projection-rule.ts`, both
+    unchanged. Solid fills: `FIT_BAND_SOLID` in the one fit-colour file
+    (sage has the new token `--c-sage-solid`; the Long shot band is grey,
+    never white).
   - `lib/fit-inputs.ts`: the UTR, team type and grad year are kept for the
     visit in sessionStorage and shared by the hero, the Schools fit form and
-    the quiz links (hero link and the header's "Fit report").
-    `/schools?utr=9.4&gradYear=2028&gender=women&fit=good-match` fills the
-    Schools form, sets the fit filter and is then removed from the address.
+    the header's "Fit report" link.
+    `/schools?utr=9.4&gradYear=2028&gender=women&fit=in-range` (or
+    `safe-bet` / `good-match` / `stretch` / `long-shot`) fills the Schools
+    form, sets the fit filter and is then removed from the address. On
+    Schools "in-range" lights both chips; choosing one narrows to it.
   - Header: one filled "Check my fit" on `/` only (scrolls up and focuses
     the UTR); "Tournament checker" was already there.
-  - Removed with the old hero: the white card, its three teams, "Get my
-    free fit report" at the top (the closing band keeps its own), "Or check
-    a tournament", the paragraph with the counted team number, "Free · no
-    card · Takes about 90 seconds." and the court lines (the headline wraps
-    differently at every width and value, so no line could be kept off the
-    text).
-  - Calls made without asking: DECISIONS 2026-12-12. Guards:
+  - Removed: the white card, its three teams, "Get my free fit report" at
+    the top (the closing band keeps its own), "Or check a tournament", the
+    hero paragraph, "Free · no card · Takes about 90 seconds.", the court
+    lines, and in the second brief the hint beside the selectors, the "Plus
+    … out of N teams" line, "Or get my full fit report", the icons in the
+    bands, the count under each band with its leader lines, and the "Team
+    average UTR. Estimates are included…" caption.
+  - Calls made without asking: DECISIONS 2026-12-12 (two entries). Guards:
     `lib/home-hero.test.tsx`, `lib/landing-fit.test.ts`,
     `lib/fit-inputs.test.ts`, `lib/honest-zero-state.test.ts`,
     `lib/home-calculator.test.ts`, `lib/home-single-h1.test.tsx`,

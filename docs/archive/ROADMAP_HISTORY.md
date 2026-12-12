@@ -14,6 +14,20 @@ Never edit or delete an older entry; correct it with a newer one.
 
 *(Entries after 2026-11-22 go here, newest first, above the snapshot.)*
 
+**2026-12-12 — home page top, calmer: the headline counts every team in range (claude/hero-calm; no migration).**
+Follow-up to #132 the same day. The headline now reads "A [10] UTR is in
+range at 18 college teams." (Safe bets + Good matches; then a Stretch, then
+a Long shot), and its button opens Schools on both groups
+(`fit=in-range`). The hero lost its hint, its "Plus … out of N teams" line
+and "Or get my full fit report"; the headline went from 124px at 1440 (150
+on big screens) to 72px, stopping at 92. The scale became one 28px bar in
+four solid colours, one marker ("You 10.9") and one row of four counts that
+are the links; the leader lines, the icons and the old caption are gone.
+New: `FIT_BAND_SOLID`, `--c-sage-solid`, `divisionMix` /
+`heroDivisionLine` (a Division 1 line shown only above 60%). Removed:
+`heroOthersLine`, `scaleLabelLayout`. The fit rule, the projection rule and
+every number are unchanged.
+
 **2026-12-12 — home page top rebuilt: the headline is the calculator (claude/hero-calculator; no migration).**
 The hero and its white "Check your fit" card were replaced by a hero whose
 headline holds the UTR input ("A [9.4] UTR is a Good match at 26 college

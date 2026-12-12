@@ -177,6 +177,10 @@
     --c-sage-tint-bg: 238 243 214;
     --c-sage-tint-border: 216 227 168;
     --c-sage-tint-text: 74 90 16;
+    /* Sage at full strength: a fill with no text on it (the Safe bet band
+       of the home page's scale and its key; FIT_BAND_SOLID). The other
+       three fits already have a solid: grass, --c-leaf and --c-stone-light. */
+    --c-sage-solid: 160 181 74;
     --c-gold-tint-bg: 255 244 220;
     --c-gold-tint-border: 240 220 173;
     --c-gold-tint-text: 122 82 18;
@@ -276,6 +280,7 @@
     --c-sage-tint-bg: 34 40 22;
     --c-sage-tint-border: 54 62 34;
     --c-sage-tint-text: 200 222 110;
+    --c-sage-solid: 176 198 92;
     --c-gold-tint-bg: 42 34 20;
     --c-gold-tint-border: 66 54 30;
     --c-gold-tint-text: 232 182 100;
@@ -466,14 +471,19 @@
     @apply border-[0.5px] border-line;
   }
 
-  /* The home hero's headline (components/seeded/home/fit-hero.tsx): 48px on
-     a 390px phone, 124px at 1440, 150px from 1800 up, one smooth line
-     between them. Line height 1.0. The page's one display size above the
-     type scale's 56: the headline is the calculator (Niran, 2026-12-12). */
+  /* The home hero's headline (components/seeded/home/fit-hero.tsx): 44px on
+     a 390px phone, 72px at 1440 and never more than 92px, however wide the
+     screen (Niran, 2026-12-12: calmer, at most 96, two lines on a desktop).
+     It stops at 92 because the longest sentence ("... is a Long shot at
+     every team we track, for now.") needs a third line in the page's
+     1160px column from 93px up. One smooth line between the sizes; the
+     lines are evened out so no word is left alone. The headline is the
+     calculator, so it is the page's one size above the type scale's 56. */
   .home-hero-title {
-    font-size: clamp(3rem, 1.2356rem + 7.238vw, 9.375rem);
-    line-height: 1;
-    letter-spacing: -0.035em;
+    font-size: clamp(2.75rem, 2.1rem + 2.6667vw, 5.75rem);
+    line-height: 1.05;
+    letter-spacing: -0.03em;
+    text-wrap: balance;
   }
 
   .surface-panel {

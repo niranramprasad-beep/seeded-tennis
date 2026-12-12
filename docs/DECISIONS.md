@@ -7,6 +7,39 @@ Newest first.
 
 ---
 
+## 2026-12-12 — The home top, calmer: "in range", and calls made on the way (Niran's second brief, away)
+
+Niran's follow-up to the entry below, the same day. Decided by Niran:
+**"in range" means Safe bet plus Good match together**, the headline counts
+them ("A 10 UTR is in range at 18 college teams."), and the button opens
+Schools on both. The fit rule, its four labels and the projection rule did
+not change; "in range" is a count of two labels, not a fifth one. Calls
+made without asking:
+
+- **The headline stops at 92px, not 96.** The brief said "cap it at 96px"
+  and "on desktop it should sit on two lines". In the page's 1160px column
+  the longest sentence ("… is a Long shot at every team we track, for now.")
+  needs a third line from 93px. 92 keeps both asks true at every width.
+- **The scale's heading is the card-title step (24px).** It was the
+  section-title step (36px), which the brief read as display size.
+- **Solid fit colours:** sage (new token `--c-sage-solid`), grass, clay
+  (`--c-leaf`) and grey (`--c-stone-light`) for Long shot, in
+  `FIT_BAND_SOLID` beside the pill's tints. The pills did not change.
+- **The four counts under the bar are the links** a keyboard and a screen
+  reader use ("73 Safe bet teams, open the list"). The bands still open the
+  same lists for a pointer. A fit with no team shows its zero and is not a
+  link.
+- **The marker's label is above the bar and the numbers below it**, which
+  is how the two never collide. A rating off the line keeps its arrow.
+- **On Schools, "in range" lights both the Safe bet and Good match chips**;
+  there is no fifth chip. Choosing either narrows to it.
+- **The out-of-range note stays** ("UTR runs from 1.0 to 16.5, so this uses
+  16.5.") as a second line only while a typed number is outside that range.
+- **A phone holds three lines for the headline.** The Long shot sentence
+  takes four there, so the page moves down one line in that one case.
+- **The Division 1 line is worked out from the catalogue on the page**, for
+  the chosen team type, and disappears by itself at 60% or less.
+
 ## 2026-12-12 — The home hero is the calculator: calls made on the way (Niran's brief, away)
 
 Niran asked for the top of the home page rebuilt and was not watching. Calls

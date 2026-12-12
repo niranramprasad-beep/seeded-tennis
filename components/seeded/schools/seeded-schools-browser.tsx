@@ -40,7 +40,7 @@ import { FIT_BAND_LABEL, FIT_BAND_ORDER, FIT_BAND_TONE, FitBandIcon, FitBadge, t
 import type { DataChipStatus } from "@/components/seeded/ui/data-chip";
 import { DataNote } from "@/components/seeded/ui/data-note";
 import { SchoolsFitForm, schoolsFitGradYears } from "@/components/seeded/schools/schools-fit-form";
-import { parseSchoolsFitQuery, readFitInputs, writeFitInputs, type FitInputs } from "@/lib/fit-inputs";
+import { parseSchoolsFitQuery, readFitInputs, writeFitInputs, type FitInputs, type SchoolsFitQuery } from "@/lib/fit-inputs";
 import { PROJECTION_LABEL, type ProjectionCaps } from "@/lib/projection-rule";
 import { buildDiagnosticFitReport, goalLabelLine, isUsableUtr } from "@/lib/fit";
 import { PILL_COLUMN_PX, PILL_COLUMN_WIDTH, Pill } from "@/components/seeded/ui/pill";
@@ -54,7 +54,13 @@ import { cn, formatTeamAverage, formatTeamEstimate, formatTeamUtr, formatUtrEsti
 import { fitComparisonSentence, judgingRatingFor, ratingBasisLabel, schoolsListTeamLine, todayRatingFor, whyBandGapLines } from "@/lib/fit-copy";
 import { readSchoolsShape, rememberSchoolsShape, schoolsShapeFor } from "@/lib/layout-hints";
 
-type ChipFilter = "all" | FitBand | "saved";
+// "in-range" is Safe bet and Good match together: the group the home page's
+// headline counts and its button opens (Niran, 2026-12-12). Both chips read
+// as on; choosing either one narrows to it.
+type ChipFilter = "all" | "in-range" | FitBand | "saved";
+const IN_RANGE_BANDS: readonly FitBand[] = ["likely", "target"];
+const chipHolds = (chip: ChipFilter, band: FitBand | null) =>
+  band !== null && (chip === band || (chip === "in-range" && IN_RANGE_BANDS.includes(band)));
 
 // The Data column's chip. The Openings column reads School.leaving (the
 // checked roster's class counts) directly; both leave a row with nothing
@@ -103,7 +109,7 @@ const PARENT_BLOCK_NOFIT_H =
 // Gender itself already persists globally via gender-context.tsx, so it's
 // deliberately not duplicated here.
 const SCHOOLS_FILTERS_STORAGE_KEY = "seeded.schools.filters";
-const CHIP_VALUES: ChipFilter[] = ["all", ...FIT_BAND_ORDER, "saved"];
+const CHIP_VALUES: ChipFilter[] = ["all", "in-range", ...FIT_BAND_ORDER, "saved"];
 interface StoredSchoolsFilters {
   division?: string;
   maxRank?: number;
@@ -454,10 +460,15 @@ export function SeededSchoolsBrowser({
   // group: /schools?utr=9.4&gradYear=2028&gender=women&fit=good-match
   // (lib/fit-inputs.ts). With no such link, what the visitor typed earlier in
   // this visit is put back, so nobody types a UTR twice. Declared after the
-  // restore above so a link's fit group wins over last visit's filters.
+  // restore above so a link's fit group wins over last visit's filters. The
+  // link is read once and kept: this effect cleans the address when it is
+  // done, and if React runs the mount effects a second time (it does in
+  // development) the restore above must not win on the second pass.
+  const arrivedWith = useRef<SchoolsFitQuery | null | undefined>(undefined);
   useEffect(() => {
     const years = schoolsFitGradYears();
-    const linked = parseSchoolsFitQuery(window.location.search, years);
+    if (arrivedWith.current === undefined) arrivedWith.current = parseSchoolsFitQuery(window.location.search, years);
+    const linked = arrivedWith.current;
     const kept = linked ?? readFitInputs();
     if (!kept) return;
     if (kept.utr) setPublicUtrText(kept.utr);
@@ -530,7 +541,7 @@ export function SeededSchoolsBrowser({
       // chips aren't rendered), but localStorage can still hand us one from
       // a previous signed-in session — so it is ignored rather than applied
       // against the sentinel, which would have hidden the whole catalogue.
-      else if (hasFit && chip !== "all" && bandFor(s) !== chip) return false;
+      else if (hasFit && chip !== "all" && !chipHolds(chip, bandFor(s))) return false;
       return true;
     });
     // Ordered by the gap the labels were decided by: the team number on the
@@ -895,7 +906,7 @@ export function SeededSchoolsBrowser({
                   (components/seeded/ui/fit-badge.tsx); these are filter
                   buttons, so they keep the button's size. */}
               {FILTER_BANDS.map((band) => (
-                <ChipButton key={band} active={chip === band} onClick={() => setChip(band)} band={band}>
+                <ChipButton key={band} active={chipHolds(chip, band)} onClick={() => setChip(band)} band={band}>
                   <FitBandIcon band={band} />
                   {FIT_BAND_LABEL[band]} <Num>{band === "out-of-range" ? counts.outOfRange : counts[band]}</Num>
                 </ChipButton>

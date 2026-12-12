@@ -122,15 +122,25 @@ export const HERO_EMPTY_LINE = "Type your UTR, for example 8.5.";
 
 /* ------------------------------------------------------- the sentence */
 
-/** The order the headline looks for a group in: the best that is not
- *  empty (Niran, 2026-12-12). */
-export const HERO_HEADLINE_ORDER = ["target", "likely", "reach", "out-of-range"] as const satisfies readonly SchoolFitBand[];
+/** What the headline can name. "in-range" is Safe bet and Good match
+ *  together: every team the rating is at or within 0.5 of (Niran,
+ *  2026-12-12, second brief). */
+export type HeroGroup = "in-range" | "reach" | "out-of-range";
+
+/** The order the headline looks for a group in: in range first, then a
+ *  Stretch, then a Long shot. */
+export const HERO_HEADLINE_ORDER = ["in-range", "reach", "out-of-range"] as const satisfies readonly HeroGroup[];
 
 const COUNT_KEY = { likely: "likely", target: "target", reach: "reach", "out-of-range": "outOfRange" } as const;
 
-/** One group's count. */
+/** One fit's count. */
 function bandCount(counts: BandCounts, band: SchoolFitBand): number {
   return counts[COUNT_KEY[band]];
+}
+
+/** One headline group's count. In range = Safe bets + Good matches. */
+function groupCount(counts: BandCounts, group: HeroGroup): number {
+  return group === "in-range" ? counts.likely + counts.target : bandCount(counts, group);
 }
 
 export interface HeroAnswer extends LandingFitResult {
@@ -142,7 +152,7 @@ export interface HeroAnswer extends LandingFitResult {
   projectedText: string;
   /** The group the headline names: the first of HERO_HEADLINE_ORDER with a
    *  team in it. Null only when this gender has no teams at all. */
-  band: SchoolFitBand | null;
+  group: HeroGroup | null;
   /** How many teams are in that group. */
   count: number;
 }
@@ -169,7 +179,7 @@ export function heroAnswer(input: {
     cap: input.cap,
   });
   if (!fit) return { parsed, answer: null };
-  const band = HERO_HEADLINE_ORDER.find((b) => bandCount(fit.counts, b) > 0) ?? null;
+  const group = HERO_HEADLINE_ORDER.find((g) => groupCount(fit.counts, g) > 0) ?? null;
   return {
     parsed,
     answer: {
@@ -178,8 +188,8 @@ export function heroAnswer(input: {
       clamped: parsed.clamped,
       gender: input.gender,
       projectedText: formatProjection(fit.projection),
-      band,
-      count: band ? bandCount(fit.counts, band) : 0,
+      group,
+      count: group ? groupCount(fit.counts, group) : 0,
     },
   };
 }
@@ -204,18 +214,17 @@ export interface HeroSentence {
 
 /** The headline, in the parts the hero draws around its input. */
 export function heroSentence(answer: HeroAnswer | null, typedText = ""): HeroSentence {
-  if (!answer || !answer.band) {
-    return { article: "A", middle: "UTR is a ... at ... college teams.", count: null, tail: "" };
+  if (!answer || !answer.group) {
+    return { article: "A", middle: "UTR is in range at ... college teams.", count: null, tail: "" };
   }
   const article = utrArticle(typedText || answer.utrText);
-  const label = SCHOOL_FIT_BAND_LABEL[answer.band];
   // Only Long shots: no count, and no promise about later either.
-  if (answer.band === "out-of-range") {
-    return { article, middle: `UTR is a ${label} at every team we track, for now.`, count: null, tail: "" };
+  if (answer.group === "out-of-range") {
+    return { article, middle: `UTR is a ${SCHOOL_FIT_BAND_LABEL["out-of-range"]} at every team we track, for now.`, count: null, tail: "" };
   }
   return {
     article,
-    middle: `UTR is a ${label} at`,
+    middle: answer.group === "in-range" ? "UTR is in range at" : `UTR is a ${SCHOOL_FIT_BAND_LABEL.reach} at`,
     count: String(answer.count),
     tail: `college ${pluralNoun(answer.count, "team", "teams")}.`,
   };
@@ -235,53 +244,35 @@ function heroTotalText(total: number, gender: LandingGender): string {
   return `${total} ${TEAMS_WORD[gender]} ${pluralNoun(total, "team", "teams")}`;
 }
 
-/** The groups the second line may name beside the headline's: the ones a
- *  player is within reach of. Long shots are not listed; they are part of
- *  the total, and the scale under the hero counts them. */
-const HERO_OTHER_ORDER = ["target", "likely", "reach"] as const satisfies readonly SchoolFitBand[];
-
-/**
- * "Plus 73 Safe bets and 23 Stretches, out of 124 women's teams.": the
- * other groups with a team in them, never one with zero, then the total for
- * this team type. With no other group: "Out of 124 women's teams."
- */
-export function heroOthersLine(
-  answer: HeroAnswer,
-  label: Record<SchoolFitBand, { one: string; many: string }>
-): string {
-  const total = heroTotalText(answer.total, answer.gender);
-  const others = HERO_OTHER_ORDER.filter((b) => b !== answer.band && bandCount(answer.counts, b) > 0).map((b) => {
-    const n = bandCount(answer.counts, b);
-    return `${n} ${pluralNoun(n, label[b].one, label[b].many)}`;
-  });
-  if (others.length === 0) return `Out of ${total}.`;
-  const list = others.length === 1 ? others[0] : `${others.slice(0, -1).join(", ")} and ${others[others.length - 1]}`;
-  return `Plus ${list}, out of ${total}.`;
-}
-
-/** "Based on a projected 9.7 by the summer before senior year. An
- *  estimate, not a promise." Once that summer has passed there is nothing
- *  to project, and the line says which rating is used. */
+/** The one line under the headline: "Projected 9.7 by the summer before
+ *  senior year. An estimate, not a promise." Once that summer has passed
+ *  there is nothing to project, and the line says which rating is used. */
 export function heroBasisLine(answer: HeroAnswer): string {
   if (answer.projection.targetPassed) {
     return `Based on your UTR today (${answer.utrText}): the summer before senior year has passed.`;
   }
-  return `Based on a projected ${answer.projectedText} by the summer before senior year. An estimate, not a promise.`;
+  return `Projected ${answer.projectedText} by the summer before senior year. An estimate, not a promise.`;
 }
 
-/** The marker's words on the scale: "You: 9.7 projected". */
+/** The marker's words on the scale: "You 9.7", the rating fit is judged on. */
 export function heroMarkerLabel(answer: HeroAnswer): string {
-  return answer.projection.targetPassed ? `You: ${answer.utrText} today` : `You: ${answer.projectedText} projected`;
+  return `You ${answer.projection.targetPassed ? answer.utrText : answer.projectedText}`;
+}
+
+/** The marker, said in full for a screen reader. */
+export function heroMarkerSentence(answer: HeroAnswer): string {
+  return answer.projection.targetPassed ? `You are at ${answer.utrText} today` : `You are projected at ${answer.projectedText}`;
 }
 
 /** The white button's words. The count is the headline's. */
 export function heroButtonLabel(answer: HeroAnswer | null, total: number): string {
-  if (!answer || !answer.band) return `See all ${total} ${pluralNoun(total, "team", "teams")}`;
-  if (answer.band === "out-of-range") return "See the closest teams";
+  if (!answer || !answer.group) return `See all ${total} ${pluralNoun(total, "team", "teams")}`;
+  if (answer.group === "out-of-range") return "See the closest teams";
   return `See the ${answer.count} ${pluralNoun(answer.count, "team", "teams")}`;
 }
 
-/** "73 Safe bet teams, open the list": a band's accessible name. */
+/** "73 Safe bet teams, open the list": the accessible name of a fit's
+ *  link under the scale. */
 export function heroBandLinkLabel(count: number, band: SchoolFitBand): string {
   return `${count} ${SCHOOL_FIT_BAND_LABEL[band]} ${pluralNoun(count, "team", "teams")}, open the list`;
 }
@@ -359,44 +350,30 @@ export function heroScale(schools: readonly SchoolLite[], answer: HeroAnswer | n
   return { min, max, ticks, bands, marker: at(you), markerOff: you < min ? "below" : you > max ? "above" : null };
 }
 
-export interface ScaleLabelSlot {
-  /** 0: directly under its band. 1: the row below, on a leader line. */
-  row: 0 | 1;
-  /** The label's centre, as a fraction of the line. */
-  x: number;
-  /** The band's own centre, where the leader starts. */
-  anchor: number;
+/* ------------------------------------------------- the division line */
+
+/** How many of a team list are Division 1. */
+interface DivisionMix {
+  total: number;
+  d1: number;
+  d2: number;
+  d3: number;
+  /** d1 / total, 0 to 1. Zero when there are no teams. */
+  d1Share: number;
 }
 
-/** The narrowest line the labels are laid out for (the page container at
- *  1024 wide). Wider lines only give them more room. */
-export const SCALE_LAYOUT_PX = { line: 976, label: 116, gap: 12 } as const;
+export function divisionMix(schools: readonly Pick<SchoolLite, "division">[]): DivisionMix {
+  const count = (d: SchoolLite["division"]) => schools.filter((s) => s.division === d).length;
+  const [d1, d2, d3] = [count("D1"), count("D2"), count("D3")];
+  return { total: schools.length, d1, d2, d3, d1Share: schools.length === 0 ? 0 : d1 / schools.length };
+}
 
-/**
- * Where each band's label goes (desktop). A band wide enough for its label
- * keeps it directly underneath. A narrower band's label drops to a second
- * row on a leader line; labels in that row are spread apart so none
- * overlaps and none runs off either end. A band of zero width has no label
- * (null). Pure, in fractions, so the server and the browser agree.
- */
-export function scaleLabelLayout(
-  bands: readonly Pick<HeroScaleBand, "start" | "width">[],
-  px: { line: number; label: number; gap: number } = SCALE_LAYOUT_PX
-): (ScaleLabelSlot | null)[] {
-  const half = px.label / 2 / px.line;
-  const step = (px.label + px.gap) / px.line;
-  const slots: (ScaleLabelSlot | null)[] = bands.map((b) => {
-    if (b.width <= 0) return null;
-    const anchor = b.start + b.width / 2;
-    const fits = b.width * px.line >= px.label + px.gap;
-    return { row: fits ? 0 : 1, x: fits ? anchor : Math.min(1 - half, Math.max(half, anchor)), anchor };
-  });
-  const dropped = slots.filter((s): s is ScaleLabelSlot => s !== null && s.row === 1);
-  for (let i = 1; i < dropped.length; i++) dropped[i].x = Math.max(dropped[i].x, dropped[i - 1].x + step);
-  if (dropped.length > 0) {
-    const last = dropped[dropped.length - 1];
-    last.x = Math.min(last.x, 1 - half);
-    for (let i = dropped.length - 2; i >= 0; i--) dropped[i].x = Math.min(dropped[i].x, dropped[i + 1].x - step);
-  }
-  return slots;
+/** Said under the scale only while it is true: more than this share of the
+ *  chosen team type's teams are Division 1. */
+export const DIVISION_ONE_MOSTLY = 0.6;
+export const HERO_DIVISION_LINE = "Most of the teams we track so far are Division 1. More Division 2 and 3 teams are coming.";
+
+/** The scale's one caption, or null when the teams are not mostly Division 1. */
+export function heroDivisionLine(schools: readonly Pick<SchoolLite, "division">[]): string | null {
+  return divisionMix(schools).d1Share > DIVISION_ONE_MOSTLY ? HERO_DIVISION_LINE : null;
 }

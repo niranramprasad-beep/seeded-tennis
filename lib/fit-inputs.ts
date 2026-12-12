@@ -86,8 +86,13 @@ export function quizHref(inputs: FitInputs | null): string {
   return query ? `/onboarding?${query}` : "/onboarding";
 }
 
-/** A fit group as the Schools link spells it. */
-export const FIT_FILTER_SLUG: Record<SchoolFitBand, string> = {
+/** What the Schools list can be filtered to from a link: one fit, or
+ *  "in-range", Safe bet and Good match together (the home headline's group). */
+export type FitFilter = SchoolFitBand | "in-range";
+
+/** A fit filter as the Schools link spells it. */
+export const FIT_FILTER_SLUG: Record<FitFilter, string> = {
+  "in-range": "in-range",
   likely: "safe-bet",
   target: "good-match",
   reach: "stretch",
@@ -96,23 +101,23 @@ export const FIT_FILTER_SLUG: Record<SchoolFitBand, string> = {
 
 /**
  * The Schools page with fit already filled in from these inputs, and the
- * list filtered to one group when `band` is given:
- * /schools?utr=9.4&gradYear=2028&gender=women&fit=good-match
+ * list filtered to one group when `filter` is given:
+ * /schools?utr=9.4&gradYear=2028&gender=women&fit=in-range
  */
-export function schoolsFitHref(inputs: FitInputs, band?: SchoolFitBand | null): string {
+export function schoolsFitHref(inputs: FitInputs, filter?: FitFilter | null): string {
   const params = new URLSearchParams();
   const utr = cleanUtr(inputs.utr);
   if (utr) params.set("utr", utr);
   if (inputs.gradYear !== null) params.set("gradYear", String(inputs.gradYear));
   if (inputs.gender) params.set("gender", inputs.gender);
-  if (band && utr) params.set("fit", FIT_FILTER_SLUG[band]);
+  if (filter && utr) params.set("fit", FIT_FILTER_SLUG[filter]);
   const query = params.toString();
   return query ? `/schools?${query}` : "/schools";
 }
 
 export interface SchoolsFitQuery extends FitInputs {
   /** The group to filter the list to. */
-  band: SchoolFitBand | null;
+  band: FitFilter | null;
 }
 
 /**
@@ -124,7 +129,7 @@ export function parseSchoolsFitQuery(search: string, gradYears: readonly number[
   const params = new URLSearchParams(search);
   const utr = cleanUtr(params.get("utr"));
   const slug = params.get("fit");
-  const band = (Object.keys(FIT_FILTER_SLUG) as SchoolFitBand[]).find((b) => FIT_FILTER_SLUG[b] === slug) ?? null;
+  const band = (Object.keys(FIT_FILTER_SLUG) as FitFilter[]).find((b) => FIT_FILTER_SLUG[b] === slug) ?? null;
   if (!utr && !band) return null;
   const year = cleanYear(params.get("gradYear"));
   return {

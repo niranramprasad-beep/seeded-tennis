@@ -7,10 +7,12 @@ import { codeOnly, readableSource } from "./testing/source-text";
 import type { SchoolLite } from "./types";
 
 // Niran, 2026-12-12: the top of the home page is a hero whose headline is the
-// calculator ("A [9.4] UTR is a Good match at 26 college teams.") and a scale
+// calculator ("A [9.4] UTR is in range at 99 college teams.") and a scale
 // section right under it. It replaced the white "Check your fit" card. The
-// sentence rules are tested in lib/landing-fit.test.ts; these pin what is on
-// the page, and what left it so it does not grow back.
+// same day's second brief made it calmer: a headline that stops growing, one
+// muted line under it, and a scale that is one bar and one row of counts.
+// The sentence rules are tested in lib/landing-fit.test.ts; these pin what
+// is on the page, and what left it so it does not grow back.
 const HERO = "components/seeded/home/fit-hero.tsx";
 const HOME = "components/seeded/home/seeded-home-view.tsx";
 const NAV = "components/seeded/layout/nav.tsx";
@@ -18,7 +20,7 @@ const hero = codeOnly(HERO);
 const home = codeOnly(HOME);
 const css = readFileSync("app/globals.css", "utf8");
 
-const team = (slug: string, avg: number, gender: "men" | "women" = "women"): SchoolLite => ({
+const team = (slug: string, avg: number, gender: "men" | "women" = "women", division: "D1" | "D2" | "D3" = "D1"): SchoolLite => ({
   id: slug,
   slug,
   name: slug,
@@ -26,7 +28,7 @@ const team = (slug: string, avg: number, gender: "men" | "women" = "women"): Sch
   city: "",
   state: "CA",
   conference: "",
-  division: "D1",
+  division,
   gender,
   primaryColor: "",
   secondaryColor: "",
@@ -45,18 +47,29 @@ const html = renderToStaticMarkup(
     projectionCaps: { men: 14, women: 13 },
   })
 );
-const text = html.replace(/<[^>]+>/g, " ").replace(/&#x27;/g, "'").replace(/\s+/g, " ");
+const plain = (markup: string) => markup.replace(/<[^>]+>/g, " ").replace(/&#x27;/g, "'").replace(/\s+/g, " ");
+const text = plain(html);
 
 describe("the hero's headline is the calculator", () => {
   it("is server-rendered complete, with the default answer: 9.4, women's teams", () => {
     expect(html).toMatch(/<input[^>]*id="your-utr"[^>]*value="9\.4"/);
     expect(html).toMatch(/<option value="women" selected="">Women&#x27;s teams<\/option>/);
     expect(html).toMatch(/<option value="2028" selected="">Class of 2028<\/option>/);
-    expect(text).toContain("UTR is a Good match at 2 college teams.");
-    expect(text).toContain("See the 2 teams");
-    expect(text).toContain("Plus 1 Safe bet and 1 Stretch, out of 4 women's teams.");
-    expect(text).toContain("Based on a projected 9.7 by the summer before senior year. An estimate, not a promise. How we calculate fit");
-    expect(text).toContain("Change the number. The answer changes with it.");
+    // 8.0 is a Safe bet, 10.0 and 10.1 Good matches: three teams in range.
+    expect(text).toContain("UTR is in range at 3 college teams.");
+    expect(text).toContain("See the 3 teams");
+    expect(text).toContain("Projected 9.7 by the summer before senior year. An estimate, not a promise. How we calculate fit");
+  });
+
+  it("is calm: no hint, no second line of counts, no second link", () => {
+    expect(text).not.toMatch(/Change the number|The answer changes with it/);
+    expect(text).not.toMatch(/\bPlus \d|out of \d+ (women's|men's) teams/i);
+    expect(text).not.toMatch(/Or get my full fit report|Based on a projected/);
+    expect(hero).not.toMatch(/heroOthersLine|quizHref|FIT_BAND_LABEL_COUNTED/);
+    // One paragraph under the headline, plus the out-of-range note when it applies.
+    const lines = hero.slice(hero.indexOf('id="hero-fit-lines"'), hero.indexOf("</section>"));
+    expect(lines.match(/<p /g)).toHaveLength(3);
+    expect(lines).toMatch(/\{answer\.clamped && \(/);
   });
 
   it("the number is a real input: labelled for a screen reader, a decimal keypad, never split from 'A' and 'UTR'", () => {
@@ -85,15 +98,20 @@ describe("the hero's headline is the calculator", () => {
     expect(codeOnly("lib/landing-fit.ts")).toMatch(/return projectUtr\(input\);/);
   });
 
-  it("is one size curve: 48px on a phone, about 124px at 1440, 150px on a big screen, line height 1", () => {
-    const rule = css.slice(css.indexOf(".home-hero-title"), css.indexOf("}", css.indexOf(".home-hero-title")));
-    expect(rule).toMatch(/font-size: clamp\(3rem, 1\.2356rem \+ 7\.238vw, 9\.375rem\);/);
-    expect(rule).toMatch(/line-height: 1;/);
-    const px = (vw: number) => Math.min(150, Math.max(48, 1.2356 * 16 + (7.238 * vw) / 100));
-    expect(px(390)).toBe(48);
-    expect(Math.round(px(1440))).toBe(124);
-    expect(px(1920)).toBe(150);
-    expect(px(2560)).toBe(150);
+  it("is one size curve that stops growing: 44px on a phone, 72px at 1440, never more than 96px", () => {
+    const rule = css.slice(css.indexOf(".home-hero-title {"), css.indexOf("}", css.indexOf(".home-hero-title {")));
+    expect(rule).toMatch(/font-size: clamp\(2\.75rem, 2\.1rem \+ 2\.6667vw, 5\.75rem\);/);
+    expect(rule).toMatch(/text-wrap: balance;/);
+    const px = (vw: number) => Math.min(5.75 * 16, Math.max(2.75 * 16, 2.1 * 16 + (2.6667 * vw) / 100));
+    expect(Math.round(px(390))).toBe(44);
+    expect(Math.round(px(1440))).toBe(72);
+    // The ceiling is 92: at 93 and up the longest sentence needs a third line.
+    for (const wide of [2200, 2560, 3840, 5120]) {
+      expect(px(wide)).toBe(92);
+      expect(px(wide)).toBeLessThanOrEqual(96);
+    }
+    // Two lines are held from a tablet up, three on a phone.
+    expect(hero).toMatch(/<h1 className=\{cn\("home-hero-title [^"]*min-h-\[3em\][^"]*md:min-h-\[2em\]/);
   });
 
   it("sits on the darkest brand green, a token used by this hero only", () => {
@@ -134,12 +152,11 @@ describe("what left the hero stays out", () => {
 });
 
 describe("the hero's buttons carry the inputs", () => {
-  it("the white button opens Schools on the headline's group; the plain link opens the quiz", () => {
-    expect(hero).toMatch(/const listHref = schoolsFitHref\(inputs, answer\?\.band\)/);
-    expect(hero).toMatch(/href=\{quizHref\(inputs\)\}/);
-    expect(hero).toMatch(/>\s*Or get my full fit report\s*</);
-    expect(html).toContain('href="/schools?utr=9.4&amp;gradYear=2028&amp;gender=women&amp;fit=good-match"');
-    expect(html).toContain('href="/onboarding?utr=9.4&amp;gradYear=2028&amp;gender=women"');
+  it("the white button opens Schools on Safe bet and Good match together; the quiz is the header's link", () => {
+    expect(hero).toMatch(/const listHref = schoolsFitHref\(inputs, answer\?\.group as FitFilter \| null \| undefined\)/);
+    expect(html).toContain('href="/schools?utr=9.4&amp;gradYear=2028&amp;gender=women&amp;fit=in-range"');
+    expect(html).not.toContain("/onboarding");
+    expect(codeOnly(NAV)).toMatch(/quizHref\(readFitInputs\(\)\)/);
     // What travels is the rating fit read, never a half-typed or out-of-range one.
     expect(hero).toMatch(/const inputs: FitInputs = \{ utr: answer\?\.utrText \?\? "", gradYear, gender \}/);
   });
@@ -160,41 +177,101 @@ describe("the hero's buttons carry the inputs", () => {
 
   it("the Schools page reads the link, then this visit's inputs, and filters to the group", () => {
     const schools = codeOnly("components/seeded/schools/seeded-schools-browser.tsx");
-    expect(schools).toMatch(/const linked = parseSchoolsFitQuery\(window\.location\.search, years\);\s*const kept = linked \?\? readFitInputs\(\);/);
+    // Read once and kept, so a second pass of the mount effects cannot let
+    // last visit's stored filter win over the link.
+    expect(schools).toMatch(/if \(arrivedWith\.current === undefined\) arrivedWith\.current = parseSchoolsFitQuery\(window\.location\.search, years\);\s*const linked = arrivedWith\.current;\s*const kept = linked \?\? readFitInputs\(\);/);
     expect(schools).toMatch(/setChip\(linked\.band\);/);
+    // "in-range" shows both groups, and both of their chips read as on.
+    expect(schools).toMatch(/const IN_RANGE_BANDS: readonly FitBand\[\] = \["likely", "target"\];/);
+    expect(schools).toMatch(/!chipHolds\(chip, bandFor\(s\)\)\) return false;/);
+    expect(schools).toMatch(/active=\{chipHolds\(chip, band\)\}/);
     expect(schools).toMatch(/if \(isAuthed\) return;[\s\S]{0,200}writeFitInputs\(\{/);
   });
 });
 
-describe("the scale section", () => {
-  it("has its heading, the marker, a tick per whole UTR and the caption", () => {
+describe("the scale section: one bar, one marker, one row of counts", () => {
+  const scale = hero.slice(hero.indexOf("function ScaleSection("));
+
+  it("has its heading at a card-title size, the marker and a number at each whole UTR", () => {
     expect(text).toContain("See where your UTR gets you.");
-    expect(text).toContain("You: 9.7 projected");
-    expect(text).toContain("Team average UTR. Estimates are included and marked on the Schools page.");
-    // Teams run 8.0 to 11.0: a line from 8 to 11.
-    for (const tick of [8, 9, 10, 11]) expect(html).toMatch(new RegExp(`<span class="mt-1\\.5">${tick}</span>`));
+    expect(scale).toMatch(/<h2 id="fit-scale-heading" className=\{cn\(seededCardHeading, "m-0"\)\}>/);
+    expect(text).toContain("You 9.7");
+    expect(text).not.toMatch(/You: |projected,|Team average UTR\. Estimates/);
+    // Teams run 8.0 to 11.0: a line from 8 to 11, whole numbers only.
+    const ticks = [...html.matchAll(/tabular-nums text-stone[^"]*"[^>]*>([^<]+)<\/span>/g)].map((m) => m[1]);
+    expect(ticks).toEqual(["8", "9", "10", "11"]);
   });
 
-  it("each band is a real link to Schools filtered to that fit, named for a screen reader", () => {
-    expect(hero).toMatch(/href=\{bandHref\(b\.band\)\}\s*aria-label=\{heroBandLinkLabel\(b\.count, b\.band\)\}/);
-    const band = (label: string, slug: string) =>
+  it("the bar is about 28px of four solid fit colours, with no icon and no white band", () => {
+    expect(scale).toMatch(/<div className="relative h-7">/);
+    expect(scale).toMatch(/FIT_BAND_SOLID\[b\.band\]/);
+    expect(scale).not.toMatch(/FitBandIcon|FIT_BAND_TONE|bg-card/);
+    const pill = codeOnly("components/seeded/ui/fit-badge.tsx");
+    const solid = pill.slice(pill.indexOf("export const FIT_BAND_SOLID"), pill.indexOf("};", pill.indexOf("export const FIT_BAND_SOLID")));
+    const fills = [...solid.matchAll(/: "(bg-[^"]+)"/g)].map((m) => m[1]);
+    expect(fills).toHaveLength(4);
+    expect(new Set(fills).size).toBe(4);
+    expect(fills.join(" ")).not.toMatch(/bg-(card|cream|white)\b/);
+    expect(css.match(/--c-sage-solid: \d+ \d+ \d+;/g)).toHaveLength(2);
+  });
+
+  it("the marker's label is above the bar and the tick numbers below it, so they cannot meet", () => {
+    const label = scale.indexOf("heroMarkerLabel(answer)");
+    const bar = scale.indexOf('<div className="relative h-7">');
+    const ticks = scale.indexOf("scale?.ticks.map");
+    expect(label).toBeGreaterThan(0);
+    expect(label).toBeLessThan(bar);
+    expect(bar).toBeLessThan(ticks);
+    // No leader line and no label under one band.
+    expect(hero).not.toMatch(/scaleLabelLayout|SCALE_LAYOUT_PX|leader|dropped/);
+    expect(codeOnly("lib/landing-fit.ts")).not.toMatch(/scaleLabelLayout|SCALE_LAYOUT_PX/);
+  });
+
+  it("under the bar: one row of four in fit order, each a real link to Schools filtered to that fit", () => {
+    expect(scale).toMatch(/<ul className="[^"]*grid[^"]*grid-cols-2[^"]*sm:grid-cols-4"/);
+    const items = [...html.matchAll(/<li class="min-w-0">([\s\S]*?)<\/li>/g)].map((m) => plain(m[1]).trim());
+    expect(items).toEqual(["Safe bet 1", "Good match 2", "Stretch 1", "Long shot 0"]);
+    const link = (label: string, slug: string) =>
       new RegExp(`<a aria-label="${label}, open the list"[^>]*href="/schools\\?utr=9\\.4&amp;gradYear=2028&amp;gender=women&amp;fit=${slug}"`);
-    expect(html).toMatch(band("1 Safe bet team", "safe-bet"));
-    expect(html).toMatch(band("2 Good match teams", "good-match"));
-    expect(html).toMatch(band("1 Stretch team", "stretch"));
-    // A band with no teams is drawn but is not a way in.
-    expect(html).toMatch(/<a aria-label="0 Long shot teams, open the list" aria-hidden="true" tabindex="-1"/);
+    expect(html).toMatch(link("1 Safe bet team", "safe-bet"));
+    expect(html).toMatch(link("2 Good match teams", "good-match"));
+    expect(html).toMatch(link("1 Stretch team", "stretch"));
+    // A fit with no team is named with its zero, and is not a way in.
+    expect(html).not.toMatch(/fit=long-shot"[^>]*aria-label|aria-label="0 Long shot/);
+    // The bands themselves are a pointer's shortcut only.
+    expect(scale).toMatch(/href=\{bandHref\(b\.band\)\}\s*aria-hidden\s*tabIndex=\{-1\}/);
   });
 
   it("says the same thing in one sentence for a screen reader", () => {
-    expect(text).toContain("Of 4 women's teams: 1 Safe bet, 2 Good match, 1 Stretch and 0 Long shot. You: 9.7 projected, on a line of team average UTR from 8 to 11.");
+    expect(text).toContain("Of 4 women's teams: 1 Safe bet, 2 Good match, 1 Stretch and 0 Long shot. You are projected at 9.7, on a line of team average UTR from 8 to 11.");
   });
 
-  it("uses the fit colours and icons every fit pill uses, and moves in 200ms", () => {
-    expect(hero).toMatch(/FIT_BAND_TONE\[b\.band\]/);
-    expect(hero).toMatch(/<FitBandIcon band=\{b\.band\}/);
+  it("the Division 1 line shows only while most of the chosen teams are Division 1", () => {
+    const LINE = "Most of the teams we track so far are Division 1. More Division 2 and 3 teams are coming.";
+    // Every women's team above is Division 1.
+    expect(text).toContain(LINE);
+    const mixed = renderToStaticMarkup(
+      createElement(HomeFitTop, {
+        // Women's: 3 of 5 are Division 1 (60%, not more). The men's list is all Division 1 and must not count.
+        schools: [
+          team("a", 8.0),
+          team("b", 10.0),
+          team("c", 10.1),
+          team("d", 11.0, "women", "D2"),
+          team("e", 9.0, "women", "D3"),
+          team("m", 12, "men"),
+          team("n", 12, "men"),
+        ],
+        renderedAt: "2026-12-12T12:00:00Z",
+        projectionCaps: { men: 14, women: 13 },
+      })
+    );
+    expect(plain(mixed)).not.toContain("Division 1");
+    expect(hero).toMatch(/divisionLine=\{heroDivisionLine\(teams\)\}/);
+    expect(readableSource(HERO)).not.toContain("Division 1");
+  });
+
+  it("moves in 200ms", () => {
     expect(hero).toMatch(/const MOVE = "duration-200 ease-out";/);
-    // Phones: the four counts as a 2 by 2 grid with colour squares.
-    expect(hero).toMatch(/grid-cols-2 [^"]*sm:grid-cols-4 lg:hidden/);
   });
 });
