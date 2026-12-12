@@ -1,15 +1,18 @@
 import { describe, expect, it } from "vitest";
 import {
-  LANDING_PROJECTION_NOTE,
+  LANDING_FOOTNOTE,
+  LANDING_LIST_LIMIT,
   landingProjectionCaps,
   landingYearlyGain,
-  landingCoverageNote,
+  landingCountParts,
   landingFit,
   formatLandingCurrent,
-  landingContextLine,
-  nearestBothSides,
+  landingHeadline,
+  landingSubline,
+  closestToLevel,
   projectLandingUtr,
 } from "./landing-fit";
+import { FIT_BAND_LABEL_COUNTED } from "@/components/seeded/ui/fit-badge";
 import { projectUtr, projectionYearlyGain } from "./projection-rule";
 import { buildFitReport } from "./fit";
 import type { SchoolLite } from "./types";
@@ -72,7 +75,7 @@ describe("landingProjectionCaps — whole numbers from checked teams only, plus 
 describe("landingFit — the one fit rule, on the projected rating only", () => {
   const schools = [team("a", 6.2), team("b", 8.0), team("c", 8.4, { checked: true }), team("d", 9.3), team("e", 12.0)];
   const fit = (currentUtr: number | null, graduationYear: number, list: SchoolLite[] = schools) =>
-    landingFit({ currentUtr, graduationYear, gender: "female", schools: list, programLabel: "women's", today: DEC_5_2026, cap: 13 });
+    landingFit({ currentUtr, graduationYear, gender: "female", schools: list, today: DEC_5_2026, cap: 13 });
 
   it("the counts are buildFitReport's at the projected rating, and there is no today answer", () => {
     const r = fit(6.0, 2029)!;
@@ -94,55 +97,70 @@ describe("landingFit — the one fit rule, on the projected rating only", () => 
     expect(r.list[0].band).toBe("target");
   });
 
-  it("one line of context, with the real numbers", () => {
+  it("the headline is the projection, and the line under it today's rating", () => {
     const r = fit(9.4, 2028)!;
-    expect(landingContextLine(r.currentUtr, r.projection)).toBe("Today 9.4 → 9.7 projected for the summer before senior year");
+    expect(landingHeadline(r.projection)).toBe("Projected 9.7");
+    expect(landingSubline(r.currentUtr)).toBe("by the summer before senior year (9.4 today)");
     expect(formatLandingCurrent(6)).toBe("6.0");
     expect(formatLandingCurrent(9.47)).toBe("9.47");
   });
 
-  it("nearest in range: both sides of the projection, a mix of levels, never five Safe bets", () => {
+  it("three teams, the closest to the player's level from either side, in fit order", () => {
+    expect(LANDING_LIST_LIMIT).toBe(3);
     const many = [...schools, team("f", 5.0), team("g", 7.0), team("h", 7.5), team("i", 7.8)];
     const r = fit(6.0, 2029, many)!;
-    // Three Safe bets below 7.4; the list takes the two nearest and fills
-    // with the nearest above, in fit order.
-    expect(r.list.map((x) => x.school.slug)).toEqual(["a", "g", "h", "i", "b"]);
-    expect(r.list.map((x) => x.band)).toEqual(["likely", "likely", "target", "target", "reach"]);
-    expect(r.coverageNote).toBeNull();
+    // Projected 7.4: g (0.4 below), h (0.1 above) and i (0.4 above) are the
+    // closest; a (6.2) and b (8.0) are further away.
+    expect(r.list.map((x) => x.school.slug)).toEqual(["g", "h", "i"]);
+    expect(r.list.map((x) => x.band)).toEqual(["likely", "target", "target"]);
   });
 
-  it("a short side's places go to the other (all Safe bets only when nothing is above)", () => {
-    const easy = [team("p", 5.0), team("q", 6.0), team("r", 7.0), team("s", 7.5), team("t", 8.0), team("u", 4.0)];
-    expect(fit(6.0, 2029, easy)!.list.map((x) => x.school.slug)).toEqual(["p", "q", "r", "s", "t"]);
+  it("at least one Good match when one exists, even when it is not among the closest three", () => {
+    const rows = [
+      { slug: "s1", band: "likely" as const, gap: 0 },
+      { slug: "s2", band: "likely" as const, gap: -0.05 },
+      { slug: "s3", band: "likely" as const, gap: -0.1 },
+      { slug: "g1", band: "target" as const, gap: 0.3 },
+      { slug: "r1", band: "reach" as const, gap: 0.9 },
+    ].map(({ slug, band, gap }) => ({ school: team(slug, 10), band, gap }));
+    expect(closestToLevel(rows).map((x) => x.school.slug)).toEqual(["s2", "s1", "g1"]);
+    // No Good match anywhere: simply the closest three.
+    const none = rows.filter((x) => x.band !== "target");
+    expect(closestToLevel(none).map((x) => x.school.slug)).toEqual(["s3", "s2", "s1"]);
   });
 
-  it("never empty: nothing in range → the closest teams by gap and the coverage note", () => {
+  it("never empty: nothing in range → still the three closest teams, and counts for what there is", () => {
     const hard = [team("x", 12.0), team("y", 11.0), team("z", 13.5), team("w", 10.6, { division: "D3" })];
     const r = fit(4.0, 2028, hard)!;
     expect(r.inRange).toBe(0);
-    expect(r.list.map((x) => x.school.slug)).toEqual(["w", "y", "x", "z"]);
-    expect(r.coverageNote).toBe(
-      "Seeded covers mostly Division 1 right now: 3 of the 4 women's programs on our list are Division 1. Most Division 2, Division 3, NAIA and junior college teams are not on it yet."
-    );
+    expect(r.list.map((x) => x.school.slug)).toEqual(["w", "y", "x"]);
+    expect(landingCountParts(r.counts, FIT_BAND_LABEL_COUNTED).map((p) => p.text)).toEqual(["4 Long shots"]);
   });
 
-  it("the coverage note counts the catalogue, and says 'only' when it is all Division 1", () => {
-    expect(landingCoverageNote([{ division: "D1" }, { division: "D1" }], "men's")).toBe(
-      "Seeded only covers Division 1 right now: all 2 men's programs on our list are Division 1. Division 2, Division 3, NAIA and junior college teams are not on it yet."
-    );
+  it("the counts sentence: Good matches first, zero groups left out, one and many", () => {
+    const counts = { likely: 73, target: 26, reach: 23, outOfRange: 2 };
+    expect(landingCountParts(counts, FIT_BAND_LABEL_COUNTED).map((p) => p.text)).toEqual([
+      "26 Good matches",
+      "73 Safe bets",
+      "23 Stretches",
+      "2 Long shots",
+    ]);
+    expect(
+      landingCountParts({ likely: 1, target: 0, reach: 1, outOfRange: 0 }, FIT_BAND_LABEL_COUNTED).map((p) => p.text)
+    ).toEqual(["1 Safe bet", "1 Stretch"]);
   });
 
-  it("nearestBothSides never returns more than the limit", () => {
+  it("closestToLevel never returns more than the limit", () => {
     const rows = schools.map((school, i) => ({ school, band: "likely" as const, gap: i - 2 }));
-    expect(nearestBothSides(rows, 3)).toHaveLength(3);
+    expect(closestToLevel(rows, 2)).toHaveLength(2);
+    expect(closestToLevel(rows)).toHaveLength(3);
   });
 
   it("no usable rating → null", () => {
     expect(fit(0, 2029)).toBeNull();
   });
 
-  it("the assumption sentence", () => {
-    expect(LANDING_PROJECTION_NOTE).toBe("Projection is an estimate, not a promise.");
-    expect(LANDING_PROJECTION_NOTE).not.toMatch(/1\.25|13\.0|13\.5/);
+  it("the small line under the button", () => {
+    expect(LANDING_FOOTNOTE).toBe("An estimate, not a promise.");
   });
 });
