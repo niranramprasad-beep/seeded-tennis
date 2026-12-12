@@ -40,6 +40,15 @@ export const FIT_BAND_LABEL: Record<FitPillState, string> = {
   locked: "Locked — Family plan",
 };
 
+/** Each label as a counted noun, one and many: "1 Good match", "26 Good
+ *  matches" (the homepage card's counts sentence). */
+export const FIT_BAND_LABEL_COUNTED: Record<SchoolFitBand, { one: string; many: string }> = {
+  likely: { one: SCHOOL_FIT_BAND_LABEL.likely, many: "Safe bets" },
+  target: { one: SCHOOL_FIT_BAND_LABEL.target, many: "Good matches" },
+  reach: { one: SCHOOL_FIT_BAND_LABEL.reach, many: "Stretches" },
+  "out-of-range": { one: SCHOOL_FIT_BAND_LABEL["out-of-range"], many: "Long shots" },
+};
+
 /** THE rule behind each label, in one sentence, worded to classifySchoolFit:
  *  the same rule for every rating fit is judged on, so the only word that
  *  changes is the rating's name. Nothing projected enters it. */
@@ -96,6 +105,15 @@ export const FIT_BAND_TONE: Record<FitPillState, string> = {
   "out-of-range": "bg-card text-stone border-line",
   unverified: "bg-card text-stone border-line border-dashed",
   locked: "bg-card text-stone border-line border-dashed",
+};
+
+/** The pill's text colour alone, for a fit icon beside plain text (the
+ *  homepage counts sentence): the same colour as the band's pill. */
+export const FIT_BAND_ICON_TONE: Record<SchoolFitBand, string> = {
+  reach: "text-[rgb(var(--c-clay-tint-text))]",
+  target: "text-grass",
+  likely: "text-[rgb(var(--c-sage-tint-text))]",
+  "out-of-range": "text-stone",
 };
 
 // Design polish round 1 (Figma 04b Fit band badges v2): an icon per band so

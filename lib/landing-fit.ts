@@ -14,8 +14,6 @@ import { hasRealUtr, pluralNoun } from "@/lib/utils";
 // thresholds, same team numbers, same "est." marks.
 
 import {
-  PROJECTION_LABEL,
-  PROJECTION_NOTE,
   formatOwnUtr,
   projectUtr,
   projectionCaps,
@@ -24,8 +22,9 @@ import {
   type ProjectionGender,
 } from "@/lib/projection-rule";
 
-/** The sentence under the card. */
-export const LANDING_PROJECTION_NOTE = PROJECTION_NOTE;
+/** The one small line under the card's button, before its "How we
+ *  calculate fit" link (Niran, 2026-12-12; was PROJECTION_NOTE). */
+export const LANDING_FOOTNOTE = "An estimate, not a promise.";
 
 /** A program gender, as the catalogue spells it. */
 export type LandingGender = ProjectionGender;
@@ -63,56 +62,39 @@ export interface LandingSchoolRow {
 }
 
 export interface LandingFitResult {
-  /** The visitor's rating today, exact, for the one line of context. */
+  /** The visitor's rating today, exact, for the line under the headline. */
   currentUtr: number;
   projection: LandingProjection;
   /** The four counts, judged on the projected rating only. */
   counts: BandCounts;
   /** Safe bet + Good match at the projection. */
   inRange: number;
-  /** The teams nearest the projected rating, from both sides of it, in fit
-   *  order (smallest gap first). With nothing in range, the closest by gap. */
+  /** The teams closest to the projected rating, in fit order (smallest gap
+   *  first). Never empty while the catalogue has a team: with nothing in
+   *  range they are simply the closest by gap. */
   list: LandingSchoolRow[];
-  /** Said when nothing is a Safe bet or Good match: what the list covers. */
-  coverageNote: string | null;
 }
 
-/** How many rows the card lists under the counts. */
-export const LANDING_LIST_LIMIT = 5;
-/** Of those, how many may come from below the projected rating (Safe bets),
- *  so the list is a mix of levels when one exists, never five Safe bets. */
-const LANDING_LIST_BELOW = 2;
+/** How many teams the card lists (Niran, 2026-12-12: three, not five). */
+export const LANDING_LIST_LIMIT = 3;
 
 /**
- * The honest line for an empty answer: what the list covers, counted from
- * the catalogue, never typed.
+ * The teams closest to the player's level: the smallest distance between
+ * the projected rating and the team number, either side, nearest first. When
+ * a Good match exists and none made the cut, the closest Good match takes
+ * the last place, so the list shows at least one (Niran, 2026-12-12).
+ * Returned in fit order: smallest gap (signed) first, then name.
  */
-export function landingCoverageNote(schools: readonly Pick<SchoolLite, "division">[], programLabel: string): string {
-  const d1 = schools.filter((s) => s.division === "D1").length;
-  const all = schools.length;
-  const programs = pluralNoun(all, "program", "programs");
-  return d1 === all
-    ? `Seeded only covers Division 1 right now: all ${all} ${programLabel} ${programs} on our list are Division 1. Division 2, Division 3, NAIA and junior college teams are not on it yet.`
-    : `Seeded covers mostly Division 1 right now: ${d1} of the ${all} ${programLabel} ${programs} on our list are Division 1. Most Division 2, Division 3, NAIA and junior college teams are not on it yet.`;
-}
-
-/**
- * The nearest teams on both sides of the projected rating: up to
- * LANDING_LIST_BELOW at or below it (gap ≤ 0) and the rest above it, each
- * side nearest first; a short side's places go to the other. Returned in
- * fit order: smallest gap (signed) first, then name.
- */
-export function nearestBothSides(rows: readonly LandingSchoolRow[], limit = LANDING_LIST_LIMIT): LandingSchoolRow[] {
+export function closestToLevel(rows: readonly LandingSchoolRow[], limit = LANDING_LIST_LIMIT): LandingSchoolRow[] {
   const byDistance = (a: LandingSchoolRow, b: LandingSchoolRow) =>
     Math.abs(a.gap) - Math.abs(b.gap) || a.school.name.localeCompare(b.school.name);
-  const below = rows.filter((r) => r.gap <= 0).sort(byDistance);
-  const above = rows.filter((r) => r.gap > 0).sort(byDistance);
-  let fromBelow = Math.min(LANDING_LIST_BELOW, below.length);
-  const fromAbove = Math.min(limit - fromBelow, above.length);
-  fromBelow = Math.min(limit - fromAbove, below.length);
-  return [...below.slice(0, fromBelow), ...above.slice(0, fromAbove)].sort(
-    (a, b) => a.gap - b.gap || a.school.name.localeCompare(b.school.name)
-  );
+  const sorted = [...rows].sort(byDistance);
+  const picked = sorted.slice(0, limit);
+  if (picked.length > 0 && !picked.some((r) => r.band === "target")) {
+    const good = sorted.find((r) => r.band === "target");
+    if (good) picked[picked.length - 1] = good;
+  }
+  return picked.sort((a, b) => a.gap - b.gap || a.school.name.localeCompare(b.school.name));
 }
 
 /**
@@ -124,12 +106,11 @@ export function landingFit(input: {
   graduationYear: number;
   gender: "female" | "male";
   schools: SchoolLite[];
-  programLabel: string;
   today: Date;
   /** landingProjectionCaps for this gender, from the server. */
   cap: number | null;
 }): LandingFitResult | null {
-  const { currentUtr, graduationYear, gender, schools, programLabel, today, cap } = input;
+  const { currentUtr, graduationYear, gender, schools, today, cap } = input;
   const projection = projectLandingUtr({
     currentUtr,
     graduationYear,
@@ -154,14 +135,12 @@ export function landingFit(input: {
     if (!band) continue;
     rows.push({ school, band, gap: fitGap(projection.shown, school) });
   }
-  const inRange = report.todayCounts.likely + report.todayCounts.target;
   return {
     currentUtr: currentUtr as number,
     projection,
     counts: report.todayCounts,
-    inRange,
-    list: nearestBothSides(rows),
-    coverageNote: inRange > 0 ? null : landingCoverageNote(schools, programLabel),
+    inRange: report.todayCounts.likely + report.todayCounts.target,
+    list: closestToLevel(rows),
   };
 }
 
@@ -169,8 +148,31 @@ export function landingFit(input: {
  *  ("9.4", "6.0", "9.47"). */
 export const formatLandingCurrent = formatOwnUtr;
 
-/** "Today 9.4 → 10.2 projected for the summer before senior year": the
- *  card's one line of context. */
-export function landingContextLine(currentUtr: number, projection: LandingProjection): string {
-  return `Today ${formatLandingCurrent(currentUtr)} → ${formatLandingCurrent(projection.shown)} ${PROJECTION_LABEL}`;
+/** "Projected 9.7": the card's headline, the projection as fit judges it. */
+export function landingHeadline(projection: LandingProjection): string {
+  return `Projected ${formatLandingCurrent(projection.shown)}`;
+}
+
+/** "by the summer before senior year (9.4 today)": the line under it. */
+export function landingSubline(currentUtr: number): string {
+  return `by the summer before senior year (${formatLandingCurrent(currentUtr)} today)`;
+}
+
+/** The order the card's one counts sentence names the labels in (Niran,
+ *  2026-12-12): Good match first, then Safe bet, Stretch, Long shot. */
+export const LANDING_COUNT_ORDER = ["target", "likely", "reach", "out-of-range"] as const satisfies readonly SchoolFitBand[];
+
+const COUNT_KEY = { likely: "likely", target: "target", reach: "reach", "out-of-range": "outOfRange" } as const;
+
+/** The parts of "26 Good matches · 73 Safe bets · 23 Stretches · 2 Long
+ *  shots", in LANDING_COUNT_ORDER, with every zero group left out. The
+ *  words come from the caller's label tables (the one fit pill). */
+export function landingCountParts(
+  counts: BandCounts,
+  label: Record<SchoolFitBand, { one: string; many: string }>
+): { band: SchoolFitBand; count: number; text: string }[] {
+  return LANDING_COUNT_ORDER.flatMap((band) => {
+    const count = counts[COUNT_KEY[band]];
+    return count > 0 ? [{ band, count, text: `${count} ${pluralNoun(count, label[band].one, label[band].many)}` }] : [];
+  });
 }

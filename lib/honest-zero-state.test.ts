@@ -192,7 +192,7 @@ describe("nothingInRangeSentence", () => {
 });
 
 describe("the screens render through these functions", () => {
-  it("the homepage card: the fall projection through landingFit, no today row, no hand-built count text", () => {
+  it("the homepage card: the projection through landingFit, no today row, no hand-built count text", () => {
     // Niran, 2026-12-05: the card judges a projection to the fall of college
     // (lib/landing-fit.ts). 2026-12-06: the "Today" row of four counts is
     // gone; today's rating is one line of context. Before 2026-12-05 it
@@ -202,12 +202,18 @@ describe("the screens render through these functions", () => {
     const src = codeOnly(f);
     expect(src).toMatch(/landingFit\(\{/);
     expect(src).toMatch(/currentUtr: isUsableUtr\(utrNum\) \? utrNum : null/);
-    expect(src).toMatch(/<CountTiles counts=\{counts\} \/>/);
-    expect(src.match(/<CountTiles /g)).toHaveLength(1);
-    expect(src).toMatch(/landingContextLine\(currentUtr, projection\)/);
-    expect(src).not.toMatch(/landingTodayHeading|today\.counts/);
-    expect(src).toMatch(/\{LANDING_PROJECTION_NOTE\}/);
-    expect(src).toMatch(/\{coverageNote && /);
+    // Niran, 2026-12-12: the four count tiles became one sentence built by
+    // landingCountParts, and the "Today → projected" line became the
+    // headline (landingHeadline) with today's rating under it.
+    expect(src).toMatch(/<CountsSentence counts=\{counts\} \/>/);
+    expect(src.match(/<CountsSentence /g)).toHaveLength(1);
+    expect(src).toMatch(/landingCountParts\(counts, FIT_BAND_LABEL_COUNTED\)/);
+    expect(src).toMatch(/landingHeadline\(projection\)/);
+    expect(src).toMatch(/landingSubline\(currentUtr\)/);
+    expect(src).not.toMatch(/CountTiles|landingTodayHeading|today\.counts/);
+    expect(src).toMatch(/\{LANDING_FOOTNOTE\}/);
+    // The result is announced as it changes.
+    expect(src).toMatch(/role="status" aria-atomic="true"/);
     // The button names no count: the report it opens judges another date.
     expect(src).toMatch(/>\s*Get my full fit report\s*</);
     expect(src).not.toMatch(/See my \{/);

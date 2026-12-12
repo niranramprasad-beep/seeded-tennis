@@ -14,14 +14,19 @@ export function GenderToggle({
   onChange,
   layoutId = "gender-toggle",
   className,
+  labelledBy,
 }: {
   value: Gender;
   onChange: (g: Gender) => void;
   layoutId?: string;
   className?: string;
+  /** The id of the visible label naming the switch, when it has one. */
+  labelledBy?: string;
 }) {
   return (
     <div
+      role="group"
+      aria-labelledby={labelledBy}
       className={cn(
         "inline-flex items-center gap-0.5 rounded-pill border-[0.5px] border-line bg-grass-50/70 p-1",
         className
@@ -32,6 +37,8 @@ export function GenderToggle({
         return (
           <button
             key={o.value}
+            type="button"
+            aria-pressed={active}
             onClick={() => onChange(o.value)}
             className={cn(
               // 44px on phones; 40 overall on desktop, the toolbar height.

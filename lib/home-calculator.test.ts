@@ -8,7 +8,7 @@ const VALUES = { utr: "9.4", gradYear: "2028", gender: "women", gpa: "3.7" };
 const src = () => readFileSync(join("components", "seeded", "home", "seeded-home-view.tsx"), "utf8");
 
 describe("the homepage fit card carries its inputs into the quiz (Niran, 2026-12-06)", () => {
-  it("the desktop card sends all four, and the quiz fills them in", () => {
+  it("the query carries every field it is given, and the quiz fills them in", () => {
     const q = onboardingQueryFor(VALUES, ["utr", "gradYear", "gender", "gpa"]);
     expect(q).toBe("utr=9.4&gradYear=2028&gender=women&gpa=3.7");
     const { answers } = prefillFromSearchParams(Object.fromEntries(new URLSearchParams(q)), new Date(2026, 11, 6));
@@ -18,7 +18,7 @@ describe("the homepage fit card carries its inputs into the quiz (Niran, 2026-12
     expect(answers.gpaText).toBe("3.7");
   });
 
-  it("a field the card does not show never travels (the phone card has no GPA)", () => {
+  it("a field the card does not show never travels (the card has no GPA since 2026-12-12)", () => {
     const q = new URLSearchParams(onboardingQueryFor(VALUES, ["utr", "gradYear", "gender"]));
     expect(q.has("gpa")).toBe(false);
     expect(q.get("utr")).toBe("9.4");
@@ -28,10 +28,12 @@ describe("the homepage fit card carries its inputs into the quiz (Niran, 2026-12
     expect(onboardingQueryFor({ ...VALUES, utr: "  " }, ["utr"])).toBe("");
   });
 
-  it("the card builds its link through onboardingQueryFor, with the fields each card shows", () => {
+  it("the card builds its link through onboardingQueryFor, with the three fields it shows and no GPA", () => {
     const s = src();
     expect(s).toContain("onboardingQueryFor(");
-    expect(s).toMatch(/mobile \? \["utr", "gradYear", "gender"\] : \["utr", "gradYear", "gender", "gpa"\]/);
+    expect(s).toMatch(/onboardingQueryFor\(\{ utr, gradYear: String\(gradYear\), gender \}, \["utr", "gradYear", "gender"\]\)/);
+    // Niran, 2026-12-12: GPA does not change fit, so the card no longer asks.
+    expect(s).not.toMatch(/Unweighted GPA|setGpa|"gpa"/);
     expect(s).not.toMatch(/new URLSearchParams\(\{\s*utr/);
   });
 
