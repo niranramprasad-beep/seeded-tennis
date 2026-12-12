@@ -18,9 +18,10 @@ import {
   weeklyReportHasNews,
   type ChartInput,
 } from "./parent-dashboard";
-import { buildFitReport, recruitingTimeUtr, utrHistoryFromEntries } from "./fit";
+import { buildFitReport, expectedPath, recruitingTimeUtr } from "./fit";
 import { fitBandForGap, fitGap, labelStartsAt, type FitTeam } from "./school-fit";
 import { formatShortDate } from "./time";
+import { formatUtrEstimate } from "./utils";
 import type { TournamentEntry } from "./db/events";
 import type { BudgetExpense } from "./db/family";
 import type { SchoolLite, SchoolUtrRange } from "./types";
@@ -319,13 +320,13 @@ describe("recent expenses and the week's actions", () => {
 });
 
 describe("the UTR chart: every number from lib/fit.ts, every sentence true", () => {
-  // No logged rating 5–13 months old (Nov 1 is 17 days ago), so the chart —
-  // like the fit report beside it — uses the typical-growth assumption.
+  // The chart follows the shared rule (lib/projection-rule.ts), the same one
+  // the fit report beside it and the player's own screens use: no logged
+  // history decides it (2026-12-12).
   //
-  // THE LINE (Niran, 2026-11-30). The chart used to draw "where target
-  // schools start": the lowest team FLOOR on the list. It now draws where a
-  // Good match starts: 0.5 below the lowest team number on the list. Here
-  // the list is one checked roster averaging 9.00, so the line is 8.50.
+  // THE LINE (Niran, 2026-11-30): where a Good match starts, 0.5 below the
+  // lowest team number on the list. Here the list is one checked roster
+  // averaging 9.00, so the line is 8.50.
   const TEAM = checkedTeam("a", 9.0);
   const input: ChartInput = {
     entries: [
@@ -338,67 +339,48 @@ describe("the UTR chart: every number from lib/fit.ts, every sentence true", () 
     ...lineFor(TEAM),
     now: NOW,
   };
-  // A rating dated Feb 10 2026 (about 9.3 months ago) is a year-ago rating:
-  // the chart now follows Maya's own pace, exactly as recruitingTimeUtr does.
-  const logged: ChartInput = {
-    ...input,
-    entries: [
-      { utr: 7.0, recordedAt: "2026-02-10" },
-      { utr: 7.5, recordedAt: "2026-11-01" },
-    ],
-  };
-  const rtuFor = (i: ChartInput) =>
-    recruitingTimeUtr({
-      currentUtr: i.currentUtr,
-      graduationYear: i.graduationYear!,
-      gender: i.gender!,
-      now: NOW,
-      history: utrHistoryFromEntries(i.entries),
-    })!;
+  const subjectOf = (i: ChartInput) => ({
+    currentUtr: i.currentUtr,
+    graduationYear: i.graduationYear!,
+    gender: i.gender!,
+    cap: i.cap ?? null,
+    now: NOW,
+  });
+  const rtuFor = (i: ChartInput) => recruitingTimeUtr(subjectOf(i))!;
 
-  it("the projection's end is recruitingTimeUtr's, exactly (typical growth)", () => {
+  it("the projection's end is recruitingTimeUtr's, exactly, and the line is the expected path", () => {
     const model = buildUtrChart(input)!;
     const rtu = rtuFor(input);
-    expect(rtu.source).toBe("typical-growth");
-    expect(rtu).toEqual(recruitingTimeUtr({ currentUtr: 7.5, graduationYear: 2029, gender: "female", now: NOW }));
-    expect(model.projection!.source).toBe("typical-growth");
+    expect(rtu.source).toBe("expected");
     expect(model.projection!.value).toBe(rtu.value);
-    expect(model.projection!.low).toBe(rtu.low);
-    expect(model.projection!.high).toBe(rtu.high);
+    expect(model.projection!.year).toBe(2028);
+    // Today, then each August 1 up to the summer before senior year.
+    expect(model.projection!.path).toEqual(expectedPath(subjectOf(input)).map((c) => ({ date: c.date, value: c.value })));
     const last = model.projection!.path[model.projection!.path.length - 1];
-    expect([last.slow, last.normal, last.fast]).toEqual([rtu.low, rtu.value, rtu.high]);
-    expect(model.projection!.path[0].normal).toBe(7.5);
+    expect(last.value).toBe(rtu.value);
+    expect(model.projection!.path[0].value).toBe(7.5);
+    // Never below today, at any step.
+    for (const step of model.projection!.path) expect(step.value).toBeGreaterThanOrEqual(7.5);
     expect(model.domain.min).toBeLessThanOrEqual(7.0);
-    expect(model.domain.max).toBeGreaterThanOrEqual(rtu.high);
+    expect(model.domain.max).toBeGreaterThanOrEqual(rtu.value);
   });
 
-  it("with a logged rating in the window, the line is the child's own pace — the fit report's number, no range", () => {
-    const model = buildUtrChart(logged)!;
-    const rtu = rtuFor(logged);
-    expect(rtu.source).toBe("logged-pace");
-    // (7.5 − 7.0) over ~9.27 months, carried ~18.4 months to June 1 2028.
-    expect(rtu.value).toBe(8.5);
-    expect(model.projection!.source).toBe("logged-pace");
-    expect(model.projection!.value).toBe(rtu.value);
-    expect(model.projection!.low).toBe(rtu.value);
-    expect(model.projection!.high).toBe(rtu.value);
-    // Every step of the line has one value at every pace (no invented band),
-    // and it never dips below today.
-    for (const step of model.projection!.path) {
-      expect(step.slow).toBe(step.normal);
-      expect(step.fast).toBe(step.normal);
-      expect(step.normal).toBeGreaterThanOrEqual(7.5);
-    }
-    // The same report the page bands with (useFitReport passes these rows).
-    const report = buildFitReport({
-      currentUtr: 7.5,
-      graduationYear: 2029,
-      gender: "female",
-      schools: [],
-      projectionInput: { utrHistory: utrHistoryFromEntries(logged.entries), graduationYear: 2029, gender: "female" },
-      now: NOW,
-    })!;
+  it("logged history does not move the line: the shared rule reads today's rating only", () => {
+    const steep = { ...input, entries: [{ utr: 6.0, recordedAt: "2026-02-10" }, { utr: 7.5, recordedAt: "2026-11-01" }] };
+    const falling = { ...input, entries: [{ utr: 8.5, recordedAt: "2026-02-10" }] };
+    expect(buildUtrChart(steep)!.projection).toEqual(buildUtrChart(input)!.projection);
+    expect(buildUtrChart(falling)!.projection).toEqual(buildUtrChart(input)!.projection);
+  });
+
+  it("the server's cap is the fit report's cap: the line and the report agree", () => {
+    const capped = { ...input, cap: 8 };
+    const model = buildUtrChart(capped)!;
+    expect(model.projection!.value).toBe(8);
+    const report = buildFitReport({ currentUtr: 7.5, graduationYear: 2029, gender: "female", schools: [], cap: 8, now: NOW })!;
     expect(report.utr.value).toBe(model.projection!.value);
+    // A cap below today never pulls the line under today's rating.
+    const low = buildUtrChart({ ...input, cap: 7 })!;
+    for (const step of low.projection?.path ?? []) expect(step.value).toBeGreaterThanOrEqual(7.5);
   });
 
   it("no rating, no chart — and the caption says so", () => {
@@ -414,98 +396,58 @@ describe("the UTR chart: every number from lib/fit.ts, every sentence true", () 
     const model = buildUtrChart(input)!;
     expect(model.targetStart).toBe(8.5);
     expect(model.targetStartText).toBe("8.50");
-    // It is the rule's own edge: a rating on the line is a Good match for
-    // that team, and one hundredth under it is a Stretch.
     expect(labelAt(8.5, TEAM)).toBe("target");
     expect(labelAt(8.49, TEAM)).toBe("reach");
-    // The plot always has room for the line it draws.
     const high = buildUtrChart({ ...input, ...lineFor(checkedTeam("b", 11.5)) })!;
     expect(high.targetStart).toBe(11);
     expect(high.domain.max).toBeGreaterThanOrEqual(11);
   });
 
-  it("caption: the month the typical pace reaches a Good match for the first target school", () => {
+  it("caption: the first checkpoint on the expected path that reaches a Good match", () => {
     const model = buildUtrChart(input)!;
-    // 1.0 points (7.50 to the line at 8.50) at 1.0/yr from Nov 18 2026 ->
-    // about Nov 2027
     expect(utrChartCaption(model, { ...input, childFirst: "Maya" })).toBe(
-      "At our default assumption of 1.0 UTR a year, Maya becomes a Good match for a first target school around November 2027."
+      "On Maya's expected path, Maya could be a Good match for a first target school by summer 2028."
     );
-    // True of the numbers: Maya is not one today (1.50 below 9.00 is a
-    // Stretch), and the estimate for the summer clears the line.
+    // True of the numbers: not a Good match today, and the expected number
+    // for that summer clears the line.
     expect(labelAt(7.5, TEAM)).toBe("reach");
     expect(model.projection!.value).toBeGreaterThanOrEqual(model.targetStart!);
+    // A lower line is reached at an earlier checkpoint (Aug 1 2027).
+    const nearTeam = checkedTeam("a", 8.5);
+    const near = { ...input, ...lineFor(nearTeam) };
+    expect(near.targetStart).toBe(8);
+    expect(utrChartCaption(buildUtrChart(near), { ...near, childFirst: "Maya" })).toBe(
+      "On Maya's expected path, Maya could be a Good match for a first target school by summer 2027."
+    );
   });
 
-  it("caption: names the logged pace when that is what the line follows", () => {
-    // A roster averaging 8.70: a Good match from 8.20.
-    const at82 = { ...logged, ...lineFor(checkedTeam("a", 8.7)) };
-    expect(at82.targetStart).toBe(8.2);
-    // 0.7 points at ~0.054 a month: about 13 months, December 2027.
-    expect(utrChartCaption(buildUtrChart(at82), { ...at82, childFirst: "Maya" })).toBe(
-      "At the pace in Maya's logged ratings, Maya becomes a Good match for a first target school around December 2027."
-    );
-    // A roster averaging 11.50: a Good match from 11.00. The logged pace
-    // ends at 8.50, 3.00 below that team: a Long shot, so "still short".
-    const farTeam = checkedTeam("a", 11.5);
-    const far = { ...logged, ...lineFor(farTeam) };
-    const farModel = buildUtrChart(far)!;
-    expect(utrChartCaption(farModel, { ...far, childFirst: "Maya" })).toBe(
-      "At the pace in Maya's logged ratings, Maya is still short of 11.00, where a Good match starts on the target list, by summer 2028."
-    );
-    expect(farModel.projection!.value).toBe(8.5);
-    expect(labelAt(farModel.projection!.value, farTeam)).toBe("out-of-range");
-  });
-
-  it("caption: a falling logged rating is held at today, and says so", () => {
-    const falling = { ...logged, entries: [{ utr: 8.0, recordedAt: "2026-02-10" }] };
-    const model = buildUtrChart(falling)!;
-    expect(model.projection!.held).toBe(true);
-    expect(model.projection!.value).toBe(7.5);
-    expect(utrChartCaption(model, { ...falling, childFirst: "Maya" })).toBe(
-      "Held at today's rating (Maya's has gone down lately), Maya is still short of 8.50, where a Good match starts on the target list, by summer 2028."
-    );
-    // Held at 7.50, 1.50 below the team's 9.00: a Stretch, not a Good match.
-    expect(labelAt(model.projection!.value, TEAM)).toBe("reach");
-  });
-
-  it("caption: honest when the pace does not get there by senior summer", () => {
+  it("caption: honest when the expected path does not get there by senior summer", () => {
     const farTeam = checkedTeam("a", 11.5);
     const far = { ...input, ...lineFor(farTeam) };
     const model = buildUtrChart(far)!;
     expect(utrChartCaption(model, { ...far, childFirst: "Maya" })).toBe(
-      "At our default assumption of 1.0 UTR a year, Maya is still short of 11.00, where a Good match starts on the target list, by summer 2028."
+      "On Maya's expected path, Maya is still short of 11.00, where a Good match starts on the target list, by summer 2028."
     );
-    // The estimate itself is below the line, so no label on the list can be
-    // a Good match or better at it.
     expect(model.projection!.value).toBeLessThan(model.targetStart!);
     expect(["reach", "out-of-range"]).toContain(labelAt(model.projection!.value, farTeam));
-    // With no printed form handed in, the sentence names no number at all.
     const bare = { ...far, targetStartText: null };
     expect(utrChartCaption(buildUtrChart(bare), { ...bare, childFirst: "Maya" })).toBe(
-      "At our default assumption of 1.0 UTR a year, Maya is still short of a Good match for any target school by summer 2028."
+      "On Maya's expected path, Maya is still short of a Good match for any target school by summer 2028."
     );
   });
 
-  // Until 2026-11-30 this pinned an unchecked team's FLOOR printing as
-  // "est. 11.0" and a checked roster's floor as a whole number ("9.xx",
-  // through targetFloorText, which is gone). The line is now cut from the
-  // team number, so it prints the way that number does: one decimal and
-  // "est." for an unchecked team's estimate, exactly for a checked average.
   it("caption: a line cut from an unchecked team's estimate prints as an estimate, never as an exact rating (Niran, 2026-11-29 and 2026-11-30)", () => {
-    // "Team est. 11.5": a Good match from est. 11.0.
     const est = { ...input, ...lineFor(estimatedTeam("a", 11.5)) };
     expect(est.targetStartText).toBe("est. 11.0");
     const model = buildUtrChart(est)!;
     expect(utrChartCaption(model, { ...est, childFirst: "Maya" })).toBe(
-      "At our default assumption of 1.0 UTR a year, Maya is still short of est. 11.0, where a Good match starts on the target list, by summer 2028."
+      "On Maya's expected path, Maya is still short of est. 11.0, where a Good match starts on the target list, by summer 2028."
     );
     expect(utrChartAriaLabel(model, "Maya")).toMatch(/A Good match for a target school starts at est\. 11\.0\.$/);
-    // The estimate is read as its row prints it (one decimal): 9.84 shows
-    // "est. 9.8", so the line is est. 9.3. A checked average is exact.
     expect(lineFor(estimatedTeam("a", 9.84))).toEqual({ targetStart: 9.3, targetStartText: "est. 9.3" });
     expect(lineFor(checkedTeam("a", 9.84))).toEqual({ targetStart: 9.34, targetStartText: "9.34" });
   });
+
 
   it("caption: already a Good match for one school, or no targets", () => {
     // A roster averaging 8.00: a Good match from 7.50, which is Maya's rating.
@@ -550,20 +492,15 @@ describe("the UTR chart: every number from lib/fit.ts, every sentence true", () 
     expect(buildUtrChart(senior)!.projection).toBeNull();
   });
 
+
   it("the aria-label is a full sentence of what the picture shows", () => {
     const model = buildUtrChart(input)!;
     const rtu = rtuFor(input);
     expect(utrChartAriaLabel(model, "Maya")).toBe(
       `Maya's UTR trend. 2 ratings logged from Sep 2025 to Nov 2026. Today: 7.50. ` +
-        `Estimate for summer 2028, the summer before senior year: about ${rtu.value.toFixed(2)}, ` +
-        `between ${rtu.low.toFixed(2)} and ${rtu.high.toFixed(2)}. A Good match for a target school starts at 8.50.`
+        `Expected for summer 2028, the summer before senior year: about ${formatUtrEstimate(rtu.value)}. An estimate, not a promise. ` +
+        `A Good match for a target school starts at 8.50.`
     );
-    // A logged pace has no range, so the label claims none.
-    expect(utrChartAriaLabel(buildUtrChart(logged)!, "Maya")).toBe(
-      `Maya's UTR trend. 2 ratings logged from Feb 2026 to Nov 2026. Today: 7.50. ` +
-        `Estimate for summer 2028, the summer before senior year: about 8.50. A Good match for a target school starts at 8.50.`
-    );
-    // No target schools: the picture has no line, so the label names none.
     const none = buildUtrChart({ ...input, targetStart: null, targetStartText: null })!;
     expect(utrChartAriaLabel(none, "Maya")).not.toMatch(/Good match/);
   });
@@ -628,7 +565,7 @@ describe("the whole page model", () => {
     expect(labelAt(9.46, a)).toBe("reach");
     // And every sentence about it prints the same number.
     expect(m.chartCaption).toBe(
-      "At our default assumption of 1.0 UTR a year, Maya is still short of 9.47, where a Good match starts on the target list, by summer 2028."
+      "On Maya's expected path, Maya is still short of 9.47, where a Good match starts on the target list, by summer 2028."
     );
     expect(m.chartAriaLabel).toMatch(/A Good match for a target school starts at 9\.47\.$/);
     expect(m.chart!.projection!.value).toBeLessThan(9.47);

@@ -12,22 +12,20 @@
 //   2. The paywall's "Example" preview runs the same builders over sample
 //      rows, so the preview is the real layout rather than a drawing of it.
 //
-// Projection numbers come from lib/fit.ts only (recruitingTimeUtr,
-// projectionPath, projectionReachDate). Nothing here multiplies a growth
-// rate.
+// Projection numbers come from lib/fit.ts only (recruitingTimeUtr and
+// expectedPath, both on the shared rule in lib/projection-rule.ts — the one
+// the public site and the player's own screens use). Nothing here
+// multiplies a growth rate.
 
 import type { FitReport } from "@/lib/fit";
 import { utrChange } from "@/lib/utr-percent";
 import {
-  projectionPath,
-  projectionReachDate,
+  expectedPath,
   projectionTargetDate,
   projectionTargetLabel,
   recruitingTimeUtr,
-  utrHistoryFromEntries,
   type ProjectionSubject,
   type RecruitingTimeUtr,
-  type RecruitingUtrSource,
 } from "@/lib/fit";
 import { labelStartsAt, teamFitNumber, type FitTeam, type SchoolFitBand } from "@/lib/school-fit";
 import type { SeasonBudgetSummary } from "@/lib/family-budget";
@@ -38,7 +36,6 @@ import type { PlayerGender, SchoolLite } from "@/lib/types";
 import { encodeTournamentFitShareParams, type TravelPill } from "@/lib/tournament-fit-share";
 import { formatShortDate, localDateKey, parseLocalDate, startOfLocalDay } from "@/lib/time";
 import { formatPlayerUtr, formatUtrEstimate, hasRealUtr } from "@/lib/utils";
-import { DEFAULT_GROWTH_LABEL } from "@/lib/config/growth";
 
 const MS_PER_DAY = 86_400_000;
 const MONTHS = [
@@ -518,18 +515,11 @@ export interface UtrChartModel {
     end: Date;
     /** Rounded as lib/fit.ts rounds it — the number the label prints. */
     value: number;
-    low: number;
-    high: number;
     year: number;
-    /** Which rule drew the line: the child's own logged pace or the
-     *  typical-growth assumption (recruitingTimeUtr). */
-    source: RecruitingUtrSource;
-    /** The logged pace went down, so the line is held at today's rating. */
-    held: boolean;
-    /** Normal, slow and fast pace from today to the end, for the line and
-     *  the band (all three equal for a logged pace). The last point is the
+    /** The expected path: today, then each August 1 up to the summer before
+     *  senior year (lib/fit.ts expectedPath). The last point is the
      *  labelled one. */
-    path: { date: Date; normal: number; slow: number; fast: number }[];
+    path: { date: Date; value: number }[];
   } | null;
   /** Where a Good match starts on the child's list: the lowest rating that
    *  is a Good match for any target school (0.5 below that team's average,
@@ -548,6 +538,9 @@ export interface ChartInput {
   gender: PlayerGender | null;
   targetStart: number | null;
   targetStartText?: string | null;
+  /** The server's ceiling for the child's team (lib/projection-rule.ts
+   *  projectionCaps), so the line is the number the fit report judges on. */
+  cap?: number | null;
   now: Date;
 }
 
@@ -565,18 +558,16 @@ function lowestGoodMatchStart(schools: FitTeam[]): { utr: number; text: string }
   return best;
 }
 
-/** The child's projection subject — WITH their logged history, so the chart
- *  follows the same rule as the fit report beside it (useFitReport reads the
- *  same rows): their own pace when a rating is 5–13 months old, typical
- *  growth otherwise. */
+/** The child's projection subject: the shared rule (lib/projection-rule.ts),
+ *  the same one the fit report beside the chart uses. */
 function subjectFor(input: ChartInput): ProjectionSubject | null {
   if (input.graduationYear == null || input.gender == null) return null;
   return {
     currentUtr: input.currentUtr,
     graduationYear: input.graduationYear,
     gender: input.gender,
+    cap: input.cap ?? null,
     now: input.now,
-    history: utrHistoryFromEntries(input.entries),
   };
 }
 
@@ -597,28 +588,14 @@ export function buildUtrChart(input: ChartInput): UtrChartModel | null {
   const today = { date: now, utr: currentUtr };
 
   const rtu = projectionFor(input);
+  const subject = subjectFor(input);
   let projection: UtrChartModel["projection"] = null;
-  if (rtu && rtu.isProjected && input.graduationYear != null && input.gender != null) {
-    const end = projectionTargetDate(input.graduationYear);
-    // lib/fit.ts projectionPath: straight lines from today's rating to the
-    // report's own low / value / high — the same path /today and /plan
-    // shade, deciding nothing itself (lib/projection-single-source.test.ts).
-    const path = projectionPath({
-      estimate: rtu,
-      currentUtr,
-      graduationYear: input.graduationYear,
-      now,
-      steps: 13,
-    }).map((pt) => ({ date: pt.date, normal: pt.value, slow: pt.low, fast: pt.high }));
+  if (rtu && rtu.isProjected && subject && input.graduationYear != null) {
     projection = {
-      end,
+      end: projectionTargetDate(input.graduationYear),
       value: rtu.value,
-      low: rtu.low,
-      high: rtu.high,
       year: rtu.year,
-      source: rtu.source,
-      held: rtu.source === "logged-pace" && (rtu.pace?.perMonth ?? 0) < 0,
-      path,
+      path: expectedPath(subject).map((c) => ({ date: c.date, value: c.value })),
     };
   }
 
@@ -628,7 +605,7 @@ export function buildUtrChart(input: ChartInput): UtrChartModel | null {
   const end = projection?.end ?? new Date(now.getFullYear(), now.getMonth() + 2, now.getDate());
 
   const values = [currentUtr, ...logged.map((p) => p.utr)];
-  if (projection) values.push(projection.low, projection.high);
+  if (projection) values.push(projection.value);
   if (input.targetStart != null) values.push(input.targetStart);
   const min = Math.floor((Math.min(...values) - 0.25) * 2) / 2;
   const max = Math.ceil((Math.max(...values) + 0.25) * 2) / 2;
@@ -665,25 +642,18 @@ export function utrChartCaption(model: UtrChartModel | null, input: ChartInput &
   const proj = model.projection;
   const subject = subjectFor(input);
   if (proj && subject) {
-    // Same rule as the line and the fit report: the child's own logged pace
-    // when there is one, typical growth otherwise — and the sentence names
-    // which.
-    const at = proj.held
-      ? `Held at today's rating (${child}'s has gone down lately)`
-      : proj.source === "logged-pace"
-        ? `At the pace in ${child}'s logged ratings`
-        : `At our default assumption of ${DEFAULT_GROWTH_LABEL}`;
-    // "Becomes a Good match" only when the ESTIMATE the pills are judged on
-    // (proj.value, rounded to 0.1 where it is made) reaches the line, as
-    // printed. The unrounded path can cross a line the rounded estimate stops
-    // 0.02 short of, and the caption then promised a Good match beside a
-    // Stretch pill (independent verifier, 2026-11-30).
-    const reaches = Math.round(Number(proj.value.toFixed(2)) * 100) >= Math.round(Number(start.toFixed(2)) * 100);
-    if (reaches) {
-      const reach = projectionReachDate({ ...subject, currentUtr: current }, start);
-      return `${at}, ${child} becomes a Good match for a first target school around ${monthYear(reach ?? proj.end)}.`;
+    // The same expected path the fit report and the chart line use. "Could
+    // be" only when the expected number at a checkpoint reaches the line,
+    // as printed (rounded as it is made, then compared in hundredths), so
+    // the caption never promises a Good match beside a Stretch pill
+    // (independent verifier, 2026-11-30).
+    const reachedAt = expectedPath({ ...subject, currentUtr: current }).find(
+      (c) => !c.isToday && Math.round(Number(c.value.toFixed(2)) * 100) >= Math.round(Number(start.toFixed(2)) * 100)
+    );
+    if (reachedAt) {
+      return `On ${child}'s expected path, ${child} could be a Good match for a first target school by ${projectionTargetLabel(reachedAt.date.getFullYear())}.`;
     }
-    return `${at}, ${child} is still short of ${shortOf} by ${projectionTargetLabel(proj.year)}.`;
+    return `On ${child}'s expected path, ${child} is still short of ${shortOf} by ${projectionTargetLabel(proj.year)}.`;
   }
   if (input.graduationYear == null) {
     return `${child} is below ${below}. With no class year set, there is no estimate.`;
@@ -706,11 +676,7 @@ export function utrChartAriaLabel(model: UtrChartModel, childFirst: string): str
     );
   if (model.projection) {
     const p = model.projection;
-    parts.push(
-      p.low === p.high
-        ? `Estimate for ${projectionTargetLabel(p.year)}, the summer before senior year: about ${formatUtrEstimate(p.value)}.`
-        : `Estimate for ${projectionTargetLabel(p.year)}, the summer before senior year: about ${formatUtrEstimate(p.value)}, between ${formatUtrEstimate(p.low)} and ${formatUtrEstimate(p.high)}.`
-    );
+    parts.push(`Expected for ${projectionTargetLabel(p.year)}, the summer before senior year: about ${formatUtrEstimate(p.value)}. An estimate, not a promise.`);
   }
   if (model.targetStart != null) parts.push(`A Good match for a target school starts at ${model.targetStartText ?? formatPlayerUtr(model.targetStart)}.`);
   return parts.join(" ");
@@ -771,6 +737,8 @@ export function buildParentDashboard(input: {
   familyEntries: TournamentEntry[];
   expenses: BudgetExpense[];
   outreachUpdatedAt: string[];
+  /** The server's projection ceiling for the child's team. */
+  cap?: number | null;
   now: Date;
 }): ParentDashboardModel {
   const { childFirst, now } = input;
@@ -783,6 +751,7 @@ export function buildParentDashboard(input: {
     gender: input.gender,
     targetStart: lowest?.utr ?? null,
     targetStartText: lowest?.text ?? null,
+    cap: input.cap ?? null,
     now,
   };
   const chart = buildUtrChart(chartInput);

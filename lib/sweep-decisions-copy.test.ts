@@ -4,7 +4,6 @@
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { PARENT_FIT_BASIS_LINE } from "@/lib/parent-fit-basis";
 
 const read = (f: string) => readFileSync(f, "utf8");
 function sourceFiles(dir: string): string[] {
@@ -15,23 +14,16 @@ function sourceFiles(dir: string): string[] {
   });
 }
 
-describe("D3: a parent's fit screens say what the labels are judged on", () => {
-  it("is Niran's line, verbatim", () => {
-    expect(PARENT_FIT_BASIS_LINE).toBe("Based on current pace, not the player's own plan.");
-  });
-
+// D3's parent line ("Based on current pace, not the player's own plan.")
+// was removed on 2026-12-12: a parent's labels and the player's are now the
+// same, both judged on the player's expected UTR (lib/projection-rule.ts).
+describe("D3 retired: a parent sees the player's labels", () => {
   it.each([
     "components/seeded/schools/seeded-schools-browser.tsx",
     "components/seeded/schools/seeded-school-detail.tsx",
     "components/seeded/family/dashboard/dashboard-body.tsx",
-  ])("%s shows it", (f) => {
-    expect(read(f)).toMatch(/\{PARENT_FIT_BASIS_LINE\}/);
-  });
-
-  it("the school page shows it to a parent only, beside a real label", () => {
-    expect(read("components/seeded/schools/seeded-school-detail.tsx")).toMatch(
-      /\{isParent && explanation\.band !== "unverified" && \(\s*<p[^>]*>\{PARENT_FIT_BASIS_LINE\}<\/p>/
-    );
+  ])("%s no longer says the parent's labels differ", (f) => {
+    expect(read(f)).not.toMatch(/PARENT_FIT_BASIS_LINE|not the player's own plan/);
   });
 });
 

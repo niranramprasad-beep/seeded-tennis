@@ -7,7 +7,7 @@ import { CHART_LINE_NAMES } from "@/lib/chart-legend";
 
 // Board 22's hero chart. Draws a model lib/parent-dashboard.ts built — it
 // computes nothing. Logged ratings are solid (line + dots); the estimate is
-// dashed (line + band) and labelled "≈ X estimate"; today is the lime dot
+// dashed (the expected path) and labelled "≈ X estimate"; today is the lime dot
 // ("you" — here, the child) on a dotted "Today" line; the clay dashed line is
 // where the child's target schools start.
 //
@@ -56,13 +56,7 @@ export function UtrTrendChart({ model, ariaLabel }: { model: UtrChartModel; aria
   const solidLine = solid.map((p) => `${x(p.date)},${y(p.utr)}`).join(" ");
 
   const proj = model.projection;
-  const band = proj
-    ? `M${proj.path.map((p) => `${x(p.date)},${y(p.fast)}`).join(" L")} L${[...proj.path]
-        .reverse()
-        .map((p) => `${x(p.date)},${y(p.slow)}`)
-        .join(" L")} Z`
-    : null;
-  const projLine = proj ? proj.path.map((p) => `${x(p.date)},${y(p.normal)}`).join(" ") : null;
+  const projLine = proj ? proj.path.map((p) => `${x(p.date)},${y(p.value)}`).join(" ") : null;
 
   const todayX = x(model.today.date);
   const todayY = y(model.today.utr);
@@ -97,15 +91,6 @@ export function UtrTrendChart({ model, ariaLabel }: { model: UtrChartModel; aria
           </text>
         )}
 
-        {band && (
-          <path
-            d={band}
-            fill="rgb(var(--c-primary) / 0.08)"
-            stroke="rgb(var(--c-primary-300))"
-            strokeWidth={1}
-            strokeDasharray="4 4"
-          />
-        )}
 
         {floorY != null && (
           <g>
