@@ -40,15 +40,6 @@ export const FIT_BAND_LABEL: Record<FitPillState, string> = {
   locked: "Locked — Family plan",
 };
 
-/** Each label as a counted noun, one and many: "1 Good match", "26 Good
- *  matches" (the homepage card's counts sentence). */
-export const FIT_BAND_LABEL_COUNTED: Record<SchoolFitBand, { one: string; many: string }> = {
-  likely: { one: SCHOOL_FIT_BAND_LABEL.likely, many: "Safe bets" },
-  target: { one: SCHOOL_FIT_BAND_LABEL.target, many: "Good matches" },
-  reach: { one: SCHOOL_FIT_BAND_LABEL.reach, many: "Stretches" },
-  "out-of-range": { one: SCHOOL_FIT_BAND_LABEL["out-of-range"], many: "Long shots" },
-};
-
 /** THE rule behind each label, in one sentence, worded to classifySchoolFit:
  *  the same rule for every rating fit is judged on, so the only word that
  *  changes is the rating's name. Nothing projected enters it. */
@@ -101,6 +92,16 @@ export const FIT_BAND_TONE: Record<FitPillState, string> = {
   "out-of-range": "bg-card text-stone border-line",
   unverified: "bg-card text-stone border-line border-dashed",
   locked: "bg-card text-stone border-line border-dashed",
+};
+
+/** Each fit's colour at full strength, for a fill with no text on it: the
+ *  bands of the home page's scale and the squares of its key. Four hues
+ *  that read apart from each other and from the page in light and dark. */
+export const FIT_BAND_SOLID: Record<SchoolFitBand, string> = {
+  likely: "bg-[rgb(var(--c-sage-solid))]",
+  target: "bg-grass",
+  reach: "bg-leaf-accent",
+  "out-of-range": "bg-stone-light",
 };
 
 /** The pill's text colour alone, for a fit icon beside plain text (the

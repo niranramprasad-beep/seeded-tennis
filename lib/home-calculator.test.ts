@@ -29,16 +29,19 @@ describe("the homepage carries its inputs into the quiz (Niran, 2026-12-06)", ()
     expect(onboardingQueryFor({ ...VALUES, utr: "  " }, ["utr"])).toBe("");
   });
 
-  it("the hero builds its quiz link through onboardingQueryFor, with the three things it asks and no GPA", () => {
-    // Niran, 2026-12-12: the hero's headline is the calculator. Its link to
-    // the quiz is quizHref (lib/fit-inputs.ts), the same query as before.
+  it("the quiz link is built through onboardingQueryFor, with the three things the hero asks and no GPA", () => {
+    // Niran, 2026-12-12: the hero's headline is the calculator. The way from
+    // it to the quiz is the header's "Fit report" (the hero's own "Or get my
+    // full fit report" left the same day), through quizHref
+    // (lib/fit-inputs.ts): the same query as before.
     expect(quizHref({ utr: "9.4", gradYear: 2028, gender: "women" })).toBe("/onboarding?utr=9.4&gradYear=2028&gender=women");
     expect(quizHref({ utr: "", gradYear: 2028, gender: null })).toBe("/onboarding?gradYear=2028");
     expect(quizHref(null)).toBe("/onboarding");
     const inputs = readFileSync(join("lib", "fit-inputs.ts"), "utf8");
     expect(inputs).toMatch(/onboardingQueryFor\(\s*\{ utr: inputs\.utr, gradYear: [^}]+, gender: inputs\.gender \?\? "" \},\s*\["utr", "gradYear", "gender"\]\s*\)/);
     const hero = readFileSync(join("components", "seeded", "home", "fit-hero.tsx"), "utf8");
-    expect(hero).toMatch(/href=\{quizHref\(inputs\)\}/);
+    expect(hero).not.toMatch(/quizHref|\/onboarding/);
+    expect(readFileSync(join("components", "seeded", "layout", "nav.tsx"), "utf8")).toMatch(/setQuizLink\(quizHref\(readFitInputs\(\)\)\)/);
     // GPA does not change fit, so nothing on the home page asks for it.
     for (const s of [src(), hero]) {
       expect(s).not.toMatch(/Unweighted GPA|setGpa|"gpa"/);

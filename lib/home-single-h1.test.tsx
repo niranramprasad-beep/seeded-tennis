@@ -59,11 +59,11 @@ describe("the home page has exactly one <h1>", () => {
   });
 
   it("which is the calculator's sentence, with the UTR as a labelled input inside it", () => {
-    // Niran, 2026-12-12: "A [9.4] UTR is a Good match at N college teams."
+    // Niran, 2026-12-12: "A [9.4] UTR is in range at N college teams."
     // Two women's teams at 10.0; a 9.4 projects to 9.7, 0.3 below.
     const h1 = /<h1\b[^>]*>([\s\S]*?)<\/h1>/.exec(html)?.[1] ?? "";
     expect(h1).toMatch(/<input[^>]*aria-label="Your UTR"[^>]*value="9\.4"/);
-    expect(h1.replace(/<[^>]+>/g, "").replace(/\s+/g, " ")).toBe("A UTR is a Good match at 2 college teams.");
+    expect(h1.replace(/<[^>]+>/g, "").replace(/\s+/g, " ")).toBe("A UTR is in range at 2 college teams.");
   });
 
   it("and is not inside a half of the page that is hidden at some width", () => {
