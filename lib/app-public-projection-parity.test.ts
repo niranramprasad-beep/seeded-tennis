@@ -79,7 +79,7 @@ describe("the app and the public site give the same expected number (today 2026-
   it("the roadmap's checkpoints are today, then each August 1 to the summer before senior year", () => {
     const path = expectedPath({ currentUtr: 6, graduationYear: 2029, gender: "male", cap: null, now: TODAY });
     expect(path.map((p) => [p.date.getFullYear(), p.date.getMonth(), p.date.getDate(), p.display])).toEqual([
-      [2026, 11, 12, "6.0"],
+      [2026, 11, 12, "6.00"],
       [2027, 7, 1, "6.8"],
       [2028, 7, 1, "7.9"],
     ]);
