@@ -10,6 +10,7 @@ import { EmptyState } from "@/components/seeded/ui/empty-state";
 import { Toast } from "@/components/seeded/ui/toast";
 import { PlanUtrControl } from "@/components/seeded/ui/plan-utr-control";
 import { ExpectedPathCheckpoints, RoadmapStatus } from "./expected-path";
+import { RoadChart } from "./road-chart";
 import { TargetSchoolsList } from "./target-schools-list";
 import { ClosestSchoolsCard } from "./closest-schools";
 import { RecruitingChecklistCard } from "./recruiting-checklist";
@@ -154,9 +155,9 @@ export function SeededRoadmapLayout({ player, targetSchools, pickerSchools, plan
   // — the player's own goal against the expected number), the expected path
   // under it (lib/fit expectedPath — THE public projection rule, today then
   // each August 1), and the goal box. Both read today's rating, so a new
-  // rating (an edit or a logged result) redraws them. The chart, the
-  // quarterly milestones to the goal and the logged-pace realism note that
-  // sat here are gone.
+  // rating (an edit or a logged result) redraws them. The quarterly
+  // milestones to the goal and the logged-pace realism note that sat here are
+  // gone; one chart of the expected path came back on 2026-12-13 (RoadChart).
   const { goal } = planGoal;
   const goalDate = useMemo(() => summerBeforeSeniorYear(player.graduationYear), [player.graduationYear]);
   const realUtr = hasRealUtr(player.currentUTR) ? player.currentUTR : null;
@@ -262,6 +263,10 @@ export function SeededRoadmapLayout({ player, targetSchools, pickerSchools, plan
       <div className="mt-5 rounded-card border border-line bg-card p-5 sm:p-6">
         <h2 className="text-lg font-semibold text-ink">Your plan to senior summer</h2>
         {check && <RoadmapStatus check={check} className="mt-3" />}
+        {/* One chart (Niran, 2026-12-13): the expected path with a dot at
+            each checkpoint and the goal as a dashed line. It draws the
+            tiles' own checkpoints; a senior past the target date gets none. */}
+        <RoadChart checkpoints={path} goal={goal?.value ?? null} className="mt-5" />
         <ExpectedPathCheckpoints checkpoints={path} className="mt-4" />
         {/* The player's own goal (2026-11-27), the same control as /schools.
             No default (PR D, D1): the expected UTR is offered, never applied.
