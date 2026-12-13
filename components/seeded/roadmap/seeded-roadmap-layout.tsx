@@ -19,11 +19,9 @@ import { summerBeforeSeniorYear } from "@/lib/school-fit";
 import {
   closestSchoolsFromReport,
   expectedPath,
-  formatPacePerYear,
   isRealisticTarget,
-  playerPacePerYear,
-  utrHistoryFromEntries,
 } from "@/lib/fit";
+import { lastMonthsNote } from "@/lib/plan-last-months";
 import { paceCheck } from "@/lib/pace-check";
 import { useProjectionCap } from "@/lib/context/projection-caps-context";
 import { formatShortDate, parseLocalDate } from "@/lib/time";
@@ -91,16 +89,6 @@ export function SeededRoadmapLayout({ player, targetSchools, pickerSchools, plan
     }),
     [player.graduationYear, pickerSchools]
   );
-  // THE pace number (lib/fit.ts playerPacePerYear), printed through the one
-  // pace formatter. This tile read "+1.45 last 6 months" — a third way of
-  // saying the pace, beside "+1.5/yr" and "needs 2.25 a year" (D1).
-  const pacePerYear = useMemo(
-    () =>
-      utrEntries
-        ? playerPacePerYear({ currentUtr: player.currentUTR, history: utrHistoryFromEntries(utrEntries) })
-        : null,
-    [utrEntries, player.currentUTR]
-  );
   const record = useMemo(() => (matches ? winLossRecord(matches) : null), [matches]);
   // The most recent UTR the player typed in. P0-7: this was named
   // `lastVerified` and rendered as "UTR · verified {date}". Nothing verifies
@@ -112,22 +100,17 @@ export function SeededRoadmapLayout({ player, targetSchools, pickerSchools, plan
       (a, b) => parseLocalDate(b.recordedAt).getTime() - parseLocalDate(a.recordedAt).getTime()
     )[0];
   }, [utrEntries]);
-  // The profile card's UTR and pace tiles sit beside the chart, which plots
-  // every logged rating. A profile whose current_utr is empty but which has
-  // logged ratings read "Not tracked" beside a chart full of them (Niran,
-  // 2026-12-05). The tiles read the latest logged rating in that case. Display
-  // only: the plan, its checkpoints and the fit report still read
+  // A profile whose current_utr is empty but which has logged ratings read
+  // "Not tracked" on the profile card (Niran, 2026-12-05). The UTR tile and
+  // the "last 12 months" note read the latest logged rating in that case.
+  // Display only: the plan, its checkpoints and the fit report still read
   // player.currentUTR exactly as before.
   const tileUtr = hasRealUtr(player.currentUTR) ? player.currentUTR : lastLoggedUtr?.utr ?? null;
-  const tilePacePerYear = useMemo(
-    () =>
-      hasRealUtr(player.currentUTR)
-        ? pacePerYear
-        : utrEntries && tileUtr != null
-          ? playerPacePerYear({ currentUtr: tileUtr, history: utrHistoryFromEntries(utrEntries) })
-          : null,
-    [player.currentUTR, pacePerYear, utrEntries, tileUtr]
-  );
+  // "Your last 12 months: +0.38" (lib/plan-last-months.ts): what the rating
+  // did, as a small note under the chart. It was the profile card's "your
+  // pace" tile (Niran, 2026-12-13). Null, and so hidden, with fewer than two
+  // logged ratings.
+  const lastMonths = useMemo(() => lastMonthsNote({ currentUtr: tileUtr, entries: utrEntries }), [tileUtr, utrEntries]);
   const contactedOrReplied = useMemo(() => {
     if (!outreach) return 0;
     return targetSchools.filter((s) => outreach[s.slug]).length;
@@ -246,10 +229,6 @@ export function SeededRoadmapLayout({ player, targetSchools, pickerSchools, plan
                 : "UTR"
             }
           />
-          <StatTile
-            value={tilePacePerYear === null ? "Not tracked" : formatPacePerYear(tilePacePerYear)}
-            label="your pace"
-          />
           {/* "0–0" is not a record (final-check A10). */}
           <StatTile {...recordTile(record)} />
         </div>
@@ -267,6 +246,11 @@ export function SeededRoadmapLayout({ player, targetSchools, pickerSchools, plan
             each checkpoint and the goal as a dashed line. It draws the
             tiles' own checkpoints; a senior past the target date gets none. */}
         <RoadChart checkpoints={path} goal={goal?.value ?? null} className="mt-5" />
+        {lastMonths && (
+          <p className="mt-2 text-[13px] text-stone">
+            <NumText text={lastMonths} />
+          </p>
+        )}
         <ExpectedPathCheckpoints checkpoints={path} className="mt-4" />
         {/* The player's own goal (2026-11-27), the same control as /schools.
             No default (PR D, D1): the expected UTR is offered, never applied.

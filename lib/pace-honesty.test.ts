@@ -60,16 +60,15 @@ describe("one pace phrasing", () => {
   // The realism note (lib/fit/goal.ts) and the school page's pace sentence
   // were removed on 2026-12-12: the roadmap's pace check (lib/pace-check.ts)
   // and the school page's expected UTR replaced them.
-  it("the plan's pace tile uses the formatter", () => {
-    for (const f of ["components/seeded/roadmap/seeded-roadmap-layout.tsx"]) {
-      expect(code(f), f).toMatch(/formatPacePerYear\(/);
-    }
-  });
-
-  it("/plan's pace tile reads lib/fit.ts's one pace number", () => {
+  // 2026-12-13 (Niran): /plan's "your pace" tile ("+0.38 a year") became a
+  // small note of what happened, "Your last 12 months: +0.38"
+  // (lib/plan-last-months.ts). It reads the same logged-pace window
+  // (loggedPaceFor) and states the real months, so it is not a second pace.
+  it("/plan's last-months note reads lib/fit.ts's one pace window", () => {
     const src = code("components/seeded/roadmap/seeded-roadmap-layout.tsx");
-    expect(src).toMatch(/playerPacePerYear\(/);
+    expect(src).toMatch(/lastMonthsNote\(/);
     expect(src).not.toMatch(/utrDeltaOverMonths/);
+    expect(code("lib/plan-last-months.ts")).toMatch(/loggedPaceFor\(/);
   });
 
   it("/plan's closest schools come from the report, never a classification of their own", () => {
