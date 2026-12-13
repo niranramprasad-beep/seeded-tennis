@@ -5,9 +5,11 @@
 //
 //   on-pace   expected is at or above the goal
 //   close     expected is up to 0.3 below the goal
-//   ahead     the goal is more than 0.3 above expected: "Ahead of the typical
-//             pace needed", with the yearly gain the goal needs beside the
-//             typical yearly gain at the player's level
+//   faster    the goal is more than 0.3 above expected: "Needs a faster
+//             pace" (Niran, 2026-12-13; it read "Ahead of the typical pace
+//             needed", which sounded like good news), with the yearly gain
+//             the goal needs beside the rule's yearly gain at the player's
+//             level
 //   no-goal   no Plan UTR saved: the expected path only, and a prompt
 //   senior    the target date has passed: today's rating is the number and
 //             coaches are deciding now
@@ -18,11 +20,12 @@
 
 import type { PlayerGender } from "@/lib/types";
 import { formatOwnUtr, formatProjection, projectUtr, projectionYearlyGain } from "@/lib/projection-rule";
+import { formatPlayerUtr } from "@/lib/utils";
 
 /** How far below the goal the expected number may sit and still be "Close". */
 export const CLOSE_GAP_UTR = 0.3;
 
-export type PaceStatus = "on-pace" | "close" | "ahead" | "no-goal" | "senior";
+export type PaceStatus = "on-pace" | "close" | "faster" | "no-goal" | "senior";
 
 export interface PaceCheck {
   status: PaceStatus;
@@ -35,9 +38,9 @@ export interface PaceCheck {
   expected: number;
   /** The goal as saved, or null. */
   goal: number | null;
-  /** UTR a year the goal needs from today's rating (status "ahead"). */
+  /** UTR a year the goal needs from today's rating (status "faster"). */
   neededPerYear: number | null;
-  /** The rule's yearly gain at today's rating (status "ahead"). */
+  /** The rule's yearly gain at today's rating (status "faster"). */
   typicalPerYear: number | null;
 }
 
@@ -78,7 +81,7 @@ export function paceCheck(input: {
       ...base,
       status: "senior",
       title: PAST_TITLE,
-      detail: `The summer before senior year has passed, so your number is your UTR today, ${formatOwnUtr(current)}.`,
+      detail: `The summer before senior year has passed, so your number is your UTR today, ${formatPlayerUtr(current)}.`,
     };
   }
 
@@ -118,10 +121,10 @@ export function paceCheck(input: {
   const typical = projectionYearlyGain(current, input.gender);
   return {
     ...base,
-    status: "ahead",
+    status: "faster",
     neededPerYear: needed,
     typicalPerYear: typical,
-    title: "Ahead of the typical pace needed",
+    title: "Needs a faster pace",
     detail: `Your goal needs about ${perYear(needed)} a year. Typical at your level is about ${perYear(typical)}.`,
   };
 }
