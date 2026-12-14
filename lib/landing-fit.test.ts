@@ -277,12 +277,30 @@ describe("the line about divisions is shown only while it is true", () => {
 
   it("more than 60% Division 1: the line; 60% or less, or no teams: nothing", () => {
     expect(DIVISION_ONE_MOSTLY).toBe(0.6);
-    expect(HERO_DIVISION_LINE).toBe("Most of the teams we track so far are Division 1. More Division 2 and 3 teams are coming.");
+    // It no longer promises more Division 2 and 3 teams: they are on the
+    // site (2026-12-14).
+    expect(HERO_DIVISION_LINE).toBe("Most of the teams we track are Division 1.");
+    expect(HERO_DIVISION_LINE).not.toMatch(/coming|being added|so far/);
     expect(heroDivisionLine(of(61, 20, 19))).toBe(HERO_DIVISION_LINE);
     expect(heroDivisionLine(of(10, 0, 0))).toBe(HERO_DIVISION_LINE);
     expect(heroDivisionLine(of(60, 20, 20))).toBeNull();
     expect(heroDivisionLine(of(3, 4, 3))).toBeNull();
     expect(heroDivisionLine([])).toBeNull();
+  });
+
+  it("on the mix production has had since 2026-12-14, neither team type is 'mostly Division 1'", () => {
+    // Counted on production after the lineup averages loaded: men 233 D1,
+    // 134 D2, 285 D3 (36% D1); women 303 D1, 169 D2, 233 D3 (43% D1).
+    const men = of(233, 134, 285);
+    const women = of(303, 169, 233);
+    expect(divisionMix(men).d1Share).toBeLessThan(DIVISION_ONE_MOSTLY);
+    expect(divisionMix(women).d1Share).toBeLessThan(DIVISION_ONE_MOSTLY);
+    expect(heroDivisionLine(men)).toBeNull();
+    expect(heroDivisionLine(women)).toBeNull();
+    // So a rating below every team reads "the teams we track", with no
+    // "Division 1" in it.
+    expect(heroBelowLine(divisionMix(men).d1Share > DIVISION_ONE_MOSTLY)).toBe("UTR is below the teams we track.");
+    expect(heroBelowLine(divisionMix(women).d1Share > DIVISION_ONE_MOSTLY)).toBe("UTR is below the teams we track.");
   });
 });
 
