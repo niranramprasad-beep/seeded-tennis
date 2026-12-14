@@ -854,7 +854,7 @@ function FamilyModeChoice({
               />
               <span
                 className={cn(
-                  "flex h-full flex-col items-start rounded-xl border p-4 text-left transition-colors",
+                  "flex h-full flex-col items-start rounded-card border p-4 text-left transition-colors",
                   "peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-focus",
                   active ? "border-grass bg-grass-50" : "border-input bg-card hover:bg-subtle-hover"
                 )}
@@ -882,7 +882,7 @@ function FamilyModeChoice({
 export function FamilyCodeBox({ code }: { code: string }) {
   const [copied, setCopied] = useState(false);
   return (
-    <div className="flex items-center justify-between gap-3 rounded-xl border border-line bg-cream p-4">
+    <div className="flex items-center justify-between gap-3 rounded-card border border-line bg-cream p-4">
       <span className="font-mono text-2xl tracking-wider text-grass">{code}</span>
       <button
         type="button"

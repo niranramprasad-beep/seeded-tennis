@@ -16,7 +16,7 @@ function SeededContact() {
   // banner with white text and a gradient pill button.
   return (
     <div className="seeded-section-y mx-auto max-w-3xl px-6 2xl:max-w-content">
-      <Reveal className="w-full rounded-2xl border border-line bg-card p-6 sm:p-10">
+      <Reveal className="w-full rounded-card border border-line bg-card p-6 sm:p-10">
         <p className="seeded-eyebrow">Contact Seeded</p>
         <h1 className="font-seeded text-[28px] font-bold leading-[1.1] tracking-[-0.02em] text-balance text-ink sm:text-4xl">
           Questions, feedback, or support.

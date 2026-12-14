@@ -63,7 +63,7 @@ export function ModalShell({
               tabIndex={-1}
               // Scrolls inside itself when a phone is shorter than the form
               // (320×568 with the keyboard up), instead of running off-screen.
-              className="pointer-events-auto max-h-[calc(86dvh-16px)] w-full max-w-md overflow-y-auto rounded-[18px] border border-line bg-card p-6 shadow-seeded-3 focus:outline-none"
+              className="pointer-events-auto max-h-[calc(86dvh-16px)] w-full max-w-md overflow-y-auto rounded-card border border-line bg-card p-6 shadow-raise focus:outline-none"
               role="dialog"
               aria-modal="true"
               aria-labelledby={titleId}

@@ -49,9 +49,9 @@ export function SeededSettingsShell({
                     href={tab.href}
                     aria-current={isActive ? "page" : undefined}
                     className={cn(
-                      "block w-full rounded-xl px-4 py-2.5 text-left text-[15px] text-ink transition-colors",
+                      "block w-full rounded-card px-4 py-2.5 text-left text-[15px] text-ink transition-colors",
                       isActive
-                        ? "border border-line bg-card shadow-sm"
+                        ? "border border-line bg-card shadow-rest"
                         : "border border-transparent hover:bg-card/60"
                     )}
                   >

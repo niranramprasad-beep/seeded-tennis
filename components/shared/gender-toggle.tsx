@@ -55,7 +55,7 @@ export function GenderToggle({
             {active && (
               <motion.span
                 layoutId={layoutId}
-                className="absolute inset-0 rounded-pill bg-card shadow-soft"
+                className="absolute inset-0 rounded-pill bg-card shadow-rest"
                 transition={{ type: "spring", stiffness: 380, damping: 30 }}
               />
             )}

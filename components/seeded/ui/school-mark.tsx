@@ -39,7 +39,7 @@ export function SchoolMark({
     <span aria-hidden className={cn("relative inline-flex shrink-0 select-none", className)}>
       <SchoolMonogram name={name} division={division} size={size} />
       <span
-        className="pointer-events-none absolute inset-0 rounded-[10px] border border-line bg-cover bg-center bg-no-repeat"
+        className="pointer-events-none absolute inset-0 rounded-lg border border-line bg-cover bg-center bg-no-repeat"
         style={{ backgroundImage: `url(${SCHOOL_LOGO_DIR}/${file})` }}
       />
     </span>

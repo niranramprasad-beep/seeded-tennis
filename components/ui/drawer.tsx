@@ -57,7 +57,7 @@ export function Drawer({
             exit={{ x: "100%" }}
             transition={{ duration: 0.2, ease: "easeOut" }}
             className={cn(
-              "fixed inset-y-0 right-0 z-50 flex w-full flex-col bg-cream shadow-lift focus:outline-none",
+              "fixed inset-y-0 right-0 z-50 flex w-full flex-col bg-cream shadow-raise focus:outline-none",
               widthClass
             )}
           >

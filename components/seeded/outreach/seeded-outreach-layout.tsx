@@ -166,7 +166,7 @@ export function SeededOutreachLayout({
       <div key="outreach-loading" className="flex flex-col gap-6" aria-busy="true">
         <p className="sr-only" role="status">Loading your outreach…</p>
         <div className="h-9 w-56 animate-pulse rounded-lg bg-line/50 motion-reduce:animate-none" aria-hidden />
-        <div className="min-h-[60vh] animate-pulse rounded-xl bg-line/40 motion-reduce:animate-none" aria-hidden />
+        <div className="min-h-[60vh] animate-pulse rounded-card bg-line/40 motion-reduce:animate-none" aria-hidden />
       </div>
     );
   }
@@ -206,7 +206,7 @@ export function SeededOutreachLayout({
           {pickerOpen && (
             <div
               id="outreach-new-email-picker"
-              className="absolute right-0 top-full z-10 mt-2 max-h-80 w-64 overflow-y-auto rounded-lg border border-line bg-card p-2 shadow-card"
+              className="absolute right-0 top-full z-10 mt-2 max-h-80 w-64 overflow-y-auto rounded-lg border border-line bg-card p-2 shadow-raise"
             >
               <p className="px-2.5 pb-1.5 pt-1 text-xs text-ink/60">Start a fresh draft to</p>
               {targetSchools.map((s) => (
@@ -252,7 +252,7 @@ export function SeededOutreachLayout({
                 <span>{schools.length}</span>
               </div>
               {schools.length === 0 ? (
-                <div className="rounded-[10px] border border-dashed border-input p-3 text-sm text-ink/60">
+                <div className="rounded-lg border border-dashed border-input p-3 text-sm text-ink/60">
                   {stage.key === "offer"
                     ? "Offers land here."
                     : stage.key === "committed"
@@ -287,7 +287,7 @@ export function SeededOutreachLayout({
                     <div
                       key={s.slug}
                       className={cn(
-                        "flex cursor-pointer flex-col gap-1.5 rounded-[10px] border bg-card p-3 text-sm transition-colors hover:border-grass/40",
+                        "flex cursor-pointer flex-col gap-1.5 rounded-lg border bg-card p-3 text-sm transition-colors hover:border-grass/40",
                         selectedSlug === s.slug ? "border-grass" : "border-line",
                         due && "border-gold"
                       )}

@@ -118,7 +118,7 @@ export function SeededPricingView({ counts }: { counts: CatalogCounts }) {
                   className={cn(
                     "min-h-11 rounded-pill border px-5 text-sm font-semibold transition-colors",
                     interval === option
-                      ? "border-line bg-card text-ink shadow-seeded-1"
+                      ? "border-line bg-card text-ink shadow-rest"
                       : "border-transparent text-stone hover:text-ink"
                   )}
                 >
@@ -142,7 +142,7 @@ export function SeededPricingView({ counts }: { counts: CatalogCounts }) {
                   key={plan.tier}
                   aria-labelledby={`plan-${plan.tier}`}
                   className={cn(
-                    "relative grid grid-rows-[auto_minmax(92px,auto)_auto_1fr] gap-y-0 rounded-xl bg-card lg:row-span-4 lg:grid-rows-subgrid",
+                    "relative grid grid-rows-[auto_minmax(92px,auto)_auto_1fr] gap-y-0 rounded-card bg-card lg:row-span-4 lg:grid-rows-subgrid",
                     // 2px border on Player; 1px less padding keeps every
                     // card's content box at the same offset.
                     plan.recommended ? "border-2 border-grass p-[27px]" : "border border-line p-7"

@@ -132,8 +132,8 @@ export function JoinRequestsCard({ compact = false }: { compact?: boolean }) {
             key={m.userId}
             className={
               i === 0
-                ? "rounded-[14px] border border-[rgb(var(--c-clay-tint-border))] bg-[rgb(var(--c-clay-tint-bg))] p-4"
-                : "rounded-[14px] border border-line bg-panel p-4"
+                ? "rounded-card border border-[rgb(var(--c-clay-tint-border))] bg-[rgb(var(--c-clay-tint-bg))] p-4"
+                : "rounded-card border border-line bg-panel p-4"
             }
           >
             <p className="font-semibold text-ink">
@@ -207,7 +207,7 @@ export function JoinRequestsCard({ compact = false }: { compact?: boolean }) {
           {awaitingConsent.map((m) => (
             <div
               key={`consent-${m.userId}`}
-              className="rounded-[14px] border border-[rgb(var(--c-gold-tint-border))] bg-[rgb(var(--c-gold-tint-bg))] p-4"
+              className="rounded-card border border-[rgb(var(--c-gold-tint-border))] bg-[rgb(var(--c-gold-tint-bg))] p-4"
             >
               <p className="font-semibold text-ink">
                 {m.name} is in your family but still can&rsquo;t use Seeded

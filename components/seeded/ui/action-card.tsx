@@ -50,7 +50,7 @@ export function ActionCard({
 
   if (done) {
     return (
-      <div className="flex items-center gap-3 rounded-[10px] border border-line bg-panel px-3.5 py-3 text-sm text-stone">
+      <div className="flex items-center gap-3 rounded-lg border border-line bg-panel px-3.5 py-3 text-sm text-stone">
         <span className="flex-1">✓ Done · {doneLabel}</span>
         {undoable && (
           <SeededButton
@@ -66,7 +66,7 @@ export function ActionCard({
   }
 
   return (
-    <div className="flex items-center gap-3 rounded-[10px] border border-line p-3.5">
+    <div className="flex items-center gap-3 rounded-lg border border-line p-3.5">
       <div className="flex-1">
         <strong className="text-ink">{title}</strong>
         <div className="text-sm text-stone">{description}</div>

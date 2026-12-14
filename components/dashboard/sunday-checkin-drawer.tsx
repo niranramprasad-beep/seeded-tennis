@@ -106,7 +106,7 @@ export function SundayCheckinDrawer({
           Update your UTR, and log a match if you played one this week — both feed straight into your plan.
         </p>
         {(localError || error) && (
-          <p className="rounded-xl bg-error-bg px-4 py-3 text-sm text-error">
+          <p className="rounded-card bg-error-bg px-4 py-3 text-sm text-error">
             {localError || error}
           </p>
         )}
@@ -119,7 +119,7 @@ export function SundayCheckinDrawer({
             step={0.01}
             value={utr}
             onChange={(event) => setUtr(event.target.value)}
-            className="h-12 w-full rounded-xl border-[0.5px] border-line bg-card px-4 text-base text-ink focus:outline-none focus:ring-2 focus:ring-grass/30"
+            className="h-12 w-full rounded-card border-[0.5px] border-line bg-card px-4 text-base text-ink focus:outline-none focus:ring-2 focus:ring-grass/30"
           />
         </label>
 
@@ -131,7 +131,7 @@ export function SundayCheckinDrawer({
             + Log a match result from this week (optional)
           </button>
         ) : (
-          <div className="space-y-4 rounded-xl border-[0.5px] border-line bg-cream/50 p-4">
+          <div className="space-y-4 rounded-card border-[0.5px] border-line bg-cream/50 p-4">
             <div className="flex items-center justify-between">
               <span className="text-sm font-medium text-ink">Match result</span>
               <button
@@ -148,7 +148,7 @@ export function SundayCheckinDrawer({
                   onClick={() => setResult(r)}
                   className={
                     result === r
-                      ? "h-11 rounded-xl border border-grass bg-grass text-sm font-semibold text-on-primary"
+                      ? "h-11 rounded-card border border-grass bg-grass text-sm font-semibold text-on-primary"
                       : "h-11 rounded-card border border-line bg-card text-sm font-semibold text-ink"
                   }
                 >
@@ -162,7 +162,7 @@ export function SundayCheckinDrawer({
                 type="date"
                 value={matchDate}
                 onChange={(event) => setMatchDate(event.target.value)}
-                className="h-11 w-full rounded-xl border-[0.5px] border-line bg-card px-4 text-base text-ink focus:outline-none focus:ring-2 focus:ring-grass/30"
+                className="h-11 w-full rounded-card border-[0.5px] border-line bg-card px-4 text-base text-ink focus:outline-none focus:ring-2 focus:ring-grass/30"
               />
             </label>
             <div className="grid grid-cols-2 gap-3">
@@ -171,7 +171,7 @@ export function SundayCheckinDrawer({
                 <input
                   value={opponent}
                   onChange={(event) => setOpponent(event.target.value)}
-                  className="h-11 w-full rounded-xl border-[0.5px] border-line bg-card px-3 text-sm text-ink focus:outline-none focus:ring-2 focus:ring-grass/30"
+                  className="h-11 w-full rounded-card border-[0.5px] border-line bg-card px-3 text-sm text-ink focus:outline-none focus:ring-2 focus:ring-grass/30"
                 />
               </label>
               <label className="block">
@@ -180,7 +180,7 @@ export function SundayCheckinDrawer({
                   value={score}
                   onChange={(event) => setScore(event.target.value)}
                   placeholder="e.g. 6-4, 6-2"
-                  className="h-11 w-full rounded-xl border-[0.5px] border-line bg-card px-3 text-sm text-ink focus:outline-none focus:ring-2 focus:ring-grass/30"
+                  className="h-11 w-full rounded-card border-[0.5px] border-line bg-card px-3 text-sm text-ink focus:outline-none focus:ring-2 focus:ring-grass/30"
                 />
               </label>
             </div>
@@ -189,7 +189,7 @@ export function SundayCheckinDrawer({
               <select
                 value={surface}
                 onChange={(event) => setSurface(event.target.value as MatchRecord["surface"])}
-                className="h-11 w-full rounded-xl border-[0.5px] border-line bg-card px-3 text-sm capitalize text-ink focus:outline-none focus:ring-2 focus:ring-grass/30"
+                className="h-11 w-full rounded-card border-[0.5px] border-line bg-card px-3 text-sm capitalize text-ink focus:outline-none focus:ring-2 focus:ring-grass/30"
               >
                 {SURFACES.map((s) => (
                   <option key={s} value={s} className="capitalize">

@@ -33,6 +33,7 @@ import { FitMeaning } from "@/components/seeded/ui/fit-key";
 import { seededCardHeading } from "@/components/seeded/ui/heading";
 import { Num, NumText } from "@/components/seeded/ui/num";
 import { cn } from "@/lib/utils";
+import { YOU_MARKER } from "@/components/seeded/ui/you-marker";
 import { focusHeroUtr, HERO_UTR_ID } from "./focus-utr";
 
 /** The landing projection's cap per gender: whole numbers, worked out on
@@ -64,7 +65,7 @@ const COURT_FOCUS =
 
 /** How long the bar, the marker and the labels take to move. Reduced motion
  *  turns every transition off (app/globals.css). */
-const MOVE = "duration-200 ease-out";
+const MOVE = "duration-150 ease-out";
 
 /** Typing has paused for this long before a screen reader hears the new
  *  sentence. */
@@ -389,10 +390,10 @@ function ScaleSection({
         {/* The bar: a number line of team average UTR, split by the fit rule
             into four solid colours. */}
         <div className="relative h-7">
-          <div className="absolute inset-0 flex items-center justify-center rounded-md bg-line px-3 text-[13px] text-stone" aria-hidden>
+          <div className="absolute inset-0 flex items-center justify-center rounded-pill bg-line px-3 text-[13px] text-stone" aria-hidden>
             {!answer && "Type your UTR above to fill this in."}
           </div>
-          <div className="absolute inset-0 overflow-hidden rounded-md">
+          <div className="absolute inset-0 overflow-hidden rounded-pill">
             {bands.map((b) => {
               const open = b.width > 0 && b.count > 0;
               // A pointer's shortcut to the same list as the count under
@@ -426,6 +427,13 @@ function ScaleSection({
               MOVE,
               marker === null && "opacity-0"
             )}
+            style={{ left: pct(marker ?? 0.5) }}
+          />
+          {/* …with the ball on it: the same "you" as every other scale on
+              the site (YOU_MARKER). */}
+          <span
+            aria-hidden
+            className={cn("pointer-events-none absolute top-1/2 z-20 transition-[left,opacity]", YOU_MARKER, MOVE, marker === null && "opacity-0")}
             style={{ left: pct(marker ?? 0.5) }}
           />
         </div>
@@ -488,7 +496,7 @@ function BandCount({
 }) {
   const body = (
     <>
-      <span aria-hidden className={cn("h-3 w-3 shrink-0 rounded-[3px]", FIT_BAND_SOLID[band])} />
+      <span aria-hidden className={cn("h-3 w-3 shrink-0 rounded", FIT_BAND_SOLID[band])} />
       <span className="whitespace-nowrap">{FIT_BAND_LABEL[band]}</span>
       {count !== null && <Num className="font-semibold">{count}</Num>}
     </>

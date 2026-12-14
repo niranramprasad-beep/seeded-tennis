@@ -150,7 +150,7 @@ function MatchHistoryInner() {
           <ul className="mt-4 flex flex-col gap-3">
             {matches === undefined &&
               [0, 1, 2].map((i) => (
-                <li key={i} aria-hidden className="h-[92px] animate-pulse rounded-xl border border-line bg-line/40 motion-reduce:animate-none" />
+                <li key={i} aria-hidden className="h-[92px] animate-pulse rounded-card border border-line bg-line/40 motion-reduce:animate-none" />
               ))}
             {visible.map((match) => {
               const vs = opponentLine(match);

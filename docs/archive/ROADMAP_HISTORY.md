@@ -14,6 +14,21 @@ Never edit or delete an older entry; correct it with a newer one.
 
 *(Entries after 2026-11-22 go here, newest first, above the snapshot.)*
 
+**2026-12-14 — premium polish (claude/premium-polish; no migration).**
+PR #140 (after Division 2 and 3) merged as `20d7062` and passed its live
+check: men 6.0 / 2029 opens Schools on "Gap (closest first)" with 169 of
+652 programs, a 1.0 senior reads "below the teams we track" and gets the
+60 closest, no division caption shows, and analytics still receive the
+page path only (0 requests carrying the rating). This PR writes the design
+system into `docs/LAYOUT_RULES.md` §10 and makes the pages follow it: two
+shadows, five corner sizes, two timings, one "you" marker
+(`components/seeded/ui/you-marker.ts`), no scroll bar, no fade-in on
+scroll, fewer boxes on home, parents and the Plan roadmap, no drawn
+stand-in for the founder photo. New: `scripts/contrast-audit.mjs` (6,240
+pieces of text, 0 below AA), `lib/design-tokens.test.ts`, the before and
+after screenshots in `docs/overnight-design/`, and the hidden
+`/design-preview` page.
+
 **2026-12-14 — after Division 2 and 3 (claude/after-division-2-3; no migration).**
 The copy the 2026-12-13 run wrote for a site with almost no Division 2 or 3
 teams. The sentence the brief names ("…are being added.") never shipped;

@@ -50,7 +50,7 @@ export function DesignSystemPreview() {
           <div className="grid grid-cols-[repeat(auto-fit,minmax(130px,1fr))] gap-4">
             {COLOR_SWATCHES.map((c) => (
               <div key={c.name} className="flex flex-col gap-1.5 text-xs text-stone">
-                <div className={`h-16 rounded-[10px] border border-line ${c.bg}`} />
+                <div className={`h-16 rounded-lg border border-line ${c.bg}`} />
                 <strong className="text-ink">{c.name}</strong>
                 <span className="font-mono tabular-nums">{c.hex}</span>
               </div>
@@ -164,7 +164,7 @@ export function DesignSystemPreview() {
                 <Skeleton className="h-3 w-[70%] rounded-md" />
                 <Skeleton className="h-3 w-[45%] rounded-md" />
               </div>
-              <div className="rounded-[10px] border border-[#F0C3BF] bg-[#FCEEED] p-3.5 text-sm text-[#8E2620]">
+              <div className="rounded-lg border border-[#F0C3BF] bg-[#FCEEED] p-3.5 text-sm text-[#8E2620]">
                 Couldn&apos;t load rosters. Your saved schools are safe.{" "}
                 <a href="#" className="font-semibold">
                   Try again

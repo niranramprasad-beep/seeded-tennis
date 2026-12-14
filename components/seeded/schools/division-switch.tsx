@@ -47,7 +47,7 @@ export function DivisionSwitch({
             onClick={() => onChange(o.value)}
             className={cn(
               "flex min-h-11 min-w-11 items-center justify-center rounded-pill px-3 text-sm font-medium transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus sm:min-h-8 sm:min-w-0 sm:px-3.5",
-              active ? "bg-card text-grass-900 shadow-soft" : "text-stone hover:text-ink"
+              active ? "bg-card text-grass-900 shadow-rest" : "text-stone hover:text-ink"
             )}
           >
             {o.label}

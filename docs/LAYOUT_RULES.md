@@ -162,4 +162,130 @@ Guard: `lib/big-screens.test.ts`.
 
 Light and dark, 1440 and 375 (and 1920 and 2560 when the layout changed),
 before and after screenshots
-(`node scripts/design-audit.mjs <label> <page>`), and the full gate.
+(`node scripts/design-audit.mjs <label> <page>`), the contrast audit
+(`node scripts/contrast-audit.mjs`), and the full gate.
+
+## 10. The system in one place (2026-12-14)
+
+Sections 1 to 8 say what each piece is. This section is the whole set of
+tokens on one screen, and the rules a page must not break. Guards:
+`lib/design-tokens.test.ts`, `lib/design-system-v2.test.ts`,
+`lib/big-screens.test.ts`.
+
+### Type scale
+
+Two faces: Inter Tight for headings, Inter for everything else. JetBrains
+Mono only for a large number standing alone (§3). Sizes are at a 1440px
+window; `--type-grow` (§8) scales every step above that.
+
+| Step | Size | Line height | Weight | Tracking | Where |
+|---|---|---|---|---|---|
+| Display | 44 → 72 → 92 max (`clamp`) | 1.05 | 700 | −0.03em | The home headline only (`.home-hero-title`) |
+| Page title | 36 (28 phone) | 1.1 | 700 | −0.02em | One per page (`seededSectionHeading`) |
+| Card title | 24 (20 phone) | 1.2 | 700 | −0.01em | A marketing card, a school page card (`seededCardHeading`) |
+| Panel title | 18 | 1.375 | 600 | 0 | A card inside the app (`seededPanelHeading`) |
+| Body | 16 | 1.5 (1.55 to 1.6 in a marketing paragraph) | 400 | 0 | Sentences |
+| Dense | 15 | 1.5 | 400 | 0 | Table rows, buttons (600) |
+| Small | 14 | 1.43 | 400 | 0 | Secondary lines |
+| Note | 13 | 1.5 | 400 | 0 | Sources, data notes, captions (`DataNote`) |
+| Label | 12 | 1.33 | 600 | uppercase, 0.08em (column heads) or 0.12em (eyebrows) | Column heads and eyebrows only |
+
+Text for reading is never under 12px (13px is the floor from 1440 up). Two marks use 10px: a count badge and a four-letter school tile.
+
+### Spacing
+
+One base unit, 4px. The scale: 4 · 8 · 12 · 16 · 20 · 24 · 32 · 40 · 64 · 96
+(§1 says where each goes). Nothing in between.
+
+### Corners
+
+| Radius | Class | Where |
+|---|---|---|
+| 4 | `rounded` | A tick, a tag inside a control |
+| 6 | `rounded-md` | A small control inside another (a chip in a field) |
+| 8 | `rounded-lg` | Buttons, fields, menus, tooltips |
+| 14 | `rounded-card` | Cards, dialogs, tables, the product preview |
+| full | `rounded-pill` / `rounded-full` | Pills, switches, the scale, the ball, avatars |
+
+No other value. There were twelve (4, 6, 8, 10, 12, 14, 16, 18, 20, 24…).
+
+### Borders
+
+One weight, 1px. `border-line` for a surface's edge and a divider,
+`border-input` for something you type in or press. A dashed border means
+one thing: empty or missing (an empty state, an unchecked number). No
+coloured side stripe on a card, ever.
+
+### Shadows: two levels
+
+| Level | Class | Where |
+|---|---|---|
+| Rest | `shadow-rest` | A surface that sits on the page and needs separating from it: a switch's thumb, the recommended plan |
+| Raise | `shadow-raise` | Something above the page: a menu, a dialog, a toast, a drawer, a tooltip, the home page's product preview |
+
+A plain card has a border and no shadow. There were eight shadow styles
+and one of them glowed green; both are gone.
+
+### Motion: two timings
+
+| Timing | Value | Where |
+|---|---|---|
+| Small | 150ms, `cubic-bezier(0.4, 0, 0.2, 1)` | Hover, press, focus, a chevron, a switch, the scale moving as you type |
+| Page | 300ms, `cubic-bezier(0.22, 1, 0.36, 1)` (`ease-page`) | A drawer, a dialog, a sheet |
+
+**Motion answers something the person did.** Nothing fades in as you
+scroll, there is no scroll progress bar, and no card lifts on hover unless
+it is a link. The one decoration is the ball on the home page's net
+(Niran, 2026-12-06). Everything stops under `prefers-reduced-motion`.
+
+### The signature: the fit scale
+
+Seeded's one recognisable element is the scale: a pill-ended track, the
+four fit colours (Strong fit, Good match, Stretch, Long shot, always in
+that order where they are drawn), and **the ball for "you"**: one lime dot
+with a dark ring, 18px (`YOU_MARKER`, `components/seeded/ui/you-marker.ts`).
+The home scale, a Schools row, a school page's range bar and the two
+charts all draw the same ball. Lime is "you" and nothing else (§7).
+
+### Hierarchy
+
+Each screen has one most-important thing: the sentence on the home page,
+the table on Schools, the fit sentence on a school page, the next steps on
+Today, the roadmap on Plan. Things that explain it are stone and smaller.
+**Fewer boxes:** a list of points is one surface split by hairlines, not a
+row of matching cards; a box inside a card needs a reason.
+
+### States
+
+Every control has all of these, from its shared piece and not per page:
+
+| State | Rule |
+|---|---|
+| Rest | As drawn |
+| Hover | One step darker fill or `bg-subtle-hover`; only on something clickable |
+| Focus | 2px outline, 2px offset, court green on light and lime on dark (`--c-focus`); every keyboard stop shows it |
+| Pressed | One more step darker, 1px press (`SeededButton`) |
+| Disabled | Line fill, light stone text, no pointer |
+| Loading | Spinner in the button, `aria-busy`, the label stays |
+| Error | The field's border and message in the error colour, the message says what to do |
+| Empty | `EmptyState` (a dashed frame, one sentence, one action) or the table dash |
+
+### Never
+
+Purple, pink or blue gradients. Glow or blob backgrounds. Glass or blur.
+The same rounded card with a big shadow for everything. A centered hero
+over three feature cards. Coloured left-border cards. Emoji as icons. Pill
+buttons everywhere (a pill is a label or a choice, a button is 8px).
+Animation with no purpose. A drawing standing in for a missing photo.
+Stock photos, testimonials, user counts, school logos.
+
+Old tokens for a gradient, a glass surface and a third, glowing shadow are
+still defined in `app/globals.css` and `app/palettes.css` (`--s-accent-gradient`,
+`--s-glass-*`, `--s-elevation-3`). Nothing uses them and nothing may
+(`lib/design-system-v2.test.ts`, `lib/design-tokens.test.ts`).
+
+### Contrast
+
+Every text and background pair passes WCAG AA, measured in a browser on
+the real pages in light and dark: `node scripts/contrast-audit.mjs`
+(`AUDIT_MIN=5` proves the script can fail). Run it after any colour change.

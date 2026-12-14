@@ -125,7 +125,7 @@ function Banner({
         : "border-line bg-panel text-stone";
   return (
     <div className="mx-auto max-w-content container-px pt-4">
-      <p className={`rounded-xl border px-4 py-3 text-sm ${toneClass}`} role="status">
+      <p className={`rounded-card border px-4 py-3 text-sm ${toneClass}`} role="status">
         {children}
       </p>
     </div>

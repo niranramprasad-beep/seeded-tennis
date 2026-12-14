@@ -313,7 +313,7 @@ export function TournamentEntryDialog({
           </div>
         </div>
         {error && (
-          <p role="alert" className="rounded-xl bg-error-bg px-4 py-3 text-sm text-error">
+          <p role="alert" className="rounded-card bg-error-bg px-4 py-3 text-sm text-error">
             {error}
           </p>
         )}

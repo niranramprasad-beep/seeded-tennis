@@ -185,7 +185,7 @@ function CostCalculatorInner({
             <h2 className={cn("font-medium text-ink", "font-seeded")}>Saved projections</h2>
             <div className="mt-4 space-y-2">
               {saved.slice(0, 4).map((row) => (
-                <div key={row.id} className="flex items-center justify-between rounded-xl bg-cream px-4 py-3 text-sm">
+                <div key={row.id} className="flex items-center justify-between rounded-card bg-cream px-4 py-3 text-sm">
                   <span className="text-stone">{formatDate(row.createdAt)}</span>
                   <span className="min-w-0 text-right font-medium text-ink [overflow-wrap:anywhere]">{money(row.results.total)}</span>
                 </div>
@@ -244,7 +244,7 @@ function NumberInput({ label, value, onChange }: { label: string; value: number;
             onChange(next);
           }
         }}
-        className="h-11 w-full rounded-xl border-[0.5px] border-line bg-card px-4 text-sm text-ink focus:outline-none focus:ring-2 focus:ring-grass/30"
+        className="h-11 w-full rounded-card border-[0.5px] border-line bg-card px-4 text-sm text-ink focus:outline-none focus:ring-2 focus:ring-grass/30"
       />
     </label>
   );

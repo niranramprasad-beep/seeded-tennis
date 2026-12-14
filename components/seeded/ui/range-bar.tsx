@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useReducedMotion } from "framer-motion";
 import { cn, formatPlayerUtr, formatTeamAverage, formatTeamEstimate, formatTeamUtr, formatUtrEstimate, formatUtrFor } from "@/lib/utils";
+import { YOU_MARKER } from "@/components/seeded/ui/you-marker";
 import { rangeBarYouLine } from "@/lib/fit-copy";
 import { LINEUP_AVERAGE_LABEL, ROSTER_COMING_SOON } from "@/lib/catalog/power6";
 import { NumText } from "./num";
@@ -140,7 +141,7 @@ export function RangeBar({
     return () => document.removeEventListener("pointerdown", onDocPointerDown);
   }, [tapOpen]);
 
-  const transitionClass = reduceMotion ? "" : "transition-[left,right] duration-200 ease-out";
+  const transitionClass = reduceMotion ? "" : "transition-[left,right] duration-150 ease-out";
 
   const side = captionPlacement === "side" && Boolean(caption);
 
@@ -211,11 +212,8 @@ export function RangeBar({
         )}
         {youPct != null && hasRealYou && (
           <div
-            className={cn(
-              "absolute h-[18px] w-[18px] rounded-full border-2 border-on-lime bg-lime-accent",
-              transitionClass
-            )}
-            style={{ left: `calc(${youPct}% - 9px)`, top: "-4px" }}
+            className={cn("absolute top-1/2", YOU_MARKER, transitionClass)}
+            style={{ left: `${youPct}%` }}
           />
         )}
 
@@ -223,7 +221,7 @@ export function RangeBar({
           <div
             role="tooltip"
             className={cn(
-              "pointer-events-none absolute bottom-[calc(100%+8px)] left-1/2 z-10 w-max max-w-[min(20rem,calc(100vw-2.5rem))] -translate-x-1/2 rounded-[8px] border border-line bg-card px-3 py-2 text-left text-xs leading-relaxed text-ink opacity-0 shadow-card transition-opacity",
+              "pointer-events-none absolute bottom-[calc(100%+8px)] left-1/2 z-10 w-max max-w-[min(20rem,calc(100vw-2.5rem))] -translate-x-1/2 rounded-lg border border-line bg-card px-3 py-2 text-left text-xs leading-relaxed text-ink opacity-0 shadow-raise transition-opacity",
               "group-hover:opacity-100",
               tapOpen && "opacity-100"
             )}

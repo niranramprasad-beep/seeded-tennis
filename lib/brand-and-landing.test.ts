@@ -98,7 +98,10 @@ describe("landing layout", () => {
     }
   });
 
-  it("the three capability cards close the grid at two columns (third spans the row)", () => {
-    expect(read("components/seeded/home/seeded-home-view.tsx")).toMatch(/sm:col-span-2 lg:col-span-1/);
+  it("the three capabilities are one surface split by hairlines, not three tinted cards", () => {
+    const home = read("components/seeded/home/seeded-home-view.tsx");
+    expect(home).toMatch(/divide-y divide-line border-y border-line lg:grid-cols-3 lg:divide-x lg:divide-y-0/);
+    // The pastel tints and the icon tiles are gone (2026-12-14).
+    expect(home).not.toMatch(/CARD_TINT|sage-tint|gold-tint/);
   });
 });

@@ -341,7 +341,7 @@ function UtrLogDrawer({
         }}
       >
         {(localError || error) && (
-          <p className="rounded-xl bg-error-bg px-4 py-3 text-sm text-error" role="alert">
+          <p className="rounded-card bg-error-bg px-4 py-3 text-sm text-error" role="alert">
             {localError || error}
           </p>
         )}
@@ -354,7 +354,7 @@ function UtrLogDrawer({
             step={0.01}
             value={utr}
             onChange={(event) => setUtr(event.target.value)}
-            className="h-12 w-full rounded-xl border-[0.5px] border-line bg-card px-4 text-base text-ink focus:outline-none focus:ring-2 focus:ring-grass/30"
+            className="h-12 w-full rounded-card border-[0.5px] border-line bg-card px-4 text-base text-ink focus:outline-none focus:ring-2 focus:ring-grass/30"
           />
         </label>
         <label className="block">
@@ -363,7 +363,7 @@ function UtrLogDrawer({
             type="date"
             value={recordedAt}
             onChange={(event) => setRecordedAt(event.target.value)}
-            className="h-12 w-full rounded-xl border-[0.5px] border-line bg-card px-4 text-base text-ink focus:outline-none focus:ring-2 focus:ring-grass/30"
+            className="h-12 w-full rounded-card border-[0.5px] border-line bg-card px-4 text-base text-ink focus:outline-none focus:ring-2 focus:ring-grass/30"
           />
         </label>
         <label className="block">
@@ -372,7 +372,7 @@ function UtrLogDrawer({
             value={note}
             onChange={(event) => setNote(event.target.value)}
             placeholder="e.g. what changed since your last rating"
-            className="min-h-[104px] w-full rounded-xl border-[0.5px] border-line bg-card px-4 py-3 text-sm text-ink placeholder:text-stone-light focus:outline-none focus:ring-2 focus:ring-grass/30"
+            className="min-h-[104px] w-full rounded-card border-[0.5px] border-line bg-card px-4 py-3 text-sm text-ink placeholder:text-stone-light focus:outline-none focus:ring-2 focus:ring-grass/30"
           />
         </label>
       </form>

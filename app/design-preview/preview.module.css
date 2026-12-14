@@ -1,0 +1,620 @@
+/* The "Baseline" direction. Everything here is scoped to /design-preview by
+   CSS-module class names; colours are the site's own tokens
+   (app/globals.css), used at different proportions. No raw colour values.
+
+   TYPE SCALE (size / line height / weight / tracking). The two largest
+   steps follow the window (vw) and stop at a cap; the rest follow the page
+   container (cqw), so they stop growing where the container does.
+   display-xl  the label, the lineup average 52 -> 140 / 0.9  / 800 / -0.005em
+   display-l   hero sentence, school name    40 -> 124 / 0.94 / 800 / -0.005em
+   display-m   the four counts               44 -> 96  / 0.92 / 800 / 0
+   display-s   headings on the sheet         30 -> 44  / 1    / 800 / 0
+   scoreboard  line numbers, flags, figures  15 -> 36  / 1    / 700 / 0.01em
+   lead        the fit sentence              19 -> 27  / 1.34 / 500 / -0.005em
+   body        sentences, list rows          17        / 1.55 / 400 / 0
+   label       names of things               16        / 1.3  / 600 / 0
+   note        sources, captions             14        / 1.5  / 400 / 0.005em */
+
+.root {
+  --dp-display: var(--font-dp-display), "Haettenschweiler", "Impact", sans-serif;
+  --dp-text: var(--font-dp-text), "Rockwell", "Georgia", serif;
+  --court: rgb(var(--c-court-deep));
+  --court-line: rgb(var(--c-court-text));
+  --court-soft: rgb(var(--c-court-text) / 0.84);
+  --you: rgb(var(--c-lime));
+  --on-you: rgb(var(--c-on-lime));
+  --sheet: rgb(var(--c-card));
+  --sheet-ink: rgb(var(--c-ink));
+  --sheet-soft: rgb(var(--c-stone));
+  --sheet-rule: rgb(var(--c-line));
+  /* In vw, not cqw: an element that holds another element (the sentence
+     and its typed number, the label and its square) hands its size down. */
+  --dp-display-l: clamp(40px, 6vw, 124px);
+  --dp-display-xl: clamp(52px, 6.8vw, 140px);
+  font-family: var(--dp-text);
+  font-size: 17px;
+  line-height: 1.55;
+  color: var(--sheet-ink);
+  background: rgb(var(--c-bg));
+  font-optical-sizing: auto;
+  overflow-wrap: break-word;
+}
+
+/* A reset with no weight of its own (:where), so every class below wins. */
+:where(.root) :where(p, h1, h2, h3, ul, dl, dd) {
+  margin: 0;
+  padding: 0;
+}
+
+:where(.root) :where(ul) {
+  list-style: none;
+}
+
+/* Sizes below are in cqw of this box: the page's text width. */
+.measure {
+  container-type: inline-size;
+}
+
+/* ------------------------------------------------ preview notes (not design) */
+
+.chromeInner {
+  padding-block: 28px 8px;
+}
+
+.chromeTitle {
+  max-width: 44ch;
+  font-family: var(--dp-text);
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 1.3;
+  text-wrap: balance;
+}
+
+.chromeNote {
+  margin-top: 8px;
+  max-width: 78ch;
+  font-size: 14px;
+  line-height: 1.5;
+  letter-spacing: 0.005em;
+  color: var(--sheet-soft);
+}
+
+.screenTag {
+  padding-block: 40px 12px;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.5;
+  color: var(--sheet-soft);
+}
+
+/* ------------------------------------------------------------ the court */
+
+.courtSection {
+  background: var(--court);
+  color: var(--court-line);
+  padding-block: clamp(40px, 6vw, 88px) clamp(40px, 5vw, 72px);
+}
+
+.courtSection :focus-visible,
+.root .courtLink:focus-visible {
+  outline: 3px solid var(--court-line);
+  outline-offset: 3px;
+}
+
+.courtLink {
+  color: var(--court-line);
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+  white-space: nowrap;
+}
+
+.courtLink:hover {
+  text-decoration-color: var(--you);
+}
+
+.picks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* A menu as this direction would draw it: a box of court line. */
+.pick {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 40px;
+  padding: 0 12px;
+  border: 2px solid var(--court-line);
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.pick::after {
+  content: "";
+  border-inline: 5px solid transparent;
+  border-top: 6px solid var(--court-line);
+}
+
+.heroSentence {
+  margin-top: 24px;
+  max-width: 16em;
+  font-family: var(--dp-display);
+  font-size: var(--dp-display-l);
+  font-weight: 800;
+  line-height: 0.94;
+  letter-spacing: -0.005em;
+  text-wrap: balance;
+  font-variant-numeric: lining-nums;
+}
+
+/* The number the visitor types: underlined with the centre mark's lime. */
+.typed {
+  /* Its own size, not an inherited one: Chrome can leave an inherited
+     vw size stale on a child for a frame after the window changes size. */
+  font-size: var(--dp-display-l);
+  text-decoration: underline;
+  text-decoration-color: var(--you);
+  text-decoration-thickness: 0.07em;
+  text-underline-offset: 0.05em;
+  text-decoration-skip-ink: none;
+}
+
+.heroUnder {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px 28px;
+  margin-top: 28px;
+}
+
+.drawnButton {
+  display: inline-flex;
+  align-items: center;
+  min-height: 52px;
+  padding: 0 22px;
+  background: var(--court-line);
+  color: var(--court);
+  font-family: var(--dp-display);
+  font-size: 26px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+}
+
+.basis {
+  flex: 1 1 28ch;
+  max-width: 62ch;
+  color: var(--court-soft);
+}
+
+.courtNote {
+  margin-top: 28px;
+  max-width: 78ch;
+  font-size: 14px;
+  line-height: 1.5;
+  letter-spacing: 0.005em;
+  color: var(--court-soft);
+}
+
+/* ------------------------------------------------------------ the scale */
+
+.court {
+  --bar-h: clamp(84px, 14.5cqw, 248px);
+  --line: clamp(3px, 0.34cqw, 5px);
+  --base: calc(var(--line) * 2);
+  --you-row: clamp(40px, 5cqw, 68px);
+  --team-row: 0px;
+  --tick-h: clamp(8px, 1cqw, 14px);
+  --you-half: 3.4em;
+  margin-top: clamp(40px, 5.5cqw, 80px);
+}
+
+.plot {
+  position: relative;
+  padding-top: calc(var(--team-row) + var(--you-row));
+  /* Room for the frame, which is drawn outside the bar's own box. */
+  margin-inline: var(--line);
+}
+
+.plotWithTeam {
+  --team-row: clamp(34px, 3.6cqw, 52px);
+}
+
+.bar {
+  position: relative;
+  height: var(--bar-h);
+  outline: var(--line) solid var(--court-line);
+}
+
+.zone {
+  position: absolute;
+  inset-block: 0;
+}
+
+.zoneDivided {
+  border-right: var(--line) solid var(--court-line);
+}
+
+.baseline {
+  height: var(--base);
+  margin-inline: calc(var(--line) * -1);
+  background: var(--court-line);
+}
+
+.ticks {
+  position: relative;
+  height: calc(var(--tick-h) + clamp(26px, 3.2cqw, 44px));
+}
+
+.tick {
+  position: absolute;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  transform: translateX(-50%);
+}
+
+.tickMark {
+  width: max(2px, calc(var(--line) * 0.6));
+  height: var(--tick-h);
+  background: var(--court-line);
+}
+
+.tickNumber {
+  margin-top: 6px;
+  font-family: var(--dp-display);
+  font-size: clamp(15px, 2.1cqw, 30px);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0.01em;
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+/* You: the centre mark. Lime, and nothing else on the page is. */
+.youFlag {
+  position: absolute;
+  top: var(--team-row);
+  z-index: 3;
+  display: inline-flex;
+  align-items: center;
+  height: calc(var(--you-row) - 12px);
+  padding: 0 0.5em;
+  background: var(--you);
+  color: var(--on-you);
+  font-family: var(--dp-display);
+  font-size: clamp(20px, 2.6cqw, 36px);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  transform: translateX(-50%);
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+.youFlagStart {
+  transform: none;
+}
+
+.youFlagEnd {
+  transform: translateX(-100%);
+}
+
+.youPin {
+  position: absolute;
+  top: calc(var(--team-row) + var(--you-row) - 14px);
+  bottom: calc(clamp(26px, 3.2cqw, 44px) - 4px);
+  z-index: 2;
+  width: calc(var(--line) * 1.6);
+  background: var(--you);
+  /* A dark edge, so the mark reads across all four zone colours. */
+  box-shadow: 0 0 0 2px var(--court);
+  transform: translateX(-50%);
+}
+
+/* One team's own number: a white line with its name beside it. */
+.teamPin {
+  position: absolute;
+  top: 0;
+  bottom: calc(var(--tick-h) + clamp(26px, 3.2cqw, 44px));
+  z-index: 1;
+  width: var(--line);
+  background: var(--court-line);
+  box-shadow: 0 0 0 2px var(--court);
+  transform: translateX(-50%);
+}
+
+.teamLabel {
+  position: absolute;
+  top: 0;
+  font-family: var(--dp-display);
+  font-size: clamp(20px, 2.6cqw, 36px);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+.teamLabelRight {
+  left: calc(100% + 10px);
+}
+
+.teamLabelLeft {
+  right: calc(100% + 10px);
+}
+
+.axisLabel {
+  margin-top: 6px;
+  font-size: 14px;
+  line-height: 1.5;
+  letter-spacing: 0.005em;
+  color: var(--court-soft);
+}
+
+.key {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 28px 24px;
+  margin-top: clamp(28px, 3.6cqw, 52px);
+}
+
+@container (min-width: 760px) {
+  .key {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 40px;
+  }
+}
+
+.keyEntry {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.keyFigure {
+  font-family: var(--dp-display);
+  font-size: clamp(44px, 6.4cqw, 96px);
+  font-weight: 800;
+  line-height: 0.92;
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+.keyName {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+  margin-top: 10px;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.swatch {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  outline: 2px solid var(--court-line);
+}
+
+.youChip {
+  padding: 2px 8px 1px;
+  background: var(--you);
+  color: var(--on-you);
+  font-family: var(--dp-display);
+  font-size: 18px;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: 0.01em;
+}
+
+.keyMeaning {
+  margin-top: 6px;
+  max-width: 30ch;
+  font-size: 15px;
+  line-height: 1.45;
+  color: var(--court-soft);
+  text-wrap: pretty;
+}
+
+/* ------------------------------------------------- the school's verdict */
+
+.verdictRow {
+  display: grid;
+  gap: 40px;
+}
+
+@container (min-width: 860px) {
+  .verdictRow {
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    gap: 64px;
+    align-items: start;
+  }
+}
+
+.verdictLabel {
+  display: flex;
+  align-items: center;
+  gap: 0.28em;
+  font-family: var(--dp-display);
+  font-size: var(--dp-display-xl);
+  font-weight: 800;
+  line-height: 0.9;
+  letter-spacing: -0.005em;
+}
+
+.verdictSwatch {
+  flex: none;
+  font-size: var(--dp-display-xl);
+  width: 0.56em;
+  height: 0.56em;
+  outline: clamp(3px, 0.34cqw, 5px) solid var(--court-line);
+}
+
+.verdictSentence {
+  margin-top: 20px;
+  max-width: 34ch;
+  font-size: clamp(19px, 2.1cqw, 27px);
+  font-weight: 500;
+  line-height: 1.34;
+  letter-spacing: -0.005em;
+  text-wrap: pretty;
+}
+
+.verdictMeaning,
+.verdictNext {
+  margin-top: 12px;
+  max-width: 52ch;
+  color: var(--court-soft);
+}
+
+.verdictBasis {
+  margin-top: 12px;
+  font-weight: 600;
+}
+
+.averageLabel {
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.averageFigure {
+  margin-top: 6px;
+  font-family: var(--dp-display);
+  font-size: var(--dp-display-xl);
+  font-weight: 800;
+  line-height: 0.9;
+  letter-spacing: -0.005em;
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+.averageNote {
+  margin-top: 14px;
+  max-width: 46ch;
+  font-size: 14px;
+  line-height: 1.5;
+  letter-spacing: 0.005em;
+  color: var(--court-soft);
+}
+
+/* ------------------------------------------------------ the plain sheet */
+
+.sheet {
+  background: var(--sheet);
+  color: var(--sheet-ink);
+  padding-block: clamp(32px, 4.4vw, 64px);
+}
+
+.sheet :focus-visible {
+  outline: 3px solid var(--sheet-ink);
+  outline-offset: 3px;
+}
+
+.schoolName {
+  max-width: 14em;
+  font-family: var(--dp-display);
+  font-size: var(--dp-display-l);
+  font-weight: 800;
+  line-height: 0.94;
+  letter-spacing: -0.005em;
+  text-wrap: balance;
+}
+
+/* Division, conference and place are parallel facts: a rule between each.
+   Every item carries the rule on its left and the list is clipped there, so
+   a line that wraps never starts with one. */
+.schoolMeta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 0;
+  margin-top: 18px;
+  margin-left: -16px;
+  overflow: hidden;
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.schoolMeta li {
+  margin-left: -2px;
+  padding-inline: 16px 14px;
+  border-left: 2px solid var(--sheet-ink);
+}
+
+.facts {
+  display: grid;
+  gap: 48px;
+}
+
+@container (min-width: 860px) {
+  .facts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 72px;
+  }
+}
+
+.factsHeading {
+  padding-bottom: 12px;
+  border-bottom: 3px solid var(--sheet-ink);
+  font-family: var(--dp-display);
+  font-size: clamp(30px, 3.4cqw, 44px);
+  font-weight: 800;
+  line-height: 1;
+}
+
+.factRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 2px 24px;
+  padding-block: 14px;
+  border-bottom: 1px solid var(--sheet-rule);
+}
+
+.factRow dt,
+.staffName {
+  font-weight: 600;
+}
+
+.factFigure {
+  font-family: var(--dp-display);
+  font-size: 30px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0.01em;
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+.factUnit,
+.staffTitle {
+  color: var(--sheet-soft);
+}
+
+.sheetNote {
+  margin-top: 14px;
+  max-width: 62ch;
+  font-size: 14px;
+  line-height: 1.5;
+  letter-spacing: 0.005em;
+  color: var(--sheet-soft);
+}
+
+.sheetLink {
+  color: var(--sheet-ink);
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+}
+
+.sheetLink:hover {
+  text-decoration-color: rgb(var(--c-primary));
+}

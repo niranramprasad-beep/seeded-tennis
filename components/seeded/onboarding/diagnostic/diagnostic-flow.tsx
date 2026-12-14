@@ -227,7 +227,7 @@ export function SeededDiagnosticOnboarding({
             }
           }}
           aria-labelledby={headingId}
-          className="flex min-w-0 flex-col rounded-[16px] border border-line bg-card p-6 sm:p-10 lg:min-h-[560px] lg:p-12"
+          className="flex min-w-0 flex-col rounded-card border border-line bg-card p-6 sm:p-10 lg:min-h-[560px] lg:p-12"
         >
           <div aria-live="polite" className="flex-1">
             {view === "save" ? (
@@ -386,7 +386,7 @@ function OptionRows<T extends string | number>({
             />
             <span
               className={cn(
-                "flex min-h-[64px] items-center gap-4 rounded-xl border px-5 py-3 transition-colors",
+                "flex min-h-[64px] items-center gap-4 rounded-card border px-5 py-3 transition-colors",
                 "peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-focus",
                 checked ? "border-grass bg-grass-50" : "border-input bg-card hover:bg-subtle-hover"
               )}

@@ -14,11 +14,10 @@ export function RoadmapStatus({ check, className }: { check: PaceCheck; classNam
   return (
     <div
       role="status"
-      className={cn(
-        "rounded-card border p-[18px]",
-        good ? "border-grass bg-grass-50" : "border-line bg-card",
-        className
-      )}
+      // Only good news gets a frame. Every other status is the card's own
+      // first lines: a white box inside the white roadmap card said nothing
+      // (docs/LAYOUT_RULES.md §10, fewer boxes; 2026-12-14).
+      className={cn(good && "rounded-card border border-grass bg-grass-50 p-[18px]", className)}
     >
       <p className="text-lg font-semibold text-ink">{check.title}</p>
       <p className="mt-1 text-sm text-stone">{check.detail}</p>

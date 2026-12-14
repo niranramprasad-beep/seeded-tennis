@@ -5,7 +5,6 @@ import "./palettes.css";
 import { Providers } from "./providers";
 import { AppShell } from "@/components/layout/app-shell";
 import { PalettePreviewScript } from "@/components/dev/palette-preview";
-import { ScrollProgress } from "@/components/shared/scroll-progress";
 import { VercelAnalytics } from "@/components/shared/vercel-analytics";
 import { GoogleAnalytics } from "@/components/shared/google-analytics";
 import { SIGNED_IN_ONLY_PREFIXES } from "@/lib/route-access";
@@ -153,7 +152,6 @@ export default function RootLayout({
       </head>
       <body className="min-h-screen bg-cream">
         <Providers>
-          <ScrollProgress />
           <AppShell>{children}</AppShell>
           {/* Inside Providers: it waits for the session and the consent
               check before loading anything (lib/ga-privacy.ts). */}
