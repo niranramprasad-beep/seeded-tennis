@@ -7,6 +7,48 @@ Newest first.
 
 ---
 
+## 2026-12-14 — One fit method in plain words: calls made on the way (Niran's brief, away)
+
+Niran's brief: rename "Safe bet" to "Strong fit"; show each label's meaning
+nearby or on tap; call the player's number "Recruiting UTR" and print it one
+way; the goal never changes a label and adds one line under the chart; one
+small line that fit is about rating only. Calls made without him:
+
+- **Today's rating keeps two decimals in the line.** The brief's example is
+  "Recruiting UTR 10.9 (10.0 today)". The player's own logged rating has
+  been exact everywhere since 2026-11-27 (a 9.37 is never shown as 9.4), so
+  the line prints "Recruiting UTR 10.9 (10.00 today)". The projected number
+  stays at one decimal. One format helper (`recruitingUtrLine`) if he wants
+  the other.
+- **When nothing is projected the line keeps its shape:** "Recruiting UTR
+  11.00 (11.00 today)", then one sentence saying why (the summer has
+  passed).
+- **Where meanings sit.** Under the label where one label is the subject
+  (school page, expanded Schools row, free fit report tab, home legend);
+  behind "What the labels mean" where a screen lists many pills (Schools,
+  Today, Plan, Family). Listing four sentences under every table would
+  bury the table.
+- **A parent's screens say the meanings about the player** ("Avery would
+  likely play in the starting six.").
+- **"If you reach X" counts the player's own team type only**, and counts
+  teams that are in range (Strong fit or Good match) at the goal and are
+  not at the Recruiting UTR. No line when the goal is at or below the
+  Recruiting UTR; "no more teams in range" when it adds none.
+- **The roadmap's no-goal status no longer repeats the number.** It read
+  "Expected 7.9 by summer 2028" right under the new "Recruiting UTR 7.9
+  (5.95 today)" line; it now reads "Projected for summer 2028".
+- **"Expected path" stays as the name of the dotted line** (the checkpoints
+  on the way). Only its last point, the number fit is judged on, is the
+  Recruiting UTR.
+- **Old links keep working:** `/schools?fit=safe-bet` opens the Strong fit
+  filter. New links say `strong-fit`.
+- **Dated history keeps the old word.** DECISIONS, ROADMAP_HISTORY and
+  earlier sections of overnight-progress record what the screens said on
+  their date.
+- **The pricing table's line about the Plan UTR was untrue** since PR #131
+  ("Plan UTR that sets your fit on every screen"). It now says what the
+  goal does.
+
 ## 2026-12-14 — One team number: calls made on the way (Niran's brief, away)
 
 - **The division filter is a switch on the toolbar, not a group in

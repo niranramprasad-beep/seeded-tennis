@@ -59,10 +59,22 @@ pre-redesign commits that never landed — don't merge it.
   the player's own real logged results. (The catalog's invented coach
   names/emails were deleted in P0-3; `lib/db/schools-catalog-honesty.test.ts`
   fails the build if they return.)
-- **4-tier fit model**: Safe bet / Good match / Stretch / Long shot on
+- **4-tier fit model**: Strong fit / Good match / Stretch / Long shot on
   screen (internal keys likely / target / reach / out-of-range; Niran,
   2026-11-27), per `/methodology`, in `lib/school-fit.ts`. Never say "band"
-  to a player. Fit is judged on the player's EXPECTED UTR for the summer
+  to a player. Each label has ONE meaning, shown beside it or one tap away
+  wherever it shows (`SCHOOL_FIT_BAND_MEANING`, `<FitMeaning>` / `<FitKey>`;
+  Niran, 2026-12-14): Strong fit "You'd likely play in the starting six.",
+  Good match "You'd compete for the last lineup spots.", Stretch "You'd need
+  a jump in level, or a team with roster room.", Long shot "Not realistic on
+  your current path." And one small line wherever fit shows
+  (`FIT_RATING_ONLY_NOTE`): "Fit is about rating only. Coaches also weigh
+  grades, results and character." "Safe bet" was the top label until
+  2026-12-14; old `?fit=safe-bet` links still open the filter
+  (`lib/fit-plain-words.test.ts`). Fit is judged on the player's
+  **Recruiting UTR** — the one name for that number on every page, printed
+  one way, "Recruiting UTR 10.9 (10.00 today)" (`recruitingUtrLine`; today's
+  own rating stays exact): the projected UTR for the summer
   before senior year (August 1 of graduation year − 1), from THE one
   projection rule, `lib/projection-rule.ts` (`projectUtr`), with the
   server's caps (`projectionCaps` → `ProjectionCapsProvider`), on the public
@@ -70,13 +82,15 @@ pre-redesign commits that never landed — don't merge it.
   has passed, on today's rating ("coaches are deciding now"). The Plan UTR
   (`planGoalUtr`) is the player's own goal: it never decides the main
   label, only a second, smaller line where it would give a different one
-  (`goalLabelLine`), and /plan's one pace status (`lib/pace-check.ts`). A
-  parent sees the same expected number and labels, without the goal line.
+  (`goalLabelLine`), /plan's one pace status (`lib/pace-check.ts`) and one
+  line under the roadmap chart, "If you reach 9.0: 65 more teams in range."
+  (`goalMoreTeamsLine`). A parent sees the same Recruiting UTR and labels,
+  without the goal line.
   **One rule for every team, checked or
   estimated (Niran, 2026-11-30)**: the gap between that rating and the team
   number SHOWN ON THE ROW — a checked roster's exact average
   (`utrRange.mean`), an unchecked team's estimate (`avgRosterUTR`), read by
-  `teamFitNumber`. At or above it = Safe bet, up to 0.5 below = Good match
+  `teamFitNumber`. At or above it = Strong fit, up to 0.5 below = Good match
   (`GOOD_MATCH_GAP_UTR`), more than 0.5 and up to 1.5 below = Stretch
   (`STRETCH_GAP_UTR`), more = Long shot. Both numbers are compared as
   printed, in hundredths (`fitGap`). So two teams showing the same number
@@ -84,7 +98,7 @@ pre-redesign commits that never landed — don't merge it.
   (`lib/fit-gap-rule.test.ts`). **A team's floor, middle and top decide no
   label**; they are what the range bar draws. Nothing projected decides a
   label either. It replaced the floor-and-middle rule (and the 1.0 gap of
-  D2, and D1's "Safe bet on the middle"), under which "est. 10.5" and "avg
+  D2, and D1's "Strong fit on the middle"), under which "est. 10.5" and "avg
   10.5" gave one player two labels. Every explanation sentence states the
   gap and then the label ("0.47 below the lineup average of 9.97. Good
   match.", `teamGapPhrase` / `fitComparisonSentence`); a label on an

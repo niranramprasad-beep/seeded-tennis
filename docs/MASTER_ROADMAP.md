@@ -28,6 +28,15 @@ Status lines are claims about live systems. Re-check the source each one names.
   programs, 1,601 range rows, roster unchanged at 1,842; progress and
   counts: `docs/overnight-progress.md`). The roster import from the workbook
   (Part 1) did not run: the .xlsx was not in ~/Downloads.
+- **One fit method in plain words (2026-12-14, Part 4):** "Safe bet" is
+  now **"Strong fit"** everywhere (screens, tests, docs, /methodology; the
+  old `?fit=safe-bet` link still opens the filter). Every label carries its
+  meaning beside it or one tap away (`FitMeaning` / `FitKey`), and one line
+  says fit is about rating only. The player's number is **"Recruiting
+  UTR"**, printed one way on every page: "Recruiting UTR 10.9 (10.00
+  today)". The Plan goal changes no label; under the roadmap chart it adds
+  "If you reach X: N more teams in range." Guard:
+  `lib/fit-plain-words.test.ts`. Calls: DECISIONS 2026-12-14.
 - **One team number, one name (2026-12-14):** every screen calls the team's
   number "Lineup average" with the hint "The average UTR of the team's six
   best players." (`LINEUP_AVERAGE_LABEL` / `LINEUP_AVERAGE_HINT`); fit
@@ -67,11 +76,11 @@ Status lines are claims about live systems. Re-check the source each one names.
   fit" card are gone. The hero (`components/seeded/home/fit-hero.tsx`, on
   the fixed token `--c-court-deep` #12432F, used only there) is one sentence
   with a real input in it: "A [9.4] UTR is in range at 99 college teams."
-  **In range = Safe bets + Good matches together.** With nothing in range it
+  **In range = Strong fits + Good matches together.** With nothing in range it
   falls back to "… is a Stretch at 9 college teams.", then "… is a Long shot
   at every team we track, for now." Two small outlined selectors above it
   (Women's / Men's teams, Class of 20XX); under it one white button ("See
-  the 99 teams", which opens Schools on Safe bet and Good match together)
+  the 99 teams", which opens Schools on Strong fit and Good match together)
   and ONE muted line ("Projected 9.7 by the summer before senior year. An
   estimate, not a promise. How we calculate fit"). The headline is 44px at
   390, 72px at 1440 and stops at 92px (the brief's ceiling was 96; at 93 the
@@ -81,7 +90,7 @@ Status lines are claims about live systems. Re-check the source each one names.
   down to highest rounded up), cut into four solid fit colours by the fit
   rule from the projected rating, widths to scale; one dark marker labelled
   "You 9.7" above the bar, whole-UTR numbers below it; then one row of four
-  ("Safe bet 73", "Good match 26", "Stretch 23", "Long shot 2"; 2 by 2 on a
+  ("Strong fit 73", "Good match 26", "Stretch 23", "Long shot 2"; 2 by 2 on a
   phone), each a link to Schools filtered to that fit. One caption, only
   while true: more than 60% of the chosen team type's teams are Division 1
   (`heroDivisionLine`).
@@ -95,7 +104,7 @@ Status lines are claims about live systems. Re-check the source each one names.
     visit in sessionStorage and shared by the hero, the Schools fit form and
     the header's "Fit report" link.
     `/schools?utr=9.4&gradYear=2028&gender=women&fit=in-range` (or
-    `safe-bet` / `good-match` / `stretch` / `long-shot`) fills the Schools
+    `strong-fit` / `good-match` / `stretch` / `long-shot`) fills the Schools
     form, sets the fit filter and is then removed from the address. On
     Schools "in-range" lights both chips; choosing one narrows to it.
   - Header: one filled "Check my fit" on `/` only (scrolls up and focuses
@@ -210,8 +219,8 @@ Status lines are claims about live systems. Re-check the source each one names.
   answer is judged on the projected rating only. The "Today (x.xx)" row of
   four counts is gone; one line of context stays, "Today 9.4 → fall 2028
   projected 10.2". "Nearest in range" now takes the nearest teams on both
-  sides of the projection (at most two Safe bets, the rest above), so it
-  shows a mix of levels when one exists, never five Safe bets. With no Safe
+  sides of the projection (at most two Strong fits, the rest above), so it
+  shows a mix of levels when one exists, never five Strong fits. With no Safe
   bet or Good match it lists the closest teams by gap and says what Seeded
   covers (counted from the catalogue: "only Division 1" when every program on
   the list is). New footnote: "Projection assumes players improve faster at
@@ -420,16 +429,16 @@ Status lines are claims about live systems. Re-check the source each one names.
   Schools, Plan, Today, school pages and the tournament checker. It replaced
   the "what if" slider. /plan shows quarterly checkpoints and one realism
   note. The 1.5-a-year banners are gone from /plan and /today. Tiers are
-  named Safe bet / Good match / Stretch / Long shot (Niran, 2026-11-27), and
+  named Strong fit / Good match / Stretch / Long shot (Niran, 2026-11-27), and
   "band" is gone from every screen. See DECISIONS 2026-11-27. Since
-  2026-11-28 the Schools table opens sorted by fit (Safe bet first), not by
+  2026-11-28 the Schools table opens sorted by fit (Strong fit first), not by
   the US News "Default" order; without a fit it still falls back to Default.
   The saved sort moved to a new localStorage field so the old auto-saved
   "default" is ignored once (Niran, 2026-11-28).
 - **The fit label is the gap to the number on the row (2026-11-30, Niran's
   brief):** one rating against the team number the school's row shows — a
   checked roster's exact average, an unchecked team's estimate
-  (`teamFitNumber`). At or above = Safe bet, up to 0.5 below = Good match,
+  (`teamFitNumber`). At or above = Strong fit, up to 0.5 below = Good match,
   up to 1.5 below = Stretch, more = Long shot (`classifySchoolFit`,
   `fitGap`), on the Plan UTR when it applies, else the summer estimate or
   today's rating; parents on the estimate. Floors and middles decide
@@ -440,7 +449,7 @@ Status lines are claims about live systems. Re-check the source each one names.
   It replaced the floor-and-middle rule below, D1 and D2. DECISIONS
   2026-11-30 (top entry).
 - **(Superseded later on 2026-11-30 by the entry above.) One rule for all four tiers, on every rating (Niran, D2):**
-  Safe bet = at or above the middle, Good match = at or above the floor,
+  Strong fit = at or above the middle, Good match = at or above the floor,
   Stretch = 1.0 or less below the floor, Long shot = more than 1.0 below
   (`classifySchoolFit`, `STRETCH_GAP_UTR`), judged on the Plan UTR when it
   applies (since 2026-11-29), else the summer estimate (recruiting view) or
@@ -459,7 +468,7 @@ Status lines are claims about live systems. Re-check the source each one names.
   shot beside estimated 10.5 teams reading Good match. A label on a team whose roster isn't checked
   reads "est." and says so in its row; each expanded row names the line the
   label turns on. Consistency then meant "a higher floor never gets a
-  better label, except a Safe bet on its middle"; it is now "a higher team
+  better label, except a Strong fit on its middle"; it is now "a higher team
   number never gets a better label", with no exception
   (`lib/fit-gap-rule.test.ts`, `lib/fit-plan-labels.test.ts`).
 - **Overnight sweep (2026-11-29, Niran's brief part 2):** every page signed
@@ -474,7 +483,7 @@ Status lines are claims about live systems. Re-check the source each one names.
 - **Home calculator (2026-11-30, D5):** the tiles, the button and the "By
   summer …, est." line read one set of counts, the summer estimate.
 - **Niran's decisions on the sweep (2026-11-30):** the Schools team-UTR
-  header lost its estimate chip (D4) and the fit labels are listed Safe bet →
+  header lost its estimate chip (D4) and the fit labels are listed Strong fit →
   Long shot everywhere (D7, `FIT_BAND_ORDER`).
 - **Copy from the sweep (2026-11-30, D3/D8/D9/D10):** parent fit screens say
   they're on the estimate; the coach-contacts line is true where it shows;

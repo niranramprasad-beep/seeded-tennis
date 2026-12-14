@@ -77,6 +77,27 @@ pill width (`PILL_COLUMN_WIDTH`, 144: the longest is "Good match est.", a
 fit label on a team whose roster isn't checked) so every pill in the column is the same
 width and none is clipped. At most two pills in a row (Figma 03).
 
+### 5a. Fit labels: the words that go with them (Niran, 2026-12-14)
+
+Wherever a fit pill shows, three things are within reach, always in the
+same form:
+
+- **The player's number, said one way:** "Recruiting UTR 10.9 (10.00
+  today)" (`recruitingUtrLine`, `lib/fit-copy.ts`). Ink, semibold, numbers
+  in mono. It leads the one note under the labels (`<ProjectionNote>`), the
+  roadmap card, the free fit report and the home hero's line.
+- **What the label means.** One line under a single label (`<FitMeaning>`:
+  the school page, an expanded Schools row, the open tab of the free
+  report, each legend entry on the home page), or "What the labels mean"
+  one tap away where a screen lists many (`<FitKey>`, a `<details>`; 44px
+  to tap on a phone). The pill's tooltip leads with the meaning too.
+- **The rating-only line:** "Fit is about rating only. Coaches also weigh
+  grades, results and character." 13px, stone, once per screen
+  (`FIT_RATING_ONLY_NOTE`; inside `<FitKey>`).
+
+No screen writes these words itself: they come from `lib/school-fit.ts` and
+`lib/fit-copy.ts` (guard: `lib/fit-plain-words.test.ts`).
+
 ### 5b. Choices: one look
 
 A choose-one control (team level, travel, theme, Player / Parent, grad
