@@ -18,7 +18,14 @@ import {
   paceUtrAt,
   planChartSummary,
   planCheckpoints,
+  planPace,
   planPathValuesAt,
+  recentLoggedRatingCount,
+  PACE_BAR_LABELS,
+  PACE_CARD_TITLE,
+  PACE_LANDING_LABELS,
+  RAISE_GOAL_MIN_RATINGS,
+  RAISE_GOAL_WINDOW_MONTHS,
   planStops,
   planTrackCaption,
   hasGoalPath,
@@ -26,7 +33,8 @@ import {
   typicalUtrAt,
   type PlanPathInput,
 } from "./plan-momentum";
-import { projectUtr, projectUtrToDate } from "./projection-rule";
+import { buildFitReport, planGoalInputError } from "./fit";
+import { projectionYearlyGain, projectUtr, projectUtrToDate, yearsBetweenDates } from "./projection-rule";
 import { summerBeforeSeniorYear } from "./school-fit";
 import { localDateKey } from "./time";
 
@@ -585,5 +593,319 @@ describe("the track, as built", () => {
     expect(path).toMatch(/planStops\(momentum\)/);
     expect(track).not.toMatch(/toFixed\(|formatUtr|goalPathUtr|typicalUtr|paceUtr/);
     expect(track).not.toMatch(/font-mono|text-xs\b|text-\[(?:\d|1[0-2])(?:\.\d+)?px\]|font-(thin|extralight|light)\b/);
+  });
+});
+
+/* ----------------------------------- Part 4: the pace card and pace goal */
+
+describe("planPace: where the pace lands, and the offer to raise the goal", () => {
+  const YEARS = yearsBetweenDates(TODAY, BASE.goalDate);
+  // Three ratings on three days inside the last 6 months: enough to offer.
+  const THREE = [
+    { recordedAt: "2026-07-01", utr: 5.5 },
+    { recordedAt: "2026-09-15", utr: 5.7 },
+    { recordedAt: "2026-12-01", utr: 5.95 },
+  ];
+  const TWO = THREE.slice(1);
+  const pace = (over: Partial<PlanPathInput> = {}, entries: typeof THREE | null = THREE) => planPace({ input: { ...BASE, ...over } }, entries)!;
+  // 5.95 + 0.9 a year for the time left.
+  const LANDS = paceUtrAt(BASE, BASE.goalDate) as number;
+
+  it("the landing is worked out from the pace: today's rating plus the pace for the time left", () => {
+    expect(LANDS).toBe(Math.round((5.95 + 0.9 * YEARS) * 100) / 100);
+    expect(LANDS).toBe(7.42);
+    for (const goalUtr of [null, 6.5, 7, LANDS, 9, 12]) {
+      const p = pace({ goalUtr });
+      expect(p.paceLands).toBe(LANDS);
+      expect(p.landings[0]).toEqual({ label: "Your pace lands at", value: "7.42" });
+    }
+  });
+
+  it("BEHIND: the pace lands below the goal. An amber note says how much more a year; no button", () => {
+    const p = pace({ goalUtr: 9 });
+    expect(p.verdict).toBe("behind");
+    expect(p.sentence).toBe("You are behind your goal. At your pace you finish at 7.42, not 9.00.");
+    const needed = (9 - 5.95) / YEARS;
+    expect(p.behindNote).toBe(`Your goal needs ${(needed - 0.9).toFixed(2)} a year more than your pace.`);
+    expect(p.behindNote).toBe("Your goal needs 0.97 a year more than your pace.");
+    expect(p.raise).toBeNull();
+    expect(p.raiseNote).toBeNull();
+  });
+
+  it("AHEAD: the pace lands above the goal. 'You are ahead', and a button to raise the goal to the landing", () => {
+    const p = pace({ goalUtr: 7 });
+    expect(p.verdict).toBe("ahead");
+    expect(p.sentence).toBe("You are ahead. At your pace you finish at 7.42.");
+    expect(p.behindNote).toBeNull();
+    expect(p.raise).toEqual({
+      to: 7.42,
+      label: "Raise goal to 7.42",
+      confirm: "Raise your goal from 7.00 to 7.42?",
+      confirmNote: "Your fit labels stay the same. They are judged on your Recruiting UTR, not on your goal.",
+      keepLabel: "Keep 7.00",
+    });
+    expect(p.raiseNote).toBeNull();
+  });
+
+  it("the line between ahead, matches and behind is 0.01, compared as printed", () => {
+    expect(pace({ goalUtr: LANDS - 0.01 }).verdict).toBe("ahead");
+    expect(pace({ goalUtr: LANDS - 0.01 }).raise!.to).toBe(LANDS);
+    const same = pace({ goalUtr: LANDS });
+    expect(same.verdict).toBe("matches");
+    expect(same.sentence).toBe("Your goal matches your pace. At your pace you finish at 7.42.");
+    expect(same.raise).toBeNull();
+    expect(same.behindNote).toBeNull();
+    expect(pace({ goalUtr: LANDS + 0.01 }).verdict).toBe("behind");
+    expect(pace({ goalUtr: LANDS + 0.01 }).raise).toBeNull();
+    // A goal a hair under the landing that prints the same is a match, not
+    // an offer to raise by nothing.
+    expect(pace({ goalUtr: LANDS - 0.004 }).verdict).toBe("matches");
+  });
+
+  it("the button needs 3 logged ratings in the last 6 months; with fewer the words stay and say why", () => {
+    expect(RAISE_GOAL_MIN_RATINGS).toBe(3);
+    expect(RAISE_GOAL_WINDOW_MONTHS).toBe(6);
+    for (const [entries, n] of [[TWO, 2], [TWO.slice(1), 1], [[], 0], [null, 0]] as const) {
+      const p = pace({ goalUtr: 7 }, entries as typeof THREE | null);
+      expect(p.verdict).toBe("ahead");
+      expect(p.sentence).toBe("You are ahead. At your pace you finish at 7.42.");
+      expect(p.raise).toBeNull();
+      expect(p.raiseNote).toBe(`To raise your goal from your pace, log 3 ratings in 6 months. You have ${n}.`);
+    }
+    expect(pace({ goalUtr: 7 }, THREE).raise).not.toBeNull();
+  });
+
+  it("counts recent ratings by day, inside the window, never the future", () => {
+    const e = (recordedAt: string, utr = 6) => ({ recordedAt, utr });
+    // Three rows on one day are one rating.
+    expect(recentLoggedRatingCount([e("2026-12-01"), e("2026-12-01"), e("2026-12-01")], TODAY)).toBe(1);
+    // Exactly 6 months ago counts; the day before does not.
+    expect(recentLoggedRatingCount([e("2026-06-14"), e("2026-06-13")], TODAY)).toBe(1);
+    // Today counts; tomorrow does not.
+    expect(recentLoggedRatingCount([e("2026-12-14"), e("2026-12-15")], TODAY)).toBe(1);
+    // Not ratings.
+    expect(recentLoggedRatingCount([e("2026-12-01", 0), e("2026-11-01", 99), e("nope", 6), e("2026-10-01", NaN)], TODAY)).toBe(0);
+    expect(recentLoggedRatingCount(null, TODAY)).toBe(0);
+    expect(recentLoggedRatingCount(THREE, TODAY)).toBe(3);
+    // Old ratings do not make a pace recent: three from last winter, none since.
+    const old = [e("2026-01-05"), e("2026-02-05"), e("2026-03-05")];
+    expect(pace({ goalUtr: 7 }, old).raise).toBeNull();
+  });
+
+  it("the new goal is capped at the cap for the player's gender", () => {
+    const capped = pace({ goalUtr: 7, cap: 7.2 });
+    expect(capped.raise!.to).toBe(7.2);
+    expect(capped.raise!.label).toBe("Raise goal to 7.20");
+    expect(capped.raiseNote).toBe("Your pace lands at 7.42. Goals from your pace stop at 7.20.");
+    // The landing shown is still the pace's own.
+    expect(capped.landings[0].value).toBe("7.42");
+    // A cap at or below the saved goal: nothing to raise to.
+    for (const cap of [7, 6.5]) {
+      const none = pace({ goalUtr: 7, cap });
+      expect(none.verdict).toBe("ahead");
+      expect(none.raise).toBeNull();
+      expect(none.raiseNote).toBe(`Your goal is already at 7.00, and goals from your pace stop at ${cap.toFixed(2)}.`);
+    }
+    // No cap from the server: the landing itself.
+    expect(pace({ goalUtr: 7, cap: null }).raise!.to).toBe(7.42);
+    // A cap above the landing changes nothing.
+    expect(pace({ goalUtr: 7, cap: 11 }).raise!.to).toBe(7.42);
+    expect(pace({ goalUtr: 7, cap: 11 }).raiseNote).toBeNull();
+  });
+
+  it("NEVER suggests a lower goal, on any rating, pace, goal or cap", () => {
+    let offers = 0;
+    for (const currentUtr of [3, 5.95, 8.2, 10.4, 12.9]) {
+      for (const pacePerYear of [-1, -0.01, 0, 0.05, 0.4, 0.9, 1.6, 3, 9]) {
+        for (const goalUtr of [null, 2, currentUtr - 0.5, currentUtr, currentUtr + 0.01, currentUtr + 0.4, currentUtr + 1, currentUtr + 2.5, 16.5]) {
+          for (const cap of [null, 7, 11, 15, 16]) {
+            for (const gender of ["male", "female"] as const) {
+              const input = { ...BASE, currentUtr, pacePerYear, goalUtr, cap, gender };
+              const p = planPace({ input }, THREE)!;
+              const text = [p.sentence, p.behindNote, p.raiseNote, p.raise?.label, p.raise?.confirm].filter(Boolean).join(" ");
+              expect(text).not.toMatch(/lower|reduce|drop your goal|ease/i);
+              if (!p.raise) continue;
+              offers++;
+              const lands = paceUtrAt(input, input.goalDate) as number;
+              expect(p.verdict).toBe("ahead");
+              expect(goalUtr).not.toBeNull();
+              // Above the saved goal by at least 0.01, as printed.
+              expect(Math.round(p.raise.to * 100) - Math.round((goalUtr as number) * 100)).toBeGreaterThanOrEqual(1);
+              // Never above where the pace lands, the cap or the scale.
+              expect(p.raise.to).toBeLessThanOrEqual(lands);
+              if (cap != null) expect(p.raise.to).toBeLessThanOrEqual(cap);
+              expect(p.raise.to).toBeLessThanOrEqual(16.5);
+              // A goal the editor itself would accept, in hundredths.
+              expect(planGoalInputError(p.raise.to, currentUtr)).toBeNull();
+              expect(Math.round(p.raise.to * 100) / 100).toBe(p.raise.to);
+            }
+          }
+        }
+      }
+    }
+    expect(offers).toBeGreaterThan(50);
+  });
+
+  it("NO GOAL: the landing still shows; nothing is offered", () => {
+    const p = pace({ goalUtr: null });
+    expect(p.verdict).toBe("no-goal");
+    expect(p.sentence).toBe("At your pace you finish at 7.42. Set a goal to see if that is enough.");
+    expect(p.raise).toBeNull();
+    expect(p.bars[1]).toMatchObject({ label: "Goal needs", perYear: null, value: "No goal set", fraction: 0 });
+    expect(pace({ goalUtr: null, pacePerYear: null }).sentence).toBe("Set a goal and log your UTR to see if you are moving fast enough.");
+  });
+
+  it("GOAL REACHED: no offer, even though the pace lands above it", () => {
+    for (const goalUtr of [5.5, 5.95]) {
+      const p = pace({ goalUtr });
+      expect(p.verdict).toBe("reached");
+      expect(p.sentence).toBe(`You are already at your goal of ${goalUtr.toFixed(2)}. Set a higher one to see if your pace gets you there.`);
+      expect(p.raise).toBeNull();
+      expect(p.raiseNote).toBeNull();
+      expect(p.bars[1].value).toBe("Goal reached");
+    }
+  });
+
+  it("NO PACE: says what a pace needs; the pace numbers read Not tracked, never a guess", () => {
+    const p = pace({ pacePerYear: null });
+    expect(p.verdict).toBe("no-pace");
+    expect(p.sentence).toBe("Your pace is not tracked yet. It needs a rating you logged 5 to 13 months ago.");
+    expect(p.paceLands).toBeNull();
+    expect(p.landings[0].value).toBe("Not tracked");
+    expect(p.bars[0]).toMatchObject({ label: "You", perYear: null, value: "Not tracked", fraction: 0 });
+    expect(p.raise).toBeNull();
+    expect(p.behindNote).toBeNull();
+  });
+
+  it("a falling rating: the landing is today's rating, the bar is empty, and the note counts the whole gap", () => {
+    const p = pace({ pacePerYear: -0.3 });
+    expect(p.verdict).toBe("behind");
+    expect(p.paceLands).toBe(5.95);
+    expect(p.bars[0]).toMatchObject({ value: "−0.30 a year", fraction: 0 });
+    expect(p.behindNote).toBe(`Your goal needs ${((9 - 5.95) / YEARS + 0.3).toFixed(2)} a year more than your pace.`);
+  });
+
+  it("three bars on one scale: You, Goal needs, Typical", () => {
+    const p = pace({ goalUtr: 9 });
+    expect(p.bars.map((b) => b.label)).toEqual(["You", "Goal needs", "Typical, at your rating today"]);
+    expect(Object.values(PACE_BAR_LABELS)).toEqual(p.bars.map((b) => b.label));
+    const [you, goal, typical] = p.bars;
+    expect(you.value).toBe("+0.90 a year");
+    expect(goal.perYear).toBeCloseTo((9 - 5.95) / YEARS, 10);
+    expect(goal.value).toBe("+1.87 a year");
+    // The largest fills the bar; the others are in proportion to it.
+    expect(goal.fraction).toBe(1);
+    expect(you.fraction).toBeCloseTo(0.9 / (goal.perYear as number), 10);
+    expect(typical.fraction).toBeCloseTo((typical.perYear as number) / (goal.perYear as number), 10);
+    for (const b of p.bars) {
+      expect(b.fraction).toBeGreaterThanOrEqual(0);
+      expect(b.fraction).toBeLessThanOrEqual(1);
+    }
+  });
+
+  it("the typical rate is the rule's rate at today's rating, labelled as today's; its landing is the Recruiting UTR", () => {
+    for (const [currentUtr, gender] of [[5.95, "male"], [8.2, "female"], [11.4, "male"]] as const) {
+      const p = pace({ currentUtr, gender, goalUtr: currentUtr + 1 });
+      const typical = p.bars[2];
+      expect(typical.label).toMatch(/today/);
+      expect(typical.perYear).toBe(projectionYearlyGain(currentUtr, gender));
+      const rule = projectUtr({ currentUtr, graduationYear: 2029, gender, today: TODAY, cap: 16 })!;
+      expect(p.landings[1]).toEqual({ label: "Typical pace lands at", value: rule.shown.toFixed(1) });
+      // Not the rate times the years left: the rule slows as the rating rises.
+      expect(p.barsNote).toMatch(/slows as a rating rises/);
+    }
+    expect(Object.values(PACE_LANDING_LABELS)).toEqual(["Your pace lands at", "Typical pace lands at"]);
+    // At the cap the rule adds nothing: a rate of zero, and today's own figure.
+    const top = pace({ currentUtr: 12, cap: 11, goalUtr: 13 });
+    expect(top.bars[2]).toMatchObject({ perYear: 0, value: "+0.00 a year", fraction: 0 });
+    expect(top.landings[1].value).toBe("12.00");
+  });
+
+  it("says when the landing is", () => {
+    expect(pace().landingsNote).toBe("On Aug 1, 2028, the summer before senior year.");
+  });
+
+  it("once the goal date has come there is no pace card", () => {
+    expect(planPace({ input: { ...BASE, today: new Date(2028, 7, 1) } }, THREE)).toBeNull();
+    expect(planPace({ input: { ...BASE, today: new Date(2029, 0, 1) } }, THREE)).toBeNull();
+  });
+
+  it("built from a player's real entries: three recent ratings and a year-old one", () => {
+    const entries = [{ recordedAt: "2025-12-14", utr: 4.95 }, ...THREE];
+    const m = buildPlanMomentum({ today: TODAY, goalDate: BASE.goalDate, currentUtr: 5.95, goalUtr: 7, gender: "male", cap: 16, entries });
+    expect(m.input.pacePerYear).toBeCloseTo(1, 5);
+    const p = planPace(m, entries)!;
+    expect(p.verdict).toBe("ahead");
+    expect(p.raise!.to).toBe(paceUtrAt(m.input, m.input.goalDate));
+    expect(m.status).toBe("on-goal-pace");
+  });
+});
+
+describe("raising the goal changes no fit label", () => {
+  // Clearly-fake teams around the player's rating.
+  const team = (slug: string, avg: number) => ({ slug, avgRosterUTR: avg, minCompetitiveUTR: avg - 1 });
+  const schools = [team("fake-a", 5.5), team("fake-b", 6.2), team("fake-c", 7.0), team("fake-d", 8.4), team("fake-e", 9.9)];
+  const subject = { currentUtr: 5.95, graduationYear: 2029, gender: "male" as const, cap: 16, now: TODAY };
+
+  it("the labels are the same with no goal, the old goal and the raised goal", () => {
+    const labels = (goalUtr: number | null) =>
+      buildFitReport({ ...subject, schools: schools as never, goalUtr })!.rows.map((r) => `${r.slug}:${r.band}:${r.todayBand}:${r.recruitingBand}`);
+    const none = labels(null);
+    expect(new Set(none.map((l) => l.split(":")[1])).size).toBeGreaterThan(1);
+    for (const goal of [7, 7.42, 9, 12]) expect(labels(goal)).toEqual(none);
+  });
+
+  it("the pace maths is outside the fit engine, and the fit engine never reads it", () => {
+    // Code only: the file's header comment names buildFitReport to say it
+    // is NOT used here.
+    const lib = readFileSync("lib/plan-momentum.ts", "utf8")
+      .replace(/\/\*[\s\S]*?\*\//g, "")
+      .replace(/^\s*\/\/.*$/gm, "");
+    expect(lib).not.toMatch(/classifySchoolFit|buildFitReport|fitBasis|teamFitNumber|school-fit/);
+    for (const f of ["lib/fit/bands.ts", "lib/fit/projection.ts", "lib/fit/goal.ts", "lib/fit/pace.ts", "lib/school-fit.ts", "lib/projection-rule.ts"]) {
+      expect(readFileSync(f, "utf8"), f).not.toMatch(/from ["'][^"']*plan-momentum["']/);
+    }
+  });
+});
+
+describe("the pace card, as built", () => {
+  const card = readFileSync("components/seeded/roadmap/momentum/pace-card.tsx", "utf8");
+  const layout = readFileSync("components/seeded/roadmap/seeded-roadmap-layout.tsx", "utf8");
+
+  it("is titled 'Are you moving fast enough?'", () => {
+    expect(PACE_CARD_TITLE).toBe("Are you moving fast enough?");
+    expect(card).toMatch(/\{PACE_CARD_TITLE\}/);
+  });
+
+  it("a parent reads the words and gets no button", () => {
+    expect(card).toMatch(/const offer = canEditGoal \? pace\.raise : null;/);
+    // Every button hangs off `offer`, never off pace.raise directly.
+    expect(card.match(/pace\.raise\b/g)).toHaveLength(1);
+    expect(layout).toMatch(/<PaceCard pace=\{pace\} canEditGoal=\{canEditGoal\} onRaise=\{planGoal\.setGoal\}/);
+    expect(layout).toMatch(/const canEditGoal = player\.role !== "parent";/);
+  });
+
+  it("the first button only opens the confirm step; the goal is saved on the second tap, through the one save path", () => {
+    expect(card).toMatch(/\{offer && !confirming && \(\s*<SeededButton type="button" variant="secondary" className="mt-4" onClick=\{openConfirm\}>/);
+    // openConfirm opens the step and saves nothing.
+    expect(card).toMatch(/const openConfirm = \(\) => \{\s*openedAt\.current = Date\.now\(\);\s*setConfirming\(true\);\s*\};/);
+    // A double tap on the first button cannot also press the second.
+    expect(card).toMatch(/if \(Date\.now\(\) - openedAt\.current < CONFIRM_GUARD_MS\) return;/);
+    // onRaise is called in exactly one place, with the offered number.
+    expect(card.match(/onRaise\(/g)).toHaveLength(1);
+    expect(card).toMatch(/await onRaise\(offer\.to\);/);
+    expect(card).toMatch(/\{offer && confirming && \(/);
+    expect(card.match(/onClick=\{\(\) => void raise\(\)\}/g)).toHaveLength(1);
+    // No effect, timer or mount hook saves anything.
+    expect(card).not.toMatch(/useEffect\([^)]*onRaise|setTimeout|setInterval/);
+    // A changed offer closes an open confirm step.
+    expect(card).toMatch(/useEffect\(\(\) => \{\s*setConfirming\(false\);\s*setError\(""\);\s*\}, \[offerTo\]\);/);
+  });
+
+  it("the note for a pace below the goal is amber, and the card works nothing out itself", () => {
+    expect(card).toMatch(/\{pace\.behindNote && \(\s*<p className="[^"]*--c-gold-tint-bg/);
+    expect(card).not.toMatch(/toFixed\(|formatPacePerYear|paceUtrAt|pacePerYear|goalUtr/);
+    expect(card).not.toMatch(/font-mono|text-xs\b|text-\[(?:\d|1[0-2])(?:\.\d+)?px\]|font-(thin|extralight|light)\b/);
+    expect(layout).toMatch(/planPace\(momentum, utrEntries\)/);
   });
 });

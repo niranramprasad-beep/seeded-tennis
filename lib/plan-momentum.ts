@@ -22,8 +22,8 @@
 //
 // Pure: `today` is an argument. lib/plan-momentum.test.ts pins it.
 
-import { playerPacePerYear, utrHistoryFromEntries } from "@/lib/fit";
-import { projectUtrToDate, yearsBetweenDates, type ProjectionGender } from "@/lib/projection-rule";
+import { formatPacePerYear, planGoalInputError, playerPacePerYear, utrHistoryFromEntries, LOGGED_PACE_MAX_MONTHS, LOGGED_PACE_MIN_MONTHS } from "@/lib/fit";
+import { projectionYearlyGain, projectUtrToDate, yearsBetweenDates, type ProjectionGender } from "@/lib/projection-rule";
 import { startOfLocalDay } from "@/lib/time";
 
 /** How a player is told how often the checkpoints come. */
@@ -513,6 +513,236 @@ export function planStops(m: Pick<PlanMomentum, "input" | "checkpoints" | "statu
     };
   });
   return [todayStop, ...rest];
+}
+
+/* ==========================================================================
+ * THE PACE CARD (Part 4): "Are you moving fast enough?" and the pace goal
+ * ========================================================================== */
+
+/** The card's heading. */
+export const PACE_CARD_TITLE = "Are you moving fast enough?";
+
+/** "Raise goal to X" is offered only with this many logged ratings... */
+export const RAISE_GOAL_MIN_RATINGS = 3;
+/** ...inside this many months. One or two ratings are not a pace to bet a
+ * goal on. */
+export const RAISE_GOAL_WINDOW_MONTHS = 6;
+
+/**
+ * How many ratings the player logged in the last 6 months, counted by day:
+ * three rows entered on one afternoon are one rating. Today counts; a rating
+ * dated after today does not.
+ */
+export function recentLoggedRatingCount(
+  entries: readonly { utr: number; recordedAt: string }[] | null | undefined,
+  today: Date
+): number {
+  if (!entries?.length) return 0;
+  const todayN = dayNumber(today);
+  const fromN = dayNumber(new Date(today.getFullYear(), today.getMonth() - RAISE_GOAL_WINDOW_MONTHS, today.getDate()));
+  const days = new Set<number>();
+  for (const e of entries) {
+    const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(e.recordedAt ?? "");
+    if (!m || !Number.isFinite(e.utr) || e.utr < 1 || e.utr > UTR_SCALE_MAX) continue;
+    const n = dayNumber(new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])));
+    if (n <= todayN && n >= fromN) days.add(n);
+  }
+  return days.size;
+}
+
+/**
+ * The player's pace against their goal:
+ *   no-goal  no Plan UTR saved
+ *   reached  today's rating is at or above the goal
+ *   no-pace  a goal, but no logged pace
+ *   ahead    the pace lands at least 0.01 above the goal
+ *   matches  it lands on the goal, as printed
+ *   behind   it lands below
+ */
+export type PaceVerdict = "no-goal" | "reached" | "no-pace" | "ahead" | "matches" | "behind";
+
+export interface PaceBar {
+  key: "you" | "goal" | "typical";
+  label: string;
+  /** UTR gained a year. Null where there is none to show. */
+  perYear: number | null;
+  /** As printed: "+0.33 a year", or words where there is no number. */
+  value: string;
+  /** The bar's length, 0 to 1, on the one scale the three bars share. */
+  fraction: number;
+}
+
+export interface RaiseGoalOffer {
+  /** The new Plan UTR, in hundredths: where the pace lands, never above the
+   * cap. Always above the saved goal. */
+  to: number;
+  /** "Raise goal to 9.47" */
+  label: string;
+  /** The one confirm step's question. */
+  confirm: string;
+  /** Said under the question. */
+  confirmNote: string;
+  /** The button that keeps the saved goal. */
+  keepLabel: string;
+}
+
+export interface PlanPace {
+  verdict: PaceVerdict;
+  /** One plain sentence. */
+  sentence: string;
+  /** The amber note when the pace lands below the goal: how much more a
+   * year the goal needs. Null otherwise. */
+  behindNote: string | null;
+  /** You, Goal needs, Typical: UTR gained a year, on one scale. */
+  bars: PaceBar[];
+  /** Said under the bars. */
+  barsNote: string;
+  /** Where the pace lands on the goal date, in hundredths. Null with no
+   * logged pace. Always worked out from the pace, never copied from the goal. */
+  paceLands: number | null;
+  /** The two numbers under the bars. */
+  landings: { label: string; value: string }[];
+  /** "On Aug 1, 2028, the summer before senior year." */
+  landingsNote: string;
+  /** The offer to raise the goal. Null when there is none to make. A parent
+   * is never shown its button (the component's `canEditGoal`). */
+  raise: RaiseGoalOffer | null;
+  /** Why an ahead player is not offered the button, or that the offer was
+   * capped. Null when there is nothing to add. */
+  raiseNote: string | null;
+}
+
+/** The fixed labels of the pace card. */
+export const PACE_BAR_LABELS = { you: "You", goal: "Goal needs", typical: "Typical, at your rating today" } as const;
+export const PACE_LANDING_LABELS = { pace: "Your pace lands at", typical: "Typical pace lands at" } as const;
+
+const cents = (v: number) => Math.round(v * 100);
+
+/**
+ * THE pace card (Niran, 2026-12-14). Where the player's logged pace lands on
+ * the goal date is always worked out (today's rating plus the pace for the
+ * time left) and shown as its own number: the old text said "keeping this
+ * pace hits" the goal's number, which was wrong whenever the two differed.
+ *
+ * The offer to raise the goal exists only when ALL of these hold:
+ *   - the pace lands at least 0.01 above the saved goal;
+ *   - the player logged at least 3 ratings in the last 6 months;
+ *   - the new goal, capped at `cap` (projectionCaps for the player's gender),
+ *     is still above the saved goal and is a goal the editor would accept.
+ * Nothing here ever suggests a LOWER goal, and nothing here is read by a fit
+ * label: raising the Plan UTR changes the goal line only.
+ *
+ * Null once the goal date has come.
+ */
+export function planPace(
+  m: Pick<PlanMomentum, "input">,
+  entries: readonly { utr: number; recordedAt: string }[] | null | undefined
+): PlanPace | null {
+  const { input } = m;
+  const years = yearsBetweenDates(input.today, input.goalDate);
+  if (calendarDaysBetween(input.today, input.goalDate) <= 0 || years <= 0) return null;
+
+  const current = input.currentUtr;
+  const goal = realGoal(input.goalUtr);
+  const pace = input.pacePerYear != null && Number.isFinite(input.pacePerYear) ? input.pacePerYear : null;
+  const lands = paceUtrAt(input, input.goalDate);
+  const typical = typicalUtrAt(input, input.goalDate);
+  const goalAhead = goal != null && cents(goal) > cents(current);
+  const needed = goalAhead ? ((goal as number) - current) / years : null;
+  // The rule's yearly gain at today's rating. It slows as the rating rises,
+  // so it is labelled as today's rate, and the landing below is the rule's
+  // own answer for the goal date, not this rate times the years left.
+  const typicalRate = typical.exact > current ? projectionYearlyGain(current, input.gender) : 0;
+
+  const verdict: PaceVerdict =
+    goal == null
+      ? "no-goal"
+      : !goalAhead
+        ? "reached"
+        : lands == null
+          ? "no-pace"
+          : cents(lands) - cents(goal) >= 1
+            ? "ahead"
+            : cents(lands) === cents(goal)
+              ? "matches"
+              : "behind";
+
+  const landsText = lands == null ? null : lands.toFixed(2);
+  const goalText = goal == null ? null : goal.toFixed(2);
+  const sentence =
+    verdict === "ahead"
+      ? `You are ahead. At your pace you finish at ${landsText}.`
+      : verdict === "matches"
+        ? `Your goal matches your pace. At your pace you finish at ${landsText}.`
+        : verdict === "behind"
+          ? `You are behind your goal. At your pace you finish at ${landsText}, not ${goalText}.`
+          : verdict === "no-pace"
+            ? `Your pace is not tracked yet. It needs a rating you logged ${LOGGED_PACE_MIN_MONTHS} to ${LOGGED_PACE_MAX_MONTHS} months ago.`
+            : verdict === "reached"
+              ? `You are already at your goal of ${goalText}. Set a higher one to see if your pace gets you there.`
+              : landsText != null
+                ? `At your pace you finish at ${landsText}. Set a goal to see if that is enough.`
+                : "Set a goal and log your UTR to see if you are moving fast enough.";
+
+  const behindNote =
+    verdict === "behind" && needed != null && pace != null
+      ? `Your goal needs ${formatPacePerYear(needed - pace, { signed: false })} more than your pace.`
+      : null;
+
+  // One scale for the three bars: the largest of the three rates.
+  const scale = Math.max(pace ?? 0, needed ?? 0, typicalRate, 0.01);
+  const fraction = (v: number | null) => (v == null ? 0 : Math.min(1, Math.max(0, v) / scale));
+  const bars: PaceBar[] = [
+    { key: "you", label: PACE_BAR_LABELS.you, perYear: pace, value: pace == null ? "Not tracked" : formatPacePerYear(pace), fraction: fraction(pace) },
+    {
+      key: "goal",
+      label: PACE_BAR_LABELS.goal,
+      perYear: needed,
+      value: needed != null ? formatPacePerYear(needed) : goal == null ? "No goal set" : "Goal reached",
+      fraction: fraction(needed),
+    },
+    { key: "typical", label: PACE_BAR_LABELS.typical, perYear: typicalRate, value: formatPacePerYear(typicalRate), fraction: fraction(typicalRate) },
+  ];
+
+  // The pace goal.
+  const recent = recentLoggedRatingCount(entries, input.today);
+  let raise: RaiseGoalOffer | null = null;
+  let raiseNote: string | null = null;
+  if (verdict === "ahead" && lands != null && goal != null) {
+    const capped = input.cap != null && Number.isFinite(input.cap) && lands > input.cap;
+    const to = hundredths(capped ? (input.cap as number) : lands);
+    const toText = to.toFixed(2);
+    if (cents(to) <= cents(goal)) {
+      raiseNote = `Your goal is already at ${goalText}, and goals from your pace stop at ${(input.cap as number).toFixed(2)}.`;
+    } else if (recent < RAISE_GOAL_MIN_RATINGS) {
+      raiseNote = `To raise your goal from your pace, log ${RAISE_GOAL_MIN_RATINGS} ratings in ${RAISE_GOAL_WINDOW_MONTHS} months. You have ${recent}.`;
+    } else if (planGoalInputError(to, current) == null) {
+      raise = {
+        to,
+        label: `Raise goal to ${toText}`,
+        confirm: `Raise your goal from ${goalText} to ${toText}?`,
+        confirmNote: "Your fit labels stay the same. They are judged on your Recruiting UTR, not on your goal.",
+        keepLabel: `Keep ${goalText}`,
+      };
+      if (capped) raiseNote = `Your pace lands at ${landsText}. Goals from your pace stop at ${toText}.`;
+    }
+  }
+
+  return {
+    verdict,
+    sentence,
+    behindNote,
+    bars,
+    barsNote: "UTR gained a year. The typical rate slows as a rating rises, so it is the rate at your rating today.",
+    paceLands: lands,
+    landings: [
+      { label: PACE_LANDING_LABELS.pace, value: landsText ?? "Not tracked" },
+      { label: PACE_LANDING_LABELS.typical, value: formatTypicalUtr(typical.shown, current) },
+    ],
+    landingsNote: `On ${formatCheckpointDate(input.goalDate)}, the summer before senior year.`,
+    raise,
+    raiseNote,
+  };
 }
 
 /* ==========================================================================

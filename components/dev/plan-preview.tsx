@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import type { Player, SchoolLite } from "@/lib/types";
 import { SeededRoadmapLayout } from "@/components/seeded/roadmap/seeded-roadmap-layout";
 
@@ -58,16 +59,19 @@ export function PlanPreview({
   const previewEntries = (entries ?? [])
     .map((e, i) => ({ id: `preview-${i}`, recordedAt: e.split(":")[0], utr: Number(e.split(":")[1]), note: "" }))
     .filter((e) => /^\d{4}-\d{2}-\d{2}$/.test(e.recordedAt) && Number.isFinite(e.utr));
+  // The preview keeps a "saved" goal in memory so Change goal, Raise goal and
+  // Save goal can be clicked through. Nothing is stored anywhere.
+  const [savedGoal, setSavedGoal] = useState<number | null>(goal === null ? null : (goal ?? 9.9));
   return (
     <SeededRoadmapLayout
       player={{ ...player, targetSchoolSlugs: targetSchools.map((s) => s.slug) }}
       targetSchools={targetSchools}
       pickerSchools={targetSchools}
       planGoal={{
-        goal: goal === null ? null : { value: goal ?? 9.9, estimate: null },
+        goal: savedGoal === null ? null : { value: savedGoal, estimate: null },
         loaded: true,
         estimate: null,
-        setGoal: async () => {},
+        setGoal: async (value) => setSavedGoal(value),
       }}
       now={now}
       previewEntries={previewEntries}
