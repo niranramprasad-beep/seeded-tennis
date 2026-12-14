@@ -14,6 +14,21 @@ Never edit or delete an older entry; correct it with a newer one.
 
 *(Entries after 2026-11-22 go here, newest first, above the snapshot.)*
 
+**2026-12-14 — UTR Power 6 lineup averages (claude/lineup-averages; data, no migration).**
+The catalog takes a second kind of sourced team number: UTR's Power 6 (the
+sum of a team's six highest UTRs) divided by six, read from three files the
+owner pulled on 2026-12-13. 1,357 teams have one (D1 536, D2 303, D3 518);
+143 rows were skipped (111 under 3.0, 31 blank, 1 test row). It is stored
+as a `team_ranges` row, `hand_curated` with a source that starts "UTR Power
+6" (`lib/catalog/power6.ts`); the 202 teams with a checked roster keep its
+floor, middle and top, and the 1,155 new teams are "number only": the
+Schools row says "Lineup avg 8.13", the page says "Roster coming soon", and
+nothing draws or prints a floor, a top or a band for them. Fit is judged on
+the lineup average through the same one rule. The Schools list draws 60
+rows at a time and a school page carries only its possible "Consider
+instead" teams (1.2 MB a page before). Staging loaded and checked
+2026-12-14; production follows the deploy (HANDOFF §J Step 37).
+
 **2026-12-14 — big screens and leftovers (claude/big-screens; no migration).**
 The page container is one variable: 1160px of text up to a 1535px window,
 1320px from 1536, 1480px from 1920 and 1680px from 2400, on every public

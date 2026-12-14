@@ -17,10 +17,10 @@ anything else if context is lost. Update after every part.
 |---|---|---|---|
 | A: roadmap follow-ups | #134 | merged 99696ad, deployed, live check passed | /methodology says "Needs a faster pace" |
 | B: home and Schools hand-off | #135 | merged a95abbe, deployed, live check passed | men 6.0/2029: "A 6.0 UTR is below the Division 1 teams we track."; women 4.0/2030: "A 4.0 UTR is in range at 1 college team."; analytics get path only (capture in ~/seeded-evidence/2026-12-13-three-prs/b/live/analytics-capture.txt) |
-| C: big screens and leftovers | (this PR) | in progress | founder photo: `public/founder.jpg` is missing, placeholder stays |
-| Part 0: pick up, clean up | | not started | |
-| Part 1: import finished schools | | not started | no "College Tennis UTR Database*.xlsx" in ~/Downloads at 2026-12-13 23:00 (older copies exist in ~/seeded-data); re-check before skipping |
-| Part 2: lineup averages | | not started | ~/Downloads/seeded-p6 has D1.tsv, D2.tsv, D3.tsv (+ *_clean.tsv) |
+| C: big screens and leftovers | #136 | merged ead3f53, deployed, live check passed | content 1160 / 1480 / 1680 px at 1440 / 1920 / 2560 (81% / 77% / 66%); body text 17.0 / 18.3 / 20.0 px; no sideways scroll at six widths; `public/founder.jpg` is missing, placeholder stays |
+| Part 0: pick up, clean up | | done | no open PRs; six merged remote branches deleted; `verify` green on ead3f53; production "before": 202 programs (D1 men 92, D1 women 110), 1,842 roster rows, 244 range rows |
+| Part 1: import finished schools | | **skipped** | no "College Tennis UTR Database*.xlsx" in ~/Downloads (re-checked 2026-12-14 00:20); nothing imported, nothing changed |
+| Part 2: lineup averages | (this PR) | code done, staging loaded and checked; production data goes in right after this PR's deploy (see "Part 2" below) | |
 | Part 3: one team number | | not started | |
 | Part 4: one fit method in plain words | | not started | |
 | Part 5: update last run's copy | | not started | the "are being added" line was never written (DECISIONS 2026-12-13) |
@@ -91,3 +91,92 @@ anything else if context is lost. Update after every part.
   `seeded-school-detail.tsx:319`, `lib/db/schools.ts:189-229`; `FitBadge
   estimated={!utrRange}` in six components. `teamFitNumber`
   (`lib/school-fit.ts:157`) decides estimate / average / middle.
+
+## Part 2: lineup averages (2026-12-14)
+
+**Inputs.** `~/Downloads/seeded-p6/D1.tsv` (543 rows), `D2.tsv` (326),
+`D3.tsv` (631). The .xlsx is missing, so D3 comes from `D3.tsv` (same pull,
+same columns). 98 rows had no conference and were shifted one column left;
+all were repaired. The pull scripts in that folder were NOT run (CLAUDE.md:
+never fetch UTR data); only the three files were read.
+
+**Result of the read: 1,500 rows, 1,357 loaded, 143 skipped.**
+- Loaded: D1 men 233, D1 women 303, D2 men 134, D2 women 169, D3 men 285,
+  D3 women 233.
+- Skipped, lineup average under 3.0: 111 (D3 women 91, D2 women 11, D3 men
+  8, D2 men 1).
+- Skipped, blank Power 6: 31 (D1 6, D2 11, D3 14).
+- Skipped, no gender: 1 (a UTR test row, "QA-Auto-FreeCollege").
+- Unmatched: none. All 202 teams already on the site matched (184 by exact
+  name, 18 teams of 10 schools through a written alias list, conferences
+  agree on every one). 1,155 teams are new.
+- Full lists: `~/seeded-data/power6-2026-12-13/skipped.txt`,
+  `resolved.json`, the parser `build.py` and the six text pieces that were
+  loaded (`A1`..`A5` new teams, `B1` the 202 existing).
+
+**How it is stored (no schema change).** A `team_ranges` row with
+`source_type = 'hand_curated'` and a `source` that starts "UTR Power 6"
+(the CHECK refuses a new source type and schema is off limits), `mean` = the
+lineup average, `source_url` = the UTR team page, `source_date` = 2026-12-13.
+An existing team's row copies its roster's floor, middle and top. A new team
+gets a `programs` row with no roster link and a row whose floor, middle and
+top are the lineup average itself; the app marks that team "number only"
+and never draws or prints them (`lib/catalog/power6.ts`).
+
+**Staging (gnlcpnsweqbtwpaqhqqg), done.** 1,357 programs now have a Power 6
+row as their latest (the six counts above, exactly); 202 of them keep a
+roster range; 0 lineup averages sit a whole number above the roster top or
+below the floor; `program_roster` is unchanged at 1,842. Programs 381 to
+1,528 (1,147 new; 8 names already existed there as old unrated rows).
+
+**Production (tfpjssmhiptbwigarxpx).** Backup first:
+`~/seeded-data/backups/prod-2026-12-14-before-power6/` (programs 202, public
+ranges 202, class counts 739, details 202, staff 506). Before: programs 202,
+`team_ranges` 244, roster 1,842, staff 506, last range row 2026-11-29
+02:04 UTC. **Order: the code first, then the data, then a rebuild.** The old
+code lists any imported program it does not know in a section at the foot of
+/schools, so the data must not arrive before this PR is live; and a new
+school only gets its page at the next build (`dynamicParams = false`).
+Rollback: `delete from team_ranges where source like 'UTR Power 6%' and
+created_at > '2026-12-14 05:57+00'`, then `delete from programs where
+roster_url is null and source_url like 'https://app.utrsports.net/colleges/%'
+and created_at > '2026-12-14 05:57+00'`.
+
+**Checked on staging in a browser.** Schools: 652 men's teams, every row
+"Lineup avg", no "est.", 60 rows drawn at a time. Home: men 6.0 / 2029 is in
+range at 169 teams, women 5.0 / 2029 at 300, men 10.0 / 2029 at 431. A team
+with only a number (Elmhurst men) shows "Lineup average 3.05 · Roster coming
+soon" and no band, zero or "undefined". Duke men keeps floor 12.xx, top
+14.xx and shows lineup average 13.34.
+
+**Low numbers that were loaded anyway** (the brief's only cut is 3.0; these
+look low for their division and are worth a human look): D1 men Tennessee
+State 3.86, Southern (Baton Rouge) 3.49, LSU New Orleans 5.72, Eastern
+Kentucky 7.01, Alabama A&M 7.48; D1 women LSU New Orleans 3.65, Mississippi
+Valley State 4.31, Tennessee State 4.91, North Carolina A&T 4.96, Long
+Island 5.22, Monmouth 5.45; D2 men Puerto Rico (Piedras) 3.32, Le
+Moyne-Owen 4.11, Shaw 5.76, Bluefield State 5.86.
+
+## Judgment calls, Parts 0 to 2
+
+- Part 1 skipped, as the brief says to when the file is missing.
+- D3 read from `D3.tsv` because the workbook with the "D3 P6" tab is missing.
+- "utr_power6" is stored as hand_curated + the "UTR Power 6" source text.
+- A blank conference is stored as "Not tracked" (the column cannot be empty)
+  and left off the screen. "MC" is stored as MAAC (all nine schools are MAAC
+  members); A-10, AAC, Ivy and WCC are stored under the names the site
+  already uses. Every other label is kept as UTR writes it.
+- Two schools are both "Anderson University" (D2 and D3): their slugs carry
+  the division.
+- The 68 hand-typed "estimate" teams all match a Power 6 row (62 by the old
+  rule, 6 by full name). West Florida follows UTR's listing (D1, ASUN).
+- A team with only a number does not move the projection caps (they read
+  checked roster tops only), so nobody's projected number changes tonight.
+- The range bar's scale now starts at 2 (was 6) so a 3.05 team fits on it.
+- Two schools that shorten to the same name keep their full names on lists.
+- The Schools list draws 60 rows at a time and school pages carry only the
+  teams a "Consider instead" suggestion can use: with 1,400 teams every
+  school page was 1.2 MB and the build 3.3 GB; now about 50 KB and 116 MB.
+- "Consider instead" breaks ties by the team nearest the player's level
+  (was the alphabet).
+- Production data waits for this PR's deploy, then one rebuild (above).

@@ -3573,6 +3573,59 @@ above that whole number; all 6 flips sit on a whole number or a window edge
 Rollback (pasteable): re-run the `create or replace function` in
 `057_program_roster_lowest_if_below.sql`, then its `revoke`/`grant` lines.
 
+### Step 37 — UTR Power 6 lineup averages (data only, no migration)
+
+What it adds: one `team_ranges` row per team with `source_type =
+'hand_curated'`, a `source` that starts "UTR Power 6", `mean` = Power 6 / 6,
+`source_url` = the team's UTR page, `source_date` = the day the files were
+read; and a `programs` row (no `roster_url`, `players_listed` 0) for every
+team not yet in the table. Nothing is updated or deleted. Inputs: the three
+tab-separated files the owner pulled (`D1.tsv`, `D2.tsv`, `D3.tsv`); never
+fetch them yourself.
+
+How it was loaded (2026-12-14): `~/seeded-data/power6-2026-12-13/build.py`
+parses the files, repairs rows shifted by a missing conference, skips a
+blank Power 6 and any average under 3.0, matches the teams already in
+`programs` (exact name, then a written alias list; an unmatched existing
+team stops the run) and writes six text pieces (`A1`..`A5` new teams, `B1`
+existing teams). Each piece goes through the Supabase MCP `execute_sql`
+inside one statement that parses it in SQL and is guarded by
+`where md5(t) = '<md5>'`, so a damaged piece inserts nothing. New teams:
+`insert into programs ... on conflict (slug) do nothing`, then the range for
+the rows just inserted. Existing teams: a new range row that copies the
+latest row's `low`, `middle` and `high`, only where that latest row is a
+sheet row (so a second run adds nothing).
+
+**Order on production: this code live first, then the data, then a
+rebuild.** The code before it lists unknown imported programs at the foot
+of /schools; a new program's page exists only after a build.
+
+Verify (expect, for the 2026-12-13 files: 1,357 / 202 / 0 / 0 / roster
+unchanged):
+
+```sql
+with latest as (select distinct on (program_id) program_id, low, high, mean, source
+                from team_ranges order by program_id, created_at desc, source_date desc)
+select (select count(*) from latest where source like 'UTR Power 6%'),
+       (select count(*) from latest where source like 'UTR Power 6%Floor, middle and top%'),
+       (select count(*) from latest where source like 'UTR Power 6%Floor, middle and top%' and mean >= floor(high) + 1),
+       (select count(*) from latest where source like 'UTR Power 6%Floor, middle and top%' and mean < floor(low)),
+       (select count(*) from program_roster);
+```
+
+**Staging: loaded 2026-12-14** (1,357 / 202 / 0 / 0 / 1,842).
+**Production:** backup in `~/seeded-data/backups/prod-2026-12-14-before-power6/`;
+before: 202 programs, 244 range rows, 1,842 roster rows. The result is
+written in `docs/overnight-progress.md` once applied.
+
+Rollback (pasteable; use the time the load began):
+
+```sql
+delete from team_ranges where source like 'UTR Power 6%' and created_at > '2026-12-14 05:57+00';
+delete from programs where roster_url is null
+  and source_url like 'https://app.utrsports.net/colleges/%' and created_at > '2026-12-14 05:57+00';
+```
+
 ### Step 4b — the family-linking code (RESOLVED 2026-11-14)
 
 The blocker recorded here on 2026-11-14 ("`lib/auth.ts` is incompatible with

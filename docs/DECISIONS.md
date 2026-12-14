@@ -7,6 +7,36 @@ Newest first.
 
 ---
 
+## 2026-12-14 — Lineup averages: calls made on the way (Niran's brief, away)
+
+- **"utr_power6" is a source text, not a source type.** `team_ranges.source_type`
+  allows three values and the brief puts schema off limits, so a Power 6 row
+  is `hand_curated` with a `source` that starts "UTR Power 6". Undo: add the
+  type in a migration and change `isPower6Range` (`lib/catalog/power6.ts`).
+- **A number-only team stores its lineup average as floor, middle and top**
+  (the columns cannot be empty) and the app never shows them: the catalog
+  marks the team `numberOnly`, the bar draws a tick with no band, and the
+  projection caps skip it. Why: inventing a floor would be made-up data.
+- **Existing teams keep their roster's floor, middle and top**; only the
+  number fit is judged on changes, from the roster's mean to the lineup
+  average. The roster mean is still in the older row.
+- **Names.** Ten schools are spelled differently by UTR and matched through
+  a written alias list, never by guess. Conference labels A-10, AAC, Ivy,
+  WCC and MC are stored as Atlantic 10, American, Ivy League, West Coast and
+  MAAC; a blank one as "Not tracked", which the screen leaves out.
+- **Rows at or above 3.0 are loaded even when they look wrong** (Tennessee
+  State men 3.86 in Division 1). The brief's cut is 3.0; the list is in
+  `docs/overnight-progress.md` for a human look.
+- **D3 comes from `D3.tsv`**, because the workbook with the "D3 P6" tab is
+  not in ~/Downloads. Part 1 (the roster import) is skipped for the same
+  reason.
+- **Pages had to get lighter in the same PR.** With 1,400 teams each school
+  page carried the whole catalog (1.2 MB) and the list drew 652 rows. Now a
+  school page carries its "Consider instead" candidates only and the list
+  draws 60 rows at a time. Undo: `SCHOOLS_ROWS_PER_PAGE`, `alternativeCandidates`.
+- **The data reaches production after the code**, then one rebuild: the old
+  code would have listed 1,155 unknown programs at the foot of /schools.
+
 ## 2026-12-14 — Big screens and leftovers: calls made on the way (Niran's brief, away)
 
 - **Type scaling is one build step, not new classes.** Every plain
