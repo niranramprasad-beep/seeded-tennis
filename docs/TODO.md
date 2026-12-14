@@ -811,10 +811,12 @@ plain sentence added to /privacy by the adult who reviews it.
 
 ### After the lineup averages (2026-12-14)
 
-- **"Fit (best first)" with 1,350 teams (Niran's call).** It sorts by the
-  smallest gap first (2026-11-30). A strong player's first rows are now the
-  weakest teams in the country, all Strong fits. Options: default to "closest
-  to my level", or sort Strong fits by nearest average first.
+- **The Schools list now opens "Gap (closest first)" (2026-12-14, Niran to
+  confirm).** It opened "Fit (best first)" (his call, 2026-11-28), which
+  with 1,350 teams put the weakest teams in the country at the top for
+  every decent junior. "Fit (best first)" is unchanged and one tap away; a
+  saved sort still wins. To put it back: `useState<SeededSchoolSort>("gap")`
+  → `"fit"` in `seeded-schools-browser.tsx` (DECISIONS 2026-12-14).
 - **Today, Plan and Family carry the whole catalog** (about 1.1 MB of page
   each). The home page was slimmed (`heroTeams`); these three need the same
   cut to the fields their fit report reads.

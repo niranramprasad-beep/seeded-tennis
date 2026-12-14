@@ -62,6 +62,22 @@ describe("the top label is 'Strong fit'", () => {
   });
 });
 
+describe("copy written for a site with almost no Division 2 or 3 teams is gone", () => {
+  it("no screen says those teams are still to come", () => {
+    const promise = /Division 2 and 3 teams[^.]*(are being added|are coming)|where most juniors play/i;
+    const hits = ["app", "components", "lib"]
+      .flatMap((d) => sourceFiles(d))
+      .filter((f) => !/\.test\.tsx?$/.test(f) && promise.test(read(f).replace(/\/\/.*$/gm, "")));
+    expect(hits).toEqual([]);
+  });
+
+  it("the Schools list opens on the teams nearest the player, not the weakest team in the country", () => {
+    const schools = read("components/seeded/schools/seeded-schools-browser.tsx");
+    expect(schools).toMatch(/useState<SeededSchoolSort>\("gap"\)/);
+    expect(schools).not.toMatch(/setSort\(linked\.band \? "fit" : "gap"\)/);
+  });
+});
+
 describe("each label says what it means", () => {
   it("the four meanings, word for word", () => {
     expect(SCHOOL_FIT_BAND_MEANING).toEqual({

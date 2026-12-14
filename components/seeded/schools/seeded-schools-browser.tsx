@@ -182,9 +182,15 @@ export function SeededSchoolsBrowser({
   const { player, hydrated: sessionChecked, isAuthed } = usePlayer();
   const [region, setRegion] = useState<"all" | SchoolRegion>("all");
   const [chip, setChip] = useState<ChipFilter>("all");
-  // Fit first by default (Niran, 2026-11-28). Without a fit, safeSort below
-  // falls back to "default".
-  const [sort, setSort] = useState<SeededSchoolSort>("fit");
+  // Closest first by default (2026-12-14): the teams nearest the player's
+  // level, on either side. It was "Fit (best first)" (Niran, 2026-11-28),
+  // which with 200 Division 1 teams opened on strong teams the player
+  // cleared; with 1,350 teams in three divisions it opened on the weakest
+  // teams in the country for every decent junior. That sort is still one
+  // tap away and still means what it meant, and a visitor's saved choice
+  // (stored.sortOrder) still wins. Without a fit, safeSort below falls back
+  // to "default".
+  const [sort, setSort] = useState<SeededSchoolSort>("gap");
   const [compareSlugs, setCompareSlugs] = useState<string[]>([]);
   // The compare checkboxes show only in Compare mode (Niran, 2026-12-06):
   // a column of empty boxes on every row read as a form to fill in.
@@ -497,8 +503,11 @@ export function SeededSchoolsBrowser({
       reset();
       setRegion("all");
       setChip(linked.band ?? "all");
-      // "See the closest teams": every team, the smallest gap first.
-      setSort(linked.band ? "fit" : "gap");
+      // From the home page the list opens on the teams nearest the
+      // visitor's level, inside the group they tapped or across every team
+      // ("See the closest teams"). It used to open a group in "Fit (best
+      // first)" order, which now starts at the weakest team in the country.
+      setSort("gap");
     }
     // The link has done its work: a reload keeps whatever the visitor
     // changes next, not the link's filter. An old link's UTR leaves the

@@ -190,7 +190,8 @@ describe("the hero's buttons open the right list, and the inputs travel in the v
     expect(schools).toMatch(/if \(arrivedWith\.current === undefined\) arrivedWith\.current = parseSchoolsFitQuery\(window\.location\.search, years\);\s*const linked = arrivedWith\.current;\s*const kept = arrivalFitInputs\(linked, readFitInputs\(\)\);/);
     expect(schools).toMatch(/setChip\(linked\.band \?\? "all"\);/);
     // "See the closest teams": every team, the smallest gap first.
-    expect(schools).toMatch(/setSort\(linked\.band \? "fit" : "gap"\);/);
+    // Closest first, inside a group or across every team (2026-12-14).
+    expect(schools).toMatch(/setSort\("gap"\);/);
     // "in-range" shows both groups, and both of their chips read as on.
     expect(schools).toMatch(/const IN_RANGE_BANDS: readonly FitBand\[\] = \["likely", "target"\];/);
     expect(schools).toMatch(/!chipHolds\(chip, bandFor\(s\)\)\) return false;/);
@@ -263,7 +264,7 @@ describe("the scale section: one bar, one marker, one row of counts", () => {
   });
 
   it("the Division 1 line shows only while most of the chosen teams are Division 1", () => {
-    const LINE = "Most of the teams we track so far are Division 1. More Division 2 and 3 teams are coming.";
+    const LINE = "Most of the teams we track are Division 1.";
     // Every women's team above is Division 1.
     expect(text).toContain(LINE);
     const mixed = renderToStaticMarkup(

@@ -421,7 +421,10 @@ export function divisionMix(schools: readonly Pick<SchoolLite, "division">[]): D
 /** Said under the scale only while it is true: more than this share of the
  *  chosen team type's teams are Division 1. */
 export const DIVISION_ONE_MOSTLY = 0.6;
-export const HERO_DIVISION_LINE = "Most of the teams we track so far are Division 1. More Division 2 and 3 teams are coming.";
+// Until 2026-12-14 this went on to say more Division 2 and 3 teams were
+// coming. They are here now (UTR's lineup averages for all three
+// divisions), so the line only states the mix, and only while it is true.
+export const HERO_DIVISION_LINE = "Most of the teams we track are Division 1.";
 
 /** The scale's one caption, or null when the teams are not mostly Division 1. */
 export function heroDivisionLine(schools: readonly Pick<SchoolLite, "division">[]): string | null {
