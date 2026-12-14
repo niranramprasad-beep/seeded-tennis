@@ -212,15 +212,24 @@ export interface HeroSentence {
   tail: string;
 }
 
-/** The headline, in the parts the hero draws around its input. */
-export function heroSentence(answer: HeroAnswer | null, typedText = ""): HeroSentence {
+/** The headline when every team is a Long shot: the rating is below every
+ *  team's number, said plainly. "Division 1" only while it is true of this
+ *  team type's list (more than DIVISION_ONE_MOSTLY of it). */
+export function heroBelowLine(mostlyDivisionOne: boolean): string {
+  return mostlyDivisionOne ? "UTR is below the Division 1 teams we track." : "UTR is below the teams we track.";
+}
+
+/** The headline, in the parts the hero draws around its input.
+ *  `mostlyDivisionOne` is divisionMix's call on this team type's list. */
+export function heroSentence(answer: HeroAnswer | null, typedText = "", mostlyDivisionOne = false): HeroSentence {
   if (!answer || !answer.group) {
     return { article: "A", middle: "UTR is in range at ... college teams.", count: null, tail: "" };
   }
   const article = utrArticle(typedText || answer.utrText);
-  // Only Long shots: no count, and no promise about later either.
+  // Only Long shots: no count, no label thrown at every team, and no
+  // promise about later. The button under it opens the closest teams.
   if (answer.group === "out-of-range") {
-    return { article, middle: `UTR is a ${SCHOOL_FIT_BAND_LABEL["out-of-range"]} at every team we track, for now.`, count: null, tail: "" };
+    return { article, middle: heroBelowLine(mostlyDivisionOne), count: null, tail: "" };
   }
   return {
     article,
@@ -254,9 +263,11 @@ export function heroBasisLine(answer: HeroAnswer): string {
   return `Projected ${answer.projectedText} by the summer before senior year. An estimate, not a promise.`;
 }
 
-/** The marker's words on the scale: "You 9.7", the rating fit is judged on. */
-export function heroMarkerLabel(answer: HeroAnswer): string {
-  return `You ${answer.projection.targetPassed ? answer.utrText : answer.projectedText}`;
+/** The marker's words on the scale: "You 9.7", the rating fit is judged
+ *  on. Off the line it says which side: "You 7.9, below this range". */
+export function heroMarkerLabel(answer: HeroAnswer, off: "below" | "above" | null = null): string {
+  const you = `You ${answer.projection.targetPassed ? answer.utrText : answer.projectedText}`;
+  return off ? `${you}, ${off} this range` : you;
 }
 
 /** The marker, said in full for a screen reader. */
@@ -340,13 +351,30 @@ export function heroScale(schools: readonly SchoolLite[], answer: HeroAnswer | n
   // judged on (the projection as printed).
   const you = answer.projection.shown;
   const at = (utr: number) => (Math.min(max, Math.max(min, utr)) - min) / span;
-  const edges = [at(min), at(you), at(you + GOOD_MATCH_GAP_UTR), at(you + STRETCH_GAP_UTR), at(max)];
-  const bands = HERO_SCALE_ORDER.map((band, i) => ({
+  const raw = [min, you, you + GOOD_MATCH_GAP_UTR, you + STRETCH_GAP_UTR, max];
+  const edges = raw.map(at);
+  const bands: HeroScaleBand[] = HERO_SCALE_ORDER.map((band, i) => ({
     band,
     start: edges[i],
     width: Math.max(0, edges[i + 1] - edges[i]),
     count: bandCount(answer.counts, band),
   }));
+  // A Good match or Stretch band with no team in it that runs off an end
+  // of the line is not drawn: a sliver of colour at the edge would say
+  // "some teams are a Stretch" when none is. Its visible part goes to the
+  // band beside it, toward the middle of the line (Niran, 2026-12-13).
+  for (const i of [1, 2]) {
+    if (bands[i].count === 0 && bands[i].width > 0 && raw[i] < min) {
+      bands[i + 1] = { ...bands[i + 1], start: bands[i].start, width: bands[i + 1].width + bands[i].width };
+      bands[i] = { ...bands[i], width: 0 };
+    }
+  }
+  for (const i of [2, 1]) {
+    if (bands[i].count === 0 && bands[i].width > 0 && raw[i + 1] > max) {
+      bands[i - 1] = { ...bands[i - 1], width: bands[i - 1].width + bands[i].width };
+      bands[i] = { ...bands[i], start: bands[i].start + bands[i].width, width: 0 };
+    }
+  }
   return { min, max, ticks, bands, marker: at(you), markerOff: you < min ? "below" : you > max ? "above" : null };
 }
 
