@@ -7,6 +7,60 @@ Newest first.
 
 ---
 
+## 2026-12-14 — Premium polish: calls made on the way (Niran's brief, away)
+
+Part 6 of the brief: the same Seeded, clearly more expensive-looking, no
+redesign. Rules: `docs/LAYOUT_RULES.md` §10. Before and after:
+`docs/overnight-design/`. Calls made without him:
+
+- **The ball on the home page's net keeps bouncing.** It is the one
+  animation nobody asked the page for, and the brief bans those. Niran
+  asked for it on 2026-12-06 and a test holds it, so it stays, and it is
+  counted in the score (+5).
+- **The browser frame around the Today preview stays** (his 2026-12-06
+  request). It is a frame around a real screen, not a drawing in place of a
+  photo.
+- **The founder placeholder is gone.** The 2026-12-13 brief said to leave
+  the placeholder when `public/founder.jpg` is missing; this brief bans a
+  drawing standing in for a missing photo. The newer rule wins: with no
+  file the card is its words alone. Add the file and the photo shows.
+- **Three tinted feature cards became one surface** split by hairlines
+  (home), and the parents page's four icon cards the same. Undo: restore
+  the two blocks from `git show 20d7062`.
+- **The scroll progress bar and the fade-in of each home section are
+  removed.** Neither answered anything the visitor did.
+- **Corners and shadows.** Twelve corner sizes became five (4, 6, 8, 14,
+  pill); cards that were 12, 16, 18 or 20px are 14px. Eight shadow styles
+  became two (`rest`, `raise`). The green glow under the recommended plan
+  is gone.
+- **One "you".** The lime ball with a dark ring is the same on the home
+  scale, every Schools row and the school page. The home scale kept its
+  thin dark line and gained the ball on it; its ends are now rounded like
+  the row bars.
+- **The roadmap's status lost its box** unless it is "On pace". A white box
+  inside the white card said nothing.
+- **Contrast is measured in a browser**, on the real pages, not on token
+  pairs: `scripts/contrast-audit.mjs` checked 6,240 pieces of text across
+  11 public and 6 signed-in pages, light and dark, phone and desktop. All
+  passed AA, so no colour changed.
+- **The score uses the brief's list.** The skill's own list adds 20 points
+  for Inter as the main typeface; the brief says keep the fonts and leaves
+  that line out, so it is not counted. It is said here so the number is not
+  mistaken for the skill's.
+- **No gallery research.** The inspiration-research skill wants 30 searches
+  and 40 logged sites before any write-up. That is a run of its own; the
+  brief's own rules were used instead.
+- **`/design-preview` is a separate page with its own styles.** It is
+  called "Baseline": scoreboard lettering (Big Shoulders) over a Clarendon
+  slab (Besley), with the fit scale drawn as a court. It shows the home
+  hero and Arizona State men's page for one example (men, 6.0, class of
+  2029), every number worked out by the live pages' own code. Nothing links
+  to it, it is `noindex`, and it is deliberately not in robots.txt (that
+  file is public and would advertise the address). Its two fonts load only
+  on that page. To remove it: delete `app/design-preview/`.
+- **Old gradient, glass and glow tokens are still defined** in the CSS for
+  the legacy palettes. Nothing uses them; tests stop anyone starting.
+
 ## 2026-12-14 — After Division 2 and 3: calls made on the way (Niran's brief, away)
 
 Part 5 of the brief: update what the last run assumed about a site with

@@ -22,9 +22,9 @@ anything else if context is lost. Update after every part.
 | Part 1: import finished schools | | **skipped** | no "College Tennis UTR Database*.xlsx" in ~/Downloads (re-checked 2026-12-14 00:20); nothing imported, nothing changed |
 | Part 2: lineup averages | #137 | merged 0dff378, deployed; production data loaded 2026-12-14 06:07 to 06:11 UTC; one rebuild; live check passed | production now 1,357 teams (D1 536, D2 303, D3 518); roster rows unchanged at 1,842; home: men 6.0/2029 in range at 169 teams, women 5.0/2029 at 300, men 10.0/2029 at 431 |
 | Part 3: one team number | #138 | merged e031e18, deployed, live check passed | Schools header "YOU VS LINEUP AVERAGE", All · D1 · D2 · D3 switch, no "est."; Elmhurst men (D3, number only) and Arizona State men (D1, roster) pages 200; home counts unchanged (men 6.0: 169 in range; women 5.0: 300); no sideways scroll |
-| Part 4: one fit method in plain words | (this PR) | code done, checks green locally | "Strong fit", label meanings, "Recruiting UTR 7.9 (5.95 today)", "If you reach 9.0: 65 more teams in range." |
-| Part 5: update last run's copy | | not started | the "are being added" line was never written (DECISIONS 2026-12-13) |
-| Part 6: premium polish, /design-preview | | not started | |
+| Part 4: one fit method in plain words | #139 | merged 4a7e194, deployed, live check passed | "Strong fit", label meanings, "Recruiting UTR 7.9 (5.95 today)", "If you reach 9.0: 65 more teams in range." |
+| Part 5: update last run's copy | #140 | merged 20d7062, deployed, live check passed | no "more teams are coming"; Schools opens closest first; home re-tested for 4, 6, 8, 10, 12 men and women: none says "below the teams we track"; analytics: 0 requests carry the rating |
+| Part 6: premium polish, /design-preview | (this PR) | code done | tokens in LAYOUT_RULES §10; contrast 0 failures in 6,240 texts; score 15 |
 | Part 7: prove it live | | not started | |
 
 ## What each of the first brief's PRs changed
@@ -240,6 +240,114 @@ Then one production rebuild of the same commit (Vercel redeploy,
   The two personas' passwords were scrambled again afterwards and the
   goal put back to none (checked with a query).
 - Screenshots: `~/seeded-evidence/2026-12-14-overnight/part4/`.
+
+## Part 4, after the merge
+
+PR #139 merged as `4a7e194`; production deploy READY. Live at 390 and 1440:
+the home line "Recruiting UTR 7.9 (6.00 today)", the label meanings, the
+rating-only line, "What the labels mean" on Schools, Emory men's sentence
+"…3.94 below the lineup average of 11.84. Long shot." No "Safe bet", no
+"est.", no sideways scroll. Evidence: `~/seeded-evidence/2026-12-14-overnight/part4-live/`.
+
+## Part 5: update what the last run assumed (2026-12-14)
+
+- **The named line** ("Division 2 and 3 teams, where most juniors play, are
+  being added.") never shipped. The caption that did promise more teams now
+  only states the mix, behind the 60% rule.
+- **Home re-test on production, class of 2029** (in range of total; Strong
+  fit · Good match · Stretch · Long shot):
+
+  | UTR | Men (652) | Women (705) |
+  |---|---|---|
+  | 4.0 | 99 (81 · 18 · 48 · 505) | 252 (210 · 42 · 69 · 384) |
+  | 6.0 | 169 (150 · 19 · 62 · 421) | 411 (342 · 69 · 143 · 151) |
+  | 8.0 | 266 (231 · 35 · 90 · 296) | 619 (565 · 54 · 68 · 18) |
+  | 10.0 | 431 (356 · 75 · 130 · 91) | 704 (691 · 13 · 1 · 0) |
+  | 12.0 | 622 (592 · 30 · 30 · 0) | 705 (705 · 0 · 0 · 0) |
+
+  None shows "below the teams we track". It still shows for a rating more
+  than 1.5 under the lowest team (a 1.0 senior): true, and "See the closest
+  teams" opens Schools on the 60 nearest.
+- **The 60% rule on the new mix.** Men 233 of 652 Division 1 (36%), women
+  303 of 705 (43%): neither is "mostly Division 1", so the words "Division
+  1" no longer appear in the sentence or under the scale. Pinned in
+  `lib/landing-fit.test.ts`.
+- **Schools opens closest first** (was best first), on a first visit and
+  from the home page. Niran to confirm (TODO).
+- **Analytics, again.** On production after the merge: 23 requests recorded
+  across home, typing a rating, the hand-off to Schools, the quiz, a school
+  page and an old `?utr=` link. Page views carry the path only (`/`,
+  `/schools`, `/onboarding`, `/schools/[slug]`). Requests carrying the
+  rating, the grad year or the old query string: 0.
+  `~/seeded-evidence/2026-12-14-overnight/part5-live/analytics.txt`.
+- PR #140 merged as `20d7062`; production READY; live check passed
+  (`part5-live/`).
+
+## Part 6: premium polish (2026-12-14)
+
+**Looked first.** 42 screenshots (14 pages at 390, 1440 and 2560) before
+any change. The ten things that most made it look cheap:
+
+| # | What | Done |
+|---|---|---|
+| 1 | Home: three pastel feature cards with icon tiles | Fixed: one surface, hairlines |
+| 2 | Parents: a 2×2 grid of identical icon-tile cards | Fixed: one surface, hairlines |
+| 3 | A scroll progress bar on every page | Removed |
+| 4 | Every home section fades up on scroll; the ball bounces forever | Fade removed; the ball stays (Niran, 2026-12-06) |
+| 5 | Founder card: a dashed box with a drawn person in place of a photo | Removed |
+| 6 | Eight shadow styles, one a green glow | Two: rest, raise |
+| 7 | Twelve corner sizes; cards at 12, 14, 16 and 20 side by side | Five: 4, 6, 8, 14, pill |
+| 8 | The fit scale in three forms with three different "you" markers | One ball on all of them; one track shape |
+| 9 | Boxes inside boxes (Plan status in a box in a card, a dashed box round the Schools form) | Those two flattened; others remain on Today and the school page |
+| 10 | A fake browser frame round the Today preview | Left (Niran, 2026-12-06) |
+
+**Tokens.** `docs/LAYOUT_RULES.md` §10: type scale, spacing, corners,
+borders, shadows, motion, states, the "never" list. Guard:
+`lib/design-tokens.test.ts`.
+
+**States.** Tabbed through 12 pages (home, Schools, a school page,
+pricing, parents, fit report, login, methodology, Today, Plan, Outreach,
+Events): every keyboard stop shows the focus ring. Hover, pressed,
+disabled and loading already lived in `SeededButton`; the table of states
+is now in §10.
+
+**Contrast.** `node scripts/contrast-audit.mjs` with a signed-in fake
+persona: 68 page loads (11 public and 6 signed-in pages, light and dark,
+390 and 1440), 6,240 pieces of text, 0 below WCAG AA. With the bar raised
+to 5:1 the script reports one pair (4.65:1), which shows it can fail.
+
+**Score (the brief's list; must be under 25): 15.**
+
+| Item | Points |
+|---|---|
+| Purple or blue gradient | 0 (none drawn; a code scan finds only unused legacy tokens) |
+| Centered hero over three cards | 0 |
+| Same card everywhere | 10 (the signed-in pages still put most things in one bordered card, without a shadow) |
+| Glass effects | 0 |
+| Emoji icons | 0 |
+| Left-border cards | 0 |
+| Untouched default grays | 0 (no `gray-`/`slate-`/`zinc-` class anywhere) |
+| Fake social proof | 0 |
+| No signature element | 0 (the fit scale and its ball) |
+| Pills everywhere | 0 (buttons are 8px; pills are labels and choices) |
+| Pointless animation | 5 (the ball on the net) |
+
+**Screenshots.** `docs/overnight-design/`: each page at three widths,
+before on the left and after on the right.
+
+**`/design-preview`.** A hidden page for Niran to judge: the "Baseline"
+direction. Big Shoulders (scoreboard lettering) with Besley (a Clarendon
+slab), the fit scale drawn as a court with the player as the lime centre
+mark. Two screens, one example (men, 6.0, class of 2029): the home hero
+and Arizona State men's page, computed by the live pages' own functions.
+`noindex`, linked from nowhere, not in the sitemap or robots.txt, its own
+CSS module and fonts, nothing shared back into the site.
+Its two fonts are self-hosted files in `app/design-preview/fonts/` (the
+site's rule: no build may fetch from Google). Left off the page:
+acceptance rate (a guard test allows that field only on the real school
+page). Known weak spot: on the court the Good match and Long shot zones
+are close to the green around them (1.7:1 and 2.2:1 as shapes; the white
+lines and the named key carry the meaning).
 
 ## Judgment calls, Part 4
 

@@ -28,6 +28,19 @@ Status lines are claims about live systems. Re-check the source each one names.
   programs, 1,601 range rows, roster unchanged at 1,842; progress and
   counts: `docs/overnight-progress.md`). The roster import from the workbook
   (Part 1) did not run: the .xlsx was not in ~/Downloads.
+- **Premium polish (2026-12-14, Part 6):** the system is written down in
+  one place, `docs/LAYOUT_RULES.md` §10: one type scale, a 4px spacing
+  unit, five corner sizes, one border weight, two shadows (`shadow-rest`,
+  `shadow-raise`), two timings (150ms, 300ms), every control's states and
+  a "never" list. The pages follow it: the scroll bar and the fade-in of
+  each home section are gone, the home page's three tinted cards and the
+  parents page's four icon cards are one surface each, the founder card no
+  longer draws a person where a photo is missing, and "you" is one lime
+  ball on every scale. Contrast is checked by `scripts/contrast-audit.mjs`
+  (AA on every page, light and dark). Guard: `lib/design-tokens.test.ts`.
+  Before and after: `docs/overnight-design/`. A hidden, unlinked, noindex
+  page at `/design-preview` shows a bolder direction for Niran to judge.
+  Calls: DECISIONS 2026-12-14.
 - **After Division 2 and 3 (2026-12-14, Part 5):** the home scale's caption
   no longer says more Division 2 and 3 teams are coming (it states the mix
   only, behind the same 60% rule, and does not show on tonight's mix). The

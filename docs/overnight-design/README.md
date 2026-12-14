@@ -206,3 +206,15 @@ Most signed-in pages change only in their corners and shadows. The big differenc
 **Big screen, 2560px**
 
 ![Events, 2560px wide: before and after](events-2560.jpg)
+
+## The hidden preview page, `/design-preview` ("Baseline")
+
+Not a before and after: a bolder direction to judge, which changes nothing on the real site. Scoreboard lettering (Big Shoulders) over a Clarendon slab (Besley), with the fit scale drawn as a court.
+
+**Laptop, 1440px (whole page)**
+
+![The design preview page at 1440px](design-preview-1440.jpg)
+
+**Phone, 390px (whole page)**
+
+![The design preview page at 390px](design-preview-390.jpg)
