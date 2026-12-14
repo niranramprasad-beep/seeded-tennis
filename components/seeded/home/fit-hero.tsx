@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { AlertCircle, ChevronDown } from "lucide-react";
-import type { Gender, SchoolLite } from "@/lib/types";
+import type { Gender } from "@/lib/types";
 import type { SchoolFitBand } from "@/lib/school-fit";
 import {
   DIVISION_ONE_MOSTLY,
@@ -25,6 +25,7 @@ import {
   type HeroAnswer,
   type HeroScale,
   type LandingGender,
+  type HeroTeam,
 } from "@/lib/landing-fit";
 import { fitGradYears, type FitFilter, type FitInputs, readFitInputs, SCHOOLS_CLOSEST, schoolsFitHref, writeFitInputs } from "@/lib/fit-inputs";
 import { FIT_BAND_LABEL, FIT_BAND_SOLID } from "@/components/seeded/ui/fit-badge";
@@ -73,7 +74,7 @@ export function HomeFitTop({
   renderedAt,
   projectionCaps,
 }: {
-  schools: SchoolLite[];
+  schools: HeroTeam[];
   renderedAt: string;
   projectionCaps: LandingCaps;
 }) {

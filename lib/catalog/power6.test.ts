@@ -24,6 +24,7 @@ import {
 } from "./power6";
 import { alternativeCandidates, classifySchoolFit, findAlternativeSchools, fitBasis, schoolRangeBar, teamFitNumber, teamGapPhrase } from "@/lib/school-fit";
 import { fitComparisonSentence, rangeCaption, schoolsListTeamLine, teamRangeCaption } from "@/lib/fit-copy";
+import { heroTeams } from "@/lib/landing-fit";
 import { projectionCaps } from "@/lib/projection-rule";
 import { schoolRangeNote, teamRangeNote } from "@/lib/db/schools";
 
@@ -325,5 +326,19 @@ describe("the team number is the lineup average, by that name, with no 'est.'", 
     expect(list).toMatch(/title=\{LINEUP_AVERAGE_HINT\}>\{LINEUP_AVERAGE_LABEL\}<\/span>/);
     expect(list).toMatch(/`\$\{subjectName\} vs lineup average` : "You vs lineup average"/);
     expect(list).not.toMatch(/You vs team UTR|>Team UTR</);
+  });
+
+  it("the home page sends the hero only what it counts with", () => {
+    const lean = heroTeams([team, rostered]);
+    expect(Object.keys(lean[0]).sort()).toEqual(["avgRosterUTR", "division", "gender", "slug", "utrRange"]);
+    expect(lean[0].utrRange).toEqual({ mean: 8.13, lineup: true });
+    // Same number, same label, from the lean row.
+    for (const t of [team, rostered]) {
+      const [l] = heroTeams([t]);
+      expect(teamFitNumber(l)).toEqual(teamFitNumber(t));
+      for (const utr of [3, 7.63, 8.13, 12, 13]) expect(classifySchoolFit(fitBasis(utr), l)).toBe(classifySchoolFit(fitBasis(utr), t));
+    }
+    const page = readFileSync("app/page.tsx", "utf8");
+    expect(page).toMatch(/<SeededHomeView schools=\{heroTeams\(schools\)\}/);
   });
 });

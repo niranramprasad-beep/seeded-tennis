@@ -4,7 +4,8 @@ import { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { CalendarDays, Check, ChevronDown, Clock, Mail, Route, School, TrendingUp, Trophy, UserRound } from "lucide-react";
-import { FREE_TIER_TARGET_SCHOOL_LIMIT, type SchoolLite } from "@/lib/types";
+import { FREE_TIER_TARGET_SCHOOL_LIMIT } from "@/lib/types";
+import type { HeroTeam } from "@/lib/landing-fit";
 import { cn } from "@/lib/utils";
 import { Pill } from "@/components/seeded/ui/pill";
 import { Reveal } from "@/components/shared/reveal";
@@ -27,7 +28,7 @@ export function SeededHomeView({
   renderedAt,
   projectionCaps,
 }: {
-  schools: SchoolLite[];
+  schools: HeroTeam[];
   renderedAt: string;
   projectionCaps: LandingCaps;
 }) {

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { getCatalogCounts, getSchoolsLite } from "@/lib/db/schools";
 import { SeededHomeView } from "@/components/seeded/home/seeded-home-view";
-import { landingProjectionCaps } from "@/lib/landing-fit";
+import { heroTeams, landingProjectionCaps } from "@/lib/landing-fit";
 import { teamsWithRosterRange } from "@/lib/catalog/power6";
 import { AuthedHomeRedirect } from "@/components/home/authed-home-redirect";
 
@@ -31,7 +31,7 @@ export default async function HomePage() {
       {/* The page is prerendered: its date is the build's. The hero's
           projection starts from it, so the first client render matches the
           HTML, then moves to the visitor's own date. */}
-      <SeededHomeView schools={schools} renderedAt={new Date().toISOString()} projectionCaps={projectionCaps} />
+      <SeededHomeView schools={heroTeams(schools)} renderedAt={new Date().toISOString()} projectionCaps={projectionCaps} />
     </>
   );
 }
