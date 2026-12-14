@@ -26,10 +26,17 @@ Status lines are claims about live systems. Re-check the source each one names.
   parents alike; a saved Plan UTR is the player's own goal and only adds a
   second, smaller line where it gives a different label ("If you reach your
   goal of 10.5: Good match", `goalLabelLine`). /plan's card is now one
-  status (`lib/pace-check.ts`: On pace / Close / Ahead of the typical pace
-  needed / no goal / senior) over the expected path (today, then each August
-  1, `expectedPath`); the quarterly milestones, the trajectory chart and the
-  realism note are gone. Deleted: the logged-pace estimate, the 1.5/yr
+  status (`lib/pace-check.ts`: On pace / Close / Needs a faster pace / no
+  goal / senior; "Needs a faster pace" was "Ahead of the typical pace
+  needed" until 2026-12-13) over ONE chart, "The road to X"
+  (`road-chart.tsx`, 2026-12-13: the expected path with a dot at each
+  checkpoint and a dashed "Your goal 8.0" line; X is the goal, else the last
+  expected number; none for a senior past the date), a small note "Your last
+  12 months: +0.38" (`lib/plan-last-months.ts`; it was the profile card's
+  "your pace" tile; hidden under two logged ratings) and the checkpoint
+  tiles (today, then each August 1, `expectedPath`; today's UTR at two
+  decimals like the profile card). The quarterly milestones and the realism
+  note are gone. Deleted: the logged-pace estimate, the 1.5/yr
   planning cap, the low/high range, `computeUtrProjection`, `buildRoadmap`,
   `lib/what-if-utr.ts`, the parent "Based on current pace" line. Guards:
   `lib/app-public-projection-parity.test.ts` (five cases, app = public; no

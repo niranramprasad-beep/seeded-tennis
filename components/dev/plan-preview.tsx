@@ -25,14 +25,33 @@ const MOCK_PLAYER: Player = {
   utrProfileLink: "app.utrsports.net/profiles/MC2024",
 };
 
-export function PlanPreview({ targetSchools }: { targetSchools: SchoolLite[] }) {
+export function PlanPreview({
+  targetSchools,
+  utr,
+  graduationYear,
+  gender,
+  goal,
+}: {
+  targetSchools: SchoolLite[];
+  utr?: number;
+  graduationYear?: number;
+  gender?: Player["gender"];
+  /** null = no goal saved; undefined = the mock's 9.9. */
+  goal?: number | null;
+}) {
+  const player: Player = {
+    ...MOCK_PLAYER,
+    currentUTR: utr ?? MOCK_PLAYER.currentUTR,
+    graduationYear: graduationYear ?? MOCK_PLAYER.graduationYear,
+    gender: gender ?? MOCK_PLAYER.gender,
+  };
   return (
     <SeededRoadmapLayout
-      player={{ ...MOCK_PLAYER, targetSchoolSlugs: targetSchools.map((s) => s.slug) }}
+      player={{ ...player, targetSchoolSlugs: targetSchools.map((s) => s.slug) }}
       targetSchools={targetSchools}
       pickerSchools={targetSchools}
       planGoal={{
-        goal: { value: 9.9, estimate: null },
+        goal: goal === null ? null : { value: goal ?? 9.9, estimate: null },
         loaded: true,
         estimate: null,
         setGoal: async () => {},

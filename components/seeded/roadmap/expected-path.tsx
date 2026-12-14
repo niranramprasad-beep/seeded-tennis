@@ -5,8 +5,8 @@ import { cn } from "@/lib/utils";
 
 /**
  * The roadmap's one status (lib/pace-check.ts): the status in words, then
- * one sentence. Exactly one of On pace / Close / Ahead of the typical pace
- * needed / the expected number with a prompt to set a goal / Coaches are
+ * one sentence. Exactly one of On pace / Close / Needs a faster pace / the
+ * expected number with a prompt to set a goal / Coaches are
  * deciding now. The words come from paceCheck; nothing is decided here.
  */
 export function RoadmapStatus({ check, className }: { check: PaceCheck; className?: string }) {

@@ -1,6 +1,6 @@
 // THE roadmap pace check (lib/pace-check.ts): exactly one status, in plain
 // words, for every case the brief names (Niran, 2026-12-12) — On pace,
-// Close, Ahead of the typical pace needed, no goal, and a senior whose
+// Close, Needs a faster pace, no goal, and a senior whose
 // target date has passed. Today is fixed at 2026-12-12.
 import { describe, expect, it } from "vitest";
 import { CLOSE_GAP_UTR, paceCheck } from "@/lib/pace-check";
@@ -53,11 +53,11 @@ describe("paceCheck: one status for each case", () => {
     expect(CLOSE_GAP_UTR).toBe(0.3);
   });
 
-  it("Ahead of the typical pace needed: the goal more than 0.3 above expected", () => {
+  it("Needs a faster pace: the goal more than 0.3 above expected", () => {
     const c = check(8.21);
-    expect(c.status).toBe("ahead");
+    expect(c.status).toBe("faster");
     const far = check(8.5);
-    expect(far.title).toBe("Ahead of the typical pace needed");
+    expect(far.title).toBe("Needs a faster pace");
     const years = projectUtr({ ...BASE })!.yearsLeft;
     expect(far.neededPerYear).toBeCloseTo((8.5 - 6) / years, 6);
     expect(far.typicalPerYear).toBe(projectionYearlyGain(6, "male"));
@@ -71,7 +71,7 @@ describe("paceCheck: one status for each case", () => {
       expect(c.status).toBe("senior");
       expect(c.title).toBe("Coaches are deciding now");
       expect(c.expected).toBe(8.2);
-      expect(c.detail).toBe("The summer before senior year has passed, so your number is your UTR today, 8.2.");
+      expect(c.detail).toBe("The summer before senior year has passed, so your number is your UTR today, 8.20.");
     }
   });
 

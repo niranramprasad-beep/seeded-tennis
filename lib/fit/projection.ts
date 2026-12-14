@@ -20,9 +20,10 @@
 // public entry point.
 
 import type { PlayerGender } from "@/lib/types";
-import { PROJECTION_NOTE, formatOwnUtr, formatProjection, projectUtr } from "@/lib/projection-rule";
+import { PROJECTION_NOTE, formatProjection, projectUtr } from "@/lib/projection-rule";
 import { summerBeforeSeniorYear } from "@/lib/school-fit";
 import { startOfLocalDay } from "@/lib/time";
+import { formatPlayerUtr } from "@/lib/utils";
 
 /** The projection target: August 1 of the summer before senior year — the
  * public rule's target (lib/projection-rule.ts). */
@@ -135,7 +136,10 @@ export function expectedPath(input: ProjectionSubject): ExpectedCheckpoint[] {
   const today: ExpectedCheckpoint = {
     date: startOfLocalDay(now),
     value: current,
-    display: formatOwnUtr(current),
+    // Two decimals, as /plan's profile card prints the same rating beside
+    // it (formatUtrOrNotTracked; Niran, 2026-12-13). It read "6.0" here and
+    // "6.00" on the card.
+    display: formatPlayerUtr(current),
     isToday: true,
     isFinal: final.targetPassed,
   };

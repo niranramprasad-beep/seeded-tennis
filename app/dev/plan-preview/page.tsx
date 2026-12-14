@@ -2,15 +2,35 @@ import { notFound } from "next/navigation";
 import { getSchoolsLite } from "@/lib/db/schools";
 import { PlanPreview } from "@/components/dev/plan-preview";
 
-export default async function DevPlanPreviewPage() {
+// ?utr=6&grad=2029&gender=male&goal=8 (goal=none for no goal) swaps the mock
+// player's numbers, so the roadmap card can be looked at in each state.
+export default async function DevPlanPreviewPage({
+  searchParams,
+}: {
+  searchParams?: Promise<Record<string, string | string[] | undefined>>;
+}) {
   if (process.env.NODE_ENV === "production") {
     notFound();
   }
+  const q = (await searchParams) ?? {};
+  const one = (k: string) => (Array.isArray(q[k]) ? q[k]?.[0] : q[k]) as string | undefined;
+  const num = (k: string) => {
+    const v = Number(one(k));
+    return one(k) != null && Number.isFinite(v) ? v : undefined;
+  };
 
   const schools = await getSchoolsLite();
   const targetSchools = schools.filter((s) =>
     ["north-carolina-w", "nc-state-w", "texas-w"].includes(s.slug)
   );
 
-  return <PlanPreview targetSchools={targetSchools} />;
+  return (
+    <PlanPreview
+      targetSchools={targetSchools}
+      utr={num("utr")}
+      graduationYear={num("grad")}
+      gender={one("gender") === "male" ? "male" : one("gender") === "female" ? "female" : undefined}
+      goal={one("goal") === "none" ? null : num("goal")}
+    />
+  );
 }

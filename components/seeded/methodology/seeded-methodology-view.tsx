@@ -173,8 +173,8 @@ export function SeededMethodologyView() {
                 <strong className="text-ink">Your goal.</strong> You can set one number, your plan UTR: the UTR
                 you&apos;re aiming for by the summer before senior year. Seeded never sets it or changes it for you.
                 Your plan shows your expected path &mdash; today, then each August 1 up to that summer &mdash; and one
-                status: On pace (your expected UTR is at or above your goal), Close (up to 0.3 below it), or Ahead of
-                the typical pace needed, with the yearly gain your goal needs beside the typical gain at your level.
+                status: On pace (your expected UTR is at or above your goal), Close (up to 0.3 below it), or Needs a
+                faster pace, with the yearly gain your goal needs beside the typical gain at your level.
                 Your goal doesn&apos;t decide your fit labels. Where it would give a different label, Schools and the
                 school page show that on a second, smaller line. Your goal is your own setting, so a parent sees your
                 expected UTR and the same labels, without the goal line.
