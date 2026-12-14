@@ -22,6 +22,7 @@
 //
 // Pure: `today` is an argument. lib/plan-momentum.test.ts pins it.
 
+import { playerPacePerYear, utrHistoryFromEntries } from "@/lib/fit";
 import { projectUtrToDate, yearsBetweenDates, type ProjectionGender } from "@/lib/projection-rule";
 import { startOfLocalDay } from "@/lib/time";
 
@@ -181,4 +182,255 @@ export function planCheckpoints(input: PlanPathInput): PlanCheckpoint[] {
       paceUtr: paceUtrAt(subject, date),
     };
   });
+}
+
+/* ==========================================================================
+ * THE PAGE TOP (Part 2): one status, one headline, one "next" line
+ * ========================================================================== */
+
+/**
+ * Where the player stands against their own goal:
+ *   senior        the goal date has come: coaches decide on today's rating
+ *   no-goal       no Plan UTR saved
+ *   reached       today's rating is at or above the goal
+ *   no-pace       a goal, but no logged pace to judge it with
+ *   on-goal-pace  the logged pace lands at or above the goal on the goal date
+ *   behind-goal-pace  it lands below
+ * Compared as printed, in hundredths.
+ */
+export type GoalPaceStatus = "senior" | "no-goal" | "reached" | "no-pace" | "on-goal-pace" | "behind-goal-pace";
+
+export function goalPaceStatus(input: PlanPathInput): GoalPaceStatus {
+  if (calendarDaysBetween(input.today, input.goalDate) <= 0) return "senior";
+  const goal = realGoal(input.goalUtr);
+  if (goal == null) return "no-goal";
+  if (Math.round(goal * 100) <= Math.round(input.currentUtr * 100)) return "reached";
+  const lands = paceUtrAt(input, input.goalDate);
+  if (lands == null) return "no-pace";
+  return Math.round(lands * 100) >= Math.round(goal * 100) ? "on-goal-pace" : "behind-goal-pace";
+}
+
+/** The status chip's words. Null where the page says it another way (a
+ * senior past the goal date keeps "Coaches are deciding now"). */
+export const GOAL_PACE_CHIP: Record<GoalPaceStatus, string | null> = {
+  senior: null,
+  "no-goal": "No goal set",
+  reached: "Goal reached",
+  "no-pace": "Pace not tracked yet",
+  "on-goal-pace": "On goal pace",
+  "behind-goal-pace": "Behind goal pace",
+};
+
+/** "+0.54" / "−0.10" / "0.00": a change in rating, in hundredths. */
+export function formatUtrChange(change: number): string {
+  const v = Math.round(change * 100) / 100;
+  if (v === 0) return "0.00";
+  return `${v < 0 ? "−" : "+"}${Math.abs(v).toFixed(2)}`;
+}
+
+const MONTHS_SHORT = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+/** "Mar 31, 2027", from local components (the same in every time zone). */
+export function formatCheckpointDate(date: Date): string {
+  return `${MONTHS_SHORT[date.getMonth()]} ${date.getDate()}, ${date.getFullYear()}`;
+}
+
+/** "17 days" / "1 day". */
+export function formatDays(days: number): string {
+  return `${days} ${days === 1 ? "day" : "days"}`;
+}
+
+export interface NextCheckpoint {
+  checkpoint: PlanCheckpoint;
+  /** "Next checkpoint: 6.14 by Dec 31, 2026 · +0.19 · 17 days left · +0.08 a
+   * week". The weekly figure is left out with under a week to go, where it
+   * would be larger than the gain itself. */
+  line: string;
+}
+
+/**
+ * The one line under the headline: the next checkpoint's goal-path rating,
+ * its date, the gain, the days left and the gain a week. Null with no goal,
+ * a goal already reached, or no time left.
+ */
+export function nextCheckpoint(input: PlanPathInput): NextCheckpoint | null {
+  const status = goalPaceStatus(input);
+  if (status === "senior" || status === "no-goal" || status === "reached") return null;
+  const checkpoint = planCheckpoints(input)[0];
+  if (!checkpoint || checkpoint.goalPathUtr == null || checkpoint.step == null) return null;
+  const parts = [
+    `Next checkpoint: ${checkpoint.goalPathUtr.toFixed(2)} by ${formatCheckpointDate(checkpoint.date)}`,
+    formatUtrChange(checkpoint.step),
+    `${formatDays(checkpoint.daysFromToday)} left`,
+  ];
+  if (checkpoint.daysFromToday >= 7) {
+    parts.push(`${formatUtrChange(checkpoint.step / (checkpoint.daysFromToday / 7))} a week`);
+  }
+  return { checkpoint, line: parts.join(" · ") };
+}
+
+/* ==========================================================================
+ * THE CHART (Part 2): what it draws, as data
+ * ========================================================================== */
+
+/**
+ * The chart's four lines, named once: the legend, the hover card and the
+ * cards under the chart all use these. "Typical pace" is Niran's name for
+ * the projection rule's line (2026-12-14); TYPICAL_PACE_NOTE says what it is
+ * wherever the name is shown, because it is Seeded's estimate and not a
+ * measured average (lib/copy-honesty.test.ts allows the phrase in this file
+ * only).
+ */
+export const MOMENTUM_LINE_NAMES = {
+  logged: "Logged ratings",
+  goal: "Goal path",
+  pace: "Your pace",
+  typical: "Typical pace",
+} as const;
+
+/** Said once beside the chart. */
+export const TYPICAL_PACE_NOTE = "Typical pace is Seeded's estimate for a player at your level. An estimate, not a promise.";
+
+/** What a screen reader hears for the chart: the same numbers it draws. */
+export function planChartSummary(m: Pick<PlanMomentum, "input" | "checkpoints" | "logged">): string {
+  const { input } = m;
+  const hasFuture = m.checkpoints.length > 0;
+  const goal = hasFuture ? m.checkpoints[m.checkpoints.length - 1].goalPathUtr : null;
+  const pace = hasFuture ? paceUtrAt(input, input.goalDate) : null;
+  return [
+    `${input.currentUtr.toFixed(2)} today.`,
+    goal != null && goal > input.currentUtr ? `Goal ${goal.toFixed(2)} by ${formatCheckpointDate(input.goalDate)}.` : "",
+    pace != null ? `Your pace reaches ${pace.toFixed(2)}.` : "",
+    hasFuture ? `Typical pace reaches ${formatTypicalUtr(typicalUtrAt(input, input.goalDate).shown, input.currentUtr)}.` : "",
+    m.logged.length > 0 ? `${m.logged.length} logged ratings from the last ${LOGGED_TREND_MONTHS} months.` : "",
+  ]
+    .filter(Boolean)
+    .join(" ");
+}
+
+/** How far back the logged line goes. */
+export const LOGGED_TREND_MONTHS = 12;
+
+/** Shown in place of a trend line with fewer than two logged ratings. */
+export const LOGGED_TREND_EMPTY_NOTE = "Log results to see your trend";
+
+export interface LoggedPoint {
+  date: Date;
+  utr: number;
+}
+
+/**
+ * The player's real logged ratings as the chart draws them: one point per
+ * day (the last one entered that day), oldest first, from the last 12 months
+ * and never after today. Nothing is added, smoothed or filled in. Fewer than
+ * two logged ratings: no trend (an empty list), and the chart shows today's
+ * point alone.
+ */
+export function loggedTrend(
+  entries: readonly { utr: number; recordedAt: string }[] | null | undefined,
+  today: Date
+): LoggedPoint[] {
+  if (!entries?.length) return [];
+  const todayN = dayNumber(today);
+  const from = new Date(today.getFullYear(), today.getMonth() - LOGGED_TREND_MONTHS, today.getDate());
+  const fromN = dayNumber(from);
+  const byDay = new Map<number, LoggedPoint>();
+  for (const e of entries) {
+    const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(e.recordedAt ?? "");
+    if (!m || !Number.isFinite(e.utr) || e.utr < 1 || e.utr > UTR_SCALE_MAX) continue;
+    const date = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+    const n = dayNumber(date);
+    if (n > todayN || n < fromN) continue;
+    // Entries load in recorded order, so a later row of the same day wins.
+    byDay.set(n, { date, utr: e.utr });
+  }
+  const points = [...byDay.entries()].sort((a, b) => a[0] - b[0]).map(([, p]) => p);
+  return points.length < 2 ? [] : points;
+}
+
+/** How many ratings the player has logged, counted as rows. */
+export function loggedRatingCount(entries: readonly { utr: number }[] | null | undefined): number {
+  return entries?.length ?? 0;
+}
+
+export interface PlanPathValues {
+  date: Date;
+  /** The checkpoint on this date, when it is one. */
+  checkpoint: PlanCheckpoint | null;
+  goalPathUtr: number | null;
+  paceUtr: number | null;
+  typicalUtr: number;
+}
+
+/** The three lines' ratings on any date from today to the goal date: what
+ * the chart's hover card prints. */
+export function planPathValuesAt(input: PlanPathInput, date: Date): PlanPathValues {
+  const day = startOfLocalDay(date);
+  const checkpoint = planCheckpoints(input).find((c) => calendarDaysBetween(c.date, day) === 0) ?? null;
+  return {
+    date: day,
+    checkpoint,
+    goalPathUtr: goalPathUtrAt(input, day),
+    paceUtr: paceUtrAt(input, day),
+    typicalUtr: typicalUtrAt(input, day).shown,
+  };
+}
+
+/** A rating the projection rule produced, as every screen prints one: one
+ * decimal, or the player's own figure when the rule added nothing. */
+export function formatTypicalUtr(shown: number, currentUtr: number): string {
+  return shown === currentUtr ? currentUtr.toFixed(2) : shown.toFixed(1);
+}
+
+/* ==========================================================================
+ * EVERYTHING THE PAGE READS, BUILT ONCE
+ * ========================================================================== */
+
+export interface PlanMomentum {
+  /** What every helper above takes, with the logged pace filled in. */
+  input: PlanPathInput;
+  status: GoalPaceStatus;
+  /** Empty once the goal date has come. */
+  checkpoints: PlanCheckpoint[];
+  /** The logged ratings the chart draws (empty with fewer than two). */
+  logged: LoggedPoint[];
+  next: NextCheckpoint | null;
+}
+
+/**
+ * The Plan page's numbers for one player on one day, from their real data:
+ * today's rating, the goal they saved (or one being previewed), and their
+ * logged ratings. The logged pace is lib/fit playerPacePerYear, the one pace
+ * number every screen prints.
+ */
+export function buildPlanMomentum(args: {
+  today: Date;
+  goalDate: Date;
+  currentUtr: number;
+  goalUtr: number | null;
+  entries: readonly { utr: number; recordedAt: string }[] | null | undefined;
+  gender: ProjectionGender | "male" | "female";
+  cap: number | null;
+}): PlanMomentum {
+  const pacePerYear = playerPacePerYear({
+    currentUtr: args.currentUtr,
+    history: utrHistoryFromEntries(args.entries ?? []),
+    now: args.today,
+  });
+  const input: PlanPathInput = {
+    today: startOfLocalDay(args.today),
+    goalDate: startOfLocalDay(args.goalDate),
+    currentUtr: args.currentUtr,
+    goalUtr: realGoal(args.goalUtr),
+    pacePerYear,
+    gender: args.gender,
+    cap: args.cap,
+  };
+  return {
+    input,
+    status: goalPaceStatus(input),
+    checkpoints: planCheckpoints(input),
+    logged: loggedTrend(args.entries, args.today),
+    next: nextCheckpoint(input),
+  };
 }
