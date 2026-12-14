@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { GOAL_CARD_TITLE, stepGoal, type GoalRange } from "@/lib/plan-momentum";
 import { cn, formatPlayerUtr } from "@/lib/utils";
 import { Num, NumText } from "@/components/seeded/ui/num";
@@ -54,6 +54,9 @@ export function GoalCard({
 }) {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+  // Save goal and Reset leave the page once pressed; keyboard focus goes to
+  // the slider instead of nowhere.
+  const sliderRef = useRef<HTMLInputElement>(null);
   const editable = canEditGoal && range != null;
   // Where the slider's thumb sits: the goal on show, held inside the range
   // (a goal already reached sits below it), or the bottom with no goal.
@@ -70,6 +73,7 @@ export function GoalCard({
     try {
       await onSave(shownGoal);
       onPreview(null);
+      sliderRef.current?.focus();
     } catch {
       setError("Could not save your goal. Try again.");
     } finally {
@@ -115,6 +119,7 @@ export function GoalCard({
           {/* The row is 44px tall for a thumb on a phone. It moves the
               preview only; Save goal stores it. */}
           <input
+            ref={sliderRef}
             type="range"
             min={range.min}
             max={range.max}
@@ -166,6 +171,7 @@ export function GoalCard({
                 onClick={() => {
                   setError("");
                   onPreview(null);
+                  sliderRef.current?.focus();
                 }}
                 disabled={saving}
                 className="rounded text-sm font-semibold text-grass underline underline-offset-2 hover:text-grass-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-50"

@@ -1299,6 +1299,8 @@ describe("the goal card, as built", () => {
     expect(card).toMatch(/onChange=\{\(e\) => onPreview\(/);
     expect(card).toMatch(/onPreview\(stepGoal\(/);
     expect(card).not.toMatch(/useEffect|setTimeout|setInterval/);
+    // Save goal and Reset hand keyboard focus to the slider, not to nowhere.
+    expect(card.match(/sliderRef\.current\?\.focus\(\);/g)).toHaveLength(2);
     // Save goal exists only while a different goal is on show.
     expect(card).toMatch(/if \(!previewing \|\| shownGoal == null \|\| saving\) return;/);
     expect(card).toMatch(/\{previewing && shownGoal != null && \(/);
