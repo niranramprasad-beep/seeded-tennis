@@ -16,6 +16,7 @@ import {
   type SchoolFitBand,
 } from "@/lib/school-fit";
 import { teamRangeNote } from "@/lib/db/schools";
+import { DivisionSwitch } from "@/components/seeded/schools/division-switch";
 import { LINEUP_AVERAGE_HINT, LINEUP_AVERAGE_LABEL } from "@/lib/catalog/power6";
 import { formatIsoDate, leavingLabel, leavingTitle } from "@/lib/catalog/programs";
 import { regionForState, ALL_REGIONS, type SchoolRegion } from "@/lib/school-regions";
@@ -980,9 +981,6 @@ export function SeededSchoolsBrowser({
             <GenderToggle value={gender} onChange={pickGender} dense />
           </div>
           <SchoolsFiltersPanel
-            division={division}
-            setDivision={setDivision}
-            divisions={divisions}
             region={region}
             setRegion={setRegion}
             academic={academicValue}
@@ -1010,6 +1008,10 @@ export function SeededSchoolsBrowser({
               "Compare"
             )}
           </SeededButton>
+          {/* Division: one tap, always on screen (2026-12-14). On a phone it
+              wraps to the line under the team switch, Filters and Compare,
+              so those three keep their one row (Niran, 2026-12-13). */}
+          <DivisionSwitch value={division} onChange={setDivision} divisions={divisions} />
         <label className="flex items-center gap-1.5 text-xs font-medium text-stone sm:ml-auto">
           Sort
           {/* "Gap (closest first)" and "Fit (band order)" both order the

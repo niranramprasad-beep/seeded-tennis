@@ -328,6 +328,21 @@ describe("the team number is the lineup average, by that name, with no 'est.'", 
     expect(list).not.toMatch(/You vs team UTR|>Team UTR</);
   });
 
+  it("the Schools list has a division switch on screen, and the Filters panel no longer hides one", () => {
+    const list = readFileSync("components/seeded/schools/seeded-schools-browser.tsx", "utf8");
+    expect(list).toMatch(/<DivisionSwitch value=\{division\} onChange=\{setDivision\} divisions=\{divisions\} \/>/);
+    const sw = readFileSync("components/seeded/schools/division-switch.tsx", "utf8");
+    expect(sw).toMatch(/aria-label="Division"/);
+    expect(sw).toMatch(/aria-pressed=\{active\}/);
+    // 44px targets on phones.
+    expect(sw).toMatch(/min-h-11 min-w-11/);
+    const panel = readFileSync("components/seeded/schools/schools-filters-panel.tsx", "utf8");
+    expect(panel).not.toMatch(/legend="Division"/);
+    // The switch sits after Compare in the row, so on a phone the team
+    // switch, Filters and Compare keep their one line (Niran, 2026-12-13).
+    expect(list.indexOf("<DivisionSwitch")).toBeGreaterThan(list.indexOf('"Compare"'));
+  });
+
   it("the home page sends the hero only what it counts with", () => {
     const lean = heroTeams([team, rostered]);
     expect(Object.keys(lean[0]).sort()).toEqual(["avgRosterUTR", "division", "gender", "slug", "utrRange"]);

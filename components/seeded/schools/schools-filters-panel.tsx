@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import { SlidersHorizontal, X } from "lucide-react";
-import type { Division } from "@/lib/types";
 import { ALL_REGIONS, type SchoolRegion } from "@/lib/school-regions";
 import { ACADEMIC_TIER_LABEL, type AcademicTier } from "@/lib/school-academics";
 import { Drawer } from "@/components/ui/drawer";
@@ -51,12 +50,10 @@ export function leftOutNote(count: number, missing: "rank" | "location"): string
 
 /** The pills beside the Filters button: one per active choice. */
 export function activeFilterLabels(f: {
-  division: "all" | Division;
   region: "all" | SchoolRegion;
   academic: AcademicChoice;
-}): { key: "division" | "region" | "academic"; label: string }[] {
-  const out: { key: "division" | "region" | "academic"; label: string }[] = [];
-  if (f.division !== "all") out.push({ key: "division", label: f.division });
+}): { key: "region" | "academic"; label: string }[] {
+  const out: { key: "region" | "academic"; label: string }[] = [];
   if (f.region !== "all") out.push({ key: "region", label: f.region });
   if (f.academic !== "all") {
     out.push({ key: "academic", label: ACADEMIC_CHOICES.find((c) => c.value === f.academic)!.label });
@@ -65,9 +62,6 @@ export function activeFilterLabels(f: {
 }
 
 interface Props {
-  division: "all" | Division;
-  setDivision: (v: "all" | Division) => void;
-  divisions: Division[];
   region: "all" | SchoolRegion;
   setRegion: (v: "all" | SchoolRegion) => void;
   academic: AcademicChoice;
@@ -86,9 +80,6 @@ interface Props {
 }
 
 export function SchoolsFiltersPanel({
-  division,
-  setDivision,
-  divisions,
   region,
   setRegion,
   academic,
@@ -100,14 +91,12 @@ export function SchoolsFiltersPanel({
   onToggleCompare,
 }: Props) {
   const [open, setOpen] = useState(false);
-  const active = activeFilterLabels({ division, region, academic });
-  const clear = (key: "division" | "region" | "academic") => {
-    if (key === "division") setDivision("all");
+  const active = activeFilterLabels({ region, academic });
+  const clear = (key: "region" | "academic") => {
     if (key === "region") setRegion("all");
     if (key === "academic") setAcademic("all");
   };
   const clearAll = () => {
-    setDivision("all");
     setRegion("all");
     setAcademic("all");
   };
@@ -180,12 +169,6 @@ export function SchoolsFiltersPanel({
         }
       >
         <div className="space-y-6">
-          <OptionGroup
-            legend="Division"
-            value={division}
-            onChange={(v) => setDivision(v as "all" | Division)}
-            options={[{ value: "all", label: "All divisions" }, ...divisions.map((d) => ({ value: d, label: d }))]}
-          />
           <OptionGroup
             legend="Region"
             note={leftOutNote(noLocationCount, "location")}
