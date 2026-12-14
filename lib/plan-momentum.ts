@@ -269,7 +269,11 @@ export function nextCheckpoint(input: PlanPathInput): NextCheckpoint | null {
     `${formatDays(checkpoint.daysFromToday)} left`,
   ];
   if (checkpoint.daysFromToday >= 7) {
-    parts.push(`${formatUtrChange(checkpoint.step / (checkpoint.daysFromToday / 7))} a week`);
+    // A step too small to show as a weekly figure (it would print "0.00 a
+    // week" beside "+0.01") says so.
+    const weekly = formatUtrChange(checkpoint.step / (checkpoint.daysFromToday / 7));
+    if (weekly !== "0.00") parts.push(`${weekly} a week`);
+    else if (formatUtrChange(checkpoint.step) !== "0.00") parts.push("under 0.01 a week");
   }
   return { checkpoint, line: parts.join(" · ") };
 }
