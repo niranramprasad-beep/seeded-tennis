@@ -722,7 +722,8 @@ input[type="number"] {
       and line height in proportion (postcss/seeded-type-grow.cjs). 17px
       body text is 17px at 1440 and 20px at 2560; nothing is set under 13px
       at 1440 or under 15px at 2560 (--type-floor).
-                                                                           */
+   4. Gaps between sections grow gently and are never more than 12% of the
+      window's height (.seeded-section-y).                                    */
 :root {
   --content-max: 1160px;
   /* 0 up to 1440px wide, 3px at 2560px, a straight line between. */
@@ -753,5 +754,12 @@ input[type="number"] {
   }
   .app-frame {
     --content-max: 1480px;
+  }
+}
+/* Section gaps: 64px at 1440 growing to 88px at 2560, never more than 12%
+   of the window's height. */
+@media (min-width: 1441px) {
+  .seeded-section-y {
+    padding-block: min(calc(64px + var(--type-grow) * 8), 12vh);
   }
 }
