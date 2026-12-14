@@ -115,18 +115,24 @@ function usable(utr: number | null | undefined): utr is number {
   return typeof utr === "number" && Number.isFinite(utr) && utr >= 1 && utr <= 16.5;
 }
 
-/** THE projection. Null without a usable rating. */
-export function projectUtr(input: {
-  currentUtr: number | null | undefined;
-  graduationYear: number;
-  gender: ProjectionGender | "male" | "female";
-  today: Date;
-  /** projectionCaps for this gender, from the server. */
-  cap: number | null;
-}): Projection | null {
-  const { currentUtr, graduationYear, gender, today, cap } = input;
-  if (!usable(currentUtr)) return null;
-  const yearsLeft = yearsToProjectionTarget(graduationYear, today);
+/** Years between two calendar dates, with decimals, never below 0. Counted
+ * between calendar dates, as yearsToProjectionTarget is. */
+export function yearsBetweenDates(from: Date, to: Date): number {
+  const start = Date.UTC(from.getFullYear(), from.getMonth(), from.getDate());
+  const end = Date.UTC(to.getFullYear(), to.getMonth(), to.getDate());
+  return Math.max(0, (end - start) / MS_PER_YEAR);
+}
+
+/** The rule's growth over `yearsLeft` years from a usable rating: one year at
+ * a time, the gain worked out again at the start of each step, held at the
+ * cap, never below today's rating. projectUtr and projectUtrToDate both end
+ * here, so there is one rule. */
+function grow(
+  currentUtr: number,
+  gender: ProjectionGender | "male" | "female",
+  yearsLeft: number,
+  cap: number | null
+): Pick<Projection, "value" | "shown" | "isProjected" | "capped"> {
   let utr = currentUtr;
   let left = yearsLeft;
   while (left > 0) {
@@ -139,15 +145,47 @@ export function projectUtr(input: {
   const capped = ceiling !== null && utr > ceiling;
   const value = Math.max(currentUtr, ceiling === null ? utr : Math.min(utr, ceiling));
   const shown = value === currentUtr ? currentUtr : Math.max(currentUtr, Math.round(value * 10) / 10);
+  return { value, shown, isProjected: shown !== currentUtr, capped };
+}
+
+/** THE projection. Null without a usable rating. */
+export function projectUtr(input: {
+  currentUtr: number | null | undefined;
+  graduationYear: number;
+  gender: ProjectionGender | "male" | "female";
+  today: Date;
+  /** projectionCaps for this gender, from the server. */
+  cap: number | null;
+}): Projection | null {
+  const { currentUtr, graduationYear, gender, today, cap } = input;
+  if (!usable(currentUtr)) return null;
+  const yearsLeft = yearsToProjectionTarget(graduationYear, today);
   return {
-    value,
-    shown,
-    isProjected: shown !== currentUtr,
+    ...grow(currentUtr, gender, yearsLeft, cap),
     targetPassed: yearsLeft === 0,
-    capped,
     yearsLeft,
     targetYear: projectionTargetYear(graduationYear),
   };
+}
+
+/**
+ * The same rule asked "where by this date?" for any date on the way to the
+ * target (Niran, 2026-12-14: /plan's checkpoints every 3 months and its
+ * chart). On August 1 of the summer before senior year it is projectUtr's
+ * own answer (lib/plan-momentum.test.ts). A date already past: today's
+ * rating. Null without a usable rating.
+ */
+export function projectUtrToDate(input: {
+  currentUtr: number | null | undefined;
+  gender: ProjectionGender | "male" | "female";
+  today: Date;
+  date: Date;
+  /** projectionCaps for this gender, from the server. */
+  cap: number | null;
+}): Pick<Projection, "value" | "shown" | "isProjected" | "capped" | "yearsLeft"> | null {
+  if (!usable(input.currentUtr)) return null;
+  const yearsLeft = yearsBetweenDates(input.today, input.date);
+  return { ...grow(input.currentUtr, input.gender, yearsLeft, input.cap), yearsLeft };
 }
 
 /** A rating as the visitor typed it: exact, one decimal at least ("9.4",
