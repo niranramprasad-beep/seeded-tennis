@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { CalendarDays, Check, ChevronDown, Clock, Mail, Route, School, TrendingUp, Trophy, UserRound } from "lucide-react";
 import { FREE_TIER_TARGET_SCHOOL_LIMIT, type SchoolLite } from "@/lib/types";
@@ -410,6 +411,9 @@ function ParentsSection() {
 
 /* --------------------------------------------------- METHOD + FOUNDER */
 
+/** Set at build time (next.config.mjs): is public/founder.jpg in the repo? */
+const HAS_FOUNDER_PHOTO = process.env.NEXT_PUBLIC_FOUNDER_PHOTO === "1";
+
 function MethodAndFounder() {
   // Design system v2 rule 5: the two cards share a height. The dead space an
   // earlier stretch left under the shorter card is gone because each card is
@@ -445,21 +449,36 @@ function MethodAndFounder() {
           <TennisBall size={32} className="h-8 w-8 shrink-0" />
           Who built this
         </h2>
-        {/* The photo slot (Niran, 2026-12-06): a neutral placeholder until a
-            real photo of Niran is added — never a stock image. It grows to
-            fill the card, so this card and "How fit works" share a height
-            with no empty band. To add the photo, replace the placeholder
-            with an <img> carrying the same alt text. */}
-        <figure className="m-0 mt-5 flex min-h-[180px] flex-1 flex-col">
-          <div
-            role="img"
-            aria-label="Niran, Seeded's founder"
-            className="flex flex-1 items-center justify-center rounded-card border border-dashed border-line bg-panel text-stone-light"
-          >
-            <UserRound className="h-12 w-12" strokeWidth={1.25} aria-hidden />
-          </div>
-          <figcaption className="mt-2 text-[13px] text-stone">Founder photo</figcaption>
-        </figure>
+        {/* The photo slot (Niran, 2026-12-06 and 2026-12-13). With
+            public/founder.jpg in the repo the card shows it: cropped square,
+            rounded like the card, sized by next/image and loaded lazily.
+            Without the file it stays the neutral placeholder, never a stock
+            image, which grows to fill the card so this card and "How fit
+            works" share a height with no empty band. */}
+        {HAS_FOUNDER_PHOTO ? (
+          <figure className="m-0 mt-5 flex flex-1 items-start">
+            <div className="relative aspect-square w-full max-w-[280px] overflow-hidden rounded-card border border-line bg-panel">
+              <Image
+                src="/founder.jpg"
+                alt="Niran, Seeded's founder"
+                fill
+                sizes="(min-width: 1536px) 320px, 280px"
+                className="object-cover"
+              />
+            </div>
+          </figure>
+        ) : (
+          <figure className="m-0 mt-5 flex min-h-[180px] flex-1 flex-col">
+            <div
+              role="img"
+              aria-label="Niran, Seeded's founder"
+              className="flex flex-1 items-center justify-center rounded-card border border-dashed border-line bg-panel text-stone-light"
+            >
+              <UserRound className="h-12 w-12" strokeWidth={1.25} aria-hidden />
+            </div>
+            <figcaption className="mt-2 text-[13px] text-stone">Founder photo</figcaption>
+          </figure>
+        )}
         <p className="mt-4 leading-[1.6] text-stone">
           I&apos;m a junior tennis player going through recruiting right now.
           I built Seeded because my family was tracking schools, tournaments
