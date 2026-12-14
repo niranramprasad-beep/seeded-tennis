@@ -14,6 +14,20 @@ Never edit or delete an older entry; correct it with a newer one.
 
 *(Entries after 2026-11-22 go here, newest first, above the snapshot.)*
 
+**2026-12-13 — roadmap follow-ups from #131 (claude/roadmap-followups; no migration).**
+The pace status "Ahead of the typical pace needed" reads "Needs a faster
+pace" (code, tests, /methodology; the two yearly numbers stay). One chart is
+back on /plan's roadmap card, "The road to X": the expected path with a dot
+at each checkpoint and, with a goal saved, a dashed line labelled "Your goal
+8.0" (`components/seeded/roadmap/road-chart.tsx`, words in
+`lib/road-chart.ts`). The profile card's "your pace" tile became a small
+note under the chart, "Your last 12 months: +0.38"
+(`lib/plan-last-months.ts`), hidden with fewer than two logged ratings.
+Today's UTR prints at two decimals in the checkpoint tile, as on the profile
+card. Parent view checked by hand on staging (fake parent persona f and its
+already-linked fake player a): the expected number (11.0) and all three
+target labels matched. The projection rule and the fit rule are unchanged.
+
 **2026-12-12 — home page top, calmer: the headline counts every team in range (claude/hero-calm; no migration).**
 Follow-up to #132 the same day. The headline now reads "A [10] UTR is in
 range at 18 college teams." (Safe bets + Good matches; then a Stretch, then

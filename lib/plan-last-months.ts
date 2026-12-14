@@ -22,5 +22,7 @@ export function lastMonthsNote(input: {
   if (!pace) return null;
   const change = Math.round((currentUtr - pace.from.utr) * 100) / 100;
   const amount = change === 0 ? "no change" : `${change < 0 ? "−" : "+"}${Math.abs(change).toFixed(2)}`;
-  return `Your last ${pace.months} months: ${amount}`;
+  // loggedPaceFor counts months with a fraction (a rating from April 12 is
+  // 8.03 months before December 13): the note says whole months.
+  return `Your last ${Math.round(pace.months)} months: ${amount}`;
 }

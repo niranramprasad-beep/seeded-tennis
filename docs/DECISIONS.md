@@ -7,6 +7,31 @@ Newest first.
 
 ---
 
+## 2026-12-13 — Roadmap follow-ups: calls made on the way (Niran's brief, away)
+
+Niran asked for the rename, the chart, the "last 12 months" note and one
+number format. Calls made without asking:
+
+- **The note says the real number of months.** The brief's example is "Your
+  last 12 months: +0.38". The number is today's rating minus the logged
+  rating the pace window picks (`loggedPaceFor`: closest to a year ago,
+  else closest to six months ago). When that rating is 8 months old the note
+  says "Your last 8 months: +0.20", not 12, and it is the change itself,
+  never a yearly rate. It is also hidden when no logged rating is 5 to 13
+  months old, not only under two logged ratings.
+- **The chart's line is dotted**, as the expected path is on /today
+  (`lib/chart-legend.ts`: dotted green = an estimate). The goal line is
+  dashed ink, so the two cannot be mistaken for each other.
+- **Dots always, labels where they fit.** Every checkpoint has a dot. On a
+  narrow chart a middle checkpoint's number and date are left to its tile
+  when they would touch a neighbour's.
+- **A senior past the target date keeps the note** (it is about what
+  happened), but gets no chart.
+- **The senior sentence prints today's UTR at two decimals too** ("your UTR
+  today, 8.20"): it is the same number as the profile card on the same page.
+
+---
+
 ## 2026-12-12 — The home top, calmer: "in range", and calls made on the way (Niran's second brief, away)
 
 Niran's follow-up to the entry below, the same day. Decided by Niran:

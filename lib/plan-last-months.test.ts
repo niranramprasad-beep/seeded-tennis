@@ -26,6 +26,15 @@ describe("lastMonthsNote", () => {
     );
   });
 
+  it("whole months, even when the rating was logged mid-month", () => {
+    expect(lastMonthsNote({ currentUtr: 11, entries: [entry("2026-04-12", 10.8), entry("2026-10-25", 11)], now: NOW })).toBe(
+      "Your last 8 months: +0.20"
+    );
+    expect(lastMonthsNote({ currentUtr: 6.38, entries: [entry("2025-12-05", 6), entry("2026-12-01", 6.38)], now: NOW })).toBe(
+      "Your last 12 months: +0.38"
+    );
+  });
+
   it("a drop and no change", () => {
     expect(lastMonthsNote({ currentUtr: 5.9, entries: [entry("2025-12-13", 6), entry("2026-12-01", 5.9)], now: NOW })).toBe(
       "Your last 12 months: −0.10"
