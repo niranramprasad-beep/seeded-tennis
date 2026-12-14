@@ -3614,13 +3614,19 @@ select (select count(*) from latest where source like 'UTR Power 6%'),
 ```
 
 **Staging: loaded 2026-12-14** (1,357 / 202 / 0 / 0 / 1,842).
-**Production:** backup in `~/seeded-data/backups/prod-2026-12-14-before-power6/`;
-before: 202 programs, 244 range rows, 1,842 roster rows. The result is
-written in `docs/overnight-progress.md` once applied.
+**Production: loaded 2026-12-14, 06:07 to 06:11 UTC** (1,357 / 202 / 0 / 0 /
+1,842), after PR #137 was live. Backup in
+`~/seeded-data/backups/prod-2026-12-14-before-power6/`. Before: 202
+programs, 244 range rows, 1,842 roster rows. After: 1,357 programs, 1,601
+range rows, 1,842 roster rows; staff, details and class counts unchanged.
+Then one production rebuild of the same commit so each new team has a page
+(`app/schools/[slug]` builds its pages at build time). Live check and the
+per-piece counts: `docs/overnight-progress.md`, "Part 2".
 
 Rollback (pasteable; use the time the load began):
 
 ```sql
+-- staging began 05:57 UTC, production 06:07 UTC; one cut-off covers both
 delete from team_ranges where source like 'UTR Power 6%' and created_at > '2026-12-14 05:57+00';
 delete from programs where roster_url is null
   and source_url like 'https://app.utrsports.net/colleges/%' and created_at > '2026-12-14 05:57+00';

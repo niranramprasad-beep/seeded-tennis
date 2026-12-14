@@ -20,8 +20,8 @@ anything else if context is lost. Update after every part.
 | C: big screens and leftovers | #136 | merged ead3f53, deployed, live check passed | content 1160 / 1480 / 1680 px at 1440 / 1920 / 2560 (81% / 77% / 66%); body text 17.0 / 18.3 / 20.0 px; no sideways scroll at six widths; `public/founder.jpg` is missing, placeholder stays |
 | Part 0: pick up, clean up | | done | no open PRs; six merged remote branches deleted; `verify` green on ead3f53; production "before": 202 programs (D1 men 92, D1 women 110), 1,842 roster rows, 244 range rows |
 | Part 1: import finished schools | | **skipped** | no "College Tennis UTR Database*.xlsx" in ~/Downloads (re-checked 2026-12-14 00:20); nothing imported, nothing changed |
-| Part 2: lineup averages | (this PR) | code done, staging loaded and checked; production data goes in right after this PR's deploy (see "Part 2" below) | |
-| Part 3: one team number | | not started | |
+| Part 2: lineup averages | #137 | merged 0dff378, deployed; production data loaded 2026-12-14 06:07 to 06:11 UTC; one rebuild; live check passed | production now 1,357 teams (D1 536, D2 303, D3 518); roster rows unchanged at 1,842; home: men 6.0/2029 in range at 169 teams, women 5.0/2029 at 300, men 10.0/2029 at 431 |
+| Part 3: one team number | (this PR) | code done, checks green locally | "Lineup average" everywhere, division switch on Schools, home page sends five fields per team |
 | Part 4: one fit method in plain words | | not started | |
 | Part 5: update last run's copy | | not started | the "are being added" line was never written (DECISIONS 2026-12-13) |
 | Part 6: premium polish, /design-preview | | not started | |
@@ -157,6 +157,64 @@ Valley State 4.31, Tennessee State 4.91, North Carolina A&T 4.96, Long
 Island 5.22, Monmouth 5.45; D2 men Puerto Rico (Piedras) 3.32, Le
 Moyne-Owen 4.11, Shaw 5.76, Bluefield State 5.86.
 
+**Production, done (2026-12-14).** After #137 was live (deployment
+success, site unchanged at 202 teams), the six pieces went in, insert only,
+each guarded by its md5: B1 202 range rows; A1 270, A2 270, A3 275, A4 290,
+A5 50 programs with one range row each (1,155). First row 06:07:46 UTC, last
+06:10:53 UTC. Verify, the HANDOFF Step 37 query: **1,357 / 202 / 0 / 0 /
+1,842.** Tables now: `programs` 1,357 (was 202), `team_ranges` 1,601 (was
+244), `program_roster` 1,842 (same), `program_staff` 506 (same),
+`program_details` 202 (same), `program_class_counts` 739 (same);
+`team_ranges_public()` returns 1,357 rows; no program is without a range.
+By division and gender: D1 men 233, D1 women 303, D2 men 134, D2 women 169,
+D3 men 285, D3 women 233. Nothing was updated or deleted, so the safety stop
+(fewer teams or fewer roster rows) could not trip.
+
+Then one production rebuild of the same commit (Vercel redeploy,
+`dpl_EpNGbGuetaWtYdrQQZyuqd9G7TDh`, READY) so every new team has a page.
+
+**Live check after the rebuild (seededtennis.com, signed out).**
+- Home, class of 2029: men 6.0 "in range at 169 college teams" (of 652:
+  Safe bet 150, Good match 19, Stretch 62, Long shot 421); women 5.0 "in
+  range at 300" (of 705: 268 / 32 / 120 / 285); men 10.0 "in range at 431"
+  (356 / 75 / 130 / 91). No sideways scroll.
+- School pages, all 200 with no page error: Arizona State men (D1, checked
+  roster: "Floor 13.xx · Middle 13.xx · Lineup average 13.24 · Top of range
+  13.xx"), Abilene Christian men (D1, number only: "Lineup average 12.27 ·
+  Roster coming soon"), Adelphi women (D2, 7.24), Elmhurst men (D3, 3.05),
+  Emory women (D3, 8.53). No "est.", "undefined" or "NaN" on any.
+- Page source of the Arizona State page: the only two-decimal ratings in it
+  are team lineup averages (its own and the "Consider instead" candidates').
+  No player's rating; roster ratings print as "13.xx".
+
+## Part 3: one team number everywhere (2026-12-14)
+
+- **One name.** `LINEUP_AVERAGE_LABEL` "Lineup average" and
+  `LINEUP_AVERAGE_HINT` "The average UTR of the team's six best players."
+  (`lib/catalog/power6.ts`) are the only copies. The Schools column is "You
+  vs lineup average" (hint on hover and in the note under the table), each
+  row shows the number alone under it, and the compare panel, the school
+  page tile, the range notes, the pill legend, /methodology, the home page
+  and the page descriptions use the same words. Fit sentences say "0.50
+  below the lineup average of 8.13." for a team that has one.
+- **No "est."** on a Power 6 team: every pill reads `estimated={!utrRange}`
+  and a lineup team always has a `utrRange`; `lib/catalog/power6.test.ts`
+  pins it for a number-only team and a rostered one. The estimate path
+  (`avgRosterUTR` with no range, "Team est. 10.5") still exists for a team
+  with no lineup average; today no team in the catalog takes it.
+- **Division switch.** All · D1 · D2 · D3 on the Schools toolbar
+  (`components/seeded/schools/division-switch.tsx`), out of the Filters
+  panel. On a 390px phone Men's/Women's, Filters and Compare keep their one
+  row (measured: 24 to 351px on one line) and the switch takes the next line;
+  every target is 44px. The list still draws 60 rows at a time.
+- **Home page weight.** The hero now gets five fields per team
+  (`heroTeams`), not the whole catalog row: it was over a megabyte of page
+  with 1,350 teams.
+- **Checked in a browser (local, staging data).** /schools at 1440 and 390:
+  "YOU VS LINEUP AVERAGE", no "est.", D3 shows "Showing 285 of 652 men's
+  programs", no sideways scroll. Elmhurst men and Duke men pages read as in
+  Part 2 with the full hint line.
+
 ## Judgment calls, Parts 0 to 2
 
 - Part 1 skipped, as the brief says to when the file is missing.
@@ -180,3 +238,25 @@ Moyne-Owen 4.11, Shaw 5.76, Bluefield State 5.86.
 - "Consider instead" breaks ties by the team nearest the player's level
   (was the alphabet).
 - Production data waits for this PR's deploy, then one rebuild (above).
+
+## Judgment calls, Part 3
+
+- The division filter moved out of the Filters panel to an always-visible
+  switch; there is one control, not two. On phones it sits on its own line
+  under Men's/Women's, Filters and Compare.
+- A fit sentence says "the lineup average" for a Power 6 team. A team with
+  only a checked roster's mean would still say "the team average", and a
+  team with neither "the estimated team average"; no team is in either
+  state today.
+- The Schools row shows the lineup average as the number alone ("12.86"):
+  the column header names it, and "Lineup average 12.86" on every row
+  crowded the bar.
+- The home page's example card now uses Emory women's real lineup average
+  (8.53, read 2026-12-13) in place of the old estimate (10.3).
+- "Fit (best first)" was left as decided on 2026-11-30 (smallest gap
+  first). With 1,350 teams a strong player now sees the weakest teams
+  first, because every team far below them is a Safe bet. Not changed
+  tonight; worth a decision.
+- Today, Plan and Family pages still carry the whole catalog (about 1.1 MB
+  each). Only the home page was slimmed. Follow-up in TODO.
+

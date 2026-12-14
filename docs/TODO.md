@@ -809,6 +809,23 @@ plain sentence added to /privacy by the adult who reviews it.
 
 ## 5. Catalog and data
 
+### After the lineup averages (2026-12-14)
+
+- **"Fit (best first)" with 1,350 teams (Niran's call).** It sorts by the
+  smallest gap first (2026-11-30). A strong player's first rows are now the
+  weakest teams in the country, all Safe bets. Options: default to "closest
+  to my level", or sort Safe bets by nearest average first.
+- **Today, Plan and Family carry the whole catalog** (about 1.1 MB of page
+  each). The home page was slimmed (`heroTeams`); these three need the same
+  cut to the fields their fit report reads.
+- **Low lineup averages worth a human look** (loaded because the cut is
+  3.0): the list is in `docs/overnight-progress.md`, "Part 2".
+- **The roster import from the workbook did not run** (no .xlsx in
+  ~/Downloads on 2026-12-14): 1,155 teams say "Roster coming soon".
+- **The 68 hand-typed estimate rows** (`lib/db/schools-data-*.ts`) are now
+  all covered by a Power 6 row; the estimate numbers in them are unused and
+  can be deleted, keeping the school facts (city, state, ranking).
+
 10. **P1-DATA-1** — real roster import (migration 012, reserved). Still the
     highest-value product task: a 5.81 player has zero schools in range and
     every roster number reads "Unverified estimate". P1-FIT-4 made this

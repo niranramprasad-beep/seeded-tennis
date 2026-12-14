@@ -82,7 +82,12 @@ width and none is clipped. At most two pills in a row (Figma 03).
 A choose-one control (team level, travel, theme, Player / Parent, grad
 year) is a row of pills, ink-filled when chosen, outlined when not, one
 height (`CHOICE_BASE` / `CHOICE_ON` / `CHOICE_OFF`, mockup 03). A two-way
-switch (Men's / Women's, Yearly / Monthly) is the track toggle. Buttons: one
+switch (Men's / Women's, Yearly / Monthly) is the track toggle, and so is a
+short always-on filter (the Schools list's Division: All · D1 · D2 · D3,
+`DivisionSwitch`, 2026-12-14). On a phone the Schools toolbar keeps Men's /
+Women's, Filters and Compare on one row; the Division track takes the next
+line. A team's number is named once per table, in the column header
+("Lineup average"), and rows show the number alone. Buttons: one
 green primary per screen (the header's Sign in is a framed secondary), the
 secondary always framed, back links stone with an arrow.
 
