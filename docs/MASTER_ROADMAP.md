@@ -45,6 +45,15 @@ Status lines are claims about live systems. Re-check the source each one names.
   A tinted bar under the track gives the selected stop's name and date, one
   line ("Reach 6.50 to stay on the path.") and four numbers. Words and
   numbers: `planStops`. Components: `milestone-track.tsx`, `plan-path.tsx`.
+  Part 4 (pace card and pace goal): "Are you moving fast enough?" states
+  where the player's logged pace lands on the goal date (always worked out,
+  never the goal's own number), three yearly rates on one scale (You, Goal
+  needs, Typical at today's rating) and the two landings. When the pace
+  lands at least 0.01 above the goal, and the player logged 3 ratings in the
+  last 6 months, "Raise goal to X" (X capped at the projection cap) saves X
+  as the Plan UTR after one confirm step, through `planGoal.setGoal`. Below
+  the goal: an amber note, no button. A parent gets no button. No fit label
+  reads any of it. `planPace` (`lib/plan-momentum.ts`), `pace-card.tsx`.
 - **Lineup averages (2026-12-14, Niran's overnight brief):** every team
   UTR publishes a Power 6 number for is in the catalog with its lineup
   average (Power 6 / 6): 1,357 teams, D1 536, D2 303, D3 518

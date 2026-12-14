@@ -10,10 +10,11 @@ import { EmptyState } from "@/components/seeded/ui/empty-state";
 import { Toast } from "@/components/seeded/ui/toast";
 import { PlanUtrControl } from "@/components/seeded/ui/plan-utr-control";
 import { ExpectedPathCheckpoints } from "./expected-path";
+import { PaceCard } from "./momentum/pace-card";
 import { PlanPath } from "./momentum/plan-path";
 import { PlanTop } from "./momentum/plan-top";
 import { SeededDialog } from "@/components/seeded/ui/dialog";
-import { buildPlanMomentum, type GoalPaceStatus } from "@/lib/plan-momentum";
+import { buildPlanMomentum, planPace, type GoalPaceStatus } from "@/lib/plan-momentum";
 import { TargetSchoolsList } from "./target-schools-list";
 import { ClosestSchoolsCard } from "./closest-schools";
 import { RecruitingChecklistCard } from "./recruiting-checklist";
@@ -178,6 +179,7 @@ export function SeededRoadmapLayout({ player, targetSchools, pickerSchools, plan
           }),
     [today, goalDate, realUtr, goal, utrEntries, player.gender, cap]
   );
+  const pace = useMemo(() => (momentum ? planPace(momentum, utrEntries) : null), [momentum, utrEntries]);
   // A parent reads the plan and cannot change the goal (CLAUDE.md: parents
   // write the budget and encouragement notes, nothing else).
   const canEditGoal = player.role !== "parent";
@@ -258,6 +260,10 @@ export function SeededRoadmapLayout({ player, targetSchools, pickerSchools, plan
             )}
             <ExpectedPathCheckpoints checkpoints={path} className="mt-4" />
           </section>
+          {/* The pace against the goal, and the offer to raise the goal when
+              the pace is ahead of it. Saving goes through the one save path
+              (planGoal.setGoal); no fit label reads the goal. */}
+          {pace && <PaceCard pace={pace} canEditGoal={canEditGoal} onRaise={planGoal.setGoal} className="mt-5" />}
         </div>
       ) : (
         <div className="rounded-card border border-line bg-card p-5 sm:p-6">
