@@ -1,4 +1,5 @@
 import type { SchoolLite } from "@/lib/types";
+import { recruitingUtrLine } from "@/lib/fit-copy";
 import { buildFitReport, isUsableUtr, type BandCounts } from "@/lib/fit";
 import { GOOD_MATCH_GAP_UTR, SCHOOL_FIT_BAND_LABEL, STRETCH_GAP_UTR, teamFitNumber, type FitTeam, type SchoolFitBand } from "@/lib/school-fit";
 import { hasRealUtr, pluralNoun } from "@/lib/utils";
@@ -141,7 +142,7 @@ export const HERO_EMPTY_LINE = "Type your UTR, for example 8.5.";
 
 /* ------------------------------------------------------- the sentence */
 
-/** What the headline can name. "in-range" is Safe bet and Good match
+/** What the headline can name. "in-range" is Strong fit and Good match
  *  together: every team the rating is at or within 0.5 of (Niran,
  *  2026-12-12, second brief). */
 export type HeroGroup = "in-range" | "reach" | "out-of-range";
@@ -157,7 +158,7 @@ function bandCount(counts: BandCounts, band: SchoolFitBand): number {
   return counts[COUNT_KEY[band]];
 }
 
-/** One headline group's count. In range = Safe bets + Good matches. */
+/** One headline group's count. In range = Strong fits + Good matches. */
 function groupCount(counts: BandCounts, group: HeroGroup): number {
   return group === "in-range" ? counts.likely + counts.target : bandCount(counts, group);
 }
@@ -272,14 +273,16 @@ function heroTotalText(total: number, gender: LandingGender): string {
   return `${total} ${TEAMS_WORD[gender]} ${pluralNoun(total, "team", "teams")}`;
 }
 
-/** The one line under the headline: "Projected 9.7 by the summer before
- *  senior year. An estimate, not a promise." Once that summer has passed
- *  there is nothing to project, and the line says which rating is used. */
+/** The one line under the headline, the player's number said the way every
+ *  page says it (Niran, 2026-12-14): "Recruiting UTR 9.7 (9.40 today).
+ *  Projected for the summer before senior year. An estimate, not a
+ *  promise." Once that summer has passed there is nothing to project, and
+ *  the line says so. */
 export function heroBasisLine(answer: HeroAnswer): string {
-  if (answer.projection.targetPassed) {
-    return `Based on your UTR today (${answer.utrText}): the summer before senior year has passed.`;
-  }
-  return `Projected ${answer.projectedText} by the summer before senior year. An estimate, not a promise.`;
+  const line = recruitingUtrLine({ value: answer.projection.shown, isProjected: answer.projection.isProjected }, answer.currentUtr);
+  if (answer.projection.targetPassed) return `${line}. The summer before senior year has passed, so it is your UTR today.`;
+  if (!answer.projection.isProjected) return `${line}. Nothing is projected on top of your UTR today.`;
+  return `${line}. Projected for the summer before senior year. An estimate, not a promise.`;
 }
 
 /** The marker's words on the scale: "You 9.7", the rating fit is judged
@@ -301,7 +304,7 @@ export function heroButtonLabel(answer: HeroAnswer | null, total: number): strin
   return `See the ${answer.count} ${pluralNoun(answer.count, "team", "teams")}`;
 }
 
-/** "73 Safe bet teams, open the list": the accessible name of a fit's
+/** "73 Strong fit teams, open the list": the accessible name of a fit's
  *  link under the scale. */
 export function heroBandLinkLabel(count: number, band: SchoolFitBand): string {
   return `${count} ${SCHOOL_FIT_BAND_LABEL[band]} ${pluralNoun(count, "team", "teams")}, open the list`;

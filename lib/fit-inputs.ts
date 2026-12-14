@@ -75,17 +75,21 @@ export function writeFitInputs(inputs: FitInputs): void {
 }
 
 /** What the Schools list can be filtered to from a link: one fit, or
- *  "in-range", Safe bet and Good match together (the home headline's group). */
+ *  "in-range", Strong fit and Good match together (the home headline's group). */
 export type FitFilter = SchoolFitBand | "in-range";
 
 /** A fit filter as the Schools link spells it. */
 export const FIT_FILTER_SLUG: Record<FitFilter, string> = {
   "in-range": "in-range",
-  likely: "safe-bet",
+  likely: "strong-fit",
   target: "good-match",
   reach: "stretch",
   "out-of-range": "long-shot",
 };
+
+/** Spellings an older link may still carry (a bookmark from before the
+ *  2026-12-14 rename of "Safe bet" to "Strong fit"). Read, never written. */
+export const FIT_FILTER_OLD_SLUG: Readonly<Record<string, FitFilter>> = { "safe-bet": "likely" };
 
 /** The link that opens the Schools list in its "closest first" order,
  *  with no fit filter on: the home page's "See the closest teams". */
@@ -126,7 +130,9 @@ export function parseSchoolsFitQuery(search: string, gradYears: readonly number[
   const params = new URLSearchParams(search);
   const utr = cleanUtr(params.get("utr"));
   const slug = params.get("fit");
-  const band = (Object.keys(FIT_FILTER_SLUG) as FitFilter[]).find((b) => FIT_FILTER_SLUG[b] === slug) ?? null;
+  const band =
+    (Object.keys(FIT_FILTER_SLUG) as FitFilter[]).find((b) => FIT_FILTER_SLUG[b] === slug) ??
+    (slug != null && Object.hasOwn(FIT_FILTER_OLD_SLUG, slug) ? FIT_FILTER_OLD_SLUG[slug] : null);
   const closest = params.get("sort") === SCHOOLS_CLOSEST;
   if (!utr && !band && !closest) return null;
   const year = cleanYear(params.get("gradYear"));

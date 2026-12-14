@@ -90,7 +90,9 @@ export function paceCheck(input: {
     return {
       ...base,
       status: "no-goal",
-      title: `Expected ${expectedText} by ${summer}`,
+      // The number itself is the line above the status ("Recruiting UTR 7.9
+      // (5.95 today)"), so the title says only what kind of number it is.
+      title: `Projected for ${summer}`,
       detail: "Set a goal to see if you're on pace for it.",
     };
   }
@@ -106,7 +108,7 @@ export function paceCheck(input: {
       detail:
         Math.round(goal * 100) <= Math.round(current * 100)
           ? `You've already reached your goal of ${goalText}. Set a higher one.`
-          : `Your expected UTR for ${summer} is ${expectedText}, at or above your goal of ${goalText}.`,
+          : `Your Recruiting UTR for ${summer} is ${expectedText}, at or above your goal of ${goalText}.`,
     };
   }
   if (gap <= Math.round(CLOSE_GAP_UTR * 100)) {
@@ -114,7 +116,7 @@ export function paceCheck(input: {
       ...base,
       status: "close",
       title: "Close",
-      detail: `Your expected UTR for ${summer} is ${expectedText}, ${formatOwnUtr(gap / 100)} below your goal of ${goalText}.`,
+      detail: `Your Recruiting UTR for ${summer} is ${expectedText}, ${formatOwnUtr(gap / 100)} below your goal of ${goalText}.`,
     };
   }
   const needed = (goal - current) / p.yearsLeft;

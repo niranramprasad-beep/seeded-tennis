@@ -1,5 +1,5 @@
 // Niran, 2026-11-30: the fit labels are listed in one order everywhere —
-// Safe bet, Good match, Stretch, Long shot (D7) — and the Schools table's
+// Strong fit, Good match, Stretch, Long shot (D7) — and the Schools table's
 // team-UTR header carries no estimate chip, since every estimated row says
 // "est." itself (D4).
 import { readFileSync, readdirSync, statSync } from "node:fs";
@@ -16,8 +16,8 @@ function sourceFiles(dir: string): string[] {
 }
 
 describe("fit label order (D7)", () => {
-  it("is Safe bet, Good match, Stretch, Long shot", () => {
-    expect(FIT_BAND_ORDER.map((b) => FIT_BAND_LABEL[b])).toEqual(["Safe bet", "Good match", "Stretch", "Long shot"]);
+  it("is Strong fit, Good match, Stretch, Long shot", () => {
+    expect(FIT_BAND_ORDER.map((b) => FIT_BAND_LABEL[b])).toEqual(["Strong fit", "Good match", "Stretch", "Long shot"]);
   });
 
   it("no screen lists the labels Stretch first", () => {

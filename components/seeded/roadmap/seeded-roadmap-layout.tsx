@@ -19,6 +19,7 @@ import { summerBeforeSeniorYear } from "@/lib/school-fit";
 import {
   closestSchoolsFromReport,
   expectedPath,
+  goalMoreTeamsLine,
   isRealisticTarget,
 } from "@/lib/fit";
 import { lastMonthsNote } from "@/lib/plan-last-months";
@@ -36,7 +37,7 @@ import { usePlayer } from "@/lib/context/player-context";
 import { winLossRecord } from "@/lib/plan-stats";
 import { utrProfileLinkHref } from "@/lib/utr-profile-link";
 import { cn, formatUtrOrNotTracked, hasRealUtr } from "@/lib/utils";
-import { closestSchoolsMeasuredFrom, judgingRatingFor } from "@/lib/fit-copy";
+import { closestSchoolsMeasuredFrom, judgingRatingFor, recruitingUtrLine, todayRatingFor } from "@/lib/fit-copy";
 import type { RoadmapLayoutProps } from "@/components/roadmap/roadmap-view";
 import { recordTile } from "@/lib/empty-state-copy";
 
@@ -63,7 +64,7 @@ export function SeededRoadmapLayout({ player, targetSchools, pickerSchools, plan
   const { data: outreach } = useSWR("coach-outreach-dated", () => loadCoachOutreachDated());
 
   // Every tier on this page comes from the SAME fit report /schools,
-  // /today and /family read: judged on the expected UTR for the summer
+  // /today and /family read: judged on the Recruiting UTR for the summer
   // before senior year (THE public projection rule; Niran, 2026-12-12).
   // The report covers every target as well as the picker's list: a target
   // outside the picker (the other team's side) used to get no report label,
@@ -74,6 +75,12 @@ export function SeededRoadmapLayout({ player, targetSchools, pickerSchools, plan
     return [...pickerSchools, ...targetSchools.filter((s) => !seen.has(s.slug))];
   }, [pickerSchools, targetSchools]);
   const fitReport = useFitReport({ player, schools: reportSchools });
+  // "If you reach 8.0: 12 more teams in range." Counted over the player's
+  // own team type (the picker's list), not a target on the other side.
+  const moreTeamsLine = useMemo(
+    () => goalMoreTeamsLine(fitReport, new Set(pickerSchools.map((s) => s.slug))),
+    [fitReport, pickerSchools]
+  );
   const reportBandBySlug = fitReport?.bandBySlug;
   const judging = judgingRatingFor({ report: fitReport });
 
@@ -162,9 +169,9 @@ export function SeededRoadmapLayout({ player, targetSchools, pickerSchools, plan
     [realUtr, goal, player.graduationYear, player.gender, cap]
   );
 
-  // "In range only": the targets that are a Good match or Safe bet on the
+  // "In range only": the targets that are a Good match or Strong fit on the
   // SAME report every tier here reads (lib/fit.ts isRealisticTarget) — the
-  // expected UTR. Only offered when it would hide something.
+  // Recruiting UTR. Only offered when it would hide something.
   const realisticCount = useMemo(
     () => orderedTargetSchools.filter((s) => isRealisticTarget(fitReport, s.slug)).length,
     [orderedTargetSchools, fitReport]
@@ -241,11 +248,24 @@ export function SeededRoadmapLayout({ player, targetSchools, pickerSchools, plan
 
       <div className="mt-5 rounded-card border border-line bg-card p-5 sm:p-6">
         <h2 className="text-lg font-semibold text-ink">Your plan to senior summer</h2>
+        {/* The player's number, said the way every page says it (Niran,
+            2026-12-14): "Recruiting UTR 10.9 (10.00 today)". */}
+        {fitReport && (
+          <p className="mt-1 text-[15px] font-semibold text-ink">
+            <NumText text={recruitingUtrLine(fitReport.utr, realUtr)} />
+          </p>
+        )}
         {check && <RoadmapStatus check={check} className="mt-3" />}
         {/* One chart (Niran, 2026-12-13): the expected path with a dot at
             each checkpoint and the goal as a dashed line. It draws the
             tiles' own checkpoints; a senior past the target date gets none. */}
         <RoadChart checkpoints={path} goal={goal?.value ?? null} className="mt-5" />
+        {/* The goal changes no label. What it would add, in one line. */}
+        {moreTeamsLine && (
+          <p className="mt-2 text-sm font-medium text-ink">
+            <NumText text={moreTeamsLine} />
+          </p>
+        )}
         {lastMonths && (
           <p className="mt-2 text-[13px] text-stone">
             <NumText text={lastMonths} />
@@ -253,7 +273,7 @@ export function SeededRoadmapLayout({ player, targetSchools, pickerSchools, plan
         )}
         <ExpectedPathCheckpoints checkpoints={path} className="mt-4" />
         {/* The player's own goal (2026-11-27), the same control as /schools.
-            No default (PR D, D1): the expected UTR is offered, never applied.
+            No default (PR D, D1): the Recruiting UTR is offered, never applied.
             Hidden once the target date has passed: there is nothing left to
             aim for, and the status above says coaches are deciding now. */}
         {check?.status !== "senior" && (
@@ -337,13 +357,13 @@ export function SeededRoadmapLayout({ player, targetSchools, pickerSchools, plan
             </button>
           )}
         </div>
-        <ProjectionNote utr={fitReport?.utr} className="mt-1.5" />
+        <ProjectionNote utr={fitReport?.utr} today={todayRatingFor(player.currentUTR)} className="mt-1.5" />
         <div className="mt-3.5">
           {orderedTargetSchools.length === 0 ? (
             <EmptyState title="No target schools yet." description="Search below to add your first one." />
           ) : filtering && visibleTargetSchools.length === 0 ? (
             <p className="text-sm text-stone">
-              None of your targets is a Good match or Safe bet at{" "}
+              None of your targets is a Good match or Strong fit at{" "}
               {closestSchoolsMeasuredFrom(judging) ?? "your rating"}.{" "}
               <Link href="/schools" className="font-semibold text-grass">
                 Find schools in range

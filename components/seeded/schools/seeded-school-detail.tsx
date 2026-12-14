@@ -24,6 +24,7 @@ import { readFitInputs, writeFitInputs } from "@/lib/fit-inputs";
 import { SchoolsFitForm, schoolsFitGradYears } from "@/components/seeded/schools/schools-fit-form";
 import { fitComparisonSentence, judgingRatingFor, rangeCaption, ratingBasisLabel, teamRangeCaption, todayRatingFor, whyBandGapLines } from "@/lib/fit-copy";
 import { ProjectionNote } from "@/components/seeded/ui/projection-note";
+import { FitMeaning } from "@/components/seeded/ui/fit-key";
 import { DataNote, EstimateChip } from "@/components/seeded/ui/data-note";
 import { formatDate } from "@/lib/time";
 import { FitBadge } from "@/components/seeded/ui/fit-badge";
@@ -144,7 +145,7 @@ export function SeededSchoolDetail({ school, programType, alternativeTeams, rost
   // The fit card waits for WHO (a parent's family roster). Rendering before
   // it arrived judged the parent's own empty profile, then the child —
   // visible as rows vanishing and reappearing (measured CLS 0.13 at 320 for
-  // persona f). The expected UTR reads no logged history (lib/projection-rule.ts),
+  // persona f). The Recruiting UTR reads no logged history (lib/projection-rule.ts),
   // so nothing else is waited for.
   const fitReady = !isParent || (familyMembersData !== undefined && plan !== undefined);
 
@@ -191,7 +192,7 @@ export function SeededSchoolDetail({ school, programType, alternativeTeams, rost
   const playerOnlyUntilHydrated = hydrated ? undefined : "pre-session-player-only";
 
   // C8: ONE number for the summer before senior year on this card — the
-  // report's expected UTR from the shared rule (lib/projection-rule.ts), the
+  // report's Recruiting UTR from the shared rule (lib/projection-rule.ts), the
   // same number the public site shows. No pace decides a label (D2,
   // 2026-11-30), so the row says nothing about reaching a team's number.
   const whose = subjectFirst ? `${subjectFirst}'s` : "your";
@@ -201,8 +202,8 @@ export function SeededSchoolDetail({ school, programType, alternativeTeams, rost
       ? subjectFirst
         ? `${missingPlayerUtrPhrase(subjectFirst, statsLocked)}.`
         : isAuthed
-          ? "Log a UTR to see your expected path."
-          : "Enter your UTR above to see your expected path."
+          ? "Log a UTR to see your Recruiting UTR."
+          : "Enter your UTR above to see your Recruiting UTR."
       : !pace.isProjected
         ? `Judged on ${whose} UTR today, ${formatPlayerUtr(pace.projectedUTR)}.`
         : `${formatUtrEstimate(pace.projectedUTR)} by ${formatDate(pace.byDate)}, the summer before senior year.`;
@@ -263,6 +264,10 @@ export function SeededSchoolDetail({ school, programType, alternativeTeams, rost
           {fitComparisonSentence(judgingRating, school, explanation.band, subjectWho) ?? explanation.summary}
         </p>
       )}
+      {/* What the label means, in plain words (Niran, 2026-12-14). */}
+      {explanation.band !== "unverified" && (
+        <FitMeaning band={explanation.band} who={subjectFirst} className="mb-3 text-sm font-medium text-ink" />
+      )}
       {belowRoster && explanation.band === "target" && (
         <p className="mb-3 text-sm text-stone">
           <NumText text={belowRoster} />
@@ -280,7 +285,10 @@ export function SeededSchoolDetail({ school, programType, alternativeTeams, rost
           description={`${todayGapLines.join(". ")}.`}
         />
       )}
-      <FitDriverRow label="Expected" description={paceDescription} />
+      {/* With a rating, the note at the foot of this card carries the one
+          line every page uses ("Recruiting UTR 10.9 (10.00 today)"), so the
+          row stays only as the prompt for a missing rating. */}
+      {pace.status !== "ready" && <FitDriverRow label="Recruiting UTR" description={paceDescription} />}
       <FitDriverRow label="Timing" description={explanation.timing} />
 
       {explanation.nextBand && (
@@ -300,8 +308,8 @@ export function SeededSchoolDetail({ school, programType, alternativeTeams, rost
       {/* Design system v2 rule 2: one calm data note per card. It used to
           carry a projection paragraph, three driver chips ("Needs data",
           "Projected", "General") and a closing two-caveat line. */}
-      {judging?.isProjected || judging?.targetPassed ? (
-        <ProjectionNote utr={judging} who={subjectFirst} className="mt-4" />
+      {judging ? (
+        <ProjectionNote utr={judging} today={todayRatingFor(subjectUtr)} who={subjectFirst} className="mt-4" />
       ) : (
         <DataNote className="mt-4">Roster openings and academics aren&apos;t part of this fit.</DataNote>
       )}

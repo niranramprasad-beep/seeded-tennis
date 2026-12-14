@@ -44,7 +44,7 @@ export function ExpectedPathCheckpoints({ checkpoints, className }: { checkpoint
       <h3 id="expected-path-heading" className="text-[13px] text-stone">
         {EXPECTED_PATH_LABEL}
       </h3>
-      <ol className="mt-2 grid grid-cols-[repeat(auto-fit,minmax(112px,1fr))] gap-2.5" aria-label="Expected UTR checkpoints">
+      <ol className="mt-2 grid grid-cols-[repeat(auto-fit,minmax(112px,1fr))] gap-2.5" aria-label="UTR checkpoints, today to your Recruiting UTR">
         {checkpoints.map((c) => (
           <li
             key={localDateKey(c.date)}
@@ -55,7 +55,7 @@ export function ExpectedPathCheckpoints({ checkpoints, className }: { checkpoint
           >
             <span className="text-xs text-stone">{c.isToday ? "Today" : formatDate(c.date)}</span>
             <span className="font-mono text-[20px] font-semibold leading-7 tabular-nums text-ink">{c.display}</span>
-            {c.isFinal && !c.isToday && <span className="text-xs text-stone">Summer before senior year</span>}
+            {c.isFinal && !c.isToday && <span className="text-xs text-stone">Recruiting UTR · summer before senior year</span>}
           </li>
         ))}
       </ol>

@@ -17,6 +17,8 @@
       "expectedPath",
       "formatPacePerYear",
       "goalLabelLine",
+      "goalMoreTeamsInRange",
+      "goalMoreTeamsLine",
       "isRealisticTarget",
       "isUsableUtr",
       "loggedPaceFor",
@@ -261,7 +263,7 @@
       ],
       "kind": "FunctionDeclaration",
       "exported": true,
-      "sha256": "9cf246991dad73b44a250eecb2aa89b7a5bc7631e83afa528823978064e855f9"
+      "sha256": "6f78c2984184e15e0102bedbcbc8a1abe69fd765cde944b206171aae278ec48b"
     },
     {
       "names": [
@@ -301,7 +303,7 @@
       ],
       "kind": "InterfaceDeclaration",
       "exported": true,
-      "sha256": "fdfe6579904f599b66bde6dcd3179f792426fe28594d83b52845554b9f83db9a"
+      "sha256": "957c1c2ef43a479724eb513b909361fae8ac2016a70168de8bdfc30044230508"
     },
     {
       "names": [
@@ -334,6 +336,30 @@
       "kind": "FunctionDeclaration",
       "exported": true,
       "sha256": "344b361635a7b364eb0f144912c1366f9011ece01c038e2f438ec46656169553"
+    },
+    {
+      "names": [
+        "IN_RANGE"
+      ],
+      "kind": "VariableStatement",
+      "exported": false,
+      "sha256": "aa2c7f8c24e2ae828be780e3d1c643614ba00557faf86e78170d014345665be2"
+    },
+    {
+      "names": [
+        "goalMoreTeamsInRange"
+      ],
+      "kind": "FunctionDeclaration",
+      "exported": true,
+      "sha256": "638ac9d7ea623ea21d8a9948cf99b965839bdff9046fcec0059da315c4b2a0a1"
+    },
+    {
+      "names": [
+        "goalMoreTeamsLine"
+      ],
+      "kind": "FunctionDeclaration",
+      "exported": true,
+      "sha256": "70614df7315cc625f35adfe983238c267bba5e5591baf1e4328848d2171708da"
     },
     {
       "names": [

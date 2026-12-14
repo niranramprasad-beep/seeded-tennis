@@ -1,5 +1,5 @@
 import { FIT_BAND_RULE, FIT_ESTIMATE_SUFFIX, FIT_TEAM_AVERAGE_RULE, FitBadge, type FitBand } from "@/components/seeded/ui/fit-badge";
-import { GOOD_MATCH_GAP_UTR, STRETCH_GAP_UTR } from "@/lib/school-fit";
+import { FIT_RATING_ONLY_NOTE, GOOD_MATCH_GAP_UTR, SCHOOL_FIT_BAND_MEANING, STRETCH_GAP_UTR } from "@/lib/school-fit";
 import { RangeBar } from "@/components/seeded/ui/range-bar";
 import { seededButtonVariants } from "@/components/seeded/ui/button";
 import { utrToPct } from "@/lib/school-fit";
@@ -100,7 +100,7 @@ export function SeededMethodologyView() {
         </h1>
         <p className="mt-4 max-w-[720px] text-lg leading-[1.55] text-stone">
           Short version: we compare your UTR to each team&apos;s lineup average (the average UTR of its six best
-          players, the number on its row) and say plainly how far apart they are: Safe bet, Good match, Stretch or Long shot. We judge you at your expected UTR for
+          players, the number on its row) and say plainly how far apart they are: Strong fit, Good match, Stretch or Long shot. We judge you at your Recruiting UTR, your projected UTR for
           the summer before senior year, from one projection that is the same before and after you sign in, labelled
           as an estimate &mdash; and top D1 programs often decide earlier, during junior year. If you set a goal, we
           show whether you&apos;re on pace for it.
@@ -159,7 +159,8 @@ export function SeededMethodologyView() {
                 the coach emails Seeded drafts say so.
               </p>
               <p id="public-projection" className="text-stone">
-                <strong className="text-ink">Your expected UTR.</strong> The home page fit card, the free fit report,
+                <strong className="text-ink">Your Recruiting UTR.</strong> This is the one number your fit is judged on,
+                and every page shows it the same way: &ldquo;Recruiting UTR 10.9 (10.00 today)&rdquo;. The home page fit card, the free fit report,
                 the Schools page&apos;s fit form and every screen after you sign in use one simple projection, so they
                 give you one answer. It starts from today&apos;s UTR and adds a yearly gain that is bigger at lower
                 ratings and smaller at higher ones: 2.25 minus a sixth of your UTR, never less than 0.5 a year and never
@@ -173,12 +174,14 @@ export function SeededMethodologyView() {
               <p className="text-stone">
                 <strong className="text-ink">Your goal.</strong> You can set one number, your plan UTR: the UTR
                 you&apos;re aiming for by the summer before senior year. Seeded never sets it or changes it for you.
-                Your plan shows your expected path &mdash; today, then each August 1 up to that summer &mdash; and one
-                status: On pace (your expected UTR is at or above your goal), Close (up to 0.3 below it), or Needs a
+                Your plan shows the path to your Recruiting UTR &mdash; today, then each August 1 up to that summer &mdash; and one
+                status: On pace (your Recruiting UTR is at or above your goal), Close (up to 0.3 below it), or Needs a
                 faster pace, with the yearly gain your goal needs beside the typical gain at your level.
-                Your goal doesn&apos;t decide your fit labels. Where it would give a different label, Schools and the
-                school page show that on a second, smaller line. Your goal is your own setting, so a parent sees your
-                expected UTR and the same labels, without the goal line.
+                Your goal never changes a fit label. Under the chart, your plan says how many more teams would be in
+                range if you reach it (&ldquo;If you reach 8.0: 12 more teams in range.&rdquo;). Where it would give
+                one school a different label, Schools and the school page show that on a second, smaller line. Your
+                goal is your own setting, so a parent sees your Recruiting UTR and the same labels, without the goal
+                line.
               </p>
             </Section>
 
@@ -243,7 +246,11 @@ export function SeededMethodologyView() {
                     )}
                   >
                     <FitBadge band={band} className="justify-self-start" />
-                    <span className="text-[15px] leading-[1.5] text-ink">{FIT_BAND_RULE[band]}</span>
+                    {/* What it means, then the rule that decides it. */}
+                    <span className="text-[15px] leading-[1.5] text-ink">
+                      <strong className="font-semibold">{SCHOOL_FIT_BAND_MEANING[band]}</strong>{" "}
+                      <span className="text-stone">{FIT_BAND_RULE[band]}</span>
+                    </span>
                   </div>
                 ))}
               </div>
@@ -253,15 +260,15 @@ export function SeededMethodologyView() {
                   the label while the row showed its average. */}
               <p className="mt-5 text-stone">
                 One subtraction decides every label: the lineup average on the school&apos;s row, minus your rating. At
-                or above it is a Safe bet. Up to {GOOD_MATCH_GAP_UTR.toFixed(1)} below is a Good match. More
+                or above it is a Strong fit. Up to {GOOD_MATCH_GAP_UTR.toFixed(1)} below is a Good match. More
                 than {GOOD_MATCH_GAP_UTR.toFixed(1)} and up to {STRETCH_GAP_UTR.toFixed(1)} below is a Stretch. More
                 than {STRETCH_GAP_UTR.toFixed(1)} below is a Long shot. The same rule for every team, so two teams
                 showing the same number always get the same label, and a team with a higher number never gets a
                 better one.
               </p>
               <p className="mt-3 text-stone">
-                &ldquo;Your rating&rdquo; is the one rating your fit is judged on: your expected UTR for the summer
-                before senior year (section 2), or your rating today once that summer has passed or when you switch
+                &ldquo;Your rating&rdquo; is the one rating your fit is judged on, your Recruiting UTR: your projected
+                UTR for the summer before senior year (section 2), or your rating today once that summer has passed or when you switch
                 your fit report to today. A parent&apos;s screens use the same number. Your goal never decides a
                 label.
               </p>
@@ -286,6 +293,7 @@ export function SeededMethodologyView() {
                 Nothing else changes your fit. Players leaving, academics and your preferences don&apos;t factor
                 in &mdash; each school page says so under &ldquo;Your chances here&rdquo;.
               </p>
+              <p className="mt-3 font-medium text-ink">{FIT_RATING_ONLY_NOTE}</p>
             </Section>
 
             <Section id="confidence" number={6} title="Confidence">

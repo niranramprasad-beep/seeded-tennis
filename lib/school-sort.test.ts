@@ -5,7 +5,7 @@ import type { SchoolLite } from "./types";
 
 // Both fit sorts order by the ONE gap fit is judged on (Niran, 2026-11-30):
 // the team number on the school's row minus the rating. Until then they
-// measured to "the relevant boundary" — the median once a Safe bet, the floor
+// measured to "the relevant boundary" — the median once a Strong fit, the floor
 // below it (gapToRelevantBoundary, removed) — and "fit" ordered by label
 // first. No floor or median enters either order now.
 
@@ -126,7 +126,7 @@ describe("sortSchoolsForSeeded", () => {
       expect(gaps).toEqual([-3, -0.2, 0, 0.3, 1.2, 3]);
     });
 
-    it("'fit' therefore runs Safe bet, Good match, Stretch, Long shot", () => {
+    it("'fit' therefore runs Strong fit, Good match, Stretch, Long shot", () => {
       const RANK = { likely: 0, target: 1, reach: 2, "out-of-range": 3 } as const;
       const labels = sortSchoolsForSeeded(spread, "fit", utr).map((s) => fitBandForGap(fitGap(utr, s)));
       expect(labels).toEqual(["likely", "likely", "likely", "target", "reach", "out-of-range"]);

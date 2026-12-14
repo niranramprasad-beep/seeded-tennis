@@ -21,9 +21,9 @@ export function RoadmapView({ schools }: { schools: SchoolLite[] }) {
         // and "What-if planning across up to five programs" — while
         // /pricing, correctly, lists the what-if school planner as FREE (it
         // is on /schools for everyone).
-        blurb="Your plan to the summer before senior year: your expected UTR path, whether you're on pace for your goal, your target schools in order, and your results beside them."
+        blurb="Your plan to the summer before senior year: the path to your Recruiting UTR, whether you're on pace for your goal, your target schools in order, and your results beside them."
         perks={[
-          "Your expected UTR each summer to senior year, and your pace for your goal",
+          "Your UTR checkpoints each summer up to your Recruiting UTR, and your pace for your goal",
           "Your targets in order, with how you fit each one",
           "Recent results beside the plan",
           "The NCAA contact-date checklist, as general guidance",

@@ -64,7 +64,7 @@ describe("D1 (was C11) — the plan goal is the player's, or there is none", () 
   it("the plan UTR control says 'No plan UTR set' when there is none, and offers the estimate only as a button", () => {
     const src = readFileSync("components/seeded/ui/plan-utr-control.tsx", "utf8");
     expect(src).toMatch(/"No plan UTR set"/);
-    expect(src).toMatch(/Use my expected UTR \(/);
+    expect(src).toMatch(/Use my Recruiting UTR \(/);
     expect(src).not.toMatch(/\(your estimate\)/);
   });
 
@@ -72,7 +72,7 @@ describe("D1 (was C11) — the plan goal is the player's, or there is none", () 
     const src = readFileSync("components/seeded/ui/plan-utr-control.tsx", "utf8");
     // SeededButton is inline-flex with gap-2: bare text + <span> + ")" were
     // three items and read "Use my estimate ( 8.20 )".
-    expect(src).toMatch(/<span>\s*Use my expected UTR \(<span className="font-mono tabular-nums">\{formatUtrEstimate\(estimate as number\)\}<\/span>\)\s*<\/span>/);
+    expect(src).toMatch(/<span>\s*Use my Recruiting UTR \(<span className="font-mono tabular-nums">\{formatUtrEstimate\(estimate as number\)\}<\/span>\)\s*<\/span>/);
   });
 
   it("no rating and no chosen goal → no goal at all, not a plan from 0", () => {

@@ -91,7 +91,7 @@ the size it should move into the database:
 The goal: a typical 5–9 UTR junior sees **at least 10 programs in Target or
 Likely** for their own gender.
 
-A program is a Good match or Safe bet for a player when its team average is
+A program is a Good match or Strong fit for a player when its team average is
 no more than 0.5 above their (projected) rating (the gap rule, 2026-11-30;
 it was "floor at or below"). So for each half-point of UTR from 5 to 9 the
 catalog needs at least ~10–15 programs averaging within 0.5 above it, spread

@@ -164,7 +164,7 @@ describe("mergeCatalog — the spreadsheet sync", () => {
     // The median and the average straddle each threshold here, so every
     // line fails if the median (avgRosterUTR) is read instead of the mean:
     //   rating   to the average   to the median
-    //   13.07    0.00 Safe bet    0.27 Good match
+    //   13.07    0.00 Strong fit    0.27 Good match
     //   12.70    0.37 Good match  0.64 Stretch
     //   11.70    1.37 Stretch     1.64 Long shot
     expect(label(13.07, s)).toBe("likely");

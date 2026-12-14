@@ -12,7 +12,7 @@ export async function generateMetadata(): Promise<Metadata> {
   const { total } = await getCatalogCounts();
   return {
     title: "Seeded — your path to college tennis, mapped",
-    description: `Enter your UTR and grad year. Seeded compares your UTR with the lineup average of ${total} college teams (the average UTR of each team's six best players), says whether each is a Safe bet, Good match, Stretch or Long shot, and turns the gap into checkpoints toward the plan UTR you set, with a family view your parents can follow.`,
+    description: `Enter your UTR and grad year. Seeded compares your UTR with the lineup average of ${total} college teams (the average UTR of each team's six best players), says whether each is a Strong fit, Good match, Stretch or Long shot, and turns the gap into checkpoints toward the plan UTR you set, with a family view your parents can follow.`,
     alternates: { canonical: "/" },
   };
 }

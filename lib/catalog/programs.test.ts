@@ -183,7 +183,7 @@ describe("dates do not move with the time zone", () => {
 });
 
 describe("coverage counts only rated programs", () => {
-  it("with no ranges at all, every sample player sees zero Good match / Safe bet from imports", () => {
+  it("with no ranges at all, every sample player sees zero Good match / Strong fit from imports", () => {
     const rows = coverageTable([program(), program({ gender: "men" })], NOW);
     expect(rows).toHaveLength(6);
     for (const r of rows) {
@@ -194,7 +194,7 @@ describe("coverage counts only rated programs", () => {
   });
 
   // `target` = Good match (0.5 or less below the team number), `likely` =
-  // Safe bet (at or above it). The team number of an imported program is its
+  // Strong fit (at or above it). The team number of an imported program is its
   // roster's average, range.mean (Niran, 2026-11-30).
   it("labels a rated program through the one fit path, from its average", () => {
     // Floor 6, median 7, average 7.1.
@@ -202,7 +202,7 @@ describe("coverage counts only rated programs", () => {
     const rows = coverageTable([rated, program()], NOW);
     const w = (utr: number) => rows.find((r) => r.gender === "women" && r.utr === utr)!;
     expect(w(5)).toMatchObject({ target: 0, likely: 0, ratedPrograms: 1, unratedPrograms: 1 }); // 2.10 below
-    // 7 is AT the median, which used to make it a Safe bet. It is 0.10 below
+    // 7 is AT the median, which used to make it a Strong fit. It is 0.10 below
     // the average: a Good match.
     expect(w(7)).toMatchObject({ target: 1, likely: 0 });
     expect(w(9)).toMatchObject({ target: 0, likely: 1 });
@@ -221,9 +221,9 @@ describe("coverage counts only rated programs", () => {
       coverageTable([program({ ranges: [range(r)] })], NOW).find((row) => row.gender === "women" && row.utr === 7)!;
     // Median 7.8 (0.80 away: a Stretch), average 7.4 (0.40 away: a Good match).
     expect(at7({ low: 6.5, middle: 7.8, high: 8.4, mean: 7.4 })).toMatchObject({ target: 1, likely: 0 });
-    // Median 7.0 (a Safe bet), average 7.6 (0.60 away: a Stretch).
+    // Median 7.0 (a Strong fit), average 7.6 (0.60 away: a Stretch).
     expect(at7({ low: 6.5, middle: 7.0, high: 9.2, mean: 7.6 })).toMatchObject({ target: 0, likely: 0 });
-    // Median 7.4 (a Good match), average 6.9 (at or above it: a Safe bet).
+    // Median 7.4 (a Good match), average 6.9 (at or above it: a Strong fit).
     expect(at7({ low: 6.0, middle: 7.4, high: 7.9, mean: 6.9 })).toMatchObject({ target: 0, likely: 1 });
     // A floor above the rating used to mean "not in range". 7 is below this
     // floor (7.2) and 0.40 below the average: a Good match.

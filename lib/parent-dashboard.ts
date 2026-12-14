@@ -288,7 +288,7 @@ export function targetSchoolsKpi(report: Pick<FitReport, "inRange"> | null, targ
       value,
       sentence:
         targetCount === 1
-          ? "It's in range: a Good match or Safe bet."
+          ? "It's in range: a Good match or Strong fit."
           : targetCount === 2
             ? "Both are in range."
             : `All ${targetCount} are in range.`,
@@ -676,7 +676,7 @@ export function utrChartAriaLabel(model: UtrChartModel, childFirst: string): str
     );
   if (model.projection) {
     const p = model.projection;
-    parts.push(`Expected for ${projectionTargetLabel(p.year)}, the summer before senior year: about ${formatUtrEstimate(p.value)}. An estimate, not a promise.`);
+    parts.push(`Recruiting UTR, projected for ${projectionTargetLabel(p.year)}, the summer before senior year: about ${formatUtrEstimate(p.value)}. An estimate, not a promise.`);
   }
   if (model.targetStart != null) parts.push(`A Good match for a target school starts at ${model.targetStartText ?? formatPlayerUtr(model.targetStart)}.`);
   return parts.join(" ");
@@ -711,7 +711,12 @@ export interface ParentDashboardModel {
   childFirst: string;
   classYear: number | null;
   utr: UtrKpi;
-  targets: TargetSchoolsKpi & { rows: TargetRow[]; judging: RecruitingTimeUtr | null };
+  targets: TargetSchoolsKpi & {
+    rows: TargetRow[];
+    judging: RecruitingTimeUtr | null;
+    /** The player's real rating today, for "Recruiting UTR 10.9 (10.00 today)". */
+    todayUtr: number | null;
+  };
   spend: SeasonSpendKpi;
   nextEvent: NextEvent | null;
   chart: UtrChartModel | null;
@@ -764,6 +769,7 @@ export function buildParentDashboard(input: {
       ...targetSchoolsKpi(input.fitReport, input.targetSchools.length),
       rows: targetRows(input.targetSchools, input.fitReport),
       judging: input.fitReport?.utr ?? null,
+      todayUtr: hasRealUtr(input.currentUtr) ? input.currentUtr : null,
     },
     spend: seasonSpendKpi(budget),
     nextEvent: next,

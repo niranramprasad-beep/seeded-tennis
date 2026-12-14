@@ -5,7 +5,7 @@
 //
 // 1. A program with no usable team range has NO level. It reads "Level not
 //    rated yet" and bandableRange() returns null, so it can never be handed
-//    to classifySchoolFit — never a Good match, never a Safe bet, never a
+//    to classifySchoolFit — never a Good match, never a Strong fit, never a
 //    label at all: no invented team number.
 // 2. A range is shown only with its source and date, and a range older than
 //    RANGE_STALE_AFTER_DAYS is shown greyed and kept out of bands

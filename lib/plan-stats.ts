@@ -98,7 +98,7 @@ export function buildPlanChecklist(
   return [
     {
       id: "save-schools",
-      label: `Save 10+ schools, from safe bets to stretches`,
+      label: `Save 10+ schools, from strong fits to stretches`,
       done: targetSchoolCount >= 10,
     },
     {

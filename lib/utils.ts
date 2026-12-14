@@ -27,7 +27,7 @@ export function formatPlayerUtr(value: number): string {
 
 /**
  * A PLAYER's rating that Seeded projected rather than one they logged: the
- * expected UTR for the summer before senior year. One decimal, as the public
+ * Recruiting UTR for the summer before senior year. One decimal, as the public
  * site prints the same projection (lib/projection-rule.ts formatProjection;
  * Niran, 2026-12-12: "to one decimal"). It replaced D6's two decimals
  * (2026-11-30), which printed the same number "7.40" in the app and "7.4"

@@ -15,7 +15,7 @@ const steps = [
   {
     icon: School,
     title: "Match schools honestly",
-    body: "Each program's lineup average (the average UTR of its six best players) is compared with your UTR — a Safe bet, Good match, Stretch or Long shot. Academics, division and region are filters you choose; they don't change your fit.",
+    body: "Each program's lineup average (the average UTR of its six best players) is compared with your UTR — a Strong fit, Good match, Stretch or Long shot. Academics, division and region are filters you choose; they don't change your fit.",
   },
   {
     icon: Route,

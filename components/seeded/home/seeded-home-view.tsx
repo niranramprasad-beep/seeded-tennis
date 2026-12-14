@@ -438,7 +438,7 @@ function MethodAndFounder() {
             earlier.
           </li>
           <li>Academics, division and region are filters you choose; they don&apos;t change your fit.</li>
-          <li>Each program is a Safe bet, Good match, Stretch or Long shot. We never show a percent chance.</li>
+          <li>Each program is a Strong fit, Good match, Stretch or Long shot. We never show a percent chance.</li>
         </ol>
         <Link href="/methodology" className="mt-auto inline-flex min-h-11 items-center pt-4 font-semibold text-grass hover:text-grass-700 sm:min-h-6">
           Read the full methodology

@@ -91,8 +91,8 @@ export const UTR_RANGE_NOTE = "UTRs run from 1.00 to 16.50. Enter one in that ra
  * The fit report's headline (A-006): today first, then the count on the
  * expected path by the summer before senior year.
  *
- *   "Today, 2 programs are in range. On your expected path, that could be 6
- *    by summer 2028."
+ *   "Today, 2 programs are in range. At your Recruiting UTR, that could be
+ *    6 by summer 2028."
  *
  * Both counts are labelled with their date, so neither is read as the other
  * whichever view the tabs below show. The projected count is
@@ -116,7 +116,7 @@ export function fitReportHeadline(
     n === 0 ? "Today, no program is in range." : `Today, ${plural(n, "program", "programs")} ${n === 1 ? "is" : "are"} in range.`;
   if (!headlineProjects(report)) return today;
   const whose = audience === "parent" ? "your player's" : "your";
-  return `${today} On ${whose} expected path, that could be ${m} by ${projectionTargetLabel(report.utr.year)}.`;
+  return `${today} At ${whose} ${RECRUITING_UTR_LABEL}, that could be ${m} by ${projectionTargetLabel(report.utr.year)}.`;
 }
 
 /** Whether fitReportHeadline adds its "that could be {m} by summer …" half. */
@@ -171,7 +171,7 @@ export function emptyBandSentence(band: FitTabBand): string {
     case "target":
       return `No program is a Good match: no team's lineup average is above this rating by ${good} or less.`;
     case "likely":
-      return "No program is a Safe bet: this rating is below every team's lineup average.";
+      return "No program is a Strong fit: this rating is below every team's lineup average.";
     case "reach":
       return `No program is a Stretch: no team's lineup average is above this rating by more than ${good} and up to ${stretch}.`;
     case "out-of-range":
@@ -228,10 +228,39 @@ export function basisOfReportUtr(utr: Pick<RecruitingTimeUtr, "isProjected" | "y
   return utr.isProjected ? { kind: "estimate", year: utr.year } : { kind: "today" };
 }
 
-/** "today" · "by summer 2027, expected". */
+/**
+ * The name of the rating fit is judged on, on every page (Niran,
+ * 2026-12-14): the player's projected UTR for the summer before senior
+ * year, or today's rating once that summer has begun. It replaced "expected
+ * UTR" / "by summer 2027, expected", which named the same number three ways.
+ */
+export const RECRUITING_UTR_LABEL = "Recruiting UTR";
+
+/**
+ * THE line that shows the player's number, the same on every page:
+ * "Recruiting UTR 10.9 (10.00 today)". The recruiting number prints as its
+ * kind does (one decimal when projected, exact when it is today's rating);
+ * today's rating prints exactly, like everywhere else. Without a real rating
+ * for today the brackets are left out.
+ */
+export function recruitingUtrLine(
+  recruiting: { value: number; isProjected: boolean },
+  today: number | null | undefined
+): string {
+  const value = recruiting.isProjected ? formatUtrEstimate(recruiting.value) : formatPlayerUtr(recruiting.value);
+  return hasRealUtr(today) ? `${RECRUITING_UTR_LABEL} ${value} (${formatPlayerUtr(today)} today)` : `${RECRUITING_UTR_LABEL} ${value}`;
+}
+
+/** "today" · "Recruiting UTR": which rating a number is. */
 export function ratingBasisLabel(basis: RatingBasis): string {
   if (basis.kind === "today") return "today";
-  return `by ${projectionTargetLabel(basis.year)}, expected`;
+  return RECRUITING_UTR_LABEL;
+}
+
+/** "Recruiting UTR 8.7" · "Bailey's Recruiting UTR 8.7": a projected
+ *  rating with its name, to start a caption or a sentence. */
+function recruitingHead(who: string, valueText: string): string {
+  return who === "You" || who === "you" ? `${RECRUITING_UTR_LABEL} ${valueText}` : `${capitalizeFirst(who)}'s ${RECRUITING_UTR_LABEL} ${valueText}`;
 }
 
 /** A rating printed the way its basis is: a logged rating at two decimals,
@@ -240,11 +269,13 @@ function formatRatingForBasis(value: number, basis: RatingBasis): string {
   return basis.kind === "estimate" ? formatUtrEstimate(value) : formatPlayerUtr(value);
 }
 
-/** "You 8.20 today" · "Bailey 8.7 by summer 2027, expected". Null without a
- *  real rating — the caller shows "Not tracked" or its own prompt. */
+/** "You 8.20 today" · "Recruiting UTR 8.7" · "Bailey's Recruiting UTR 8.7".
+ *  Null without a real rating — the caller shows "Not tracked" or its own
+ *  prompt. */
 export function ratingWithBasis(value: number | null | undefined, basis: RatingBasis, who = "You"): string | null {
   if (!hasRealUtr(value)) return null;
-  // It starts a sentence or a caption: "Your player 8.7 …", never "your player".
+  if (basis.kind === "estimate") return recruitingHead(who, formatRatingForBasis(value, basis));
+  // It starts a sentence or a caption: "Your player 8.20 …", never "your player".
   return `${capitalizeFirst(who)} ${formatRatingForBasis(value, basis)} ${ratingBasisLabel(basis)}`;
 }
 
@@ -384,11 +415,12 @@ export function rangeCaption(
   return `${head} · team ${formatTeamUtrRange(range.min, range.max)}${avg}`;
 }
 
-/** "your 8.5 by summer 2027, expected" — the rating /plan's Closest schools
- *  measures from, mid-sentence. Null without one. */
+/** "your Recruiting UTR of 8.5" · "your 8.20 today" — the rating /plan's
+ *  Closest schools measures from, mid-sentence. Null without one. */
 export function closestSchoolsMeasuredFrom(judging: JudgingRating | null): string | null {
   if (!judging) return null;
-  return `your ${formatRatingForBasis(judging.utr, judging.basis)} ${ratingBasisLabel(judging.basis)}`;
+  const value = formatRatingForBasis(judging.utr, judging.basis);
+  return judging.basis.kind === "estimate" ? `your ${RECRUITING_UTR_LABEL} of ${value}` : `your ${value} ${ratingBasisLabel(judging.basis)}`;
 }
 
 /** The range bar tooltip's second line: "You 8.7 by summer 2027, estimate ·
@@ -411,7 +443,10 @@ export function rangeBarYouLine(input: {
   lineup?: boolean;
 }): string {
   const basis = input.youBasis ? ` ${input.youBasis}` : "";
-  const head = `${input.youLabel} ${formatUtrFor(input.you, input.youIsEstimate)}${basis}`;
+  const head =
+    input.youBasis === RECRUITING_UTR_LABEL
+      ? recruitingHead(input.youLabel, formatUtrFor(input.you, input.youIsEstimate))
+      : `${input.youLabel} ${formatUtrFor(input.you, input.youIsEstimate)}${basis}`;
   if (input.checked && input.mean != null) {
     const at = Math.round(Number(input.you.toFixed(2)) * 100) >= Math.round(Number(input.mean.toFixed(2)) * 100);
     return `${head} · ${at ? "at or above" : "below"} the ${input.lineup ? "lineup" : "team"} average (${formatTeamAverage(input.mean)})`;
@@ -429,12 +464,12 @@ export function rangeBarYouLine(input: {
 // (SCHOOL_FIT_BAND_LABEL), so they never differ. Never the word "band".
 // ---------------------------------------------------------------------
 
-/** "Your expected UTR (9.4 by summer 2027)" · "Your UTR (9.40)" — and
+/** "Your Recruiting UTR (9.4)" · "Your UTR (9.40)" — and
  *  "Avery's …" for a parent. */
 function judgingSubject(judging: JudgingRating, who = "You"): string {
   const whose = who === "You" ? "Your" : `${who}'s`;
   const value = formatRatingForBasis(judging.utr, judging.basis);
-  if (judging.basis.kind === "estimate") return `${whose} expected UTR (${value} by ${projectionTargetLabel(judging.basis.year)})`;
+  if (judging.basis.kind === "estimate") return `${whose} ${RECRUITING_UTR_LABEL} (${value})`;
   return `${whose} UTR (${value})`;
 }
 
@@ -445,7 +480,7 @@ export function fitLabelText(band: "likely" | "target" | "reach" | "out-of-range
 }
 
 /**
- * "Your expected UTR (9.5 by summer 2027) is 0.47 below the team average of
+ * "Your Recruiting UTR (9.5 by summer 2027) is 0.47 below the team average of
  * 9.97. Good match."
  *
  * Null without a judging rating or a label (no rating logged): the caller
@@ -473,7 +508,7 @@ export const FIT_ESTIMATE_SENTENCE = "This label is based on our estimate of the
 
 /**
  * The next step beside a /plan target row: the label above and the rating
- * it starts at — " · Good match at est. 10.0", " · Safe bet at 9.97". `line`
+ * it starts at — " · Good match at est. 10.0", " · Strong fit at 9.97". `line`
  * is NextBandChange.line (exact for a checked average, "est." for ours).
  *
  * No pace verdict (D2, 2026-11-30: the label decides realism). It said

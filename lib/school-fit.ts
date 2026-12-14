@@ -12,7 +12,7 @@
 // (`teamFitNumber`): a checked roster's exact average (`utrRange.mean`,
 // "Team avg 9.97"), an unchecked team's estimate (`avgRosterUTR`,
 // "Team est. 10.5"). The gap is team number − player number:
-//   0 or less (at or above the team number)   = Safe bet
+//   0 or less (at or above the team number)   = Strong fit
 //   more than 0, up to GOOD_MATCH_GAP_UTR 0.5 = Good match
 //   more than 0.5, up to STRETCH_GAP_UTR 1.5  = Stretch
 //   more than 1.5                             = Long shot
@@ -338,11 +338,44 @@ export function utrToPct(utr: number): number {
  *  spreads these into its own labels. The internal keys keep their old
  *  names; only what a person reads changed. */
 export const SCHOOL_FIT_BAND_LABEL: Record<SchoolFitBand, string> = {
-  likely: "Safe bet",
+  likely: "Strong fit",
   target: "Good match",
   reach: "Stretch",
   "out-of-range": "Long shot",
 };
+
+/**
+ * What each label means for the player, in plain words (Niran, 2026-12-14).
+ * Shown beside a label or one tap away wherever a label shows
+ * (components/seeded/ui/fit-key.tsx). The one copy.
+ */
+export const SCHOOL_FIT_BAND_MEANING: Record<SchoolFitBand, string> = {
+  likely: "You'd likely play in the starting six.",
+  target: "You'd compete for the last lineup spots.",
+  reach: "You'd need a jump in level, or a team with roster room.",
+  "out-of-range": "Not realistic on your current path.",
+};
+
+/** The same four meanings about someone else, for a parent's screen:
+ *  "Avery would likely play in the starting six." */
+export function fitBandMeaning(band: SchoolFitBand, who?: string | null): string {
+  if (!who) return SCHOOL_FIT_BAND_MEANING[band];
+  const name = who.charAt(0).toUpperCase() + who.slice(1);
+  switch (band) {
+    case "likely":
+      return `${name} would likely play in the starting six.`;
+    case "target":
+      return `${name} would compete for the last lineup spots.`;
+    case "reach":
+      return `${name} would need a jump in level, or a team with roster room.`;
+    default:
+      return `Not realistic on ${who}'s current path.`;
+  }
+}
+
+/** The one small line wherever fit shows (Niran, 2026-12-14): a label is a
+ *  comparison of two ratings and nothing else. */
+export const FIT_RATING_ONLY_NOTE = "Fit is about rating only. Coaches also weigh grades, results and character.";
 
 // Honest statements for the two factors this app has never tracked real
 // data for — see the file banner above and the redesign spec. Shown
@@ -391,7 +424,7 @@ export type SchoolFitPace =
 export interface NextBandChange {
   targetBand: SchoolFitBand;
   /** The rating that would make this `targetBand`: the team number for a
-   * Safe bet, 0.5 below it for a Good match, 1.5 below it for a Stretch. */
+   * Strong fit, 0.5 below it for a Good match, 1.5 below it for a Stretch. */
   utrNeeded: number;
   /** utrNeeded - playerUtr. Always > 0 — band logic guarantees the player
    * is below this boundary whenever a NextBandChange exists. */
@@ -474,7 +507,7 @@ const LABEL_STARTS_BELOW: Record<Exclude<SchoolFitBand, "out-of-range">, number>
   reach: STRETCH_GAP_UTR,
 };
 
-/** The label one step better, or null for a Safe bet. */
+/** The label one step better, or null for a Strong fit. */
 const NEXT_LABEL_UP: Record<SchoolFitBand, Exclude<SchoolFitBand, "out-of-range"> | null> = {
   likely: null,
   target: "likely",
@@ -484,7 +517,7 @@ const NEXT_LABEL_UP: Record<SchoolFitBand, Exclude<SchoolFitBand, "out-of-range"
 
 /**
  * The lowest rating that gets `band` at this team — the team number for a
- * Safe bet, 0.5 below it for a Good match, 1.5 below for a Stretch — and
+ * Strong fit, 0.5 below it for a Good match, 1.5 below for a Stretch — and
  * how a screen prints it (same precision as the team number itself).
  */
 export function labelStartsAt(
@@ -504,7 +537,7 @@ export function labelStartsAt(
  * verdict (D2, 2026-11-30: the label already says whether a school is a
  * realistic shot; this only names what would change it). One step at a
  * time: a Long shot's next label is Stretch, a Stretch's Good match, a Good
- * match's Safe bet.
+ * match's Strong fit.
  *
  * Once the summer before senior year has begun there is no date left to
  * name, and the sentence says so.
@@ -520,7 +553,7 @@ function computeNextBandChange(
   who: string | null
 ): NextBandChange | null {
   const targetBand = NEXT_LABEL_UP[band];
-  if (targetBand == null) return null; // already a Safe bet — nothing better to move into
+  if (targetBand == null) return null; // already a Strong fit — nothing better to move into
   // A roster judged on its median (no stored average) has no line a screen
   // may print: "9.xx" names neither the rating needed nor one the reader can
   // tell from their own (independent verifier, 2026-11-30). No next step.
@@ -558,7 +591,7 @@ export type AlternativeTeam = Pick<
  * Up to `limit` real catalog schools — never invented — with similar
  * academics (same lib/school-academics.ts tier) or region (same
  * lib/school-regions.ts region) as `school`, that the player is
- * realistically positioned for RIGHT NOW (Good match or Safe bet — no
+ * realistically positioned for RIGHT NOW (Good match or Strong fit — no
  * future pace required). Ranked: matches both academics and region first, then
  * either alone, closest US News ranking as the tiebreaker.
  */

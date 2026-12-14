@@ -1,5 +1,5 @@
 // The words a player reads about fit (Niran, 2026-11-27): no "band" on any
-// screen, the four tiers named Safe bet / Good match / Stretch / Long shot,
+// screen, the four tiers named Strong fit / Good match / Stretch / Long shot,
 // every explanation said as the real comparison, and a college player's UTR
 // only ever a whole number on the school page. Since Niran, 2026-11-30 the
 // real comparison is ONE gap: the team number on the school's row (a checked
@@ -108,7 +108,7 @@ describe("no 'band' on any screen", () => {
   });
 
   it("the four tier names are Niran's", () => {
-    expect(SCHOOL_FIT_BAND_LABEL).toEqual({ likely: "Safe bet", target: "Good match", reach: "Stretch", "out-of-range": "Long shot" });
+    expect(SCHOOL_FIT_BAND_LABEL).toEqual({ likely: "Strong fit", target: "Good match", reach: "Stretch", "out-of-range": "Long shot" });
   });
 
   it("the school page heading is 'Your chances here'", () => {
@@ -152,19 +152,19 @@ describe("fitComparisonSentence — the gap to the team average, then the label 
   it("one sentence per label: the rating fit was judged on, its gap to the team average, the label", () => {
     // The owner's own example.
     expect(fitComparisonSentence(plan, CHECKED, "target")).toBe(
-      "Your expected UTR (9.5 by summer 2027) is 0.47 below the team average of 9.97. Good match."
+      "Your Recruiting UTR (9.5) is 0.47 below the team average of 9.97. Good match."
     );
     expect(fitComparisonSentence({ ...plan, utr: 10.3 }, CHECKED, "likely")).toBe(
-      "Your expected UTR (10.3 by summer 2027) is 0.33 above the team average of 9.97. Safe bet."
+      "Your Recruiting UTR (10.3) is 0.33 above the team average of 9.97. Strong fit."
     );
     expect(fitComparisonSentence({ ...today, utr: 9.97 }, CHECKED, "likely")).toBe(
-      "Your UTR (9.97) is at the team average of 9.97. Safe bet."
+      "Your UTR (9.97) is at the team average of 9.97. Strong fit."
     );
     expect(fitComparisonSentence(est, CHECKED, "reach")).toBe(
-      "Your expected UTR (8.9 by summer 2027) is 1.07 below the team average of 9.97. Stretch."
+      "Your Recruiting UTR (8.9) is 1.07 below the team average of 9.97. Stretch."
     );
     expect(fitComparisonSentence({ ...est, utr: 8.2 }, CHECKED, "out-of-range", "Avery")).toBe(
-      "Avery's expected UTR (8.2 by summer 2027) is 1.77 below the team average of 9.97. Long shot."
+      "Avery's Recruiting UTR (8.2) is 1.77 below the team average of 9.97. Long shot."
     );
     expect(fitComparisonSentence(today, CHECKED, "target")).toBe("Your UTR (9.60) is 0.37 below the team average of 9.97. Good match.");
   });
@@ -183,13 +183,13 @@ describe("fitComparisonSentence — the gap to the team average, then the label 
   it("an unchecked team: the gap to the ESTIMATED team average, to one decimal, the label marked (est.) and the estimate sentence (Niran, 2026-11-29 / 2026-11-30)", () => {
     expect(FIT_ESTIMATE_SENTENCE).toBe("This label is based on our estimate of the team's average: its roster hasn't been checked.");
     expect(fitComparisonSentence({ ...plan, utr: 10 }, ESTIMATED, "target")).toBe(
-      `Your expected UTR (10.0 by summer 2027) is 0.50 below the estimated team average of 10.5. Good match (est.). ${FIT_ESTIMATE_SENTENCE}`
+      `Your Recruiting UTR (10.0) is 0.50 below the estimated team average of 10.5. Good match (est.). ${FIT_ESTIMATE_SENTENCE}`
     );
     expect(fitComparisonSentence({ ...today, utr: 10.5 }, ESTIMATED, "likely")).toBe(
-      `Your UTR (10.50) is at the estimated team average of 10.5. Safe bet (est.). ${FIT_ESTIMATE_SENTENCE}`
+      `Your UTR (10.50) is at the estimated team average of 10.5. Strong fit (est.). ${FIT_ESTIMATE_SENTENCE}`
     );
     expect(fitComparisonSentence(est, ESTIMATED, "out-of-range")).toBe(
-      `Your expected UTR (8.9 by summer 2027) is 1.60 below the estimated team average of 10.5. Long shot (est.). ${FIT_ESTIMATE_SENTENCE}`
+      `Your Recruiting UTR (8.9) is 1.60 below the estimated team average of 10.5. Long shot (est.). ${FIT_ESTIMATE_SENTENCE}`
     );
     // Not banded like a player's rating, and not the guessed floor or the
     // drawn top (avg + (avg − floor) = 12.0).
@@ -281,7 +281,7 @@ describe("fitComparisonSentence — the gap to the team average, then the label 
       "Your UTR (9.60) is below the middle of the team's roster (10.xx). Good match."
     );
     expect(fitComparisonSentence({ ...today, utr: 10.05 }, NO_MEAN, bandFor(10.05, NO_MEAN))).toBe(
-      "Your UTR (10.05) is at or above the middle of the team's roster (10.xx). Safe bet."
+      "Your UTR (10.05) is at or above the middle of the team's roster (10.xx). Strong fit."
     );
     for (const basis of BASES) {
       for (const utr of GRID) {
@@ -361,18 +361,18 @@ describe("every other fit explanation states the same gap, and names no floor or
     const next = (utr: number, school: SchoolLite) =>
       explainSchoolFit(utr, school, { graduationYear: 2029, now: NOW, band: bandFor(utr, school) }).nextBand;
     const [checked, estimated] = TEAMS;
-    // Long shot → Stretch at average − 1.5; Stretch → Good match at average − 0.5; Good match → Safe bet at the average.
+    // Long shot → Stretch at average − 1.5; Stretch → Good match at average − 0.5; Good match → Strong fit at the average.
     expect(next(8.2, checked)).toMatchObject({ targetBand: "reach", utrNeeded: 8.47, line: "8.47", gap: 0.27 });
     expect(next(8.2, checked)!.message).toBe("Reaching 8.47 by Aug 1, 2028 would make this a Stretch for you.");
     expect(next(8.9, checked)).toMatchObject({ targetBand: "target", utrNeeded: 9.47, line: "9.47", gap: 0.57 });
     expect(next(8.9, checked)!.message).toBe("Reaching 9.47 by Aug 1, 2028 would make this a Good match for you.");
     expect(next(9.5, checked)).toMatchObject({ targetBand: "likely", utrNeeded: 9.97, line: "9.97", gap: 0.47 });
-    expect(next(9.5, checked)!.message).toBe("Reaching 9.97 by Aug 1, 2028 would make this a Safe bet for you.");
-    expect(next(9.97, checked)).toBeNull(); // already a Safe bet
+    expect(next(9.5, checked)!.message).toBe("Reaching 9.97 by Aug 1, 2028 would make this a Strong fit for you.");
+    expect(next(9.97, checked)).toBeNull(); // already a Strong fit
     // An unchecked team: the line is an estimate, one decimal, labelled.
     expect(next(8.2, estimated)!.message).toBe("Reaching est. 9.0 by Aug 1, 2028 would make this a Stretch for you.");
     expect(next(9.2, estimated)!.message).toBe("Reaching est. 10.0 by Aug 1, 2028 would make this a Good match for you.");
-    expect(next(10.2, estimated)!.message).toBe("Reaching est. 10.5 by Aug 1, 2028 would make this a Safe bet for you.");
+    expect(next(10.2, estimated)!.message).toBe("Reaching est. 10.5 by Aug 1, 2028 would make this a Strong fit for you.");
   });
 
   it("GRID: the line a next-step names really is where that label starts, and the message names no floor or middle", () => {
@@ -746,10 +746,10 @@ describe("team numbers print as whole numbers only, except the average and what 
 describe("the /plan target row names the next tier and its line, no pace verdict (D2, 2026-11-30)", () => {
   it("' · {Tier} at {line}': exact for a checked average, 'est.' for an estimate, banded for a roster without an average", async () => {
     const { nextTierSuffix } = await import("./fit-copy");
-    expect(nextTierSuffix({ targetBand: "likely", line: "9.97" })).toBe(" · Safe bet at 9.97");
+    expect(nextTierSuffix({ targetBand: "likely", line: "9.97" })).toBe(" · Strong fit at 9.97");
     expect(nextTierSuffix({ targetBand: "target", line: "est. 10.0" })).toBe(" · Good match at est. 10.0");
     expect(nextTierSuffix({ targetBand: "reach", line: "8.47" })).toBe(" · Stretch at 8.47");
-    expect(nextTierSuffix({ targetBand: "likely", line: "10.xx" })).toBe(" · Safe bet at 10.xx");
+    expect(nextTierSuffix({ targetBand: "likely", line: "10.xx" })).toBe(" · Strong fit at 10.xx");
     // The line it is handed is labelStartsAt's, through explainSchoolFit.
     const school = { ...CHECKED, id: "c", slug: "c", name: "Fake U", state: "CA", division: "D1", gender: "men", usNewsRanking: 20 } as SchoolLite;
     const nb = explainSchoolFit(8.9, school, { graduationYear: 2029, now: new Date(2026, 10, 30, 12) }).nextBand!;

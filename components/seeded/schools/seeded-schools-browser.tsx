@@ -27,6 +27,7 @@ import { usePlanGoal } from "@/lib/hooks/use-plan-goal";
 import { useFitReport } from "@/lib/hooks/use-fit-report";
 import { useBelowRosterLine } from "@/lib/hooks/use-below-roster";
 import { ProjectionNote } from "@/components/seeded/ui/projection-note";
+import { FitMeaning } from "@/components/seeded/ui/fit-key";
 import {
   missingPlayerUtrPhrase,
   pickFamilyPlayer,
@@ -56,7 +57,7 @@ import { cn, formatTeamAverage, formatTeamEstimate, formatTeamUtr, formatUtrEsti
 import { fitComparisonSentence, judgingRatingFor, ratingBasisLabel, schoolsListTeamLine, todayRatingFor, whyBandGapLines } from "@/lib/fit-copy";
 import { readSchoolsShape, rememberSchoolsShape, schoolsShapeFor } from "@/lib/layout-hints";
 
-// "in-range" is Safe bet and Good match together: the group the home page's
+// "in-range" is Strong fit and Good match together: the group the home page's
 // headline counts and its button opens (Niran, 2026-12-12). Both chips read
 // as on; choosing either one narrows to it.
 type ChipFilter = "all" | "in-range" | FitBand | "saved";
@@ -202,10 +203,10 @@ export function SeededSchoolsBrowser({
 
   // "Set your plan UTR" (2026-11-27) replaced the "what if my UTR is ___
   // by June {year}?" slider. Since 2026-12-12 the main label is judged on
-  // the expected UTR (lib/projection-rule.ts) and the plan is the player's
+  // the Recruiting UTR (lib/projection-rule.ts) and the plan is the player's
   // own goal: where it gives a different label, the expanded row says so on
   // a second, smaller line (goalLabelLine). useFitReport reads it itself.
-  // usePlanGoal: the saved plan, and the expected UTR the control offers.
+  // usePlanGoal: the saved plan, and the Recruiting UTR the control offers.
   const planGoal = usePlanGoal(player);
   const effectiveUtr = player.currentUTR;
 
@@ -356,7 +357,7 @@ export function SeededSchoolsBrowser({
   // Which rating `judgingUtr` is — printed beside every number that came
   // from it (final-check A2) — from the ONE pure helper every fit screen
   // uses (lib/fit-copy.ts judgingRatingFor; verifier M1). The report says
-  // itself whether it was judged on the expected UTR or today's.
+  // itself whether it was judged on the Recruiting UTR or today's.
   const judging = judgingRatingFor({ report });
   const judgingWho = viewingAsParent ? (subjectName ?? "Player") : "You";
   // TODAY's real rating — the only number "today" may ever describe (the
@@ -825,7 +826,7 @@ export function SeededSchoolsBrowser({
           <div className="space-y-2">
             <p className="px-1 text-sm text-stone">
               {playerFacts.currentUtr != null ? (
-                <>Fit below uses {subjectName}&rsquo;s expected UTR, the same number {subjectName} sees.</>
+                <>Fit below uses {subjectName}&rsquo;s Recruiting UTR, the same number {subjectName} sees.</>
               ) : (
                 <>
                   {missingPlayerUtrPhrase(subjectName ?? "Your player", statsLocked)}, so programs
@@ -1269,6 +1270,8 @@ export function SeededSchoolsBrowser({
                           "… is 0.47 below the team average of 9.97. Good
                           match." (Niran, 2026-11-30). */}
                       <p>{fitComparisonSentence(judging, s, fit, judgingWho) ?? explanation.summary}</p>
+                      {/* What the label means, in plain words (2026-12-14). */}
+                      {fit && <FitMeaning band={fit} who={viewingAsParent ? subjectName : null} className="mt-1 text-sm" />}
                       {/* The player's own goal, when it gives a different
                           label: a second, smaller line (2026-12-12). */}
                       {goalLabelLine(report, s.slug) && (
@@ -1343,15 +1346,12 @@ export function SeededSchoolsBrowser({
             pushed the search box, what-if panel, chips and filters down
             ~100px (CLS 0.13 at 375 for a signed-in player). Below the table
             it moves nothing on screen. */}
-        {publicMode && publicFit ? (
-          <DataNote className="mt-3">
-            {publicFit.projection.isEstimate ? `Fit uses your UTR ${PROJECTION_LABEL}: ` : "Fit uses your UTR today: "}
-            <span className="tabular-nums">{publicFit.projection.display}</span>. {publicFit.projection.note}{" "}
-            {teamRangeNote(visible, { rowsMarked: true })}
-          </DataNote>
-        ) : report?.utr.isProjected || report?.utr.targetPassed ? (
+        {report ? (
+          // One note for a visitor and a signed-in player alike: the same
+          // "Recruiting UTR 10.9 (10.00 today)" on every page (2026-12-14).
           <ProjectionNote
             utr={report.utr}
+            today={rowTodayUtr}
             who={viewingAsParent ? subjectName : null}
             className="mt-3"
             withEarlyDecisionNote

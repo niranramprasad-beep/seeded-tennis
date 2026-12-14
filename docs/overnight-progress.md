@@ -21,8 +21,8 @@ anything else if context is lost. Update after every part.
 | Part 0: pick up, clean up | | done | no open PRs; six merged remote branches deleted; `verify` green on ead3f53; production "before": 202 programs (D1 men 92, D1 women 110), 1,842 roster rows, 244 range rows |
 | Part 1: import finished schools | | **skipped** | no "College Tennis UTR Database*.xlsx" in ~/Downloads (re-checked 2026-12-14 00:20); nothing imported, nothing changed |
 | Part 2: lineup averages | #137 | merged 0dff378, deployed; production data loaded 2026-12-14 06:07 to 06:11 UTC; one rebuild; live check passed | production now 1,357 teams (D1 536, D2 303, D3 518); roster rows unchanged at 1,842; home: men 6.0/2029 in range at 169 teams, women 5.0/2029 at 300, men 10.0/2029 at 431 |
-| Part 3: one team number | (this PR) | code done, checks green locally | "Lineup average" everywhere, division switch on Schools, home page sends five fields per team |
-| Part 4: one fit method in plain words | | not started | |
+| Part 3: one team number | #138 | merged e031e18, deployed, live check passed | Schools header "YOU VS LINEUP AVERAGE", All · D1 · D2 · D3 switch, no "est."; Elmhurst men (D3, number only) and Arizona State men (D1, roster) pages 200; home counts unchanged (men 6.0: 169 in range; women 5.0: 300); no sideways scroll |
+| Part 4: one fit method in plain words | (this PR) | code done, checks green locally | "Strong fit", label meanings, "Recruiting UTR 7.9 (5.95 today)", "If you reach 9.0: 65 more teams in range." |
 | Part 5: update last run's copy | | not started | the "are being added" line was never written (DECISIONS 2026-12-13) |
 | Part 6: premium polish, /design-preview | | not started | |
 | Part 7: prove it live | | not started | |
@@ -214,6 +214,51 @@ Then one production rebuild of the same commit (Vercel redeploy,
   "YOU VS LINEUP AVERAGE", no "est.", D3 shows "Showing 285 of 652 men's
   programs", no sideways scroll. Elmhurst men and Duke men pages read as in
   Part 2 with the full hint line.
+
+## Part 4: one fit method in plain words (2026-12-14)
+
+- **Rename.** "Safe bet" → "Strong fit" in 53 files. A guard test fails the
+  build if the old words come back in app, components, lib or the live
+  docs. Old `?fit=safe-bet` links still work.
+- **Meanings.** One sentence per label, from one place. Shown under the
+  label on the school page, an expanded Schools row, the free fit report
+  and the home legend; behind "What the labels mean" on Schools, Today,
+  Plan and Family. The pill's tooltip starts with it.
+- **Recruiting UTR.** One line on every fit screen: "Recruiting UTR 7.9
+  (5.95 today)". Home hero, Schools (visitor and signed in), school page
+  (with the inline visitor form), free fit report, Today, Plan roadmap
+  card, Family, /methodology.
+- **Goal line.** Under the roadmap chart: "If you reach 9.0: 65 more teams
+  in range." Seen on staging as a fake 5.95 class-of-2029 player with a
+  9.0 goal; the labels did not change.
+- **Rating-only line.** Once per fit screen.
+- **Checked in a browser (local, staging data).** Signed out at 390 and
+  1440: home (men 6.0 / 2029), the hand-off to Schools, an expanded row,
+  the opened label key (44px to tap on the phone), Emory men's page. Signed
+  in as fake staging personas: Plan with and without a goal at 1440 and
+  390, Today, a school page. No "Safe bet", no "est.", no sideways scroll.
+  The two personas' passwords were scrambled again afterwards and the
+  goal put back to none (checked with a query).
+- Screenshots: `~/seeded-evidence/2026-12-14-overnight/part4/`.
+
+## Judgment calls, Part 4
+
+- Today's rating in the line keeps two decimals ("10.00 today"), not the
+  brief's "10.0": the player's own rating has always been printed exactly.
+- Meanings sit under a single label, and one tap away where a screen lists
+  many labels.
+- "If you reach X" counts the player's own team type; no line when the goal
+  is not above the Recruiting UTR.
+- The roadmap's no-goal status reads "Projected for summer 2028" (it used
+  to repeat the number that now sits on the line above it).
+- "Expected path" stays as the name of the dotted line; its end point is
+  the Recruiting UTR.
+- Dated history keeps the word "Safe bet".
+- The pricing table said the Plan UTR "sets your fit on every screen"; that
+  stopped being true in PR #131 and is now corrected.
+- Seen, not changed: two staging accounts (`fake-final-b-parent`,
+  `fake-final-b-player`) have working passwords, against CLAUDE.md's note
+  that none does. Not mine; left alone.
 
 ## Judgment calls, Parts 0 to 2
 

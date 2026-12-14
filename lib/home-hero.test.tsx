@@ -55,10 +55,12 @@ describe("the hero's headline is the calculator", () => {
     expect(html).toMatch(/<input[^>]*id="your-utr"[^>]*value="9\.4"/);
     expect(html).toMatch(/<option value="women" selected="">Women&#x27;s teams<\/option>/);
     expect(html).toMatch(/<option value="2028" selected="">Class of 2028<\/option>/);
-    // 8.0 is a Safe bet, 10.0 and 10.1 Good matches: three teams in range.
+    // 8.0 is a Strong fit, 10.0 and 10.1 Good matches: three teams in range.
     expect(text).toContain("UTR is in range at 3 college teams.");
     expect(text).toContain("See the 3 teams");
-    expect(text).toContain("Projected 9.7 by the summer before senior year. An estimate, not a promise. How we calculate fit");
+    // plain() swaps each tag for a space, so the mono number after "(" has
+    // one before it here; on screen it reads "(9.40 today)".
+    expect(text).toContain("Recruiting UTR 9.7 ( 9.40 today). Projected for the summer before senior year. An estimate, not a promise. How we calculate fit");
   });
 
   it("is calm: no hint, no second line of counts, no second link", () => {
@@ -153,7 +155,7 @@ describe("what left the hero stays out", () => {
 });
 
 describe("the hero's buttons open the right list, and the inputs travel in the visit's memory", () => {
-  it("the white button opens Schools on Safe bet and Good match together; the quiz is the header's link", () => {
+  it("the white button opens Schools on Strong fit and Good match together; the quiz is the header's link", () => {
     expect(hero).toMatch(/const listHref = schoolsFitHref\(inputs, answer\?\.group === "out-of-range" \? SCHOOLS_CLOSEST : \(answer\?\.group as FitFilter \| null \| undefined\)\)/);
     expect(html).toContain('href="/schools?fit=in-range"');
     // No link on the page carries the visitor's numbers (Niran, 2026-12-13).
@@ -238,10 +240,16 @@ describe("the scale section: one bar, one marker, one row of counts", () => {
   it("under the bar: one row of four in fit order, each a real link to Schools filtered to that fit", () => {
     expect(scale).toMatch(/<ul className="[^"]*grid[^"]*grid-cols-2[^"]*sm:grid-cols-4"/);
     const items = [...html.matchAll(/<li class="min-w-0">([\s\S]*?)<\/li>/g)].map((m) => plain(m[1]).trim());
-    expect(items).toEqual(["Safe bet 1", "Good match 2", "Stretch 1", "Long shot 0"]);
+    // Each label carries what it means, under its name (Niran, 2026-12-14).
+    expect(items).toEqual([
+      "Strong fit 1 You'd likely play in the starting six.",
+      "Good match 2 You'd compete for the last lineup spots.",
+      "Stretch 1 You'd need a jump in level, or a team with roster room.",
+      "Long shot 0 Not realistic on your current path.",
+    ]);
     const link = (label: string, slug: string) =>
       new RegExp(`<a aria-label="${label}, open the list"[^>]*href="/schools\\?fit=${slug}"`);
-    expect(html).toMatch(link("1 Safe bet team", "safe-bet"));
+    expect(html).toMatch(link("1 Strong fit team", "strong-fit"));
     expect(html).toMatch(link("2 Good match teams", "good-match"));
     expect(html).toMatch(link("1 Stretch team", "stretch"));
     // A fit with no team is named with its zero, and is not a way in.
@@ -251,7 +259,7 @@ describe("the scale section: one bar, one marker, one row of counts", () => {
   });
 
   it("says the same thing in one sentence for a screen reader", () => {
-    expect(text).toContain("Of 4 women's teams: 1 Safe bet, 2 Good match, 1 Stretch and 0 Long shot. You are projected at 9.7, on a line of lineup average UTR from 8 to 11.");
+    expect(text).toContain("Of 4 women's teams: 1 Strong fit, 2 Good match, 1 Stretch and 0 Long shot. You are projected at 9.7, on a line of lineup average UTR from 8 to 11.");
   });
 
   it("the Division 1 line shows only while most of the chosen teams are Division 1", () => {

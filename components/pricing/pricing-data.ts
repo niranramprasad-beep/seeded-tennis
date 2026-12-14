@@ -219,7 +219,7 @@ export const ALWAYS_FREE_FEATURES: { group: CompareGroup; label: string }[] = [
   // The "what if" slider was replaced by the Plan UTR on 2026-11-27 (PR #64);
   // the row still named the slider (Niran's sweep, 2026-11-29). Ungated:
   // any signed-in player with a UTR can set one.
-  { group: "Schools", label: "Plan UTR that sets your fit on every screen" },
+  { group: "Schools", label: "A goal UTR, with your pace toward it and the teams it would add" },
   { group: "Planning", label: "Tournament fit checker" },
 ];
 

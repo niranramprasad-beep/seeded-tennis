@@ -186,7 +186,10 @@ describe("each screen reads the one projection", () => {
   });
 
   it("/schools, /today, /plan and the school page print the report's value in the ProjectionNote", () => {
-    expect(code("components/seeded/ui/projection-note.tsx")).toMatch(/formatUtrEstimate\(utr\.value\)/);
+    // The note prints the one line every page uses, from the report's own
+    // number (lib/fit-copy.ts recruitingUtrLine formats it).
+    expect(code("components/seeded/ui/projection-note.tsx")).toMatch(/recruitingUtrLine\(utr, today\)/);
+    expect(code("lib/fit-copy.ts")).toMatch(/recruiting\.isProjected \? formatUtrEstimate\(recruiting\.value\) : formatPlayerUtr\(recruiting\.value\)/);
     for (const f of [
       "components/seeded/schools/seeded-schools-browser.tsx",
       "components/seeded/dashboard/seeded-dashboard-layout.tsx",

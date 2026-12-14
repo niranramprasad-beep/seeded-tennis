@@ -607,13 +607,13 @@ Found in Niran's overnight contradiction sweep (staging, a disposable player
 and parent; PRs #91–#98 fixed the clear bugs). Each needs a product call, so
 none was changed.
 
-- **Gone 2026-11-30 (the gap rule: no floor or middle decides a label, so a higher team number can never get a better one; DECISIONS 2026-11-30, top entry).** Earlier the same day Niran had said leave as is. Was: **Safe bet is judged on the middle, so a higher floor can get a better
+- **Gone 2026-11-30 (the gap rule: no floor or middle decides a label, so a higher team number can never get a better one; DECISIONS 2026-11-30, top entry).** Earlier the same day Niran had said leave as is. Was: **Strong fit is judged on the middle, so a higher floor can get a better
   label.** With a Plan UTR, a team with a higher floor but a lower middle can
-  be a Safe bet while a lower-floor, higher-middle team is a Good match.
+  be a Strong fit while a lower-floor, higher-middle team is a Good match.
   Measured on the production men's catalog: plan 9.50 → 0 such pairs; 10.50
-  → 3 (e.g. Duquesne Safe bet over Dartmouth Good match); 11.50 → 51; 12.50 →
+  → 3 (e.g. Duquesne Strong fit over Dartmouth Good match); 11.50 → 51; 12.50 →
   31; 13.50 → 26. `lib/fit-plan-labels.test.ts` allows exactly this case.
-  Options: keep (the rule as written); or judge Safe bet on the floor too
+  Options: keep (the rule as written); or judge Strong fit on the floor too
   (e.g. plan at or above the middle AND at least X above the floor).
 - ~~**Without a Plan UTR, Stretch is almost always empty for a player with
   3+ logged ratings.**~~ **DECIDED and DONE 2026-11-30 (Niran, D2): "With no
@@ -638,7 +638,7 @@ none was changed.
   move the basis into the note under the table; or widen the column (costs
   the program column).
 - **Done 2026-11-30 (Niran: show the summer counts).** Was: **the home calculator's tiles are today's counts under an "Estimate"
-  chip.** Example: Stretch 37 · Good match 18 · Safe bet 56, then "By summer
+  chip.** Example: Stretch 37 · Good match 18 · Strong fit 56, then "By summer
   2027, est.: 98 in range" (74 today). The chip means the team ranges; the
   tiles say nothing about which date. Options: label the tiles "Today", or
   show the summer counts.
@@ -647,10 +647,10 @@ none was changed.
   dashboard, "Fit uses your estimated UTR … 8.2") and "8.20" (the "Use my
   estimate (8.20)" button, `formatTargetUtr`). Both follow written rules
   (DECISIONS 2026-11-18; `formatTargetUtr`). Pick one for this number.
-- **Done 2026-11-30 (Niran: Safe bet first, like everything else;
+- **Done 2026-11-30 (Niran: Strong fit first, like everything else;
   `FIT_BAND_ORDER`).** Was: **fit pill order.** The Schools filter pills and the home tiles run
-  Stretch, Good match, Safe bet (Long shot last); the sort, the legend and
-  /methodology run Safe bet → Long shot. The mockup only has the old names.
+  Stretch, Good match, Strong fit (Long shot last); the sort, the legend and
+  /methodology run Strong fit → Long shot. The mockup only has the old names.
 - **Done 2026-11-30 (Niran: reword, don't build the mockup yet).** Was: **Outreach says "Seeded doesn't store coach contacts"**, but school pages
   now list the published staff and emails (506 staff imported 2026-11-29).
   Mockup 04 shows the coach email with the published address: build it, or
@@ -813,8 +813,8 @@ plain sentence added to /privacy by the adult who reviews it.
 
 - **"Fit (best first)" with 1,350 teams (Niran's call).** It sorts by the
   smallest gap first (2026-11-30). A strong player's first rows are now the
-  weakest teams in the country, all Safe bets. Options: default to "closest
-  to my level", or sort Safe bets by nearest average first.
+  weakest teams in the country, all Strong fits. Options: default to "closest
+  to my level", or sort Strong fits by nearest average first.
 - **Today, Plan and Family carry the whole catalog** (about 1.1 MB of page
   each). The home page was slimmed (`heroTeams`); these three need the same
   cut to the fields their fit report reads.

@@ -132,13 +132,13 @@ purpose and keys are in [DATABASE_SPEC.md](DATABASE_SPEC.md).
 
 ## 6. The fit engine
 
-- Four tiers: **Safe bet / Good match / Stretch / Long shot** (internally
+- Four tiers: **Strong fit / Good match / Stretch / Long shot** (internally
   likely / target / reach / out-of-range), explained on
   [/methodology](https://seededtennis.com/methodology). One path:
   `classifySchoolFit` in [`lib/school-fit.ts`](../lib/school-fit.ts), one
   rating against the team number on the school's row — a checked roster's
   exact average, an unchecked team's estimate (`teamFitNumber`). At or above
-  it is a Safe bet, up to 0.5 below a Good match, up to 1.5 below a Stretch,
+  it is a Strong fit, up to 0.5 below a Good match, up to 1.5 below a Stretch,
   more a Long shot (`fitGap`; Niran, 2026-11-30). No floor, middle or
   projection decides a label; two teams showing the same number always get
   the same label

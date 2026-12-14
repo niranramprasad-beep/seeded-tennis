@@ -1,8 +1,10 @@
 import type { RecruitingTimeUtr } from "@/lib/fit";
 import { projectionTargetLabel } from "@/lib/fit";
 import { EARLY_DECISION_NOTE } from "@/lib/config/growth";
-import { DataNote, EstimateChip } from "@/components/seeded/ui/data-note";
-import { formatUtrEstimate } from "@/lib/utils";
+import { DataNote } from "@/components/seeded/ui/data-note";
+import { FitKey } from "@/components/seeded/ui/fit-key";
+import { NumText } from "@/components/seeded/ui/num";
+import { recruitingUtrLine } from "@/lib/fit-copy";
 import { PROJECTION_NOTE } from "@/lib/projection-rule";
 
 /** The line a senior sees once the target date has passed (Niran,
@@ -10,20 +12,28 @@ import { PROJECTION_NOTE } from "@/lib/projection-rule";
 export const COACHES_DECIDING_NOTE = "Coaches are deciding now, so fit uses today's UTR.";
 
 /**
- * The one sentence every screen shows beside fit labels judged on the
- * EXPECTED number rather than today's: which number, for when. Once the
- * target date (August 1 of the summer before senior year) has passed, the
- * labels are today's rating and the note says coaches are deciding now.
- * Renders nothing otherwise.
+ * THE note under fit labels, on every screen that shows them (Niran,
+ * 2026-12-14). Three things, always in this order:
+ *   1. the player's number, said one way everywhere: "Recruiting UTR 10.9
+ *      (10.00 today)", and where it comes from (a projection to the summer
+ *      before senior year; once that summer has begun, today's rating);
+ *   2. the rating-only line (FIT_RATING_ONLY_NOTE);
+ *   3. "What the labels mean", one tap away (FitKey).
+ * Renders nothing without a rating: no rating, no labels.
  */
 export function ProjectionNote({
   utr,
+  today,
   who,
   className,
   after,
   withEarlyDecisionNote = false,
+  withKey = true,
 }: {
   utr: RecruitingTimeUtr | null | undefined;
+  /** Today's real rating (the "(10.00 today)" part), or null when the
+   *  screen does not have it. */
+  today?: number | null;
   /** "Avery" on a parent's screen; omitted means "your". */
   who?: string | null;
   className?: string;
@@ -35,28 +45,29 @@ export function ProjectionNote({
    * screen passes this: the /schools list (C16, 2026-11-18).
    */
   withEarlyDecisionNote?: boolean;
+  /** Off where the screen already shows the label meanings itself. */
+  withKey?: boolean;
 }) {
-  const whose = who ? `${who}'s` : "your";
-  if (utr?.targetPassed) {
-    return (
-      <DataNote className={className}>
-        {COACHES_DECIDING_NOTE}
+  if (!utr) return null;
+  const whose = who ? `${who}'s` : "Your";
+  const line = recruitingUtrLine(utr, today);
+  const source = utr.targetPassed
+    ? COACHES_DECIDING_NOTE
+    : utr.isProjected
+      ? `${whose} projected UTR for ${projectionTargetLabel(utr.year)}, the summer before senior year. ${PROJECTION_NOTE}`
+      : `${whose} UTR today: nothing is projected.`;
+  return (
+    <div className={className}>
+      <DataNote>
+        <strong className="font-semibold text-ink">
+          <NumText text={line} />
+        </strong>
+        . {source}
+        {withEarlyDecisionNote && utr.isProjected && !utr.targetPassed ? ` ${EARLY_DECISION_NOTE}` : null}
         {after ? ` ${after}` : null}
       </DataNote>
-    );
-  }
-  if (!utr?.isProjected) return null;
-  // Design system v2, rule 2: one calm data note — the dashed Estimate
-  // chip, one sentence, and "About our data".
-  return (
-    <DataNote className={className}>
-      {/* -my-1: the 24px pill sits in a 13px line without stretching it. */}
-      <EstimateChip className="-my-1 mr-1.5" />
-      Fit uses {whose} expected UTR for {projectionTargetLabel(utr.year)}, the summer before senior year:{" "}
-      <span className="tabular-nums text-ink">{formatUtrEstimate(utr.value)}</span>. {PROJECTION_NOTE}
-      {withEarlyDecisionNote ? ` ${EARLY_DECISION_NOTE}` : null}
-      {after ? ` ${after}` : null}
-    </DataNote>
+      {withKey && <FitKey who={who} className="mt-1 pl-[22px]" />}
+    </div>
   );
 }
 

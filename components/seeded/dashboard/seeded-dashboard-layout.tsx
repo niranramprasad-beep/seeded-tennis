@@ -20,6 +20,7 @@ import { expectedPath, projectionPath } from "@/lib/fit";
 import { useProjectionCap } from "@/lib/context/projection-caps-context";
 import { useFitReport } from "@/lib/hooks/use-fit-report";
 import { ProjectionNote } from "@/components/seeded/ui/projection-note";
+import { todayRatingFor } from "@/lib/fit-copy";
 import { ChartLegend } from "@/components/seeded/ui/chart-legend";
 import { JoinRequestsCard } from "@/components/seeded/family/join-requests-card";
 import { loadFamilyRoster, type FamilyRosterMember } from "@/lib/db/family-join";
@@ -269,7 +270,7 @@ export function SeededDashboardLayout({
       <section className="flex min-w-0 flex-1 flex-col gap-5" style={{ flexBasis: "320px" }}>
         <div className={cn(CARD, seededCardPad)}>
           <h2 className={seededPanelHeading}>Your targets</h2>
-          <ProjectionNote utr={fitReport?.utr} className="mt-1.5" />
+          <ProjectionNote utr={fitReport?.utr} today={todayRatingFor(player.currentUTR)} className="mt-1.5" />
           {targetSchools.length > 0 ? (
             <ul className="mt-3 flex flex-col gap-0.5 text-[15px] sm:gap-2.5">
               {targetSchools.slice(0, 6).map((s) => (

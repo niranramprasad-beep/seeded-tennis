@@ -14,7 +14,7 @@ describe("the Schools link names a fit group or an order, never the visitor's nu
     expect(parseSchoolsFitQuery(href.split("?")[1], YEARS)).toEqual({ utr: "", gradYear: null, gender: null, band: "target", closest: false });
   });
 
-  it("the headline's button opens Safe bet and Good match together", () => {
+  it("the headline's button opens Strong fit and Good match together", () => {
     // Niran, 2026-12-12: "in range" is both groups, and one link carries it.
     expect(schoolsFitHref({ utr: "10", gradYear: 2029, gender: "men" }, "in-range")).toBe("/schools?fit=in-range");
   });
@@ -37,7 +37,7 @@ describe("the Schools link names a fit group or an order, never the visitor's nu
   it("each fit under the scale opens its own group", () => {
     expect(FIT_FILTER_SLUG).toEqual({
       "in-range": "in-range",
-      likely: "safe-bet",
+      likely: "strong-fit",
       target: "good-match",
       reach: "stretch",
       "out-of-range": "long-shot",
@@ -46,6 +46,9 @@ describe("the Schools link names a fit group or an order, never the visitor's nu
       const query = schoolsFitHref({ utr: "6.0", gradYear: 2029, gender: "men" }, band).split("?")[1];
       expect(parseSchoolsFitQuery(query, YEARS)).toMatchObject({ band, closest: false });
     }
+    // A bookmark from before "Safe bet" became "Strong fit" still opens its group.
+    expect(parseSchoolsFitQuery("fit=safe-bet", YEARS)).toMatchObject({ band: "likely", closest: false });
+    expect(parseSchoolsFitQuery("fit=toString", YEARS)).toBeNull();
   });
 
   it("no rating: the plain list, and no group", () => {

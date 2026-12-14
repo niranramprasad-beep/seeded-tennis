@@ -15,7 +15,7 @@ import type { SchoolLite } from "./types";
 // floor or middle either: the label depends only on the rating it is judged
 // on and the team number printed on the school's row (a checked roster's
 // average, an unchecked team's estimate). The gap between them decides it —
-// 0 or less Safe bet, up to 0.5 Good match, up to 1.5 Stretch, more Long
+// 0 or less Strong fit, up to 0.5 Good match, up to 1.5 Stretch, more Long
 // shot. The old invariant ("never pass undefined as the projection") is
 // replaced by the one below that pins that: nothing but the rating and the
 // team number can move a label.
