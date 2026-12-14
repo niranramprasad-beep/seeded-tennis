@@ -3,10 +3,22 @@ import { readFileSync } from "node:fs";
 import {
   CHECKPOINT_CADENCE,
   GOAL_CHECKPOINT_NAME,
+  GOAL_PACE_CHIP,
+  LOGGED_TREND_EMPTY_NOTE,
+  MOMENTUM_LINE_NAMES,
+  TYPICAL_PACE_NOTE,
+  buildPlanMomentum,
   calendarDaysBetween,
+  formatTypicalUtr,
+  formatUtrChange,
+  goalPaceStatus,
   goalPathUtrAt,
+  loggedTrend,
+  nextCheckpoint,
   paceUtrAt,
+  planChartSummary,
   planCheckpoints,
+  planPathValuesAt,
   typicalUtrAt,
   type PlanPathInput,
 } from "./plan-momentum";
@@ -200,5 +212,220 @@ describe("the words", () => {
     const src = readFileSync("lib/plan-momentum.ts", "utf8");
     const strings = src.match(/(["'`])(?:(?!\1).)*\1/g) ?? [];
     expect(strings.filter((s) => /quarter/i.test(s))).toEqual([]);
+  });
+});
+
+/* ------------------------------------------------- Part 2: top and chart */
+
+describe("goalPaceStatus: one status at the top of the page", () => {
+  it("on goal pace when the logged pace lands at or above the goal, behind when below", () => {
+    // 5.95 to 9.00 in 1.63 years needs about 1.87 a year.
+    expect(goalPaceStatus({ ...BASE, pacePerYear: 0.9 })).toBe("behind-goal-pace");
+    expect(goalPaceStatus({ ...BASE, pacePerYear: 2.2 })).toBe("on-goal-pace");
+    // Exactly on it, as printed.
+    const exact = paceUtrAt({ ...BASE, pacePerYear: 1 }, BASE.goalDate) as number;
+    expect(goalPaceStatus({ ...BASE, pacePerYear: 1, goalUtr: exact })).toBe("on-goal-pace");
+    expect(goalPaceStatus({ ...BASE, pacePerYear: 1, goalUtr: exact + 0.01 })).toBe("behind-goal-pace");
+  });
+
+  it("the other four states", () => {
+    expect(goalPaceStatus({ ...BASE, goalUtr: null })).toBe("no-goal");
+    expect(goalPaceStatus({ ...BASE, pacePerYear: null })).toBe("no-pace");
+    expect(goalPaceStatus({ ...BASE, goalUtr: 5.95 })).toBe("reached");
+    expect(goalPaceStatus({ ...BASE, goalUtr: 5.5 })).toBe("reached");
+    expect(goalPaceStatus({ ...BASE, today: new Date(2028, 7, 1) })).toBe("senior");
+    // A falling rating is behind, never ahead.
+    expect(goalPaceStatus({ ...BASE, pacePerYear: -1 })).toBe("behind-goal-pace");
+  });
+
+  it("the chip says it in the brief's words", () => {
+    expect(GOAL_PACE_CHIP["on-goal-pace"]).toBe("On goal pace");
+    expect(GOAL_PACE_CHIP["behind-goal-pace"]).toBe("Behind goal pace");
+    expect(GOAL_PACE_CHIP.senior).toBeNull();
+  });
+});
+
+describe("nextCheckpoint: the line under the headline", () => {
+  it("states the value, its date, the gain, the days left and the gain a week", () => {
+    const next = nextCheckpoint(BASE)!;
+    expect(next.line).toBe("Next checkpoint: 6.04 by Dec 31, 2026 · +0.09 · 17 days left · +0.04 a week");
+    expect(next.checkpoint).toEqual(planCheckpoints(BASE)[0]);
+  });
+
+  it("leaves the weekly figure out with under a week to go", () => {
+    const line = nextCheckpoint({ ...BASE, today: new Date(2026, 11, 28) })!.line;
+    expect(line).toMatch(/· 3 days left$/);
+    expect(nextCheckpoint({ ...BASE, today: new Date(2028, 6, 31) })!.line).toMatch(/· 1 day left$/);
+  });
+
+  it("nothing to state with no goal, a goal already reached, or no time left", () => {
+    expect(nextCheckpoint({ ...BASE, goalUtr: null })).toBeNull();
+    expect(nextCheckpoint({ ...BASE, goalUtr: 5 })).toBeNull();
+    expect(nextCheckpoint({ ...BASE, today: new Date(2028, 8, 1) })).toBeNull();
+  });
+
+  it("formats a change with its sign", () => {
+    expect(formatUtrChange(0.54)).toBe("+0.54");
+    expect(formatUtrChange(-0.1)).toBe("−0.10");
+    expect(formatUtrChange(0.001)).toBe("0.00");
+  });
+});
+
+describe("loggedTrend: the player's real points, nothing invented", () => {
+  const e = (recordedAt: string, utr: number) => ({ recordedAt, utr });
+
+  it("fewer than two logged ratings: no trend, and a note says why", () => {
+    expect(loggedTrend([], TODAY)).toEqual([]);
+    expect(loggedTrend(null, TODAY)).toEqual([]);
+    expect(loggedTrend([e("2026-11-17", 5.95)], TODAY)).toEqual([]);
+    // Three rows on one day are one rating.
+    expect(loggedTrend([e("2026-11-18", 5.9), e("2026-11-18", 5.95), e("2026-11-18", 5.95)], TODAY)).toEqual([]);
+    expect(LOGGED_TREND_EMPTY_NOTE).toBe("Log results to see your trend");
+  });
+
+  it("returns only ratings the player logged: oldest first, one a day, the last year, never the future", () => {
+    const entries = [
+      e("2025-10-18", 5.5), // older than 12 months: left out
+      e("2026-06-18", 5.8),
+      e("2026-02-10", 5.62),
+      e("2026-11-17", 5.9),
+      e("2026-11-17", 5.95), // the later row of the same day wins
+      e("2027-01-05", 6.4), // after today: left out
+      e("2026-09-05", 99), // not a rating
+      e("not-a-date", 6),
+    ];
+    const trend = loggedTrend(entries, TODAY);
+    expect(trend.map((p) => [localDateKey(p.date), p.utr])).toEqual([
+      ["2026-02-10", 5.62],
+      ["2026-06-18", 5.8],
+      ["2026-11-17", 5.95],
+    ]);
+    for (const p of trend) expect(entries.some((x) => x.recordedAt === localDateKey(p.date) && x.utr === p.utr)).toBe(true);
+  });
+
+  it("a rating logged exactly 12 months ago, or today, counts", () => {
+    expect(loggedTrend([e("2025-12-14", 5.2), e("2026-12-14", 5.95)], TODAY)).toHaveLength(2);
+    expect(loggedTrend([e("2025-12-13", 5.2), e("2026-12-14", 5.95)], TODAY)).toEqual([]);
+  });
+});
+
+describe("planPathValuesAt: what the hover card prints", () => {
+  it("is the three lines' own values on that date, and names a checkpoint when it is one", () => {
+    const cps = planCheckpoints(BASE);
+    const at = planPathValuesAt(BASE, cps[2].date);
+    expect(at.checkpoint).toEqual(cps[2]);
+    expect(at.goalPathUtr).toBe(cps[2].goalPathUtr);
+    expect(at.paceUtr).toBe(cps[2].paceUtr);
+    expect(at.typicalUtr).toBe(cps[2].typicalUtr);
+    const between = planPathValuesAt(BASE, new Date(2027, 5, 12, 18));
+    expect(between.checkpoint).toBeNull();
+    expect(between.goalPathUtr).toBe(goalPathUtrAt(BASE, new Date(2027, 5, 12)));
+  });
+
+  it("prints the rule's number to one decimal, and today's own figure when the rule adds nothing", () => {
+    expect(formatTypicalUtr(7.9, 5.95)).toBe("7.9");
+    expect(formatTypicalUtr(5.95, 5.95)).toBe("5.95");
+  });
+});
+
+describe("buildPlanMomentum: the page's numbers from the player's real data", () => {
+  const args = {
+    today: TODAY,
+    goalDate: BASE.goalDate,
+    currentUtr: 5.95,
+    goalUtr: 9,
+    gender: "male" as const,
+    cap: 16,
+  };
+
+  it("takes the pace from lib/fit's one pace window", () => {
+    // A rating exactly a year ago, 1.00 lower: +1.00 a year.
+    const m = buildPlanMomentum({ ...args, entries: [{ recordedAt: "2025-12-14", utr: 4.95 }, { recordedAt: "2026-12-01", utr: 5.95 }] });
+    expect(m.input.pacePerYear).toBeCloseTo(1, 5);
+    expect(m.status).toBe("behind-goal-pace");
+    expect(m.checkpoints).toHaveLength(8);
+    expect(m.next!.line).toMatch(/^Next checkpoint: 6\.04 by Dec 31, 2026/);
+  });
+
+  it("no logged ratings: no pace, no trend, and nothing crashes", () => {
+    for (const entries of [undefined, null, []]) {
+      const m = buildPlanMomentum({ ...args, entries });
+      expect(m.input.pacePerYear).toBeNull();
+      expect(m.status).toBe("no-pace");
+      expect(m.logged).toEqual([]);
+      expect(m.checkpoints.every((c) => c.paceUtr === null && c.goalPathUtr !== null)).toBe(true);
+    }
+  });
+
+  it("no goal, and a goal date already past", () => {
+    const noGoal = buildPlanMomentum({ ...args, goalUtr: null, entries: [] });
+    expect(noGoal.status).toBe("no-goal");
+    expect(noGoal.next).toBeNull();
+    const senior = buildPlanMomentum({ ...args, today: new Date(2028, 9, 1), entries: [] });
+    expect(senior.status).toBe("senior");
+    expect(senior.checkpoints).toEqual([]);
+    expect(planChartSummary(senior)).toBe("5.95 today.");
+  });
+
+  it("the summary a screen reader hears carries the same numbers", () => {
+    const m = buildPlanMomentum({ ...args, entries: [{ recordedAt: "2025-12-14", utr: 4.95 }, { recordedAt: "2026-12-01", utr: 5.95 }] });
+    const lands = paceUtrAt(m.input, m.input.goalDate) as number;
+    expect(planChartSummary(m)).toBe(
+      `5.95 today. Goal 9.00 by Aug 1, 2028. Your pace reaches ${lands.toFixed(2)}. Typical pace reaches 7.9. 2 logged ratings from the last 12 months.`
+    );
+  });
+});
+
+describe("the chart and the page top, as built", () => {
+  const chart = readFileSync("components/seeded/roadmap/momentum/momentum-chart.tsx", "utf8");
+  const top = readFileSync("components/seeded/roadmap/momentum/plan-top.tsx", "utf8");
+  const layout = readFileSync("components/seeded/roadmap/seeded-roadmap-layout.tsx", "utf8");
+
+  it("the chart is hand-drawn SVG, with no chart library", () => {
+    expect(chart).toMatch(/<svg role="img"/);
+    expect(chart + top).not.toMatch(/from "(recharts|d3[^"]*|chart\.js|victory|@nivo[^"]*|visx[^"]*|@visx[^"]*)"/);
+  });
+
+  it("no text under 12.5px, no monospace, no thin weight", () => {
+    for (const src of [chart, top]) {
+      expect(src).not.toMatch(/font-mono|font-mono-active|NUMBER_FONT/);
+      expect(src).not.toMatch(/font-(thin|extralight|light)\b/);
+      expect(src).not.toMatch(/text-xs\b|text-\[(?:\d|1[0-2])(?:\.\d+)?px\]/);
+      expect(src).not.toMatch(/fontSize=["{]?(?:\d|1[0-2])\b/);
+    }
+    expect(chart).toMatch(/const TEXT = 13;/);
+  });
+
+  it("draws the four lines by their one set of names, and says what the typical line is", () => {
+    expect(Object.values(MOMENTUM_LINE_NAMES)).toEqual(["Logged ratings", "Goal path", "Your pace", "Typical pace"]);
+    expect(TYPICAL_PACE_NOTE).toMatch(/Seeded's estimate/);
+    expect(TYPICAL_PACE_NOTE).toMatch(/not a promise/);
+    expect(chart).toMatch(/\{TYPICAL_PACE_NOTE\}/);
+    // The goal path is a thick line with a fill; the other two are broken lines.
+    expect(chart).toMatch(/fill="url\(#plan-goal-fill\)"/);
+    expect(chart).toMatch(/strokeWidth="4" strokeLinecap="round"/);
+    expect(chart.match(/strokeDasharray=/g)!.length).toBeGreaterThanOrEqual(2);
+  });
+
+  it("the logged line is drawn through loggedTrend's points and ends at today's rating", () => {
+    expect(chart).toMatch(/const loggedPoints = logged\.map\(\(p\) => \(\{ cx: x\(p\.date\.getTime\(\)\), cy: y\(p\.utr\) \}\)\);/);
+    expect(chart).toMatch(/\{logged\.length === 0 && <p[^>]*>\{LOGGED_TREND_EMPTY_NOTE\}<\/p>\}/);
+    expect(layout).toMatch(/<MomentumChart input=\{momentum\.input\} logged=\{momentum\.logged\} checkpoints=\{momentum\.checkpoints\}/);
+  });
+
+  it("the page reads its numbers from buildPlanMomentum, top first, then the chart", () => {
+    expect(layout).toMatch(/buildPlanMomentum\(\{/);
+    const topAt = layout.indexOf("<PlanTop");
+    const chartAt = layout.indexOf("<MomentumChart");
+    expect(topAt).toBeGreaterThan(-1);
+    expect(chartAt).toBeGreaterThan(topAt);
+    expect(top).toMatch(/\{hasGoal \? "Change goal" : "Set a goal"\}/);
+    expect(top).toMatch(/<Link href="\/matches"[^>]*>\s*Log a result\s*<\/Link>/);
+  });
+
+  it("'Change goal' opens the one Plan UTR editor; a parent gets no goal button", () => {
+    expect(layout).toMatch(/<SeededDialog open=\{goalDialogOpen\}[\s\S]{0,200}<PlanUtrControl[\s\S]{0,400}onSave=\{planGoal\.setGoal\}\s*defaultOpen/);
+    expect(layout).toMatch(/const canEditGoal = player\.role !== "parent";/);
+    expect(top).toMatch(/\{canEditGoal && status !== "senior" && \(/);
   });
 });

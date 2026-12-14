@@ -7,6 +7,40 @@ Newest first.
 
 ---
 
+## 2026-12-14 — Plan momentum: calls made on the way (Niran's brief, go given in advance)
+
+The brief: rebuild Plan around "am I moving fast enough for my goal?", in
+six parts. Calls made without him:
+
+- **The mockup image was not attached and is not on this Mac**
+  (`Plan-Momentum-mockup.png`). The page is built from the brief's written
+  description. Nothing could be compared with the image.
+- **"Typical pace" is on screen, in one file.** `lib/copy-honesty.test.ts`
+  bans "typical pace" because the 2026-11 copy claimed a rule nobody had.
+  The brief names the line "Typical pace". It is the one projection rule
+  (`projectUtr`), so the name is kept, lives only in `lib/plan-momentum.ts`
+  (the test's one `allow`), and the chart always prints under it "Typical
+  pace is Seeded's estimate for a player at your level. An estimate, not a
+  promise." Undo: rename `MOMENTUM_LINE_NAMES.typical` and drop the `allow`.
+- **The player's logged pace is drawn forward again, for display only.**
+  The 2026-12-12 brief deleted the logged-pace estimate ("logged ratings
+  are context only"). This brief asks for a current-pace line and a landing
+  number. It is `paceUtrAt` in `lib/plan-momentum.ts`, outside `lib/fit`,
+  never below today's rating, and no fit label reads it. Fit still runs on
+  the Recruiting UTR alone.
+- **"Change goal" opens the existing editor in a dialog** rather than a new
+  form: same input, same checks, same save (`planGoal.setGoal`).
+- **The profile card moved below the chart**, so the status, headline and
+  chart are the first screen. Nothing in it changed.
+- **Two green buttons never show at once.** With a goal set, "Log a result"
+  is the green one and "Change goal" is outlined; with no goal, "Set a
+  goal" is green.
+- **A parent never reaches /plan** (`AuthGate`), so "parents see the text
+  but no button" is built into the components (`canEditGoal`) and checked
+  in the dev preview with `role=parent`, not on a live parent account.
+- **The logged line shows the last 12 months** (`LOGGED_TREND_MONTHS`), one
+  point a day. Older ratings would squeeze the path ahead into a corner.
+
 ## 2026-12-14 — Premium polish: calls made on the way (Niran's brief, away)
 
 Part 6 of the brief: the same Seeded, clearly more expensive-looking, no

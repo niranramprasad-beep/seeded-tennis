@@ -14,6 +14,31 @@ Never edit or delete an older entry; correct it with a newer one.
 
 *(Entries after 2026-11-22 go here, newest first, above the snapshot.)*
 
+**2026-12-14 — Plan momentum, Part 2: the page top and the chart (claude/plan-chart; no migration).**
+`/plan` now opens with `PlanTop`: a status chip (`goalPaceStatus`: the
+logged pace's landing on the goal date against the Plan UTR, compared in
+hundredths), the headline "5.95 today. 9.00 by senior summer." with the goal
+in green, the next checkpoint in one line (`nextCheckpoint`: value, date,
+gain, days left, gain a week) and two buttons, "Change goal" (opens
+`PlanUtrControl` in a `SeededDialog`; the control gained `defaultOpen` and
+`onEditorClose`, nothing else) and "Log a result". Below it one card holds
+`MomentumChart`, drawn as SVG by hand: logged ratings through the player's
+real points of the last 12 months (`loggedTrend`; fewer than two and only
+today's point shows with "Log results to see your trend"), the goal path
+(thick green line, soft fill), the player's pace (thin dashed), the typical
+pace (dotted, the one projection rule sampled monthly), a today marker, a
+goal marker, a dot at each checkpoint, "Today" and "Goal" chips, faint
+horizontal gridlines with ratings on the right and a few dates along the
+bottom. Moving the pointer (or a tap) shows a vertical line and a small card
+with the three values on that date, snapping to a checkpoint when close.
+All text 13px or more, Inter, no monospace. The profile card moved below
+the chart. Deleted: `road-chart.tsx`, `lib/road-chart.ts` and its test, and
+`RoadmapStatus`. The three expected-path boxes stay until Part 5. The dev
+preview (`/dev/plan-preview`, 404 in production) takes `today`, `entries`
+and `role` so every state can be looked at without an account. Calls made:
+`docs/DECISIONS.md` 2026-12-14 "Plan momentum". Tests: 39 in
+`lib/plan-momentum.test.ts`.
+
 **2026-12-14 — Plan momentum, Part 1: checkpoints every 3 months (claude/plan-checkpoints; no migration, no screen change).**
 `lib/plan-momentum.ts` `planCheckpoints`: from today to the goal date
 (August 1 of the summer before senior year), one checkpoint at each Mar 31,

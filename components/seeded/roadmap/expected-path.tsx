@@ -1,29 +1,6 @@
 import type { ExpectedCheckpoint } from "@/lib/fit";
-import type { PaceCheck } from "@/lib/pace-check";
 import { formatDate, localDateKey } from "@/lib/time";
 import { cn } from "@/lib/utils";
-
-/**
- * The roadmap's one status (lib/pace-check.ts): the status in words, then
- * one sentence. Exactly one of On pace / Close / Needs a faster pace / the
- * expected number with a prompt to set a goal / Coaches are
- * deciding now. The words come from paceCheck; nothing is decided here.
- */
-export function RoadmapStatus({ check, className }: { check: PaceCheck; className?: string }) {
-  const good = check.status === "on-pace";
-  return (
-    <div
-      role="status"
-      // Only good news gets a frame. Every other status is the card's own
-      // first lines: a white box inside the white roadmap card said nothing
-      // (docs/LAYOUT_RULES.md §10, fewer boxes; 2026-12-14).
-      className={cn(good && "rounded-card border border-grass bg-grass-50 p-[18px]", className)}
-    >
-      <p className="text-lg font-semibold text-ink">{check.title}</p>
-      <p className="mt-1 text-sm text-stone">{check.detail}</p>
-    </div>
-  );
-}
 
 /** The heading over the checkpoints, verbatim (Niran, 2026-12-12). */
 export const EXPECTED_PATH_LABEL = "Expected path. An estimate, not a promise.";

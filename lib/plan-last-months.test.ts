@@ -67,7 +67,7 @@ describe("/plan shows the note under the chart, not as a profile tile", () => {
   });
 
   it("the note sits after the chart and before the checkpoint tiles", () => {
-    const chart = src.indexOf("<RoadChart");
+    const chart = src.indexOf("<MomentumChart");
     const note = src.indexOf("{lastMonths &&");
     const tiles = src.indexOf("<ExpectedPathCheckpoints");
     expect(chart).toBeGreaterThan(-1);
