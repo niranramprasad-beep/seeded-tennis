@@ -16,8 +16,8 @@ anything else if context is lost. Update after every part.
 | Step | PR | State | Notes |
 |---|---|---|---|
 | A: roadmap follow-ups | #134 | merged 99696ad, deployed, live check passed | /methodology says "Needs a faster pace" |
-| B: home and Schools hand-off | (this PR) | in progress | see below |
-| C: big screens and leftovers | | not started | founder photo: `public/founder.jpg` is missing |
+| B: home and Schools hand-off | #135 | merged a95abbe, deployed, live check passed | men 6.0/2029: "A 6.0 UTR is below the Division 1 teams we track."; women 4.0/2030: "A 4.0 UTR is in range at 1 college team."; analytics get path only (capture in ~/seeded-evidence/2026-12-13-three-prs/b/live/analytics-capture.txt) |
+| C: big screens and leftovers | (this PR) | in progress | founder photo: `public/founder.jpg` is missing, placeholder stays |
 | Part 0: pick up, clean up | | not started | |
 | Part 1: import finished schools | | not started | no "College Tennis UTR Database*.xlsx" in ~/Downloads at 2026-12-13 23:00 (older copies exist in ~/seeded-data); re-check before skipping |
 | Part 2: lineup averages | | not started | ~/Downloads/seeded-p6 has D1.tsv, D2.tsv, D3.tsv (+ *_clean.tsv) |
@@ -37,7 +37,10 @@ anything else if context is lost. Update after every part.
   (`/schools?sort=closest`); no empty off-line band on the scale; four lines
   held at 390px; no UTR in any link (sessionStorage hand-off); Vercel
   analytics get the path only; school pages get the inline UTR form.
-- **C**: not built yet.
+- **C**: container steps 1160 / 1320 / 1480 / 1680 (`--content-max`), type
+  that grows above 1440 (`postcss/seeded-type-grow.cjs`), section gaps capped
+  at 12vh, signed-in pages up to 1480px, Compare on the phone toolbar row,
+  founder photo switch, PR #128's leftovers. Keep all of it in Part 6.
 
 ## Judgment calls so far
 

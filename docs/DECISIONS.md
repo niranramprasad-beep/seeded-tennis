@@ -7,6 +7,37 @@ Newest first.
 
 ---
 
+## 2026-12-14 — Big screens and leftovers: calls made on the way (Niran's brief, away)
+
+- **Type scaling is one build step, not new classes.** Every plain
+  font-size and line-height in the built CSS gets `--type-grow` added in
+  proportion (`postcss/seeded-type-grow.cjs`). Why: the pages use dozens of
+  fixed sizes (`text-[15px]`, `text-sm`, …); a per-class rewrite would have
+  touched every component and drifted. Scaling the root font size was ruled
+  out because the home hero headline's cap is in rem and must not move. To
+  undo: remove the plugin line from `postcss.config.mjs`.
+- **Text under 13px is lifted to 13px only from a 1440px window up.** The
+  brief asked for nothing under 13px at 1440 and for 390 to 1440 to look the
+  same as today; the two meet at exactly 1440. Below 1440 the few 12px
+  labels (table heads, chips) are unchanged.
+- **Privacy, terms and contact keep their reading column to 1535px** and use
+  the shared container only from 1536px (title left, text right), so they
+  look the same as today on a laptop and still span 62 to 66% at 2560. The
+  sign-in page stays a centred card on every screen: a form does not get
+  better by being 1680px wide.
+- **Compare on phones: same row from 390px, inside the Filters panel
+  below.** At 390px the three controls fit with 8px gaps and tighter sides
+  (the Filters icon waits for 420px); every target is still 44px tall. At
+  375px and 360px they do not fit, so Compare is the last item of the
+  Filters panel there and "Done" shows on the row while comparing.
+- **The founder photo is switched on by the file.** `next.config.mjs` checks
+  for `public/founder.jpg` at build time. The file is not in the repo, so
+  the placeholder stays. To add it: commit the file; no code change.
+- **PR #128 listed six items "for later", not five.** The sixth (a signed-in
+  number differing from the public rule) was closed by PR #131.
+
+---
+
 ## 2026-12-13 — Home page and Schools hand-off: calls made on the way (Niran's brief, away)
 
 - **The line "Division 2 and 3 teams, where most juniors play, are being

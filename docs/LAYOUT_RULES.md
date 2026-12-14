@@ -101,7 +101,39 @@ Tokens only (`tailwind.config.ts` → `app/globals.css`), never a raw hex in a
 component. One green button per screen. Lime marks "you" only. Every page is
 checked in light and dark.
 
-## 8. Checked before a page ships
+## 8. Big screens (Niran, 2026-12-13)
 
-Light and dark, 1440 and 375, before and after screenshots
+Up to a 1440px-wide window nothing in this section does anything: 390 to
+1440 look as they did. Above it:
+
+- **One container.** `max-w-content` is `--content-max` of text plus its 24px
+  sides. Every public page, the header and the footer use it. 1160px up to
+  1535px wide, 1320px from 1536, 1480px from 1920, 1680px from 2400
+  (`app/globals.css`, "Big screens"). A page that reads as one column
+  (privacy, terms, contact) keeps that column to 1535px and uses the
+  container from 1536px (`2xl:max-w-content`), title on the left, text on the
+  right. The sign-in card stays a card.
+- **Signed-in pages** (`main.app-frame`) use the width beside the sidebar, up
+  to 1480px, from 1536px. The sidebar keeps its width.
+- **Type grows with the window.** `--type-grow` is a `clamp()`: 0 at 1440,
+  3px at 2560. `postcss/seeded-type-grow.cjs` adds it to every font size and
+  line height in proportion to 17px, so body text is 17px at 1440 and 20px at
+  2560 and a 36px heading is 42px. Write sizes as before (`text-[15px]`,
+  `text-sm`); do not add per-breakpoint sizes for big screens. Nothing is set
+  under 13px at 1440 or under 15px at 2560 (`--type-floor` lifts smaller
+  text). A size in `em` is not rewritten: give it the floor by hand
+  (`text-[length:max(0.85em,var(--type-floor,0px))]`).
+- **The home hero headline is the exception**: its own `clamp()` and 92px cap
+  (PR #133). The root font size is never scaled, because that would move it.
+- **Section gaps** (`.seeded-section-y`) go from 64px at 1440 to 88px at
+  2560 and are never more than 12% of the window's height.
+- **Nothing keeps a pixel width inside a wider column.** Cards, tables and
+  previews fill their grid cell; a `max-w-[…px]` is for a line of text only.
+
+Guard: `lib/big-screens.test.ts`.
+
+## 9. Checked before a page ships
+
+Light and dark, 1440 and 375 (and 1920 and 2560 when the layout changed),
+before and after screenshots
 (`node scripts/design-audit.mjs <label> <page>`), and the full gate.
