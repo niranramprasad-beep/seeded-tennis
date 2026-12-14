@@ -14,6 +14,37 @@ Never edit or delete an older entry; correct it with a newer one.
 
 *(Entries after 2026-11-22 go here, newest first, above the snapshot.)*
 
+**2026-12-14 — Plan momentum, Part 4: the pace card, two fixed labels and the pace goal (claude/plan-pace; no migration).**
+A card under the chart, "Are you moving fast enough?": one plain sentence,
+three bars on one scale (You, Goal needs, Typical; UTR gained a year) and
+two numbers, where the player's pace lands and where the typical pace lands
+on the goal date. **Fix 1:** the landing is always worked out, today's
+rating plus the logged pace for the time left (`paceUtrAt`), and printed as
+its own number; the old text said keeping the pace "hits" the goal's
+number. **Fix 2:** the typical rate is `projectionYearlyGain` at today's
+rating and is labelled "Typical, at your rating today" (the rule slows as a
+rating rises), and its landing is the projection rule's own answer for the
+goal date, the Recruiting UTR. **The pace goal** (`planPace`): the pace
+landing at least 0.01 above the goal, compared in hundredths, reads "You are
+ahead. At your pace you finish at X." with a button "Raise goal to X". The
+button opens one confirm step ("Raise your goal from 7.00 to 7.42?"); only
+the confirm's own tap saves, through the page's one save path
+(`planGoal.setGoal`), and a tap within 400 ms of the step opening is
+ignored, so a double tap cannot save. The button exists only with 3 logged
+ratings on 3 different days in the last 6 months
+(`recentLoggedRatingCount`); with fewer the words stay and a line says how
+many are logged. X is capped at the projection cap for the player's gender
+and is offered only when it is above the saved goal and a goal the editor
+would accept. Below the goal: an amber note, "Your goal needs 0.97 a year
+more than your pace.", no button. Equal: "Your goal matches your pace." No
+branch suggests a lower goal. A parent (`canEditGoal` false) reads the
+words and gets no button. Raising the goal changes no fit label: the fit
+engine imports nothing from `lib/plan-momentum.ts`, and a test compares the
+labels with no goal, the old goal and the raised one. `lib/pace-check.ts`
+is no longer read by any screen; it stays because four parity tests pin it.
+Tests: 78 in `lib/plan-momentum.test.ts`, one per branch. An independent
+verifier pass was run on this part before it merged (results in the PR).
+
 **2026-12-14 — Plan momentum, Part 3: the milestone track and its detail bar (claude/plan-track; no migration).**
 Under the chart, inside the same card: `MilestoneTrack`, one horizontal
 track with a stop for today and one for each checkpoint. A stop prints its

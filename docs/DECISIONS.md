@@ -48,6 +48,19 @@ six parts. Calls made without him:
 - **The next checkpoint is selected when the page opens**, so the bar under
   the track always says something. The chart's card of numbers shows for
   the pointer only; a selected stop gets a line and a dot.
+- **"3 logged ratings in the last 6 months" counts days, not rows.** Three
+  ratings typed in on one afternoon are one rating. Undo:
+  `recentLoggedRatingCount` in `lib/plan-momentum.ts`.
+- **The cap on "Raise goal to X" is the projection cap** for the player's
+  gender (`useProjectionCap`, the highest whole-number team top plus one):
+  the one cap the app already has. The pace's own landing is still shown
+  uncapped (up to the 16.5 scale), with a line when the two differ.
+- **A goal already reached gets no raise button**, even though the pace
+  lands above it. The card says to set a higher goal; "Change goal" is the
+  green button at the top in that state.
+- **`lib/pace-check.ts` stays** though no screen reads it now. Four parity
+  tests use it as a second witness of the projection rule. Deleting it is a
+  clean-up for another day.
 
 ## 2026-12-14 — Premium polish: calls made on the way (Niran's brief, away)
 
