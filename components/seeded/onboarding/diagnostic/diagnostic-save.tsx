@@ -70,7 +70,7 @@ export function DiagnosticSaveForm({
 
 function UnderThirteen() {
   return (
-    <div className="rounded-xl border border-[rgb(var(--c-gold-tint-border))] bg-[rgb(var(--c-gold-tint-bg))] p-5 text-[15px] leading-relaxed text-[rgb(var(--c-gold-tint-text))]">
+    <div className="rounded-card border border-[rgb(var(--c-gold-tint-border))] bg-[rgb(var(--c-gold-tint-bg))] p-5 text-[15px] leading-relaxed text-[rgb(var(--c-gold-tint-text))]">
       <p className="m-0 font-semibold">A parent creates the account.</p>
       <p className="mt-2">
         Players under 13 can&rsquo;t sign up on their own. A parent or guardian makes their Seeded

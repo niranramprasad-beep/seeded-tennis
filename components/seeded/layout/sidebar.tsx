@@ -525,7 +525,7 @@ function SeededAvatarPanel({
       exit={{ opacity: 0, y: 6, scale: 0.98 }}
       transition={{ duration: 0.12 }}
       className={cn(
-        "absolute bottom-full z-50 mb-2 w-52 overflow-hidden rounded-lg border border-[rgb(var(--c-line))] bg-card p-1.5 shadow-card",
+        "absolute bottom-full z-50 mb-2 w-52 overflow-hidden rounded-lg border border-[rgb(var(--c-line))] bg-card p-1.5 shadow-raise",
         align === "left" ? "left-0" : "right-0 top-full bottom-auto mb-0 mt-2"
       )}
     >

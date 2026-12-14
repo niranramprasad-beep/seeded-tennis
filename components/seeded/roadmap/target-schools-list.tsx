@@ -99,7 +99,7 @@ export function TargetSchoolsList({
           className="h-11 w-full rounded-md border border-input bg-card pl-9 pr-3 text-base text-ink focus:outline-none focus:ring-2 focus:ring-focus sm:h-10 sm:text-sm"
         />
         {matches.length > 0 && (
-          <ul className="absolute z-10 mt-1 w-full rounded-md border border-line bg-card py-1 shadow-card">
+          <ul className="absolute z-10 mt-1 w-full rounded-md border border-line bg-card py-1 shadow-raise">
             {matches.map((s) => (
               <li key={s.id}>
                 <button

@@ -15,7 +15,7 @@ export function EmptyState({ title, description, action, className }: EmptyState
   return (
     <div
       className={cn(
-        "rounded-[10px] border border-dashed border-input p-3.5 text-sm",
+        "rounded-lg border border-dashed border-input p-3.5 text-sm",
         className
       )}
     >

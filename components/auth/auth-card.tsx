@@ -169,7 +169,7 @@ export function AuthCard({
     <div className="flex min-h-[calc(100vh-73px)] w-full justify-center bg-cream px-4 py-10 sm:items-center sm:py-16">
       <div className="w-full max-w-[440px]">
         <div
-          className="rounded-2xl border border-line bg-card p-6 shadow-soft sm:p-9"
+          className="rounded-card border border-line bg-card p-6 shadow-rest sm:p-9"
           aria-busy={busy || undefined}
         >
           {eyebrow && <div className="mb-4">{eyebrow}</div>}
@@ -392,7 +392,7 @@ function GoogleMark() {
 /** Text link in the auth palette. 44px tall on phones (touch), 24px from sm
  * up (WCAG 2.5.8), so it is a real target without bloating desktop rows. */
 export const authLinkClass =
-  "inline-flex min-h-11 items-center rounded-sm font-medium text-grass underline-offset-4 " +
+  "inline-flex min-h-11 items-center rounded font-medium text-grass underline-offset-4 " +
   "hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 " +
   "focus-visible:outline-focus sm:min-h-6";
 

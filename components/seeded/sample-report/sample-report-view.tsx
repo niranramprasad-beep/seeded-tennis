@@ -128,7 +128,7 @@ export function SampleReportView() {
 
         <div className="mt-5 rounded-card border border-line bg-card p-5 sm:p-6">
           <h2 className="text-lg font-semibold text-ink">Needs a parent decision</h2>
-          <div className="mt-3 rounded-[14px] border border-[rgb(var(--c-clay-tint-border))] bg-[rgb(var(--c-clay-tint-bg))] p-4">
+          <div className="mt-3 rounded-card border border-[rgb(var(--c-clay-tint-border))] bg-[rgb(var(--c-clay-tint-bg))] p-4">
             <p className="font-semibold text-ink">Skip L5 Bethesda Open (Nov 22)?</p>
             <p className="mt-1.5 text-sm text-stone">Field too weak. Saves about $180.</p>
             <p className="mt-1.5 text-sm text-stone">

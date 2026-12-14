@@ -97,7 +97,7 @@ export async function ImportedProgramsSection() {
 
       <div className="mt-6 space-y-4">
         {byConference(programs).map(([conference, list]) => (
-          <details key={conference} className="rounded-xl border-[0.5px] border-line bg-card px-4 py-3">
+          <details key={conference} className="rounded-card border-[0.5px] border-line bg-card px-4 py-3">
             <summary className="cursor-pointer text-ink">
               {conference} <span className="text-stone">(<Num>{list.length}</Num>)</span>
             </summary>

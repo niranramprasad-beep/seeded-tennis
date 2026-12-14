@@ -25,7 +25,7 @@ export function SeededCard({
         padding === "sm" && "p-5",
         padding === "md" && "p-6",
         interactive &&
-          "motion-safe:transition-[transform,box-shadow] motion-safe:duration-150 motion-safe:hover:-translate-y-0.5 hover:shadow-lift",
+          "motion-safe:transition-[transform,box-shadow] motion-safe:duration-150 motion-safe:hover:-translate-y-0.5 hover:shadow-raise",
         className
       )}
       {...rest}

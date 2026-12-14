@@ -92,20 +92,20 @@ export function PhonePreview() {
             value={inputValue}
             onChange={(event) => setInputValue(event.target.value)}
             placeholder="/dashboard"
-            className="h-10 w-full rounded-xl border-[0.5px] border-line bg-card px-3 text-sm text-ink placeholder:text-stone-light focus:outline-none focus:ring-2 focus:ring-grass/30"
+            className="h-10 w-full rounded-card border-[0.5px] border-line bg-card px-3 text-sm text-ink placeholder:text-stone-light focus:outline-none focus:ring-2 focus:ring-grass/30"
             spellCheck={false}
             autoCapitalize="off"
             autoCorrect="off"
           />
           <button
             type="submit"
-            className="h-10 shrink-0 rounded-xl bg-grass px-4 text-sm font-medium text-on-primary transition-colors hover:bg-grass-700"
+            className="h-10 shrink-0 rounded-card bg-grass px-4 text-sm font-medium text-on-primary transition-colors hover:bg-grass-700"
           >
             Go
           </button>
         </form>
 
-        <div className="flex items-center gap-1 rounded-xl border-[0.5px] border-line bg-card p-1">
+        <div className="flex items-center gap-1 rounded-card border-[0.5px] border-line bg-card p-1">
           {(Object.keys(DEVICES) as DeviceId[]).map((id) => (
             <button
               key={id}
@@ -126,7 +126,7 @@ export function PhonePreview() {
 
       <div className="mt-10 flex justify-center">
         <div
-          className="relative bg-black shadow-lift"
+          className="relative bg-black shadow-raise"
           style={{
             width: active.width + active.bezel * 2,
             height: active.height + active.bezel * 2,

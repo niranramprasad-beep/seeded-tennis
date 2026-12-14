@@ -292,14 +292,14 @@ export function SeededSchoolDetail({ school, programType, alternativeTeams, rost
       <FitDriverRow label="Timing" description={explanation.timing} />
 
       {explanation.nextBand && (
-        <div className="mt-3 rounded-[8px] bg-cream p-3.5 text-sm text-ink">
+        <div className="mt-3 rounded-lg bg-cream p-3.5 text-sm text-ink">
           <strong>What would move it: </strong>
           {explanation.nextBand.message}
         </div>
       )}
 
       {explanation.unreachable && explanation.alternatives.length > 0 && (
-        <div className="mt-3 rounded-[8px] bg-cream p-3.5 text-sm text-ink">
+        <div className="mt-3 rounded-lg bg-cream p-3.5 text-sm text-ink">
           <strong>Consider instead: </strong>
           {explanation.alternatives.map((a) => a.shortName).join(", ")}
         </div>

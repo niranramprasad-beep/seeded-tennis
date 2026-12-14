@@ -14,7 +14,7 @@ export default function OnboardingLoading() {
         </div>
       </div>
       <div className="mx-auto mt-6 grid max-w-content gap-5 px-4 sm:px-6 lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start">
-        <div className="min-h-[400px] rounded-[16px] border border-line bg-card p-6 sm:p-10 lg:min-h-[560px] lg:p-12">
+        <div className="min-h-[400px] rounded-card border border-line bg-card p-6 sm:p-10 lg:min-h-[560px] lg:p-12">
           <Skeleton className="h-9 w-3/4" />
           <Skeleton className="mt-3 h-6 w-1/2" />
           <Skeleton className="mt-6 h-16 w-full" />
@@ -22,7 +22,7 @@ export default function OnboardingLoading() {
         </div>
         <div className="flex flex-col gap-5">
           <div className="h-[322px] rounded-card border border-line bg-card" />
-          <div className="h-[168px] rounded-xl bg-[rgb(var(--c-night))]" />
+          <div className="h-[168px] rounded-card bg-[rgb(var(--c-night))]" />
         </div>
       </div>
     </div>

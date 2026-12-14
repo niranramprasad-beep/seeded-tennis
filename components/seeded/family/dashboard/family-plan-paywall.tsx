@@ -59,7 +59,7 @@ export function FamilyPlanPaywall({ page, childFirst }: { page: PaywallPage; chi
         </div>
       </div>
 
-      <section aria-label="Example of the parent dashboard" className="relative mt-10 rounded-2xl border border-dashed border-input p-4 sm:p-6">
+      <section aria-label="Example of the parent dashboard" className="relative mt-10 rounded-card border border-dashed border-input p-4 sm:p-6">
         <p className="mb-4 flex flex-wrap items-center gap-2 text-sm text-stone">
           <EstimateChip label="Example" />
           Sample numbers, to show what you&rsquo;d see. Not your family&rsquo;s.

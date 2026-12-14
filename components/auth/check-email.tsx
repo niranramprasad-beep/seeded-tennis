@@ -76,7 +76,7 @@ export function CheckEmailCard({
               type="button"
               onClick={resend}
               disabled={sending}
-              className="inline-flex min-h-11 items-center rounded-sm font-medium text-grass underline underline-offset-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-60 sm:min-h-6"
+              className="inline-flex min-h-11 items-center rounded font-medium text-grass underline underline-offset-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-60 sm:min-h-6"
             >
               {sending ? "sending…" : "send it again"}
             </button>

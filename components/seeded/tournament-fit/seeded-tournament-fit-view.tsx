@@ -743,7 +743,7 @@ function AddToEventsDrawer({
           {field("state", "State (optional)", { value: state, onChange: (e) => setState(e.target.value), autoComplete: "address-level1" })}
         </div>
         {formError && (
-          <p role="alert" className="rounded-xl bg-error-bg px-4 py-3 text-sm text-error">
+          <p role="alert" className="rounded-card bg-error-bg px-4 py-3 text-sm text-error">
             {formError}
           </p>
         )}

@@ -76,11 +76,11 @@ function CheckinHistoryInner() {
           <ul className="mt-3 flex flex-col gap-2.5">
             {checkins === undefined &&
               [0, 1, 2].map((i) => (
-                <li key={i} aria-hidden className="h-[72px] animate-pulse rounded-xl border border-line bg-line/40 motion-reduce:animate-none" />
+                <li key={i} aria-hidden className="h-[72px] animate-pulse rounded-card border border-line bg-line/40 motion-reduce:animate-none" />
               ))}
             {newestFirst.map((c) => (
               <li key={c.id} className="flex gap-3 rounded-card border border-line bg-card p-4">
-                <span className={`mt-1 h-4 w-4 shrink-0 rounded-[4px] ${MOOD_CLASS[c.mood] ?? ""}`} aria-hidden />
+                <span className={`mt-1 h-4 w-4 shrink-0 rounded ${MOOD_CLASS[c.mood] ?? ""}`} aria-hidden />
                 <div className="min-w-0 flex-1">
                   <p className="flex flex-wrap items-baseline gap-x-2 text-ink">
                     <span className="font-semibold">{formatDate(c.date)}</span>

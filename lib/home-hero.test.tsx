@@ -288,7 +288,7 @@ describe("the scale section: one bar, one marker, one row of counts", () => {
     expect(readableSource(HERO)).not.toContain("Division 1");
   });
 
-  it("moves in 200ms", () => {
-    expect(hero).toMatch(/const MOVE = "duration-200 ease-out";/);
+  it("moves in the one small-motion timing, 150ms (docs/LAYOUT_RULES.md §10)", () => {
+    expect(hero).toMatch(/const MOVE = "duration-150 ease-out";/);
   });
 });

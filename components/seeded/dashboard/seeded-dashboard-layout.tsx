@@ -138,7 +138,7 @@ export function SeededDashboardLayout({
         <p className="sr-only" role="status">Loading your week…</p>
         <div className="h-5 w-48 animate-pulse rounded bg-line/50 motion-reduce:animate-none" aria-hidden />
         <div className="h-10 w-full max-w-xl animate-pulse rounded-lg bg-line/50 motion-reduce:animate-none" aria-hidden />
-        <div className="min-h-[50vh] animate-pulse rounded-xl bg-line/40 motion-reduce:animate-none" aria-hidden />
+        <div className="min-h-[50vh] animate-pulse rounded-card bg-line/40 motion-reduce:animate-none" aria-hidden />
       </div>
     );
   }

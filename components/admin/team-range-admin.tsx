@@ -25,7 +25,7 @@ import Link from "next/link";
 type Gate = "loading" | "unconfigured" | "signed-out" | "not-admin" | "admin";
 
 const field =
-  "h-11 w-full rounded-xl border-[0.5px] border-line bg-card px-3.5 text-sm text-ink focus:outline-none focus:ring-2 focus:ring-grass/30";
+  "h-11 w-full rounded-card border-[0.5px] border-line bg-card px-3.5 text-sm text-ink focus:outline-none focus:ring-2 focus:ring-grass/30";
 const label = "block text-sm font-medium text-ink";
 
 export function TeamRangeAdmin() {

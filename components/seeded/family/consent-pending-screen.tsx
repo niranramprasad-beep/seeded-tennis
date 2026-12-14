@@ -38,7 +38,7 @@ export function ConsentPendingScreen({ firstName }: { firstName?: string }) {
           anything — no results, no plan, no target schools. That&rsquo;s deliberate, not a bug.
         </p>
 
-        <div className="mt-4 rounded-[14px] border border-[rgb(var(--c-gold-tint-border))] bg-[rgb(var(--c-gold-tint-bg))] p-4">
+        <div className="mt-4 rounded-card border border-[rgb(var(--c-gold-tint-border))] bg-[rgb(var(--c-gold-tint-bg))] p-4">
           <p className="text-sm font-semibold text-ink">What they need to do</p>
           <ol className="mt-1.5 list-decimal space-y-1 pl-4 text-sm text-stone">
             <li>Open Seeded on their own account.</li>

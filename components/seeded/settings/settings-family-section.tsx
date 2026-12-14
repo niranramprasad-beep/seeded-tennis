@@ -147,7 +147,7 @@ export function SettingsFamilySection() {
   const loading = familyCode === undefined || (familyCode !== null && roster === undefined && !rosterError);
 
   if (loading) {
-    return <div className="h-[220px] animate-pulse rounded-xl bg-line/50 motion-reduce:animate-none" aria-hidden />;
+    return <div className="h-[220px] animate-pulse rounded-card bg-line/50 motion-reduce:animate-none" aria-hidden />;
   }
 
   if (familyCode === null) {
@@ -237,7 +237,7 @@ export function SettingsFamilySection() {
             {pending.map((m) => {
               const full = familyRoleIsFull(counts, m.role);
               return (
-                <li key={m.userId} className="rounded-[14px] border border-line bg-panel p-4">
+                <li key={m.userId} className="rounded-card border border-line bg-panel p-4">
                   <p className="font-semibold text-ink">
                     {m.name} wants to join as {m.role === "parent" ? "a parent" : "a player"}
                   </p>

@@ -43,7 +43,7 @@ export function SchoolMonogram({
     <span
       aria-hidden
       className={cn(
-        "inline-flex shrink-0 items-center justify-center rounded-[10px] border font-seeded font-bold leading-none tracking-[-0.01em]",
+        "inline-flex shrink-0 items-center justify-center rounded-lg border font-seeded font-bold leading-none tracking-[-0.01em]",
         // Four letters ("UCLA") step down so they never crowd the tile's
         // edge (docs/LAYOUT_RULES.md §6).
         size === "lg"

@@ -51,7 +51,7 @@ export function CheckinHeatmap({
               checkin ? `mood ${checkin.mood} of 5` : "no check-in"
             }`}
             className={cn(
-              "aspect-square rounded-[4px]",
+              "aspect-square rounded",
               checkin ? MOOD_CLASS[checkin.mood] ?? "bg-grass/40" : "border border-line bg-card"
             )}
           />
@@ -61,12 +61,12 @@ export function CheckinHeatmap({
         <span>Mood 1</span>
         <span className="flex gap-1">
           {[1, 2, 3, 4, 5].map((m) => (
-            <span key={m} className={cn("h-3 w-3 rounded-[3px]", MOOD_CLASS[m])} />
+            <span key={m} className={cn("h-3 w-3 rounded", MOOD_CLASS[m])} />
           ))}
         </span>
         <span>5</span>
         <span className="ml-auto flex items-center gap-1">
-          <span className="h-3 w-3 rounded-[3px] border border-line bg-card" />
+          <span className="h-3 w-3 rounded border border-line bg-card" />
           No check-in
         </span>
       </div>

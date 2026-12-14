@@ -91,49 +91,33 @@ const config: Config = {
         content: "calc(var(--content-max, 1160px) + 3rem)",
       },
       keyframes: {
-        "fade-up": {
-          "0%": { opacity: "0", transform: "translateY(16px)" },
-          "100%": { opacity: "1", transform: "translateY(0)" },
-        },
-        // Starts at 0.01, not 0: Chrome does not count text painted at
-        // opacity 0 as contentful, and the route wrapper in AppShell uses
-        // this on every page — /sample-report (no header outside it)
-        // recorded no First Contentful Paint at all in Lighthouse.
         "fade-in": {
           "0%": { opacity: "0.01" },
           "100%": { opacity: "1" },
         },
-        "draw-in": {
-          "0%": { strokeDashoffset: "1000" },
-          "100%": { strokeDashoffset: "0" },
-        },
       },
       animation: {
-        "fade-up": "fade-up 0.6s cubic-bezier(0.22, 1, 0.36, 1) both",
-        // `backwards`, not `both`: an animation that keeps filling forwards
-        // stays "in effect" on opacity, and that makes the route wrapper a
-        // stacking context for ever. Every Drawer inside a page (z-50) was
-        // then painted UNDER the phone header and tab bar (z-40) — the
-        // Tournament Fit drawer's title and close button sat hidden behind
-        // the header at 375px (production sweep C3). At rest the value is
-        // opacity 1 either way.
         "fade-in": "fade-in 0.15s ease-out backwards",
       },
+      // Two shadow levels, and only two (docs/LAYOUT_RULES.md §10, 2026-12-14).
+      // `rest` is a surface that sits on the page (a switch's thumb, the
+      // recommended plan). `raise` is something above the page (a menu, a
+      // dialog, a toast, the home page's product preview). Each follows the
+      // theme. There were eight; lib/design-tokens.test.ts keeps it at two.
       boxShadow: {
-        soft: "0 1px 2px rgba(17, 24, 39, 0.04), 0 8px 24px rgba(17, 24, 39, 0.05)",
-        lift: "0 12px 32px rgba(17, 24, 39, 0.10)",
-        glow: "0 10px 32px rgb(var(--c-primary) / 0.22), 0 2px 10px rgb(var(--c-primary) / 0.14)",
-        // Seeded design system only — full shadow values live in --s-elevation-*
-        // (app/globals.css) since dark/light need very different recipes.
-        // Transitional: slated for removal once every Seeded component is
-        // migrated to the pixel-exact mockups (see app/globals.css).
-        "seeded-1": "var(--s-elevation-1)",
-        "seeded-2": "var(--s-elevation-2)",
-        "seeded-3": "var(--s-elevation-3)",
-        // Seeded's two recurring "elevated card" shadows, pixel-exact from
-        // DesignSystem.dc.html / Main.dc.html.
-        card: "0 12px 32px rgba(20,24,26,.08)",
-        "card-lg": "0 24px 48px rgba(20,24,26,.10)",
+        rest: "var(--s-elevation-1)",
+        raise: "var(--s-elevation-2)",
+      },
+      // One timing for small motion (a hover, a chevron, a switch) and one
+      // for page motion (a drawer, a dialog, a sheet). §10.
+      transitionDuration: {
+        DEFAULT: "150ms",
+        150: "150ms",
+        300: "300ms",
+      },
+      transitionTimingFunction: {
+        DEFAULT: "cubic-bezier(0.4, 0, 0.2, 1)",
+        page: "cubic-bezier(0.22, 1, 0.36, 1)",
       },
     },
   },

@@ -530,7 +530,7 @@ function WeekGrid({
                       role="button"
                       tabIndex={0}
                       aria-label={`${type.label}, ${formatClockTime(session.startTime)}, ${session.duration} minutes. Edit.`}
-                      className="absolute z-[5] cursor-grab overflow-hidden rounded-md border border-line bg-card px-1.5 py-1 text-left shadow-sm hover:z-20 active:cursor-grabbing"
+                      className="absolute z-[5] cursor-grab overflow-hidden rounded-md border border-line bg-card px-1.5 py-1 text-left shadow-rest hover:z-20 active:cursor-grabbing"
                       style={{
                         top: ((start - gridTop) / 60) * HOUR_HEIGHT + 1,
                         height: Math.max(24, (liveDuration / 60) * HOUR_HEIGHT - 2),

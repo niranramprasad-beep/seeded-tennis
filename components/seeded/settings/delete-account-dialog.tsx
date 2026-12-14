@@ -84,7 +84,7 @@ export function DeleteAccountDialog({
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -12, scale: 0.98 }}
             transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
-            className="pointer-events-auto max-h-[calc(86dvh-16px)] w-full max-w-md overflow-y-auto rounded-[18px] border border-line bg-card p-6 shadow-seeded-3 focus:outline-none"
+            className="pointer-events-auto max-h-[calc(86dvh-16px)] w-full max-w-md overflow-y-auto rounded-card border border-line bg-card p-6 shadow-raise focus:outline-none"
             role="alertdialog"
             aria-modal="true"
             aria-labelledby="delete-account-title"
