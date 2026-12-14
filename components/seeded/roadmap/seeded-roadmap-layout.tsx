@@ -4,7 +4,7 @@ import { NumText, Num } from "@/components/seeded/ui/num";
 import { seededCardHeading, seededSectionHeading } from "@/components/seeded/ui/heading";
 import Link from "next/link";
 import useSWR from "swr";
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { seededLinkButtonClass } from "@/components/seeded/ui/button";
 import { EmptyState } from "@/components/seeded/ui/empty-state";
 import { Toast } from "@/components/seeded/ui/toast";
@@ -58,6 +58,11 @@ function initialOf(name: string): string {
   return (parts[0][0] + (parts[1]?.[0] ?? "")).toUpperCase();
 }
 
+/** How long /plan's top, chart and cards stay hidden waiting for the saved
+ * goal and the logged ratings before showing what they have. */
+const PLAN_LOAD_WAIT_MS = 4000;
+
+
 // Pixel-exact to PlayerProfile.dc.html — real profile stats, real UTR-plan
 // trajectory (lib/utr-projection.ts, wired into Plan for the first time —
 // previously only /today used it), a real recruiting-timeline checklist,
@@ -70,9 +75,20 @@ function initialOf(name: string): string {
 // pixel-exact structure.)
 export function SeededRoadmapLayout({ player, targetSchools, pickerSchools, planGoal, now, previewEntries }: RoadmapLayoutProps) {
   const { updatePlayer } = usePlayer();
-  const { data: loadedEntries } = useSWR("utr-entries", () => loadUtrEntries());
+  const { data: loadedEntries, isLoading: entriesLoading } = useSWR("utr-entries", () => loadUtrEntries());
   // The dev preview (404 in production) hands in clearly-fake ratings.
   const utrEntries = previewEntries ?? loadedEntries;
+  // The top of the page, the chart and the two cards wait for the saved goal
+  // and the logged ratings (found on the live page, 2026-12-14: a player with
+  // a goal saw "No goal set" and an empty chart for a moment on every load).
+  // A load that never answers must not leave the page blank, so the wait
+  // ends by itself after PLAN_LOAD_WAIT_MS.
+  const [waitedLongEnough, setWaitedLongEnough] = useState(false);
+  useEffect(() => {
+    const timer = setTimeout(() => setWaitedLongEnough(true), PLAN_LOAD_WAIT_MS);
+    return () => clearTimeout(timer);
+  }, []);
+  const planReady = waitedLongEnough || (planGoal.loaded && (previewEntries != null || !entriesLoading));
   const { data: matches } = useSWR("matches", () => loadMatches());
   const { data: outreach } = useSWR("coach-outreach-dated", () => loadCoachOutreachDated());
 
@@ -239,7 +255,7 @@ export function SeededRoadmapLayout({ player, targetSchools, pickerSchools, plan
           is, where they are going, the next checkpoint, and one chart of the
           way there. Every number is lib/plan-momentum.ts's. */}
       {momentum && savedMomentum ? (
-        <div data-plan-momentum>
+        <div data-plan-momentum className={cn(!planReady && "invisible")} aria-busy={!planReady || undefined}>
           <PlanTop
             status={savedMomentum.status}
             currentUtr={savedMomentum.input.currentUtr}

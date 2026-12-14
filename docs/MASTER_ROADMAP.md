@@ -71,6 +71,9 @@ Status lines are claims about live systems. Re-check the source each one names.
   verifier's findings on the pace goal fixed in Part 4. **Not possible from
   here:** the signed-in live /plan (needs Niran's sign-in), so the live
   check is the deploy, /plan's sign-in redirect and the public pages.
+  **Later the same day** Chrome was signed in, the live /plan was read, and
+  one fix followed: the new sections wait for the saved goal and the logged
+  ratings instead of flashing "No goal set" on every load (4-second ceiling).
 - **Lineup averages (2026-12-14, Niran's overnight brief):** every team
   UTR publishes a Power 6 number for is in the catalog with its lineup
   average (Power 6 / 6): 1,357 teams, D1 536, D2 303, D3 518

@@ -36,6 +36,7 @@ export function PlanPreview({
   entries,
   role,
   saveFails,
+  goalLoading,
 }: {
   targetSchools: SchoolLite[];
   utr?: number;
@@ -51,6 +52,8 @@ export function PlanPreview({
   /** Every save fails as the real one does: the new goal shows at once
    * (optimistic), then is taken back and the save rejects. */
   saveFails?: boolean;
+  /** The saved goal never finishes loading: what the page shows meanwhile. */
+  goalLoading?: boolean;
 }) {
   const player: Player = {
     ...MOCK_PLAYER,
@@ -73,7 +76,7 @@ export function PlanPreview({
       pickerSchools={targetSchools}
       planGoal={{
         goal: savedGoal === null ? null : { value: savedGoal, estimate: null },
-        loaded: true,
+        loaded: !goalLoading,
         estimate: null,
         setGoal: async (value) => {
           const before = savedGoal;

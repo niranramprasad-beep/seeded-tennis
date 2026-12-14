@@ -1288,6 +1288,22 @@ describe("no estimate on /plan is ever below today's rating (bug: the summer est
   });
 });
 
+describe("the page while it loads", () => {
+  const layout = readFileSync("components/seeded/roadmap/seeded-roadmap-layout.tsx", "utf8");
+
+  it("never shows 'No goal set' or an empty chart before the saved goal and the ratings have loaded", () => {
+    // Found on the live page, 2026-12-14: a player with a saved goal saw the
+    // no-goal headline for a moment on every load.
+    expect(layout).toMatch(/const planReady = waitedLongEnough \|\| \(planGoal\.loaded && \(previewEntries != null \|\| !entriesLoading\)\)/);
+    expect(layout).toMatch(/<div data-plan-momentum className=\{cn\(!planReady && "invisible"\)\} aria-busy=\{!planReady \|\| undefined\}>/);
+  });
+
+  it("a load that never answers does not leave the page blank", () => {
+    expect(layout).toMatch(/setTimeout\(\(\) => setWaitedLongEnough\(true\), PLAN_LOAD_WAIT_MS\)/);
+    expect(layout).toMatch(/const PLAN_LOAD_WAIT_MS = 4000;/);
+  });
+});
+
 describe("the goal card, as built", () => {
   const card = readFileSync("components/seeded/roadmap/momentum/goal-card.tsx", "utf8");
   const layout = readFileSync("components/seeded/roadmap/seeded-roadmap-layout.tsx", "utf8");

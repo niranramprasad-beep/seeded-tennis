@@ -14,6 +14,22 @@ Never edit or delete an older entry; correct it with a newer one.
 
 *(Entries after 2026-11-22 go here, newest first, above the snapshot.)*
 
+**2026-12-14 — Plan momentum, after the live check: the page waits for the goal (claude/plan-loading; no migration).**
+The first signed-in look at the live /plan found one thing the no-sign-in
+preview could not show: for a moment on every load a player with a saved
+goal saw "No goal set", "Set a goal for senior summer." and a chart with no
+logged ratings, then the real page. The preview hands the goal and the
+ratings in already loaded; the live page reads both after it draws. **Fix:**
+the top of the page, the chart and the two cards stay hidden (`invisible`,
+`aria-busy`) until the saved goal and the logged ratings have loaded, the
+way the old goal card did (`!loaded && "invisible"`). A load that never
+answers shows what the page has after 4 seconds (`PLAN_LOAD_WAIT_MS`), so a
+failed read cannot leave the page blank. `/dev/plan-preview?loading=1`
+holds the goal loading to look at it. Two tests in
+`lib/plan-momentum.test.ts`. The rest of the live page read as built: the
+status chip, the headline, nine checkpoints, the pace sentence, the goal
+card with its slider, and "If you reach …: N more teams in range."
+
 **2026-12-14 — Plan momentum, Part 6: the check (claude/plan-check; no migration).**
 What was checked, on the no-sign-in preview (`/dev/plan-preview`, 404 in
 production) with clearly-fake players. **Screens:** six Plan states (goal,
