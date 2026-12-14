@@ -24,8 +24,8 @@ anything else if context is lost. Update after every part.
 | Part 3: one team number | #138 | merged e031e18, deployed, live check passed | Schools header "YOU VS LINEUP AVERAGE", All · D1 · D2 · D3 switch, no "est."; Elmhurst men (D3, number only) and Arizona State men (D1, roster) pages 200; home counts unchanged (men 6.0: 169 in range; women 5.0: 300); no sideways scroll |
 | Part 4: one fit method in plain words | #139 | merged 4a7e194, deployed, live check passed | "Strong fit", label meanings, "Recruiting UTR 7.9 (5.95 today)", "If you reach 9.0: 65 more teams in range." |
 | Part 5: update last run's copy | #140 | merged 20d7062, deployed, live check passed | no "more teams are coming"; Schools opens closest first; home re-tested for 4, 6, 8, 10, 12 men and women: none says "below the teams we track"; analytics: 0 requests carry the rating |
-| Part 6: premium polish, /design-preview | (this PR) | code done | tokens in LAYOUT_RULES §10; contrast 0 failures in 6,240 texts; score 15 |
-| Part 7: prove it live | | not started | |
+| Part 6: premium polish, /design-preview | #141 | merged 0debae2, deployed, live check passed | tokens in LAYOUT_RULES §10; contrast 0 failures in 6,240 texts; score 15; `/design-preview` live, noindex, linked from nowhere |
+| Part 7: prove it live | (this PR, the record only) | done | every check below passed on production at 0debae2 |
 
 ## What each of the first brief's PRs changed
 
@@ -349,6 +349,71 @@ page). Known weak spot: on the court the Good match and Long shot zones
 are close to the green around them (1.7:1 and 2.2:1 as shapes; the white
 lines and the named key carry the meaning).
 
+## Part 6, after the merge
+
+PR #141 merged as `0debae2` (11 commits); `verify` passed in 4m14s;
+production deploy READY. Live at 390 and 1440: no scroll bar, no faded
+sections, the three capabilities on one surface (no tinted backgrounds),
+no founder placeholder, the parents page's four points without icon tiles,
+no dashed box round the Schools form, the lime ball on the home scale and
+on all 60 drawn Schools rows, one shadow style in use on the home page.
+`/design-preview` answers 200 with `noindex, nofollow`, its two fonts
+load, and no page, the sitemap or robots.txt mentions it. No page errors,
+no sideways scroll. Evidence: `~/seeded-evidence/2026-12-14-overnight/part6-live/`.
+
+## Part 7: proved on the live site (2026-12-14, production at 0debae2)
+
+**Team counts** (production database):
+
+| | Before (2026-12-13) | After |
+|---|---|---|
+| Division 1 men | 92 | 233 |
+| Division 1 women | 110 | 303 |
+| Division 2 men | 0 | 134 |
+| Division 2 women | 0 | 169 |
+| Division 3 men | 0 | 285 |
+| Division 3 women | 0 | 233 |
+| **All** | **202** | **1,357** |
+
+All 1,357 have a UTR Power 6 lineup average. 202 have a roster (the same
+202 as before, all Division 1): the roster import (Part 1) did not run.
+
+**Home page, class of 2029** (Strong fit · Good match · Stretch · Long shot):
+
+| Case | In range | Counts | Recruiting UTR |
+|---|---|---|---|
+| Men's 6.0 | 169 of 652 | 150 · 19 · 62 · 421 | 7.9 |
+| Women's 5.0 | 300 of 705 | 268 · 32 · 120 · 285 | 6.5 |
+| Men's 10.0 | 431 of 652 | 356 · 75 · 130 · 91 | 10.9 |
+
+**School pages** (all 200, no page errors, no "undefined", no "est."):
+
+| Page | Division | Roster | Shows |
+|---|---|---|---|
+| Arizona State men | D1 | yes | "Floor 13.xx · Middle 13.xx · Lineup average 13.24 · Top of range 13.xx"; roster ratings as "13.xx", "12.xx" |
+| Abilene Christian men | D1 | no | "Lineup average 12.27 · Roster coming soon" |
+| Adelphi men / women | D2 | no | "Lineup average 10.93" / "7.24 · Roster coming soon" |
+| Emory men / women | D3 | no | "Lineup average 11.84" / "8.53 · Roster coming soon" |
+
+No Division 2 or 3 team has a roster yet, so "with a roster" could only be
+checked for Division 1.
+
+**View source, Arizona State men** (the served HTML, 74,895 bytes): every
+two-decimal number is one of three things: a team's lineup average (this
+team's 13.24 and the comparison teams'), an icon's drawing coordinates, or
+a CSS value. No `utr`, `rating` or player-rating field is in the page; the
+team's floor, middle and top are whole numbers (13, 13, 13).
+
+**Words.** "Safe bet", "are being added", "teams are coming", "est." and
+"undefined": none, in the text or the source of 13 public pages.
+
+**Sideways scroll.** None on 13 pages at 390, 768, 1280, 1440, 1920 and
+2560 (78 page loads).
+
+**Checks.** CI on `main` at `0debae2`: success. No open pull requests.
+Remote branches: `main` and Herdy's three. Evidence:
+`~/seeded-evidence/2026-12-14-overnight/part7/`.
+
 ## Judgment calls, Part 4
 
 - Today's rating in the line keeps two decimals ("10.00 today"), not the
@@ -367,6 +432,22 @@ lines and the named key carry the meaning).
 - Seen, not changed: two staging accounts (`fake-final-b-parent`,
   `fake-final-b-player`) have working passwords, against CLAUDE.md's note
   that none does. Not mine; left alone.
+
+## Judgment calls, Parts 5 and 6
+
+- Schools opens "closest first" instead of "best first" (Niran to confirm).
+- The ball on the net and the browser frame round the Today preview stay.
+- The founder placeholder is removed; the card is its words until
+  `public/founder.jpg` exists.
+- Corners, shadows and timings were cut to one small set; no colour changed.
+- The score uses the brief's list (it leaves out the skill's 20 points for
+  Inter, which the brief says to keep).
+- The inspiration-research skill's survey was not run.
+- `/design-preview`: the helper's fonts were switched from a build-time
+  Google fetch to self-hosted files (the files Next had already fetched for
+  the local server), because the site's rule forbids the fetch. Not in
+  robots.txt on purpose. Acceptance rate left off the page.
+- Part 7's record is one small docs PR of its own.
 
 ## Judgment calls, Parts 0 to 2
 
