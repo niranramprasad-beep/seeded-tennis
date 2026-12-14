@@ -383,6 +383,139 @@ export function formatTypicalUtr(shown: number, currentUtr: number): string {
 }
 
 /* ==========================================================================
+ * THE MILESTONE TRACK (Part 3): one stop for today and for each checkpoint
+ * ========================================================================== */
+
+/** Is there a goal path to walk: a goal above today's rating, with time left. */
+export function hasGoalPath(input: PlanPathInput): boolean {
+  const status = goalPaceStatus(input);
+  return status === "no-pace" || status === "on-goal-pace" || status === "behind-goal-pace";
+}
+
+/** The four numbers under the track, named once. */
+export const STOP_NUMBER_LABELS = {
+  step: "This step",
+  days: "Days from today",
+  pace: "At your pace",
+  typical: "At typical pace",
+} as const;
+
+export interface PlanStopNumber {
+  label: string;
+  /** As printed. "Not tracked" where the player has no logged pace. */
+  value: string;
+}
+
+export interface PlanStop {
+  /** 0 is today; 1 the first checkpoint. The chart and the track share it. */
+  index: number;
+  /** "Today", "Winter '27", "Senior summer". */
+  name: string;
+  date: Date;
+  /** "You are here" on today's stop, "next" on the first checkpoint's. */
+  tag: string | null;
+  /** The rating printed on the stop: today's own, then the goal path's. With
+   * no goal path it is the typical pace's, and `caption` says so. */
+  utr: string;
+  /** "+0.54": the goal path's step to this stop. Null on today's stop and
+   * with no goal path. */
+  step: string | null;
+  /** What a screen reader hears for the stop's button. */
+  label: string;
+  /** The bar under the track, when this stop is selected. */
+  detail: {
+    /** "Winter '27 · Mar 31, 2027" */
+    title: string;
+    /** "Reach 7.67 to stay on the path." */
+    line: string;
+    numbers: PlanStopNumber[];
+  };
+}
+
+/** Said once above the track: what the numbers on the stops are. */
+export function planTrackCaption(input: PlanPathInput): string {
+  return hasGoalPath(input)
+    ? `Checkpoints ${CHECKPOINT_CADENCE}, on your goal path`
+    : `Checkpoints ${CHECKPOINT_CADENCE}, at typical pace`;
+}
+
+/**
+ * The track under the chart: a stop for today, then one for each checkpoint.
+ * Every number is the checkpoint's own (planCheckpoints): nothing is worked
+ * out again here, only put into words. Empty once the goal date has come.
+ */
+export function planStops(m: Pick<PlanMomentum, "input" | "checkpoints" | "status">): PlanStop[] {
+  const { input, checkpoints, status } = m;
+  if (checkpoints.length === 0) return [];
+  const path = hasGoalPath(input);
+  const current = input.currentUtr.toFixed(2);
+  const noPathLine =
+    status === "reached"
+      ? "You are already at your goal. Set a higher one to see a path."
+      : "Set a goal to see what to reach by this date.";
+  const noStep = status === "reached" ? "Goal reached" : "No goal set";
+
+  const todayStop: PlanStop = {
+    index: 0,
+    name: "Today",
+    date: input.today,
+    tag: "You are here",
+    utr: current,
+    step: null,
+    label: `Today, ${formatCheckpointDate(input.today)}. ${current}. You are here.`,
+    detail: {
+      title: `Today · ${formatCheckpointDate(input.today)}`,
+      line: `You are here, at ${current}.`,
+      numbers: [
+        { label: STOP_NUMBER_LABELS.step, value: path ? "0.00" : noStep },
+        { label: STOP_NUMBER_LABELS.days, value: "0" },
+        { label: STOP_NUMBER_LABELS.pace, value: input.pacePerYear == null ? "Not tracked" : current },
+        { label: STOP_NUMBER_LABELS.typical, value: current },
+      ],
+    },
+  };
+
+  const rest = checkpoints.map((c, i): PlanStop => {
+    const onPath = path && c.goalPathUtr != null && c.step != null;
+    const typical = formatTypicalUtr(c.typicalUtr, input.currentUtr);
+    const utr = onPath ? (c.goalPathUtr as number).toFixed(2) : typical;
+    const step = onPath ? formatUtrChange(c.step as number) : null;
+    const date = formatCheckpointDate(c.date);
+    const line = !onPath
+      ? noPathLine
+      : c.isGoal
+        ? `Reach ${utr} and you have hit your goal.`
+        : `Reach ${utr} to stay on the path.`;
+    return {
+      index: i + 1,
+      name: c.name,
+      date: c.date,
+      tag: i === 0 ? "next" : null,
+      utr,
+      step,
+      label: [
+        `${c.name}, ${date}.`,
+        onPath ? `Goal path ${utr}, ${step}.` : `Typical pace ${utr}.`,
+        i === 0 ? "Next checkpoint." : "",
+      ]
+        .filter(Boolean)
+        .join(" "),
+      detail: {
+        title: `${c.name} · ${date}`,
+        line,
+        numbers: [
+          { label: STOP_NUMBER_LABELS.step, value: step ?? noStep },
+          { label: STOP_NUMBER_LABELS.days, value: String(c.daysFromToday) },
+          { label: STOP_NUMBER_LABELS.pace, value: c.paceUtr == null ? "Not tracked" : c.paceUtr.toFixed(2) },
+          { label: STOP_NUMBER_LABELS.typical, value: typical },
+        ],
+      },
+    };
+  });
+  return [todayStop, ...rest];
+}
+
+/* ==========================================================================
  * EVERYTHING THE PAGE READS, BUILT ONCE
  * ========================================================================== */
 

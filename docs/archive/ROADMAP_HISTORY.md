@@ -14,6 +14,28 @@ Never edit or delete an older entry; correct it with a newer one.
 
 *(Entries after 2026-11-22 go here, newest first, above the snapshot.)*
 
+**2026-12-14 — Plan momentum, Part 3: the milestone track and its detail bar (claude/plan-track; no migration).**
+Under the chart, inside the same card: `MilestoneTrack`, one horizontal
+track with a stop for today and one for each checkpoint. A stop prints its
+season ("Winter '27"), the goal path's rating and the step ("+0.46");
+today's says "You are here", the first checkpoint's "next". Each stop is a
+real `<button>` with `aria-pressed`, a spoken label ("Winter '27, Mar 31,
+2027. Goal path 6.50, +0.46.") and the site's focus outline. Pointing at a
+stop, tabbing to it or tapping it selects it: the chart marks that date with
+a line and a dot, and the track's rail turns green from today to the stop.
+Pointing at a checkpoint on the chart selects its stop (`PlanPath` holds the
+one selected index; the next checkpoint is selected to begin with). Below
+the track a tinted bar states the selected stop: name and date, one plain
+line ("Reach 6.50 to stay on the path."), then four numbers: this step, days
+from today, at your pace, at typical pace. On a phone the track scrolls
+sideways (`overflow-x-auto`, stops never wrap), and a stop selected from the
+chart is scrolled into view sideways. With no goal, or a goal already
+reached, the stops carry the typical-pace rating and the bar says to set a
+goal. The chart's card of numbers now shows for the pointer only; the
+selected stop gets the line and dot. All words and numbers come from
+`planStops` (`lib/plan-momentum.ts`). Tests: 55 in
+`lib/plan-momentum.test.ts`.
+
 **2026-12-14 — Plan momentum, Part 2: the page top and the chart (claude/plan-chart; no migration).**
 `/plan` now opens with `PlanTop`: a status chip (`goalPaceStatus`: the
 logged pace's landing on the goal date against the Plan UTR, compared in

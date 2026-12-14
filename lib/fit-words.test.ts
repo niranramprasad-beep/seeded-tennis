@@ -92,7 +92,9 @@ describe("no 'band' on any screen", () => {
     // tournament checker's "Out of range" a draw, not a school.
     // Allowed phrases are removed match by match, so "a Reach. Target
     // schools need work." still fails on its "Reach".
-    const ALLOWED = /Target schools|Target-school|Targets start|Reach out/g;
+    // "Reach 7.67 to stay on the path." is /plan's checkpoint line, in
+    // Niran's words (2026-12-14): a verb before a rating, not a tier.
+    const ALLOWED = /Target schools|Target-school|Targets start|Reach out|Reach +(?:to stay on the path|and you have hit your goal)/g;
     const hits: string[] = [];
     for (const f of FILES) {
       if (f.startsWith("components/seeded/methodology/tournament-checker-section")) continue;
