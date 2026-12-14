@@ -42,8 +42,21 @@ words and gets no button. Raising the goal changes no fit label: the fit
 engine imports nothing from `lib/plan-momentum.ts`, and a test compares the
 labels with no goal, the old goal and the raised one. `lib/pace-check.ts`
 is no longer read by any screen; it stays because four parity tests pin it.
-Tests: 78 in `lib/plan-momentum.test.ts`, one per branch. An independent
-verifier pass was run on this part before it merged (results in the PR).
+**Independent verifier pass** (a fresh agent that did not write the code,
+before merge): three bugs confirmed and fixed. (1) A failed save was silent:
+the save path shows the new goal at once and takes it back on failure, which
+closed the confirm step and cleared its message; the message is the card's
+now. (2) The amber note could read "needs 0.00 a year more" (one hundredth
+behind, years out); it reads "less than 0.01 a year", and under three months
+out it states the gap and the days left instead of a yearly rate. (3) "The
+last 6 months" was 1 to 3 days short at month ends, so the button came and
+went around Aug 31; it uses `shiftLocalMonths`. One risk closed without
+being reproduced: a held Enter reaching the autofocused save button; focus
+goes to the question now (checked in a browser: eight Enter presses on the
+first button saved nothing). Held up under 420,000 generated cases: an offer
+only when ahead with 3 recent days, always above the saved goal and today's
+rating, at or under the cap, a goal the editor accepts; no fit label moved.
+Tests: 91 in `lib/plan-momentum.test.ts` for this part and the three before.
 
 **2026-12-14 — Plan momentum, Part 3: the milestone track and its detail bar (claude/plan-track; no migration).**
 Under the chart, inside the same card: `MilestoneTrack`, one horizontal

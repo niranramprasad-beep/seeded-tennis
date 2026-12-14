@@ -58,6 +58,16 @@ six parts. Calls made without him:
 - **A goal already reached gets no raise button**, even though the pace
   lands above it. The card says to set a higher goal; "Change goal" is the
   green button at the top in that state.
+- **Capped, the sentence and the button show two numbers** ("you finish
+  at 11.95", "Raise goal to 11.00", and a line joining them). The brief uses
+  one X for both; printing the capped number as where the pace "finishes"
+  would be untrue. Niran's to confirm.
+- **A falling pace is held at today's rating and the sentence says so**
+  ("Your logged pace is going down, so it is held at today's 5.95"): no
+  number on the page goes below today's rating.
+- **The 3-ratings rule counts ratings, not their direction**, as written.
+  Three recent ratings that fall, after one old low one, still show the
+  button. Niran's to tighten if wanted.
 - **`lib/pace-check.ts` stays** though no screen reads it now. Four parity
   tests use it as a second witness of the projection rule. Deleting it is a
   clean-up for another day.
