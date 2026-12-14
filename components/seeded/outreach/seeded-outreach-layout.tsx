@@ -308,7 +308,7 @@ export function SeededOutreachLayout({
                         {s.shortName}
                       </button>
                       <span className="text-xs text-ink/60">
-                        {s.division} · {s.conference}
+                        {[s.division, s.conference].filter(Boolean).join(" · ")}
                       </span>
                       {contacted && (
                         <span className="text-xs text-ink/60">Last contact {formatShortDate(entry!.updatedAt)}</span>

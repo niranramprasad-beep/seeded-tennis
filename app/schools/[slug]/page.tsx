@@ -13,6 +13,8 @@ import { ProjectionCapsProvider } from "@/lib/context/projection-caps-context";
 import { projectionCaps } from "@/lib/projection-rule";
 import { loadProgramRosterPage } from "@/lib/db/roster";
 import { schoolPageDescription, schoolPageTitle } from "@/lib/seo/school-meta";
+import { teamsWithRosterRange } from "@/lib/catalog/power6";
+import { alternativeCandidates } from "@/lib/school-fit";
 
 // Every school page shared the site-wide default title and had no
 // canonical, so 37 programs competed as one page in search. Named from the
@@ -87,7 +89,7 @@ export default async function SchoolDetailPage({
   }
   // The roster by name and the staff (054), when this school is an imported
   // program. Empty otherwise; never throws.
-  const roster = await loadProgramRosterPage(school.programSlug);
+  const roster = await loadProgramRosterPage(school.utrRange?.numberOnly ? undefined : school.programSlug);
 
   const inState = school.state === "MD";
   const programType = school.gender === "women" ? "Women's" : "Men's";
@@ -130,14 +132,14 @@ export default async function SchoolDetailPage({
   // The shared projection's caps, from the server (lib/projection-rule.ts),
   // so this page's label matches the /schools row.
   return (
-    <ProjectionCapsProvider caps={projectionCaps(allSchools)}>
+    <ProjectionCapsProvider caps={projectionCaps(teamsWithRosterRange(allSchools))}>
     <SeededSchoolDetail
       school={school}
       nationalRank={nationalRank}
       stats={stats}
       programType={programType}
       inState={inState}
-      allSchools={allSchools}
+      alternativeTeams={alternativeCandidates(school, allSchools)}
       roster={roster}
     />
     </ProjectionCapsProvider>

@@ -688,13 +688,16 @@ describe("team numbers print as whole numbers only, except the average and what 
     for (const f of [
       "components/seeded/ui/range-bar.tsx",
       "components/seeded/schools/seeded-schools-browser.tsx",
-      "components/seeded/onboarding/seeded-pre-auth-onboarding.tsx",
       "components/seeded/methodology/seeded-methodology-view.tsx",
       "app/schools/[slug]/page.tsx",
       "lib/fit-copy.ts",
     ]) {
       expect(readFileSync(f, "utf8"), f).toMatch(/formatTeamAverage\(/);
     }
+    // The pre-auth table prints its team numbers through the one caption
+    // (teamRangeCaption, which calls formatTeamAverage), so a team with a
+    // lineup average and no roster gets no range there either (2026-12-14).
+    expect(readFileSync("components/seeded/onboarding/seeded-pre-auth-onboarding.tsx", "utf8")).toMatch(/teamRangeCaption\(/);
     // The school page, Plan's target list and the pre-auth table hand the
     // range bar the mean so its tooltip prints it.
     for (const f of [

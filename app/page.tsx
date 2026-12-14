@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { getCatalogCounts, getSchoolsLite } from "@/lib/db/schools";
 import { SeededHomeView } from "@/components/seeded/home/seeded-home-view";
 import { landingProjectionCaps } from "@/lib/landing-fit";
+import { teamsWithRosterRange } from "@/lib/catalog/power6";
 import { AuthedHomeRedirect } from "@/components/home/authed-home-redirect";
 
 // A-035 (2026-11-21): the description says what the comparison is against —
@@ -20,7 +21,9 @@ export default async function HomePage() {
   const schools = await getSchoolsLite();
   // The hero's projection cap per gender: the highest checked team top, a
   // whole number, worked out here so only the two numbers are sent.
-  const projectionCaps = landingProjectionCaps(schools);
+  // Caps come from checked rosters only (teamsWithRosterRange): a team with
+  // a lineup average and no roster has no top to read.
+  const projectionCaps = landingProjectionCaps(teamsWithRosterRange(schools));
 
   return (
     <>

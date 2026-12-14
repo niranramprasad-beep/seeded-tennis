@@ -49,13 +49,28 @@ describe("legacyMatchFor", () => {
     );
     expect(legacyMatchFor({ school: "Penn", gender: "men", conference: "Ivy League" }, catalog)?.slug).toBe("penn-m");
   });
+  it("the same full name is the same school when only the conference label differs (UTR writes 'SSC' for the Sunshine State)", () => {
+    const legacy: LegacyLike[] = [
+      { slug: "barry-m", name: "Barry University", gender: "men", conference: "Sunshine State" },
+      { slug: "georgia-m", name: "University of Georgia", gender: "men", conference: "SEC" },
+    ];
+    expect(legacyMatchFor({ school: "Barry University", gender: "men", conference: "SSC" }, legacy)?.slug).toBe("barry-m");
+    expect(legacyMatchFor({ school: "Barry University", gender: "women", conference: "SSC" }, legacy)).toBeNull();
+    // The full name, never the key: both of these have the key "georgia".
+    expect(legacyMatchFor({ school: "Georgia College", gender: "men", conference: "PBC" }, legacy)).toBeNull();
+    expect(legacyMatchFor({ school: "University of Georgia", gender: "men", conference: "SEC" }, legacy)?.slug).toBe("georgia-m");
+  });
   it("the sheet's 'University of Illinois' is the legacy Urbana-Champaign men's team, listed once (Niran's sweep, 2026-11-29)", () => {
     const legacy: LegacyLike[] = [
       { slug: "illinois-m", name: "University of Illinois Urbana-Champaign", gender: "men", conference: "Big Ten" },
       { slug: "illinois-state-x", name: "Illinois State University", gender: "men", conference: "Missouri Valley" },
     ];
     expect(legacyMatchFor({ school: "University of Illinois", gender: "men", conference: "Big Ten" }, legacy)?.slug).toBe("illinois-m");
-    expect(legacyMatchFor({ school: "Illinois State University", gender: "men", conference: "Big Ten" }, legacy)).toBeNull();
+    // Illinois State is never taken for the Urbana-Champaign team. (Since
+    // 2026-12-14 a program with a legacy school's FULL name is that school
+    // whatever its conference label, so it lands on its own row.)
+    expect(legacyMatchFor({ school: "Illinois State University", gender: "men", conference: "Big Ten" }, legacy)?.slug).toBe("illinois-state-x");
+    expect(legacyMatchFor({ school: "Illinois State", gender: "men", conference: "Big Ten" }, legacy)).toBeNull();
     expect(legacyMatchFor({ school: "University of Illinois", gender: "women", conference: "Big Ten" }, legacy)).toBeNull();
   });
 

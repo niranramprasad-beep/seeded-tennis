@@ -192,6 +192,8 @@ export function TargetSchoolsList({
               </div>
               <RangeBar
  checked={Boolean(s.utrRange)}
+                rangeKnown={bar.rangeKnown}
+                lineup={Boolean(s.utrRange?.lineup)}
                 rangeStartPct={bar.rangeStartPct}
                 rangeEndPct={bar.rangeEndPct}
                 medianPct={bar.tickPct}

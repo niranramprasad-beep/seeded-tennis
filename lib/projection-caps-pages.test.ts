@@ -33,7 +33,9 @@ const PAGES: Record<string, string[]> = {
 describe("signed-in pages pass the server's projection caps", () => {
   it.each(Object.keys(PAGES))("%s wraps its view in ProjectionCapsProvider with projectionCaps()", (page) => {
     const src = read(page);
-    expect(src).toMatch(/<ProjectionCapsProvider caps=\{(projectionCaps\(\w+\)|caps)\}>/);
+    // The caps read only teams with a real roster top (a team with a lineup
+    // average and no roster has none): lib/catalog/power6.ts, 2026-12-14.
+    expect(src).toMatch(/<ProjectionCapsProvider caps=\{(projectionCaps\(teamsWithRosterRange\(\w+\)\)|caps)\}>/);
     expect(src).toMatch(/projectionCaps\(/);
   });
 

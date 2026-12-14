@@ -24,6 +24,12 @@
 //   3. Any other rated program joins the catalog under its own slug, with
 //      the location from Program Info or null ("Not tracked"), and no US
 //      News rank (null: the sheet has none, and none is invented).
+//   6. (2026-12-14) A range from UTR's own Power 6 team number merges too
+//      (lib/catalog/power6.ts): `utrRange.lineup` marks its mean as a lineup
+//      average, and `utrRange.numberOnly` a team with that number and no
+//      checked roster, whose floor, middle and top are placeholders no screen
+//      draws. A legacy school also matches on its full name alone, and takes
+//      the program's division when UTR lists it under a new one.
 //   4. Nothing is guessed: the floor is the range's low (lower quartile),
 //      the middle its middle (median), and `utrRange.mean` its mean — the
 //      number the row shows and classifySchoolFit judges (2026-11-30), the
@@ -39,8 +45,10 @@
 //      on production or staging; every current sheet range carries a mean.
 
 import type { Division, School } from "@/lib/types";
-import { legacyMatchFor, schoolNameKey } from "./legacy-match";
+import { legacyMatchFor } from "./legacy-match";
+import { catalogConference, isNumberOnlyProgram, isPower6Range, UTR_POWER6_SOURCE_LABEL } from "./power6";
 import { bandableTeamRange, leavingFor, RANGE_SOURCE_TYPE_LABEL, type ImportedProgram, type TeamRange } from "./programs";
+import { slugify } from "./roster-import";
 import { UTR_DATABASE_SOURCE_PREFIX } from "./utr-database";
 
 /** Presentation only, never shown as a fact about a school: no component
@@ -64,7 +72,10 @@ export function shortSchoolName(name: string): string {
  * average (rule 5). */
 function sheetRange(p: ImportedProgram, now: Date): TeamRange | null {
   const range = bandableTeamRange(p, now);
-  if (!range || range.sourceType !== "hand_curated" || !range.source.startsWith(UTR_DATABASE_SOURCE_PREFIX)) return null;
+  if (!range || range.sourceType !== "hand_curated") return null;
+  // Two sources feed the catalog: the sheet's hand-checked rosters and UTR's
+  // own Power 6 team numbers (lib/catalog/power6.ts, 2026-12-14).
+  if (!range.source.startsWith(UTR_DATABASE_SOURCE_PREFIX) && !isPower6Range(range)) return null;
   if (range.mean == null) return null; // rule 5
   return range;
 }
@@ -80,13 +91,20 @@ export function wholeTeamNumber(v: number): number {
   return Math.floor(v);
 }
 
-function utrRangeOf(range: TeamRange): NonNullable<School["utrRange"]> {
+function utrRangeOf(range: TeamRange, p: ImportedProgram): NonNullable<School["utrRange"]> {
+  const lineup = isPower6Range(range);
   return {
+    ...(lineup ? { lineup: true } : {}),
+    // A Power 6 number with no checked roster behind it: the stored floor,
+    // middle and top are placeholders, so the range says so.
+    ...(lineup && isNumberOnlyProgram(p) ? { numberOnly: true } : {}),
     low: wholeTeamNumber(range.low),
     middle: wholeTeamNumber(range.middle),
     high: wholeTeamNumber(range.high),
     mean: range.mean,
-    source: `${RANGE_SOURCE_TYPE_LABEL[range.sourceType]}: ${range.source}`,
+    // No screen prints this text; a lineup row's stored sentence is the same
+    // 150 characters on 1,357 teams, so the catalog carries its short name.
+    source: lineup ? UTR_POWER6_SOURCE_LABEL : `${RANGE_SOURCE_TYPE_LABEL[range.sourceType]}: ${range.source}`,
     sourceUrl: range.sourceUrl,
     sourceDate: range.sourceDate,
   };
@@ -126,7 +144,13 @@ export function mergeCatalog(legacy: readonly School[], imported: readonly Impor
       // Whole floor; the team's exact average (rule 5: never null here).
       row.minCompetitiveUTR = wholeTeamNumber(range.low);
       row.avgRosterUTR = range.mean!;
-      row.utrRange = utrRangeOf(range);
+      row.utrRange = utrRangeOf(range, p);
+      // UTR lists a school that changed division under its new one; the
+      // hand-typed row follows it, with the conference that goes with it.
+      if (row.division !== p.division && CATALOG_DIVISIONS.includes(p.division as Division)) {
+        row.division = p.division as Division;
+        row.conference = catalogConference(p.conference);
+      }
       row.details = detailsOf(p) ?? row.details;
       row.rosterUrl = p.rosterUrl;
       row.programSlug = p.slug;
@@ -136,7 +160,11 @@ export function mergeCatalog(legacy: readonly School[], imported: readonly Impor
     }
     if (!CATALOG_DIVISIONS.includes(p.division as Division)) continue;
     if (bySlug.has(p.slug)) continue; // a slug clash would shadow a legacy page; never expected
-    const key = `${schoolNameKey(p.school)}|${p.gender}`;
+    // One row per program. Two programs can share a name (there is an
+    // "Anderson University" in Division 2 and another in Division 3), so the
+    // division is part of the key; the name is compared in full, because a
+    // name KEY folds "Trinity College" and "Trinity University" together.
+    const key = `${slugify(p.school)}|${p.gender}|${p.division}`;
     if (addedKeys.has(key)) continue;
     addedKeys.add(key);
     // rule 3
@@ -147,14 +175,14 @@ export function mergeCatalog(legacy: readonly School[], imported: readonly Impor
       shortName: shortSchoolName(p.school),
       city: p.details?.city ?? null,
       state: p.details?.state ?? null,
-      conference: p.conference,
+      conference: catalogConference(p.conference),
       division: p.division as Division,
       gender: p.gender,
       ...NEUTRAL_COLORS,
       avgRosterUTR: range.mean!,
       minCompetitiveUTR: wholeTeamNumber(range.low),
       usNewsRanking: null,
-      utrRange: utrRangeOf(range),
+      utrRange: utrRangeOf(range, p),
       details: detailsOf(p),
       rosterUrl: p.rosterUrl,
       programSlug: p.slug,
@@ -163,5 +191,18 @@ export function mergeCatalog(legacy: readonly School[], imported: readonly Impor
     merged.add(p.slug);
   }
 
-  return { schools: [...legacy.map((s) => bySlug.get(s.slug)!), ...added], mergedProgramSlugs: merged };
+  const schools = [...legacy.map((s) => bySlug.get(s.slug)!), ...added];
+  // Two schools can shorten to one name ("Westminster College (PA)" and
+  // "Westminster College (Missouri)", "University of Miami (Florida)" and
+  // "Miami University (Ohio)"). A list with two identical rows is a list a
+  // reader cannot trust, so an added school whose short name is not unique
+  // for its gender keeps its full name.
+  const shortNameCount = new Map<string, number>();
+  const shortKey = (s: School) => `${s.gender}|${s.shortName.toLowerCase()}`;
+  for (const s of schools) shortNameCount.set(shortKey(s), (shortNameCount.get(shortKey(s)) ?? 0) + 1);
+  for (const s of added) {
+    if ((shortNameCount.get(shortKey(s)) ?? 0) > 1) s.shortName = s.name;
+  }
+
+  return { schools, mergedProgramSlugs: merged };
 }
