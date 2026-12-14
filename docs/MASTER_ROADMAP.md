@@ -28,6 +28,12 @@ Status lines are claims about live systems. Re-check the source each one names.
   programs, 1,601 range rows, roster unchanged at 1,842; progress and
   counts: `docs/overnight-progress.md`). The roster import from the workbook
   (Part 1) did not run: the .xlsx was not in ~/Downloads.
+- **After Division 2 and 3 (2026-12-14, Part 5):** the home scale's caption
+  no longer says more Division 2 and 3 teams are coming (it states the mix
+  only, behind the same 60% rule, and does not show on tonight's mix). The
+  Schools list opens **closest first** (teams nearest the player's level),
+  on a first visit and on every hand-off from the home page; "Fit (best
+  first)" is one tap away. Niran to confirm the default (TODO).
 - **One fit method in plain words (2026-12-14, Part 4):** "Safe bet" is
   now **"Strong fit"** everywhere (screens, tests, docs, /methodology; the
   old `?fit=safe-bet` link still opens the filter). Every label carries its

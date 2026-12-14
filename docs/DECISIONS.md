@@ -7,6 +7,31 @@ Newest first.
 
 ---
 
+## 2026-12-14 — After Division 2 and 3: calls made on the way (Niran's brief, away)
+
+Part 5 of the brief: update what the last run assumed about a site with
+almost no Division 2 or 3 teams. Calls made without him:
+
+- **The line he asked to remove was never written.** "Division 2 and 3
+  teams, where most juniors play, are being added." was left out of PR #135
+  on purpose (2026-12-13). The one sentence in that family that did ship,
+  under the home scale, said "More Division 2 and 3 teams are coming."; it
+  now only states the mix ("Most of the teams we track are Division 1."),
+  still behind the 60% rule, so with tonight's mix (men 36% Division 1,
+  women 43%) it does not show at all.
+- **The Schools list opens closest first.** This changes a default Niran
+  chose on 2026-11-28 ("Fit first"). Then the list was 200 Division 1
+  teams and "best first" opened on strong teams the player cleared. With
+  1,350 teams it opened on a 3.05-average team for an 11.00 player, and
+  "See the 169 teams" from the home page did the same. Now a first visit,
+  and every hand-off from the home page, shows the teams nearest the
+  player's level, on either side. "Fit (best first)" is unchanged and one
+  tap away; a saved sort still wins. One word to revert (TODO).
+- **"Below the teams we track" needs no rewording.** The 60% rule already
+  drops "Division 1" from it on the new mix. It now shows only for a
+  rating more than 1.5 below the lowest team (3.05 men, about the same for
+  women), for example a 1.0 senior.
+
 ## 2026-12-14 — One fit method in plain words: calls made on the way (Niran's brief, away)
 
 Niran's brief: rename "Safe bet" to "Strong fit"; show each label's meaning

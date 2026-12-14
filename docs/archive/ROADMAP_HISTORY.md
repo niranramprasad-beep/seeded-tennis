@@ -14,6 +14,17 @@ Never edit or delete an older entry; correct it with a newer one.
 
 *(Entries after 2026-11-22 go here, newest first, above the snapshot.)*
 
+**2026-12-14 — after Division 2 and 3 (claude/after-division-2-3; no migration).**
+The copy the 2026-12-13 run wrote for a site with almost no Division 2 or 3
+teams. The sentence the brief names ("…are being added.") never shipped;
+the home scale's caption that did promise more teams now states the mix
+only and, on production's mix (men 233 of 652 Division 1, women 303 of
+705), does not show. The Schools list's default order and the home page's
+hand-off change from "Fit (best first)" to "Gap (closest first)": with
+1,350 teams the old order opened on the weakest teams in the country.
+Tests: the real mix in `lib/landing-fit.test.ts`; the retired promise and
+the new default in `lib/fit-plain-words.test.ts`.
+
 **2026-12-14 — one fit method in plain words (claude/one-fit-method; no migration).**
 PR #138 (one team number) merged as `e031e18` and passed its live check:
 Schools shows "YOU VS LINEUP AVERAGE" and the All · D1 · D2 · D3 switch, no
