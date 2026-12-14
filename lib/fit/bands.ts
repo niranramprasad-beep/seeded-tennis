@@ -28,7 +28,7 @@ import { recruitingTimeUtr, type RecruitingTimeUtr } from "@/lib/fit/projection"
  * A target is realistic when the ONE estimate — the rating this module
  * projects to the summer before senior year — is no more than 0.5 below the
  * team number on its row: the report's recruiting-time label is Good match
- * or Safe bet. A Stretch or a Long shot is by definition further below it
+ * or Strong fit. A Stretch or a Long shot is by definition further below it
  * (up to 1.5, or more). For a player whose summer has begun the recruiting
  * label IS today's.
  *
@@ -90,7 +90,7 @@ export interface FitReport {
    * which is the whole point: they cannot disagree. */
   counts: BandCounts;
   /**
-   * "Programs in range" = Good match + Safe bet. NOT including Stretch.
+   * "Programs in range" = Good match + Strong fit. NOT including Stretch.
    *
    * This is the product's existing meaning — the trajectory panel has
    * always read `likely + target` — and it is the honest one: a Stretch is
@@ -241,6 +241,43 @@ export function goalLabelLine(report: Pick<FitReport, "goal" | "rows"> | null | 
   const row = report.rows.find((r) => r.slug === slug);
   if (!row?.goalBand || row.goalBand === row.band) return null;
   return `If you reach your goal of ${formatOwnUtr(report.goal)}: ${SCHOOL_FIT_BAND_LABEL[row.goalBand]}`;
+}
+
+const IN_RANGE: ReadonlySet<SchoolFitBand> = new Set<SchoolFitBand>(["likely", "target"]);
+
+/**
+ * How many more teams would be in range (Strong fit or Good match) at the
+ * player's goal than at the rating the labels are judged on. The goal
+ * changes no label (Niran, 2026-12-12); this is the one number it adds to
+ * the roadmap (2026-12-14). Null without a goal, or when the goal is not
+ * above that rating as printed. `only` limits the count to those teams (the
+ * player's own team type).
+ */
+export function goalMoreTeamsInRange(
+  report: Pick<FitReport, "goal" | "rows" | "utr"> | null | undefined,
+  only?: ReadonlySet<string>
+): number | null {
+  if (report?.goal == null) return null;
+  if (Math.round(report.goal * 100) <= Math.round(Number(report.utr.value.toFixed(2)) * 100)) return null;
+  let more = 0;
+  for (const row of report.rows) {
+    if (only && !only.has(row.slug)) continue;
+    if (row.goalBand && IN_RANGE.has(row.goalBand) && !IN_RANGE.has(row.recruitingBand)) more++;
+  }
+  return more;
+}
+
+/** "If you reach 8.0: 12 more teams in range." The line under the roadmap
+ *  chart. Null when goalMoreTeamsInRange is. */
+export function goalMoreTeamsLine(
+  report: Pick<FitReport, "goal" | "rows" | "utr"> | null | undefined,
+  only?: ReadonlySet<string>
+): string | null {
+  const more = goalMoreTeamsInRange(report, only);
+  if (more == null || report?.goal == null) return null;
+  const goal = formatOwnUtr(report.goal);
+  if (more === 0) return `If you reach ${goal}: no more teams in range.`;
+  return `If you reach ${goal}: ${more} more ${more === 1 ? "team" : "teams"} in range.`;
 }
 
 /**

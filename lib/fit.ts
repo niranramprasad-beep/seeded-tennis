@@ -59,6 +59,8 @@ export {
   countBands,
   buildFitReport,
   goalLabelLine,
+  goalMoreTeamsInRange,
+  goalMoreTeamsLine,
   closestSchoolsFromReport,
 } from "@/lib/fit/bands";
 export type { BandCounts, FitView, FitRow, FitReport } from "@/lib/fit/bands";
