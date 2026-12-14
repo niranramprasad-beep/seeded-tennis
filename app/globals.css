@@ -459,10 +459,11 @@
     transition: background-color 0.3s ease, border-color 0.3s ease;
   }
 
-  /* One page container (Niran, 2026-12-06): max-w-content (1208px) with
-     24px each side, so text runs 1160px wide from 1280px up and starts at the
-     nav's edge on every page. The Schools page used px-10 inside 1180 and sat
-     16px further in than the nav. */
+  /* One page container (Niran, 2026-12-06): max-w-content (the text width
+     plus 24px each side), so text runs 1160px wide from 1280px up and starts
+     at the nav's edge on every page. The Schools page used px-10 inside 1180
+     and sat 16px further in than the nav. On big screens the text width
+     steps up (--content-max, "Big screens" at the end of this file). */
   .container-px {
     @apply px-6;
   }
@@ -699,5 +700,43 @@ input[type="number"] {
 @media (min-width: 640px) {
   .schools-table-min {
     min-width: var(--table-min);
+  }
+}
+
+/* ------------------------------------------------------------ Big screens
+   Niran, 2026-12-13 (docs/LAYOUT_RULES.md "Big screens"). Up to a 1440px
+   window nothing here does anything.
+
+   1. One container. max-w-content is --content-max of text plus its 24px
+      sides (tailwind.config.ts). Every public page and the header use it:
+        up to 1535px wide   1160px
+        from 1536px         1320px
+        from 1920px         1480px
+        from 2400px         1680px
+   2. Signed-in pages (main.app-frame, beside the sidebar) use the width
+      that is there, up to 1480px, from 1536px up.
+                                                                           */
+:root {
+  --content-max: 1160px;
+}
+@media (min-width: 1536px) {
+  :root {
+    --content-max: 1320px;
+  }
+  .app-frame {
+    --content-max: 1480px;
+  }
+}
+@media (min-width: 1920px) {
+  :root {
+    --content-max: 1480px;
+  }
+}
+@media (min-width: 2400px) {
+  :root {
+    --content-max: 1680px;
+  }
+  .app-frame {
+    --content-max: 1480px;
   }
 }
