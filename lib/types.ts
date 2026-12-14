@@ -237,6 +237,14 @@ export interface SchoolUtrRange {
   sourceUrl: string | null;
   /** yyyy-mm-dd */
   sourceDate: string;
+  /** True when `mean` is a UTR Power 6 lineup average: the average of the
+   *  team's six highest UTRs (lib/catalog/power6.ts), not the mean of a
+   *  hand-checked roster. */
+  lineup?: boolean;
+  /** True for a team that has a lineup average and nothing else. `low`,
+   *  `middle` and `high` are then placeholders: no screen draws a range or
+   *  prints a floor, middle or top for it, and its roster is "coming soon". */
+  numberOnly?: boolean;
 }
 
 /** Program Info (program_details, migration 053). Every number travels with

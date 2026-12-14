@@ -68,13 +68,25 @@ export interface ImportedLike {
 }
 
 /** The legacy entry this imported program duplicates, or null. Refuses to
- * pick when two legacy entries would match (none should). */
+ * pick when two legacy entries would match (none should).
+ *
+ * Two passes. First the old rule: same gender, same conference label, same
+ * name key. Then, only when that finds nothing, the same gender and the SAME
+ * FULL NAME (2026-12-14): UTR's team list writes some conferences its own way
+ * ("SSC" for the Sunshine State) and lists a school that changed division
+ * under its new one, and without this a hand-typed "Barry University" would
+ * sit beside the imported "Barry University" as two rows. The full name, not
+ * the key: "Georgia College" must never take "University of Georgia". */
 export function legacyMatchFor<L extends LegacyLike>(program: ImportedLike, legacy: readonly L[]): L | null {
   const key = schoolNameKey(program.school);
   const hits = legacy.filter(
     (s) => s.gender === program.gender && s.conference === program.conference && schoolNameKey(s.name) === key
   );
-  return hits.length === 1 ? hits[0] : null;
+  if (hits.length === 1) return hits[0];
+  if (hits.length > 1) return null;
+  const full = slugify(program.school);
+  const sameName = legacy.filter((s) => s.gender === program.gender && slugify(s.name) === full);
+  return sameName.length === 1 ? sameName[0] : null;
 }
 
 /** Imported programs NOT already in the legacy catalog, in input order. */

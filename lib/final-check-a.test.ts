@@ -192,12 +192,12 @@ describe("A1: 'today' is only ever the real rating", () => {
     expect(detail.match(/whyBandGapLines\(/g)).toHaveLength(1);
     expect(detail).not.toMatch(/schoolPageUtrRow|utrRow/);
     expect(codeOnly("lib/fit-copy.ts")).not.toMatch(/schoolPageUtrRow/);
-    expect(detail).toMatch(/rangeCaption\(judgingRating, subjectWho, range, school\.utrRange\?\.mean\)/);
+    expect(detail).toMatch(/rangeCaption\(judgingRating, subjectWho, range, school\.utrRange\?\.mean, school\.utrRange\)/);
     expect(detail).toMatch(/youBasis=\{judgingBasis \? ratingBasisLabel\(judgingBasis\) : null\}/);
     expect(detail).toMatch(/const judgingBasis = judgingRating\?\.basis \?\? null;/);
 
     const bar = codeOnly("components/seeded/ui/range-bar.tsx");
-    expect(bar).toMatch(/rangeBarYouLine\(\{ youLabel, you: you!, youIsEstimate, youBasis, median: median!, checked, mean \}\)/);
+    expect(bar).toMatch(/rangeBarYouLine\(\{ youLabel, you: you!, youIsEstimate, youBasis, median: median!, checked, mean, lineup \}\)/);
 
     for (const file of [
       "components/seeded/schools/seeded-schools-browser.tsx",

@@ -74,6 +74,13 @@ interface ColumnChip {
 // no rating field. Everyone else still starts at the diagnostic.
 const TODAY_UTR_HREF = "/today?utr=1";
 
+/** Rows drawn at a time. The list holds about 650 teams per team type since
+ *  the lineup averages joined (2026-12-14); drawing them all was 22,000
+ *  elements and 2.4 MB of page. The rest arrive as the reader nears the end
+ *  of the list, or on "Show more teams". Search, filters, the counts and the
+ *  sort still work on the whole list. */
+export const SCHOOLS_ROWS_PER_PAGE = 60;
+
 const NOT_TRACKED: ColumnChip = { status: "missing", label: "Not tracked" };
 // The Data column: a school whose range comes from a hand-checked official
 // roster says so, with the date. Never "Verified" (DATA_QUALITY.md: the
@@ -82,7 +89,9 @@ function dataVerificationChip(s: School): ColumnChip {
   return s.utrRange
     ? // "Checked Nov 2": the column is sized for "Not tracked"; the full
       // date and source are on the school page.
-      { status: "updated", label: `Checked ${formatIsoDate(s.utrRange.sourceDate).split(",")[0]}` }
+      // A lineup average was READ from the team's UTR page on that date; only
+      // a roster is "checked".
+      { status: "updated", label: `${s.utrRange.lineup ? "Read" : "Checked"} ${formatIsoDate(s.utrRange.sourceDate).split(",")[0]}` }
     : NOT_TRACKED;
 }
 
@@ -182,6 +191,8 @@ export function SeededSchoolsBrowser({
   const [publicGradYear, setPublicGradYear] = useState<number | null>(null);
   const [compareOpen, setCompareOpen] = useState(false);
   const [expandedSlug, setExpandedSlug] = useState<string | null>(null);
+  // How many rows are drawn (SCHOOLS_ROWS_PER_PAGE at a time; see below).
+  const [shownCount, setShownCount] = useState(SCHOOLS_ROWS_PER_PAGE);
   const [highlightedIndex, setHighlightedIndex] = useState<number | null>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
 
@@ -567,10 +578,38 @@ export function SeededSchoolsBrowser({
   const expandedBelowRoster = useBelowRosterLine(expandedSchool, expandedSchool ? bandFor(expandedSchool) : null, judging);
 
   // A materially different list (a filter/sort change) invalidates
-  // whatever row the keyboard highlight was pointing at.
+  // whatever row the keyboard highlight was pointing at, and starts the
+  // list from its first page again.
   useEffect(() => {
     setHighlightedIndex(null);
+    setShownCount(SCHOOLS_ROWS_PER_PAGE);
   }, [region, chip, sort, query, division, maxRank, gender]);
+
+  // The rows on screen: the first `shownCount` of the filtered, sorted list.
+  const shown = useMemo(() => visible.slice(0, shownCount), [visible, shownCount]);
+  const moreToShow = visible.length - shown.length;
+  const showMore = useCallback(() => setShownCount((n) => n + SCHOOLS_ROWS_PER_PAGE), []);
+  // `j` past the last drawn row draws the next page, so the keyboard can
+  // still reach every team.
+  useEffect(() => {
+    if (highlightedIndex != null && highlightedIndex >= shownCount) {
+      setShownCount(highlightedIndex + SCHOOLS_ROWS_PER_PAGE);
+    }
+  }, [highlightedIndex, shownCount]);
+  // The next page arrives a little before the reader reaches the end.
+  const moreRef = useRef<HTMLDivElement | null>(null);
+  useEffect(() => {
+    const el = moreRef.current;
+    if (!el || moreToShow <= 0 || typeof IntersectionObserver === "undefined") return;
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) showMore();
+      },
+      { rootMargin: "600px 0px" }
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, [moreToShow, showMore, shownCount]);
 
   // `/` focuses search, `j`/`k` move the highlighted row, `s` stars/
   // unstars it — all guarded so typing in the search box (or any other
@@ -1032,9 +1071,13 @@ export function SeededSchoolsBrowser({
               {showOpenings && <span className="hidden sm:block">Openings</span>}
               <span title={ACADEMIC_RANK_SOURCE_LABEL} className="hidden sm:block">Academics</span>
               {/* Mockup 03: the column says what its date is. */}
-              {showDataCol && <span title="When the team's official roster was checked" className="hidden sm:block">Checked</span>}
+              {showDataCol && (
+                <span title="When the team's number was read from its UTR team page, or its official roster checked" className="hidden sm:block">
+                  Data
+                </span>
+              )}
             </div>
-            {visible.map((s, index) => {
+            {shown.map((s, index) => {
               const fit = bandFor(s);
               const range = schoolUtrRange(s);
               const bar = schoolRangeBar(s);
@@ -1135,6 +1178,8 @@ export function SeededSchoolsBrowser({
                     {showFitCol && (fit ? <FitBadge band={fit} estimated={!s.utrRange} className={PILL_COLUMN_WIDTH} /> : <EmptyCell label="No fit" />)}
                     <RangeBar
  checked={Boolean(s.utrRange)}
+                      rangeKnown={bar.rangeKnown}
+                      lineup={Boolean(s.utrRange?.lineup)}
                       rangeStartPct={bar.rangeStartPct}
                       rangeEndPct={bar.rangeEndPct}
                       medianPct={bar.tickPct}
@@ -1260,6 +1305,16 @@ export function SeededSchoolsBrowser({
                 </div>
               );
             })}
+            {moreToShow > 0 && (
+              <div ref={moreRef} className="flex flex-col items-center gap-2 border-t border-line px-6 py-5 text-center">
+                <p className="text-[13px] text-stone" aria-live="polite">
+                  <NumText text={`Showing ${shown.length} of ${visible.length} teams`} />
+                </p>
+                <SeededButton variant="ghost" onClick={showMore}>
+                  Show more teams
+                </SeededButton>
+              </div>
+            )}
             {visible.length === 0 && (
               <div className="flex flex-col items-center gap-2 px-6 py-16 text-center">
                 <p className="text-[15px] font-medium text-ink">No programs match your search and filters.</p>
@@ -1361,18 +1416,24 @@ export function SeededSchoolsBrowser({
                       "est." (Niran, 2026-11-29). */}
                   {s.utrRange?.mean != null && (
                     <>
-                      <dt className="text-stone-light">Team average UTR (mean)</dt>
+                      <dt className="text-stone-light">{s.utrRange.lineup ? "Lineup average UTR" : "Team average UTR (mean)"}</dt>
                       <dd className="text-right tabular-nums text-ink">{formatTeamAverage(s.utrRange.mean)}</dd>
                     </>
                   )}
-                  <dt className="text-stone-light">{s.utrRange ? "Team middle UTR (median)" : "Team average UTR (est.)"}</dt>
-                  <dd className="text-right tabular-nums text-ink">
-                    {s.utrRange ? formatTeamUtr(s.utrRange.middle) : formatTeamEstimate(s.avgRosterUTR)}
-                  </dd>
-                  <dt className="text-stone-light">{s.utrRange ? "Team floor UTR (lower quartile)" : "Team floor UTR (est.)"}</dt>
-                  <dd className="text-right tabular-nums text-ink">
-                    {s.utrRange ? formatTeamUtr(s.minCompetitiveUTR) : formatTeamEstimate(s.minCompetitiveUTR)}
-                  </dd>
+                  {/* A team with a lineup average and no checked roster has no
+                      middle or floor to print. */}
+                  {!s.utrRange?.numberOnly && (
+                    <>
+                      <dt className="text-stone-light">{s.utrRange ? "Team middle UTR (median)" : "Team average UTR (est.)"}</dt>
+                      <dd className="text-right tabular-nums text-ink">
+                        {s.utrRange ? formatTeamUtr(s.utrRange.middle) : formatTeamEstimate(s.avgRosterUTR)}
+                      </dd>
+                      <dt className="text-stone-light">{s.utrRange ? "Team floor UTR (lower quartile)" : "Team floor UTR (est.)"}</dt>
+                      <dd className="text-right tabular-nums text-ink">
+                        {s.utrRange ? formatTeamUtr(s.minCompetitiveUTR) : formatTeamEstimate(s.minCompetitiveUTR)}
+                      </dd>
+                    </>
+                  )}
                   {/* A rank this school has no figure for is left out, not
                       printed as "Not tracked" (Niran, 2026-11-27). */}
                   {s.usNewsRanking !== null && (

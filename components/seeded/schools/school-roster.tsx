@@ -3,6 +3,7 @@
 // Every number and every address shows where it came from and when.
 // No hooks: renders inside the client school page and on the server alike.
 
+import { ROSTER_COMING_SOON } from "@/lib/catalog/power6";
 import { ExternalLink, Mail } from "lucide-react";
 import { formatIsoDate } from "@/lib/catalog/programs";
 import type { ProgramRosterPage, RosterPlayer, StaffMember } from "@/lib/db/roster";
@@ -44,6 +45,23 @@ function UtrCell({ p }: { p: RosterPlayer }) {
       </a>
       {p.utrReliable ? null : <span className="text-xs text-stone">not reliable</span>}
     </span>
+  );
+}
+
+/** Where the roster would be, for a team that has a lineup average and no
+ *  checked roster yet (lib/catalog/power6.ts). Says only what is true: the
+ *  number is there, the roster is not. */
+export function RosterComingSoon() {
+  return (
+    <section aria-labelledby="roster-heading" className={cn("mt-5 rounded-card border border-line bg-card", seededCardPad)}>
+      <h2 id="roster-heading" className={seededPanelHeading}>
+        Roster
+      </h2>
+      <p className="mt-2 text-sm text-stone">
+        {ROSTER_COMING_SOON}. This team&apos;s lineup average comes from its UTR team page; its official roster has not
+        been checked yet.
+      </p>
+    </section>
   );
 }
 

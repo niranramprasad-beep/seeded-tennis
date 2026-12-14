@@ -17,6 +17,16 @@ Status lines are claims about live systems. Re-check the source each one names.
 
 ## Status (2026-12-05)
 
+- **Lineup averages (2026-12-14, Niran's overnight brief):** every team
+  UTR publishes a Power 6 number for is in the catalog with its lineup
+  average (Power 6 / 6): 1,357 teams, D1 536, D2 303, D3 518
+  (`lib/catalog/power6.ts`, HANDOFF §J Step 37, DATA_QUALITY "Third
+  source"). 202 keep their checked roster's floor and top; 1,155 are number
+  only ("Roster coming soon"). No "est." on any of them. The Schools list
+  draws 60 rows at a time; school pages carry only their "Consider instead"
+  candidates. Staging loaded 2026-12-14; production after this PR's deploy
+  (progress and counts: `docs/overnight-progress.md`). The roster import
+  from the workbook (Part 1) did not run: the .xlsx was not in ~/Downloads.
 - **One projection rule in the signed-in app (2026-12-12, Niran):** the app
   now uses the public rule, `lib/projection-rule.ts` `projectUtr`, with the
   server's caps (`projectionCaps` → `ProjectionCapsProvider` on /today,

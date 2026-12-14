@@ -231,8 +231,16 @@ describe("mergeCatalog — the spreadsheet sync", () => {
     expect(merged.schools).toHaveLength(1);
     expect(merged.mergedProgramSlugs.has("vanderbilt-men-2")).toBe(false);
     const a = program({ id: "a1", slug: "example-state-university-men", school: "Example State University", conference: "Big Ten" });
-    const b = program({ id: "a2", slug: "example-state-men", school: "Example State", conference: "Big Ten" });
+    const b = program({ id: "a2", slug: "example-state-university-men-2", school: "Example State University", conference: "Big Ten" });
     expect(mergeCatalog([legacy], [a, b], NOW).schools).toHaveLength(2);
+    // Since 2026-12-14 the name is compared in full and with its division:
+    // "Trinity College" and "Trinity University" share a name KEY and are two
+    // schools, and there is an "Anderson University" in two divisions.
+    const college = program({ id: "t1", slug: "trinity-college-men", school: "Trinity College", conference: "NESCAC", division: "D3" });
+    const university = program({ id: "t2", slug: "trinity-university-men", school: "Trinity University", conference: "SCAC", division: "D3" });
+    const d2 = program({ id: "n1", slug: "anderson-university-d2-men", school: "Anderson University", conference: "SAC", division: "D2" });
+    const d3 = program({ id: "n2", slug: "anderson-university-d3-men", school: "Anderson University", conference: "HCAC", division: "D3" });
+    expect(mergeCatalog([legacy], [college, university, d2, d3], NOW).schools).toHaveLength(5);
   });
 
   it("never adds a program outside D1/D2/D3 or one whose slug would shadow a legacy page", () => {

@@ -335,10 +335,24 @@ export function targetRowGapSentence(
 /** "Team 9.xx–11.xx" ("Team 8.xx" when floor and top share a whole number), plus " · average 10.34" for a checked roster with a
  *  mean (utrRange.mean, 056): the one team number printed exactly (Niran,
  *  2026-11-29). Floor and top stay whole numbers. */
-export function teamRangeCaption(range: { min: number; max: number }, mean: number | null | undefined = null): string {
-  const avg = mean != null ? ` · average ${formatTeamAverage(mean)}` : "";
+export function teamRangeCaption(
+  range: { min: number; max: number },
+  mean: number | null | undefined = null,
+  kind: TeamNumberKind = null
+): string {
+  // A lineup average with no roster behind it has no range to print.
+  if (kind?.numberOnly && mean != null) return `Lineup average ${formatTeamAverage(mean)}`;
+  const avg = mean != null ? ` · ${kind?.lineup ? "lineup average" : "average"} ${formatTeamAverage(mean)}` : "";
   return `Team ${formatTeamUtrRange(range.min, range.max)}${avg}`;
 }
+
+/** "Team 9.xx" → "team 9.xx": a caption that follows other words. */
+export function lowerFirst(text: string): string {
+  return text.charAt(0).toLowerCase() + text.slice(1);
+}
+
+/** Which team number a caption is printing: `utrRange` itself fits. */
+export type TeamNumberKind = { lineup?: boolean; numberOnly?: boolean } | null | undefined;
 
 /** The Schools list's one line under a team's bar (Niran, 2026-11-29): a
  *  checked roster's exact average, "Team avg 13.07"; an unchecked team's
@@ -350,6 +364,7 @@ export function teamRangeCaption(range: { min: number; max: number }, mean: numb
 export function schoolsListTeamLine(school: Pick<SchoolLite, "avgRosterUTR" | "utrRange">): string {
   if (!school.utrRange) return `Team est. ${formatTeamEstimate(school.avgRosterUTR)}`;
   const mean = school.utrRange.mean;
+  if (mean != null && school.utrRange.lineup) return `Lineup avg ${formatTeamAverage(mean)}`;
   return mean != null ? `Team avg ${formatTeamAverage(mean)}` : `Team ${formatTeamUtr(school.avgRosterUTR)}`;
 }
 
@@ -359,10 +374,13 @@ export function rangeCaption(
   judging: JudgingRating,
   who: string,
   range: { min: number; max: number },
-  mean: number | null | undefined = null
+  mean: number | null | undefined = null,
+  kind: TeamNumberKind = null
 ): string {
-  const avg = mean != null ? ` · average ${formatTeamAverage(mean)}` : "";
-  return `${ratingWithBasis(judging.utr, judging.basis, who)} · team ${formatTeamUtrRange(range.min, range.max)}${avg}`;
+  const head = ratingWithBasis(judging.utr, judging.basis, who);
+  if (kind?.numberOnly && mean != null) return `${head} · lineup average ${formatTeamAverage(mean)}`;
+  const avg = mean != null ? ` · ${kind?.lineup ? "lineup average" : "average"} ${formatTeamAverage(mean)}` : "";
+  return `${head} · team ${formatTeamUtrRange(range.min, range.max)}${avg}`;
 }
 
 /** "your 8.5 by summer 2027, expected" — the rating /plan's Closest schools
@@ -388,12 +406,14 @@ export function rangeBarYouLine(input: {
    *  since 2026-12-05, and a side judged against an exact middle would
    *  give that middle away a hundredth at a time. */
   mean?: number | null;
+  /** The mean is a UTR Power 6 lineup average. */
+  lineup?: boolean;
 }): string {
   const basis = input.youBasis ? ` ${input.youBasis}` : "";
   const head = `${input.youLabel} ${formatUtrFor(input.you, input.youIsEstimate)}${basis}`;
   if (input.checked && input.mean != null) {
     const at = Math.round(Number(input.you.toFixed(2)) * 100) >= Math.round(Number(input.mean.toFixed(2)) * 100);
-    return `${head} · ${at ? "at or above" : "below"} the team average (${formatTeamAverage(input.mean)})`;
+    return `${head} · ${at ? "at or above" : "below"} the ${input.lineup ? "lineup" : "team"} average (${formatTeamAverage(input.mean)})`;
   }
   return `${head} · ${teamLineRelation(input.you, input.median, input.checked ? "middle" : "average", !input.checked)}`;
 }

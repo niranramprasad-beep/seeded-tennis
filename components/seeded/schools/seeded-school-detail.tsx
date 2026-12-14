@@ -6,7 +6,7 @@ import useSWR from "swr";
 import { ArrowLeft, Star } from "lucide-react";
 import type { School } from "@/lib/types";
 import { usePlayer } from "@/lib/context/player-context";
-import { explainSchoolFit, schoolRangeBar, schoolUtrRange, utrToPct } from "@/lib/school-fit";
+import { explainSchoolFit, schoolRangeBar, schoolUtrRange, utrToPct, type AlternativeTeam } from "@/lib/school-fit";
 import { StaffDirectoryHint } from "@/components/seeded/ui/staff-directory-hint";
 import { loadCoachOutreach } from "@/lib/db/outreach";
 import { loadFamilyMembers, type FamilyMember } from "@/lib/db/family";
@@ -38,7 +38,7 @@ import { formatIsoDate } from "@/lib/catalog/programs";
 import { schoolRangeNote } from "@/lib/db/schools";
 import type { SchoolDetails } from "@/lib/types";
 import type { ProgramRosterPage } from "@/lib/db/roster";
-import { SchoolRosterCard, SchoolStaffList } from "@/components/seeded/schools/school-roster";
+import { RosterComingSoon, SchoolRosterCard, SchoolStaffList } from "@/components/seeded/schools/school-roster";
 import { academicRankSentence } from "@/lib/school-academics";
 import { Num, NumText } from "@/components/seeded/ui/num";
 import { seededCardPad, seededPanelHeading, seededSectionHeading } from "@/components/seeded/ui/heading";
@@ -49,10 +49,10 @@ interface Props {
   stats: { label: string; value: string }[];
   programType: string;
   inState: boolean;
-  /** Full catalog (both genders) — the real candidate pool for "Why this
-   * band"'s alternative-school suggestion (lib/school-fit.ts's
-   * explainSchoolFit), only used when the gap here turns out unreachable. */
-  allSchools: School[];
+  /** The candidate pool for the "Consider instead" suggestion
+   * (lib/school-fit.ts alternativeCandidates), only used when the gap here
+   * turns out unreachable. Not the whole catalog: that was 1.2 MB a page. */
+  alternativeTeams: AlternativeTeam[];
   /** The official roster by name and the coaching staff (migration 054);
    *  empty for a school with no imported roster. */
   roster?: ProgramRosterPage;
@@ -65,7 +65,7 @@ interface Props {
 // file's own earlier invention, before the real mockup existed. Removed to
 // match; the real ranking data they showed (US News, conference rank) now
 // lives inside the "Academics" card below instead of a dedicated tile row.
-export function SeededSchoolDetail({ school, programType, allSchools, roster }: Props) {
+export function SeededSchoolDetail({ school, programType, alternativeTeams, roster }: Props) {
   const { player, isAuthed, hydrated } = usePlayer();
   const isParent = player.role === "parent";
   const { data: outreach } = useSWR(isParent ? null : "coach-outreach", () => loadCoachOutreach());
@@ -134,11 +134,11 @@ export function SeededSchoolDetail({ school, programType, allSchools, roster }: 
   const explanationInput = useMemo(
     () => ({
       graduationYear: subject.graduationYear,
-      catalog: allSchools,
+      catalog: alternativeTeams,
       subjectName: subjectFirst,
       ratingHidden: statsLocked === true && subjectUtr == null,
     }),
-    [subject.graduationYear, allSchools, subjectFirst, statsLocked, subjectUtr]
+    [subject.graduationYear, alternativeTeams, subjectFirst, statsLocked, subjectUtr]
   );
 
   // The fit card waits for WHO (a parent's family roster). Rendering before
@@ -310,11 +310,23 @@ export function SeededSchoolDetail({ school, programType, allSchools, roster }: 
     <div className={cn("flex min-w-0 flex-col rounded-card border border-line bg-card", seededCardPad)}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className={seededPanelHeading}>
-          {subjectFirst ? `${subjectFirst} vs team range` : "You vs team range"}
+          {school.utrRange?.numberOnly
+            ? subjectFirst
+              ? `${subjectFirst} vs the lineup average`
+              : "You vs the lineup average"
+            : subjectFirst
+              ? `${subjectFirst} vs team range`
+              : "You vs team range"}
         </h2>
         {school.utrRange ? (
           <span className="text-[13px] text-stone">
-            <NumText text={`Roster checked ${formatIsoDate(school.utrRange.sourceDate)}`} />
+            <NumText
+              text={
+                school.utrRange.lineup
+                  ? `Lineup average read ${formatIsoDate(school.utrRange.sourceDate)}`
+                  : `Roster checked ${formatIsoDate(school.utrRange.sourceDate)}`
+              }
+            />
           </span>
         ) : (
           <EstimateChip />
@@ -323,6 +335,8 @@ export function SeededSchoolDetail({ school, programType, allSchools, roster }: 
       <div className="mt-4">
         <RangeBar
  checked={Boolean(school.utrRange)}
+          rangeKnown={bar.rangeKnown}
+          lineup={Boolean(school.utrRange?.lineup)}
           rangeStartPct={bar.rangeStartPct}
           rangeEndPct={bar.rangeEndPct}
           medianPct={bar.tickPct}
@@ -330,11 +344,11 @@ export function SeededSchoolDetail({ school, programType, allSchools, roster }: 
           caption={
             judgingValue != null
               ? judgingRating
-                ? rangeCaption(judgingRating, subjectWho, range, school.utrRange?.mean)
-                : teamRangeCaption(range, school.utrRange?.mean)
+                ? rangeCaption(judgingRating, subjectWho, range, school.utrRange?.mean, school.utrRange)
+                : teamRangeCaption(range, school.utrRange?.mean, school.utrRange)
               : subjectFirst
-                ? `${teamRangeCaption(range, school.utrRange?.mean)} · ${missingPlayerUtrPhrase(subjectFirst, statsLocked)}`
-                : `${teamRangeCaption(range, school.utrRange?.mean)} · add your UTR to compare`
+                ? `${teamRangeCaption(range, school.utrRange?.mean, school.utrRange)} · ${missingPlayerUtrPhrase(subjectFirst, statsLocked)}`
+                : `${teamRangeCaption(range, school.utrRange?.mean, school.utrRange)} · add your UTR to compare`
           }
           low={bar.low}
           median={bar.middle}
@@ -485,7 +499,11 @@ export function SeededSchoolDetail({ school, programType, allSchools, roster }: 
           )}
         </section>
 
-        {roster ? <SchoolRosterCard page={roster} rosterUrl={school.rosterUrl} /> : null}
+        {school.utrRange?.numberOnly ? (
+          <RosterComingSoon />
+        ) : roster ? (
+          <SchoolRosterCard page={roster} rosterUrl={school.rosterUrl} />
+        ) : null}
         <a
           href={`mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent(
             `Wrong data on ${school.name}`

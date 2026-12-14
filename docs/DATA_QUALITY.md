@@ -75,6 +75,27 @@ legacy catalog with unverified estimates, and phase 1 shows the legacy row
 and hides the imported one, so the real numbers replace the estimates only
 when rated imported programs feed `/schools`' bands (the next phase).
 
+## Third source: UTR Power 6 lineup averages (2026-12-14)
+
+UTR publishes one number per college team, Power 6: the sum of the team's
+six highest UTRs. Divided by six it is the **lineup average**, the average
+UTR of the six best players. The owner pulled it for every D1, D2 and D3
+team on 2026-12-13; the site stores the number, the team's UTR page and the
+date (HANDOFF §J Step 37). It is a team number, never one player's rating.
+
+- A team with a lineup average is **not an estimate**: no "est." mark. Its
+  source line is "UTR Power 6, <date>".
+- A team with a hand-checked roster keeps that roster's floor, middle and
+  top (whole numbers). A team with only the number has none: its row says
+  "Lineup avg 8.13", its page says "Roster coming soon", and nothing prints
+  or draws a floor, top or band (`numberOnly`, `lib/catalog/power6.ts`).
+- Fit is judged on the lineup average through the one rule.
+- Rows under 3.0 or with a blank Power 6 are not loaded. Some loaded
+  numbers look low for their division (a short or partly rated roster on
+  UTR's side); they are listed in `docs/overnight-progress.md`.
+- Freshness: the number is as old as its `source_date`. Re-reading it is a
+  new pull by the owner and a new Step 37 run.
+
 ## The sync: the sheet feeds the catalog (2026-11-22, staging)
 Since `feat/sheet-sync`, a rated program from the sheet is part of the one
 catalog (`lib/catalog/merge.ts`): a legacy school that is the same team keeps

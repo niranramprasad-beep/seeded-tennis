@@ -20,10 +20,12 @@ import {
   ratingWithBasis,
   type RatingBasis,
   type FitTabBand,
+  lowerFirst,
+  teamRangeCaption,
 } from "@/lib/fit-copy";
 import { diagnosticValues, type DiagnosticAnswers } from "@/lib/onboarding/diagnostic";
 import { DataNote, EstimateChip } from "@/components/seeded/ui/data-note";
-import { cn, formatPlayerUtr, formatTeamAverage, formatTeamUtrRange, formatUtrEstimate, plural } from "@/lib/utils";
+import { cn, formatPlayerUtr, formatUtrEstimate, plural } from "@/lib/utils";
 import { RECRUITING_TIMING_NOTE } from "@/lib/config/growth";
 import { FIT_BAND_LABEL, FIT_BAND_ORDER, FitBandIcon } from "@/components/seeded/ui/fit-badge";
 import { RangeBar } from "@/components/seeded/ui/range-bar";
@@ -337,14 +339,16 @@ export function DiagnosticFitReport({
                         </div>
                         <RangeBar
  checked={Boolean(s.utrRange)}
+                          rangeKnown={bar.rangeKnown}
+                          lineup={Boolean(s.utrRange?.lineup)}
                           rangeStartPct={bar.rangeStartPct}
                           rangeEndPct={bar.rangeEndPct}
                           medianPct={bar.tickPct}
                           youPct={utrToPct(judging)}
                           caption={
                             projectedView
-                              ? `${ratingWithBasis(judging, basis, whoLabel)}${today != null ? ` · ${formatPlayerUtr(today)} today` : ""} · team ${formatTeamUtrRange(range.min, range.max)}${s.utrRange?.mean != null ? ` · average ${formatTeamAverage(s.utrRange.mean)}` : ""}`
-                              : `${ratingWithBasis(judging, basis, whoLabel)} · team ${formatTeamUtrRange(range.min, range.max)}${s.utrRange?.mean != null ? ` · average ${formatTeamAverage(s.utrRange.mean)}` : ""}`
+                              ? `${ratingWithBasis(judging, basis, whoLabel)}${today != null ? ` · ${formatPlayerUtr(today)} today` : ""} · ${lowerFirst(teamRangeCaption(range, s.utrRange?.mean, s.utrRange))}`
+                              : `${ratingWithBasis(judging, basis, whoLabel)} · ${lowerFirst(teamRangeCaption(range, s.utrRange?.mean, s.utrRange))}`
                           }
                           low={bar.low}
                           median={bar.middle}

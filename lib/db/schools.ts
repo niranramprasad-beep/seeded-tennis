@@ -204,6 +204,17 @@ export function teamRangeNote(
 ): string {
   const checked = schools.filter((s) => s.utrRange).length;
   if (checked === 0) return "Team UTR ranges are our estimates, not published rosters.";
+  // Lineup averages (UTR Power 6, 2026-12-14) are most of the catalog now.
+  const lineup = schools.filter((s) => s.utrRange?.lineup).length;
+  if (lineup > 0) {
+    const rest =
+      checked === schools.length
+        ? ""
+        : opts.rowsMarked
+          ? " Rows marked “Estimate” are our own estimates, not published numbers."
+          : " The rest are our own estimates, not published numbers.";
+    return `${LINEUP_AVERAGE_NOTE}${rest}`;
+  }
   if (checked === schools.length) {
     return "Team UTR ranges come from a hand check of each official roster against players' UTR profiles (College Tennis UTR Database); each school's page shows the date.";
   }
@@ -213,19 +224,33 @@ export function teamRangeNote(
     : "Some of these team UTR ranges come from a hand check of the official roster against players' UTR profiles — each school's page says which, with the date; the rest are our estimates, not published rosters.";
 }
 
+/** Where a lineup average comes from, in one sentence. */
+export const LINEUP_AVERAGE_NOTE =
+  "Each team's lineup average is the average UTR of its six highest-rated players, from UTR's own team number (Power 6 divided by six); each school's page shows the date and the team's UTR page.";
+
 /** One school's range, in a sentence. */
 export function schoolRangeNote(school: Pick<School, "utrRange">): string {
   if (!school.utrRange) return "The team range is our estimate, not a published roster.";
+  const r = school.utrRange;
+  if (r.lineup && r.mean != null) {
+    // A lineup average is a team number (six players' average), no one
+    // player's rating, so it prints exactly.
+    const lead = `Lineup average = the average UTR of the team's six highest-rated players (UTR Power 6 divided by six), read ${formatIsoDate(r.sourceDate)}: the number your fit label is judged on.`;
+    return r.numberOnly
+      ? `${lead} This team's official roster has not been checked yet, so there is no floor or top to show.`
+      : `${lead} Floor = lower quartile, middle = median, top = highest of the hand-checked official roster, each shown as a whole number.`;
+  }
   // The average is a mean, no one player's rating, so it prints exactly;
   // floor and top equal one player's rating, so they stay whole numbers
   // (Niran, 2026-11-29).
-  return school.utrRange.mean != null
-    ? `${school.utrRange.source}, ${formatIsoDate(school.utrRange.sourceDate)}. Average = the mean of the reliable ratings, shown exactly: the number your fit label is judged on. Floor = lower quartile, middle = median, top = highest, each shown as a whole number.`
-    : `${school.utrRange.source}, ${formatIsoDate(school.utrRange.sourceDate)}. Floor = lower quartile, middle = median, top = highest, each shown as a whole number.`;
+  return r.mean != null
+    ? `${r.source}, ${formatIsoDate(r.sourceDate)}. Average = the mean of the reliable ratings, shown exactly: the number your fit label is judged on. Floor = lower quartile, middle = median, top = highest, each shown as a whole number.`
+    : `${r.source}, ${formatIsoDate(r.sourceDate)}. Floor = lower quartile, middle = median, top = highest, each shown as a whole number.`;
 }
 
 /** Short form for tight spaces (a tile label, a chart legend). */
 export function utrSourceShortLabel(school: Pick<School, "utrRange">): string {
+  if (school.utrRange?.lineup) return `UTR Power 6, ${formatIsoDate(school.utrRange.sourceDate)}`;
   return school.utrRange ? `from roster check, ${formatIsoDate(school.utrRange.sourceDate)}` : UTR_RANGE_SOURCE_LABEL.toLowerCase();
 }
 

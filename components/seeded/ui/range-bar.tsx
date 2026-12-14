@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { useReducedMotion } from "framer-motion";
 import { cn, formatPlayerUtr, formatTeamAverage, formatTeamEstimate, formatTeamUtr, formatUtrEstimate, formatUtrFor } from "@/lib/utils";
 import { rangeBarYouLine } from "@/lib/fit-copy";
+import { LINEUP_AVERAGE_LABEL, ROSTER_COMING_SOON } from "@/lib/catalog/power6";
 import { NumText } from "./num";
 
 interface RangeBarProps {
@@ -67,6 +68,12 @@ interface RangeBarProps {
    *  after the number in the tooltip so a gap is never read as the wrong
    *  rating's (final-check A2). */
   youBasis?: string | null;
+  /** False for a team with a lineup average and no checked roster: the bar
+   *  draws its tick alone, and the tooltip prints no floor, middle or top. */
+  rangeKnown?: boolean;
+  /** True when `mean` is a UTR Power 6 lineup average (the team's six best
+   *  players), so the tooltip names it that. */
+  lineup?: boolean;
 }
 
 // Signature component, pixel-exact to DesignSystem.dc.html's "Range bar":
@@ -96,6 +103,8 @@ export function RangeBar({
   youBasis = null,
   checked = false,
   mean = null,
+  rangeKnown = true,
+  lineup = false,
 }: RangeBarProps) {
   const reduceMotion = useReducedMotion();
   const [tapOpen, setTapOpen] = useState(false);
@@ -180,10 +189,12 @@ export function RangeBar({
             "cursor-pointer after:absolute after:-inset-y-5 after:inset-x-0 after:content-[''] sm:after:hidden"
         )}
       >
-        <div
-          className={cn("absolute inset-y-0 rounded-pill bg-grass-300", transitionClass)}
-          style={{ left: `${rangeStartPct}%`, right: `${100 - rangeEndPct}%` }}
-        />
+        {rangeKnown && (
+          <div
+            className={cn("absolute inset-y-0 rounded-pill bg-grass-300", transitionClass)}
+            style={{ left: `${rangeStartPct}%`, right: `${100 - rangeEndPct}%` }}
+          />
+        )}
         <div
           className={cn("absolute inset-y-0 w-0.5 bg-grass", transitionClass)}
           style={{ left: `${medianPct}%` }}
@@ -222,10 +233,14 @@ export function RangeBar({
                   rating) prints in full; its floor, middle and top stay
                   whole numbers. An unchecked team's estimates print to one
                   decimal, each labelled "est." (Niran, 2026-11-29). */}
-              {checked ? (
+              {checked && !rangeKnown && mean != null ? (
+                <>
+                  {LINEUP_AVERAGE_LABEL} {formatTeamAverage(mean)} · {ROSTER_COMING_SOON}
+                </>
+              ) : checked ? (
                 <>
                   Floor {formatTeamUtr(low!)} · Middle {formatTeamUtr(median!)}
-                  {mean != null ? ` · Average ${formatTeamAverage(mean)}` : ""} · Top of range {formatTeamUtr(high!)}
+                  {mean != null ? ` · ${lineup ? LINEUP_AVERAGE_LABEL : "Average"} ${formatTeamAverage(mean)}` : ""} · Top of range {formatTeamUtr(high!)}
                 </>
               ) : (
                 <>
@@ -239,7 +254,7 @@ export function RangeBar({
                 {/* "0.3 below the team average", never a signed "gap" a
                     family has to decode (A-007). The helper takes (rating,
                     line) and decides the side itself. */}
-                {rangeBarYouLine({ youLabel, you: you!, youIsEstimate, youBasis, median: median!, checked, mean })}
+                {rangeBarYouLine({ youLabel, you: you!, youIsEstimate, youBasis, median: median!, checked, mean, lineup })}
               </p>
             )}
             {hasRealYou && today != null && today > 0 && Math.abs(today - you!) > 0.05 && (

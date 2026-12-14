@@ -3,6 +3,7 @@ import { getSchoolsLite } from "@/lib/db/schools";
 import { prefillFromSearchParams } from "@/lib/onboarding/diagnostic";
 import { projectionCaps } from "@/lib/projection-rule";
 import { OnboardingPageSwitch } from "@/components/seeded/onboarding/onboarding-page-switch";
+import { teamsWithRosterRange } from "@/lib/catalog/power6";
 
 export const metadata: Metadata = {
   title: "Your free fit report — Seeded",
@@ -34,7 +35,7 @@ export default async function OnboardingPage({
       schools={schools}
       initialAnswers={answers}
       prefilled={prefilled}
-      projectionCaps={projectionCaps(schools)}
+      projectionCaps={projectionCaps(teamsWithRosterRange(schools))}
     />
   );
 }

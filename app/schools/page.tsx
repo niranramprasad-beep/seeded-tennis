@@ -5,6 +5,7 @@ import { ImportedProgramsSection } from "@/components/schools/imported-programs-
 import { CATALOG_PHASE1_ENABLED } from "@/lib/config/catalog";
 import { projectionCaps } from "@/lib/projection-rule";
 import { ProjectionCapsProvider } from "@/lib/context/projection-caps-context";
+import { teamsWithRosterRange } from "@/lib/catalog/power6";
 
 export const metadata: Metadata = {
   title: "College tennis programs by UTR fit — Seeded",
@@ -22,7 +23,7 @@ export default async function SchoolsPage() {
   const [schools, divisions] = await Promise.all([getSchools(), getDivisions()]);
   // The public projection's cap per gender (lib/projection-rule.ts), worked
   // out here so the page gets two whole numbers.
-  const caps = projectionCaps(schools);
+  const caps = projectionCaps(teamsWithRosterRange(schools));
 
   return (
     <>

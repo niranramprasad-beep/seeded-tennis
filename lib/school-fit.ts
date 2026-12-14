@@ -248,6 +248,10 @@ export interface SchoolRangeBar {
   low: number;
   middle: number;
   high: number;
+  /** False for a team that has a lineup average and nothing else
+   *  (utrRange.numberOnly): there is no floor or top to draw, so the bar
+   *  shows its tick alone and no screen prints a range. */
+  rangeKnown: boolean;
 }
 
 /**
@@ -263,6 +267,11 @@ export function schoolRangeBar(
   school: Pick<SchoolLite, "minCompetitiveUTR" | "avgRosterUTR" | "utrRange">
 ): SchoolRangeBar {
   const r = school.utrRange;
+  if (r?.numberOnly && r.mean != null) {
+    // A lineup average with no roster behind it: a tick and no range.
+    const at = utrToPct(r.mean);
+    return { rangeStartPct: at, rangeEndPct: at, tickPct: at, low: r.mean, middle: r.mean, high: r.mean, rangeKnown: false };
+  }
   if (r) {
     const low = Math.floor(r.low);
     const middle = Math.floor(r.middle);
@@ -276,6 +285,7 @@ export function schoolRangeBar(
       low,
       middle,
       high,
+      rangeKnown: true,
     };
   }
   const range = schoolUtrRange(school);
@@ -286,13 +296,17 @@ export function schoolRangeBar(
     low: range.min,
     middle: school.avgRosterUTR,
     high: range.max,
+    rangeKnown: true,
   };
 }
 
 // Fixed reference scale so every RangeBar on a page is visually comparable
 // to every other one (not auto-scaled per row) — covers the full catalog's
-// real range (~8.1–14.3) with margin on both ends.
-const SCHOOL_UTR_SCALE = { min: 6, max: 15 };
+// real range with margin on both ends. The low end moved from 6 to 2 on
+// 2026-12-14, when Division 2 and 3 lineup averages joined the catalog: the
+// lowest one loaded is 3.0 (nothing under it is imported), and at 6 every
+// team below it drew as a tick pinned to the left edge.
+const SCHOOL_UTR_SCALE = { min: 2, max: 15 };
 
 export function utrToPct(utr: number): number {
   const { min, max } = SCHOOL_UTR_SCALE;
@@ -411,7 +425,7 @@ export interface SchoolFitExplanation {
   /** Up to 3 real catalog schools with similar academics or region that
    * the player IS realistically positioned for today — populated only
    * when `unreachable` is true, per point 7. */
-  alternatives: SchoolLite[];
+  alternatives: AlternativeTeam[];
   /** Point 6's honest "not tracked" statements for the two factors this
    * app has no real data for. */
   playersLeaving: string;
@@ -524,6 +538,13 @@ function computeNextBandChange(
   return { targetBand, utrNeeded, gap, byDate, line, message: `Reaching ${line} by ${formatDate(milestone)} would make this a ${label} for ${who ?? "you"}.` };
 }
 
+/** What a "Consider instead" suggestion needs of a team, and no more: its
+ *  name, where it is, its academic rank and the number fit is judged on. */
+export type AlternativeTeam = Pick<
+  SchoolLite,
+  "slug" | "name" | "shortName" | "gender" | "state" | "usNewsRanking" | "avgRosterUTR"
+> & { utrRange?: { mean: number | null } };
+
 /**
  * Up to `limit` real catalog schools — never invented — with similar
  * academics (same lib/school-academics.ts tier) or region (same
@@ -534,13 +555,10 @@ function computeNextBandChange(
  */
 export function findAlternativeSchools(
   school: Pick<SchoolLite, "slug" | "gender" | "state" | "usNewsRanking">,
-  catalog: SchoolLite[],
+  catalog: readonly AlternativeTeam[],
   playerUtr: number,
   limit = 3
-): SchoolLite[] {
-  const targetTier = academicTier(school.usNewsRanking);
-  const targetRegion = regionForState(school.state);
-
+): AlternativeTeam[] {
   return catalog
     .filter((s) => s.slug !== school.slug && s.gender === school.gender)
     .filter((s) => {
@@ -548,20 +566,59 @@ export function findAlternativeSchools(
       return band === "likely" || band === "target";
     })
     .map((s) => {
-      // Two schools with no rank are not "similar academics".
-      const sameTier = targetTier !== "notTracked" && academicTier(s.usNewsRanking) === targetTier;
-      const sameRegion = targetRegion != null && regionForState(s.state) === targetRegion;
-      const score = (sameTier ? 2 : 0) + (sameRegion ? 1 : 0);
+      const score = similarityScore(school, s);
       const rankDiff =
         s.usNewsRanking === null || school.usNewsRanking === null
           ? Number.POSITIVE_INFINITY
           : Math.abs(s.usNewsRanking - school.usNewsRanking);
-      return { school: s, score, rankDiff };
+      // With about 1,400 teams most ties were broken by the alphabet. The
+      // team nearest the player's own level is the more useful suggestion.
+      return { school: s, score, rankDiff, distance: Math.abs(fitGap(playerUtr, s)) };
     })
     .filter((row) => row.score > 0)
-    .sort((a, b) => b.score - a.score || a.rankDiff - b.rankDiff || a.school.name.localeCompare(b.school.name))
+    .sort(
+      (a, b) =>
+        b.score - a.score || a.rankDiff - b.rankDiff || a.distance - b.distance || a.school.name.localeCompare(b.school.name)
+    )
     .slice(0, limit)
     .map((row) => row.school);
+}
+
+/** 2 = same academic tier, 1 = same region, 3 = both, 0 = neither. Two
+ *  schools with no rank are not "similar academics". */
+function similarityScore(
+  school: Pick<SchoolLite, "state" | "usNewsRanking">,
+  other: Pick<SchoolLite, "state" | "usNewsRanking">
+): number {
+  const targetTier = academicTier(school.usNewsRanking);
+  const targetRegion = regionForState(school.state);
+  const sameTier = targetTier !== "notTracked" && academicTier(other.usNewsRanking) === targetTier;
+  const sameRegion = targetRegion != null && regionForState(other.state) === targetRegion;
+  return (sameTier ? 2 : 0) + (sameRegion ? 1 : 0);
+}
+
+/**
+ * The only teams findAlternativeSchools can ever pick for `school`: same
+ * team type, similar academics or region. A school page hands THESE to the
+ * browser, each cut down to what a suggestion needs, instead of the whole
+ * catalog (about 1,400 teams since the lineup averages joined: 1.2 MB on
+ * every school page). The player's rating is not known on the server, so
+ * the fit filter and the final pick still happen in the browser.
+ */
+export function alternativeCandidates(school: SchoolLite, catalog: readonly SchoolLite[]): AlternativeTeam[] {
+  return catalog
+    .filter((s) => s.slug !== school.slug && s.gender === school.gender && similarityScore(school, s) > 0)
+    .map((s) => ({
+      slug: s.slug,
+      name: s.name,
+      shortName: s.shortName,
+      gender: s.gender,
+      state: s.state,
+      usNewsRanking: s.usNewsRanking,
+      avgRosterUTR: s.avgRosterUTR,
+      // The fit label reads the range's average and nothing else of it.
+      ...(s.utrRange ? { utrRange: { mean: s.utrRange.mean } } : {}),
+    }));
 }
 
 /** Grad-year context for the full explanation, plus the full school
@@ -571,10 +628,11 @@ export function findAlternativeSchools(
 export interface SchoolFitExplanationInput {
   graduationYear: number;
   now?: Date;
-  /** Full school catalog (any gender — filtered internally to match
-   * `school`'s own gender). Omit to skip alternatives entirely (empty
+  /** The teams a suggestion may come from: the full catalog (any gender,
+   * filtered internally to match `school`'s own), or a school page's
+   * alternativeCandidates(). Omit to skip alternatives entirely (empty
    * array) rather than searching a partial/wrong catalog. */
-  catalog?: SchoolLite[];
+  catalog?: readonly AlternativeTeam[];
   /**
    * The band the fit report (lib/fit.ts buildFitReport) already gave this
    * school. Pass it. Without it this function classifies on TODAY's rating,

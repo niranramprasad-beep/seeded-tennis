@@ -3,6 +3,7 @@ import { getSchoolsLite } from "@/lib/db/schools";
 import { DashboardView } from "@/components/dashboard/dashboard-view";
 import { ProjectionCapsProvider } from "@/lib/context/projection-caps-context";
 import { projectionCaps } from "@/lib/projection-rule";
+import { teamsWithRosterRange } from "@/lib/catalog/power6";
 
 // The player's home (what /dashboard used to serve; /dashboard now
 // redirects here). DashboardView owns the data; SeededDashboardLayout is
@@ -20,7 +21,7 @@ export default async function TodayPage() {
   // The shared projection's caps (lib/projection-rule.ts), worked out on the
   // server exactly as the public pages do, so /today projects as they do.
   return (
-    <ProjectionCapsProvider caps={projectionCaps(schools)}>
+    <ProjectionCapsProvider caps={projectionCaps(teamsWithRosterRange(schools))}>
       <DashboardView schools={schools} />
     </ProjectionCapsProvider>
   );
