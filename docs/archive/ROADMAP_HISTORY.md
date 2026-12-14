@@ -14,6 +14,35 @@ Never edit or delete an older entry; correct it with a newer one.
 
 *(Entries after 2026-11-22 go here, newest first, above the snapshot.)*
 
+**2026-12-14 — Plan momentum, Part 6: the check (claude/plan-check; no migration).**
+What was checked, on the no-sign-in preview (`/dev/plan-preview`, 404 in
+production) with clearly-fake players. **Screens:** six Plan states (goal,
+no goal, ahead, no logged ratings, goal date 42 days out, a parent) and
+Schools at 1440 and 390, light and dark (28 shots,
+`~/seeded-evidence/2026-12-14-plan-momentum/after-local/`). **Edge states:**
+eleven (those six plus neither goal nor ratings, a goal already reached, a
+senior past the goal date, no rating at all, a 12.87 with a 16.45 goal), 44
+shots: no page error, no "NaN" or "undefined", no blank number, no clipped
+text, no sideways page scroll. On a phone the milestone track scrolls
+sideways inside its own row, by design; the next stop shows at the edge.
+**Keyboard:** all 15 controls on the page are reached by Tab in order (two
+at the top, nine track stops, Raise goal, minus, plus, the slider; then Save
+goal and Reset while a goal is tried), each with a visible focus ring; arrow
+keys move the slider; Save goal and Reset hand focus back to the slider.
+**Other pages:** the local Schools page before and after is pixel-identical
+(4 of 4). The live public pages (Home, Schools, a school, Pricing, the
+tournament checker; 20 shots) are compared with the shots taken before Part
+1 after each merge. **One fix from the check:** the line under the headline
+could print "+0.01 · 17 days left · 0.00 a week"; a step too small for a
+weekly figure reads "under 0.01 a week". **Independent verifier:** run on
+Part 4 before it merged; three bugs found and fixed there (above).
+**`lib/copy-honesty.test.ts`:** one entry changed in Part 2 ("typical pace"
+is allowed in `lib/plan-momentum.ts` only, where it names the projection
+rule's line and says it is Seeded's estimate); nothing else on the page
+makes a claim that test tracks. **Not checked:** the live /plan signed in.
+Chrome on this Mac is not signed in to Seeded and Claude does not type
+passwords into production; Niran's hand check covers it.
+
 **2026-12-14 — Plan momentum, Part 5: the goal card and the two Plan bugs (claude/plan-goal-card; no migration).**
 A card beside the pace card, "Try a different goal": the goal as a big
 number, a slider and minus and plus buttons (0.05 a step) that PREVIEW a

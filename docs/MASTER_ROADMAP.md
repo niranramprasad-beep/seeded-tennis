@@ -63,6 +63,14 @@ Status lines are claims about live systems. Re-check the source each one names.
   of logged ratings when no results are logged (`loggedTile`). The three
   expected-path boxes under the chart are gone (`expected-path.tsx`
   deleted). `goal-card.tsx`, `goalRange` / `stepGoal` / `goalCardNumbers`.
+  Part 6 (the check): six Plan states and Schools at 1440 and 390, light
+  and dark; eleven edge states (no goal, no logged ratings, neither, goal
+  date 42 days out, a parent, ahead, reached, a senior, no rating, a 16.45
+  goal) with no page error, blank number, clipped text or sideways scroll;
+  every control reached by Tab with a visible focus ring; the independent
+  verifier's findings on the pace goal fixed in Part 4. **Not possible from
+  here:** the signed-in live /plan (needs Niran's sign-in), so the live
+  check is the deploy, /plan's sign-in redirect and the public pages.
 - **Lineup averages (2026-12-14, Niran's overnight brief):** every team
   UTR publishes a Power 6 number for is in the catalog with its lineup
   average (Power 6 / 6): 1,357 teams, D1 536, D2 303, D3 518

@@ -275,6 +275,15 @@ describe("nextCheckpoint: the line under the headline", () => {
     expect(next.checkpoint).toEqual(planCheckpoints(BASE)[0]);
   });
 
+  it("a step too small for a weekly figure never prints 0.00 a week", () => {
+    const next = nextCheckpoint({ ...BASE, goalUtr: 6.2 })!;
+    expect(next.line).toBe("Next checkpoint: 5.96 by Dec 31, 2026 · +0.01 · 17 days left · under 0.01 a week");
+    for (let g = 596; g <= 1300; g += 1) {
+      const line = nextCheckpoint({ ...BASE, goalUtr: g / 100 })?.line ?? "";
+      expect(line, String(g)).not.toMatch(/ 0\.00 a week/);
+    }
+  });
+
   it("leaves the weekly figure out with under a week to go", () => {
     const line = nextCheckpoint({ ...BASE, today: new Date(2026, 11, 28) })!.line;
     expect(line).toMatch(/· 3 days left$/);
