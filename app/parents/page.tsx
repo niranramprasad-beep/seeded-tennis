@@ -62,15 +62,18 @@ function SeededParents() {
         </div>
       </Reveal>
 
-      <ul className="seeded-card-row grid-cols-1 md:grid-cols-2">
+      {/* Four plain entries on one surface, split by hairlines. Until
+          2026-12-14 each was a white card with its icon in a tinted tile:
+          the same box four times (docs/LAYOUT_RULES.md §10: fewer boxes). */}
+      <ul className="grid grid-cols-1 gap-x-12 border-b border-line md:grid-cols-2">
         {items.map((item, i) => (
-          <li key={item.title} className="h-full">
-            <Reveal index={i} step={0.06} className="flex h-full flex-col rounded-card border border-line bg-card p-5 sm:p-6">
-              <span className="flex h-11 w-11 items-center justify-center rounded-lg bg-grass-50 text-grass">
-                <item.icon className="h-5 w-5" aria-hidden />
-              </span>
-              <h2 className="mt-5 font-seeded text-xl font-semibold text-ink">{item.title}</h2>
-              <p className="mt-2 leading-relaxed text-stone">{item.body}</p>
+          <li key={item.title} className="border-t border-line">
+            <Reveal index={i} step={0.06} className="py-7">
+              <h2 className="flex items-center gap-2.5 font-seeded text-xl font-semibold text-ink">
+                <item.icon className="h-5 w-5 shrink-0 text-grass" aria-hidden />
+                {item.title}
+              </h2>
+              <p className="mt-2 max-w-[58ch] leading-relaxed text-stone">{item.body}</p>
             </Reveal>
           </li>
         ))}
