@@ -59,10 +59,11 @@ describe("D9: Share waits for a verdict, like Add to my events", () => {
   });
 });
 
-describe("D10: a signed-out visitor is asked to sign in, not told they logged nothing", () => {
-  it("the school page's fit card", () => {
+describe("D10: a signed-out visitor is never told they logged nothing", () => {
+  it("the school page's fit card: the UTR form, and no 'add your UTR' sentence (Niran, 2026-12-13; it asked them to sign in before)", () => {
     const src = read("components/seeded/schools/seeded-school-detail.tsx");
-    expect(src).toMatch(/!isAuthed && explanation\.band === "unverified" \? \(/);
-    expect(src).toMatch(/Sign in\s*<\/Link>\{" "\}\s*to see your fit\./);
+    expect(src).toMatch(/\{!isAuthed && \(\s*<div className=\{cn\("mb-4 mt-3", !hydrated && "pre-session-signedout-block"\)\}>\s*<SchoolsFitForm/);
+    // The no-rating sentence is for an account with no rating, not a visitor.
+    expect(src).toMatch(/\{\(isAuthed \|\| explanation\.band !== "unverified"\) && \(/);
   });
 });
