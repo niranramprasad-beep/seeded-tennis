@@ -3,10 +3,11 @@
 import { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { CalendarDays, Check, ChevronDown, Clock, Mail, Route, School, TrendingUp, Trophy, UserRound } from "lucide-react";
+import { CalendarDays, Check, ChevronDown, Clock, Mail, Route, School, TrendingUp, Trophy } from "lucide-react";
 import { FREE_TIER_TARGET_SCHOOL_LIMIT } from "@/lib/types";
 import type { HeroTeam } from "@/lib/landing-fit";
 import { cn } from "@/lib/utils";
+import { YOU_MARKER } from "@/components/seeded/ui/you-marker";
 import { Pill } from "@/components/seeded/ui/pill";
 import { Reveal } from "@/components/shared/reveal";
 import { seededCardHeading, seededSectionHeading } from "@/components/seeded/ui/heading";
@@ -115,21 +116,12 @@ const CAPABILITY_CARDS = [
   },
 ] as const;
 
-// Design polish round 1 (Figma 04a): each card gets a tinted icon tile and a
-// light tint background — palette tints only, no new colours.
-const CARD_TINT = [
-  { icon: Route, card: "border-grass-100 bg-grass-50", tile: "border-grass-100 bg-card text-grass" },
-  {
-    icon: Trophy,
-    card: "border-[rgb(var(--c-sage-tint-border))] bg-[rgb(var(--c-sage-tint-bg))]",
-    tile: "border-[rgb(var(--c-sage-tint-border))] bg-card text-[rgb(var(--c-sage-tint-text))]",
-  },
-  {
-    icon: Mail,
-    card: "border-[rgb(var(--c-gold-tint-border))] bg-[rgb(var(--c-gold-tint-bg))]",
-    tile: "border-[rgb(var(--c-gold-tint-border))] bg-card text-[rgb(var(--c-gold-tint-text))]",
-  },
-] as const;
+// One icon per column, in court green. Until 2026-12-14 each of the three
+// was its own box in its own pastel tint (mint, sage, gold) with the icon in
+// a white tile: three matching feature cards, the most template-looking
+// thing on the page. They are now three columns of one surface, split by
+// hairlines (docs/LAYOUT_RULES.md §10: fewer boxes).
+const CAPABILITY_ICON = [Route, Trophy, Mail] as const;
 
 function WhatItDoes() {
   return (
@@ -140,32 +132,21 @@ function WhatItDoes() {
       </h2>
       <figure>
         <figcaption className="mb-3 text-[13px] text-stone">Example</figcaption>
-        <div className="seeded-card-row grid-cols-1 sm:grid-cols-2 lg:grid-cols-3">
-        {CAPABILITY_CARDS.map((c, i) => (
-          // Two columns between sm and lg left the third card alone at half
-          // width; it spans the row there instead, so the grid closes square.
-          <Reveal key={c.title} index={i} step={0.06} className={cn(i === CAPABILITY_CARDS.length - 1 && "sm:col-span-2 lg:col-span-1")}>
-            <div
-              className={cn(
-                "h-full rounded-card border p-6",
-                CARD_TINT[i].card
-              )}
-            >
-              {(() => {
-                const Icon = CARD_TINT[i].icon;
-                return (
-                  <span className={cn("mb-4 flex h-11 w-11 items-center justify-center rounded-[10px] border", CARD_TINT[i].tile)}>
-                    <Icon className="h-5 w-5" aria-hidden />
-                  </span>
-                );
-              })()}
-              <h3 className="m-0 text-lg font-semibold text-ink">{c.title}</h3>
-              <p className="mt-2 leading-[1.55] text-stone">{c.body}</p>
+        <div className="grid grid-cols-1 divide-y divide-line border-y border-line lg:grid-cols-3 lg:divide-x lg:divide-y-0">
+        {CAPABILITY_CARDS.map((c, i) => {
+          const Icon = CAPABILITY_ICON[i];
+          return (
+            <Reveal key={c.title} index={i} step={0.06} className="py-7 lg:px-8 lg:py-8 lg:first:pl-0 lg:last:pr-0">
+              <h3 className="m-0 flex items-center gap-2.5 text-lg font-semibold text-ink">
+                <Icon className="h-5 w-5 shrink-0 text-grass" aria-hidden />
+                {c.title}
+              </h3>
+              <p className="mt-2 max-w-[46ch] leading-[1.55] text-stone">{c.body}</p>
               {c.title === "Plan" && (
                 <>
-                  <div className="relative mt-5 h-2 rounded-pill bg-line">
+                  <div className="relative mt-5 h-2 max-w-[420px] rounded-pill bg-line">
                     <div className="absolute inset-y-0 rounded-pill bg-grass-300" style={{ left: "28%", right: "22%" }} />
-                    <div className="absolute -top-1 h-4 w-4 rounded-full border-2 border-on-lime bg-lime-accent" style={{ left: "44%" }} />
+                    <div className={cn("absolute top-1/2", YOU_MARKER)} style={{ left: "44%" }} />
                   </div>
                   <p className="mt-2.5 text-[13px] tabular-nums text-stone">{c.caption}</p>
                 </>
@@ -183,9 +164,9 @@ function WhatItDoes() {
                   <Pill tone="gold">2 follow-ups due</Pill>
                 </div>
               )}
-            </div>
-          </Reveal>
-        ))}
+            </Reveal>
+          );
+        })}
         </div>
       </figure>
     </div>
@@ -219,7 +200,7 @@ function ProductShot() {
         <Link
           href="/onboarding"
           aria-label="Example of the Today screen. Get your own free fit report"
-          className="block overflow-hidden rounded-xl border border-line bg-card shadow-card-lg transition-colors hover:border-grass/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2"
+          className="block overflow-hidden rounded-card border border-line bg-card shadow-raise transition-colors hover:border-grass/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2"
         >
           {/* A simple browser frame: three dots and the address. */}
           <div className="flex items-center gap-3 border-b border-line bg-panel px-4 py-2.5">
@@ -314,7 +295,7 @@ function ProductShotAction({
   primary?: boolean;
 }) {
   return (
-    <div className="flex flex-wrap items-center gap-4 rounded-card border border-line bg-card px-4 py-3.5 shadow-card">
+    <div className="flex flex-wrap items-center gap-4 rounded-card border border-line bg-card px-4 py-3.5 shadow-raise">
       <div className="min-w-[200px] flex-1">
         <strong className="text-[15px] text-ink">{title}</strong>
         <div className="text-sm tabular-nums text-stone">{body}</div>
@@ -374,7 +355,7 @@ function ParentsSection() {
             See a sample parent report
           </Link>
         </Reveal>
-        <Reveal index={1} step={0.1} className="min-w-0 flex-[1_1_420px] rounded-xl border border-[rgb(var(--c-night-line))] bg-[rgb(var(--c-night-card))] p-6">
+        <Reveal index={1} step={0.1} className="min-w-0 flex-[1_1_420px] rounded-card border border-[rgb(var(--c-night-line))] bg-[rgb(var(--c-night-card))] p-6">
           {/* P0-7: these numbers are illustrative, not a real player's. The
               Today mock elsewhere on this page already says "Example player";
               this card didn't, so it read as a real week. */}
@@ -421,7 +402,7 @@ function MethodAndFounder() {
   // bottom with mt-auto.
   return (
     <section id="how-fit-works" className="seeded-section-y seeded-card-row mx-auto max-w-content grid-cols-1 px-6 lg:grid-cols-2">
-      <Reveal className="flex h-full flex-col rounded-xl border border-line bg-card p-7">
+      <Reveal className="flex h-full flex-col rounded-card border border-line bg-card p-7">
         <h2 className={cn(seededCardHeading, "m-0")}>How fit works</h2>
         <ol className="seeded-scoreboard-list mt-5 space-y-3 leading-[1.6] text-stone">
           {/* Was: "from public profiles", "count seniors who graduate
@@ -444,19 +425,20 @@ function MethodAndFounder() {
           Read the full methodology
         </Link>
       </Reveal>
-      <Reveal index={1} step={0.08} className="flex h-full flex-col rounded-xl border border-line bg-card p-7">
+      <Reveal index={1} step={0.08} className="flex h-full flex-col rounded-card border border-line bg-card p-7">
         <h2 className={cn(seededCardHeading, "m-0 flex items-center gap-3")}>
           <TennisBall size={32} className="h-8 w-8 shrink-0" />
           Who built this
         </h2>
-        {/* The photo slot (Niran, 2026-12-06 and 2026-12-13). With
+        {/* The photo (Niran, 2026-12-06 and 2026-12-13). With
             public/founder.jpg in the repo the card shows it: cropped square,
             rounded like the card, sized by next/image and loaded lazily.
-            Without the file it stays the neutral placeholder, never a stock
-            image, which grows to fill the card so this card and "How fit
-            works" share a height with no empty band. */}
-        {HAS_FOUNDER_PHOTO ? (
-          <figure className="m-0 mt-5 flex flex-1 items-start">
+            Without the file the card is its words alone. Until 2026-12-14 a
+            dashed box with a drawn person stood in for the photo; a drawing
+            in place of a missing photo is on the banned list
+            (docs/LAYOUT_RULES.md §10), and never a stock image. */}
+        {HAS_FOUNDER_PHOTO && (
+          <figure className="m-0 mt-5 flex items-start">
             <div className="relative aspect-square w-full max-w-[280px] overflow-hidden rounded-card border border-line bg-panel">
               <Image
                 src="/founder.jpg"
@@ -467,24 +449,16 @@ function MethodAndFounder() {
               />
             </div>
           </figure>
-        ) : (
-          <figure className="m-0 mt-5 flex min-h-[180px] flex-1 flex-col">
-            <div
-              role="img"
-              aria-label="Niran, Seeded's founder"
-              className="flex flex-1 items-center justify-center rounded-card border border-dashed border-line bg-panel text-stone-light"
-            >
-              <UserRound className="h-12 w-12" strokeWidth={1.25} aria-hidden />
-            </div>
-            <figcaption className="mt-2 text-[13px] text-stone">Founder photo</figcaption>
-          </figure>
         )}
-        <p className="mt-4 leading-[1.6] text-stone">
+        {/* Without a photo the words carry the card: set a step larger and
+            in ink, with the name and the report link at the foot, so the
+            card fills its height beside "How fit works". */}
+        <p className={cn("mt-4", HAS_FOUNDER_PHOTO ? "leading-[1.6] text-stone" : "text-xl leading-[1.5] text-ink")}>
           I&apos;m a junior tennis player going through recruiting right now.
           I built Seeded because my family was tracking schools, tournaments
           and coach emails in five different places.
         </p>
-        <p className="mt-3 font-semibold text-ink">
+        <p className={cn("font-semibold text-ink", HAS_FOUNDER_PHOTO ? "mt-3" : "mt-auto pt-6")}>
           Niran — Seeded&apos;s founder
         </p>
         {/* P0-7: was "and we fix it within 48 hours" — a one-person project
@@ -604,7 +578,7 @@ function Faq() {
                   <ChevronDown
                     aria-hidden
                     className={cn(
-                      "h-5 w-5 shrink-0 text-stone transition-transform duration-200 motion-reduce:transition-none",
+                      "h-5 w-5 shrink-0 text-stone transition-transform duration-150 motion-reduce:transition-none",
                       isOpen && "rotate-180"
                     )}
                   />

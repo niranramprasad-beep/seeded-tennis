@@ -122,17 +122,18 @@ describe("pages that read as one column keep it to 1535px, then use the containe
 });
 
 describe("the founder photo", () => {
-  it("shows public/founder.jpg when the build finds it, with its alt text, and the placeholder when it does not", () => {
+  it("shows public/founder.jpg when the build finds it, with its alt text, and nothing drawn in its place when it does not", () => {
     const config = readFileSync("next.config.mjs", "utf8");
     expect(config).toMatch(/existsSync\(join\(.*"public", "founder\.jpg"\)\)/);
     expect(config).toMatch(/NEXT_PUBLIC_FOUNDER_PHOTO: hasFounderPhoto \? "1" : ""/);
     const home = readFileSync(join("components", "seeded", "home", "seeded-home-view.tsx"), "utf8");
-    expect(home).toMatch(/HAS_FOUNDER_PHOTO \? \(/);
+    expect(home).toMatch(/HAS_FOUNDER_PHOTO && \(/);
     expect(home).toMatch(/<Image\s+src="\/founder\.jpg"\s+alt="Niran, Seeded's founder"\s+fill/);
     expect(home).toMatch(/aspect-square[^"]*rounded-card/);
     // No stock image, no eager load.
     expect(home).not.toMatch(/priority|loading="eager"|unsplash|pexels/);
-    expect(home).toMatch(/role="img"\s+aria-label="Niran, Seeded's founder"/);
+    // No drawn person standing in for a missing photo (2026-12-14).
+    expect(home).not.toMatch(/UserRound|border-dashed/);
   });
 });
 
