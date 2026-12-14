@@ -24,7 +24,7 @@
 
 import { formatPacePerYear, planGoalInputError, playerPacePerYear, utrHistoryFromEntries, LOGGED_PACE_MAX_MONTHS, LOGGED_PACE_MIN_MONTHS } from "@/lib/fit";
 import { projectionYearlyGain, projectUtrToDate, yearsBetweenDates, type ProjectionGender } from "@/lib/projection-rule";
-import { startOfLocalDay } from "@/lib/time";
+import { shiftLocalMonths, startOfLocalDay } from "@/lib/time";
 
 /** How a player is told how often the checkpoints come. */
 export const CHECKPOINT_CADENCE = "every 3 months";
@@ -332,8 +332,9 @@ export function loggedTrend(
 ): LoggedPoint[] {
   if (!entries?.length) return [];
   const todayN = dayNumber(today);
-  const from = new Date(today.getFullYear(), today.getMonth() - LOGGED_TREND_MONTHS, today.getDate());
-  const fromN = dayNumber(from);
+  // shiftLocalMonths holds a month-end inside its month ("Feb 29" a year back
+  // is Feb 28, not Mar 1), as the logged-pace window does.
+  const fromN = dayNumber(shiftLocalMonths(today, -LOGGED_TREND_MONTHS));
   const byDay = new Map<number, LoggedPoint>();
   for (const e of entries) {
     const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(e.recordedAt ?? "");
@@ -528,6 +529,16 @@ export const RAISE_GOAL_MIN_RATINGS = 3;
  * goal on. */
 export const RAISE_GOAL_WINDOW_MONTHS = 6;
 
+/** Under this many days to the goal date, the amber note states the gap
+ * itself, not a yearly rate. */
+export const NEAR_GOAL_DAYS = 92;
+
+/** A cap a goal could be saved at, or null. */
+function usableCap(cap: number | null | undefined): number | null {
+  if (cap == null || !Number.isFinite(cap) || cap < 1) return null;
+  return Math.min(UTR_SCALE_MAX, Math.floor(cap * 100 + 1e-6) / 100);
+}
+
 /**
  * How many ratings the player logged in the last 6 months, counted by day:
  * three rows entered on one afternoon are one rating. Today counts; a rating
@@ -539,7 +550,11 @@ export function recentLoggedRatingCount(
 ): number {
   if (!entries?.length) return 0;
   const todayN = dayNumber(today);
-  const fromN = dayNumber(new Date(today.getFullYear(), today.getMonth() - RAISE_GOAL_WINDOW_MONTHS, today.getDate()));
+  // Six calendar months back, a month-end held inside its month: on Aug 31
+  // the window opens on Feb 28, not "Feb 31" (Mar 3). Built by hand it was 1
+  // to 3 days short at month ends, and the button came and went (independent
+  // verifier, 2026-12-14).
+  const fromN = dayNumber(shiftLocalMonths(today, -RAISE_GOAL_WINDOW_MONTHS));
   const days = new Set<number>();
   for (const e of entries) {
     const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(e.recordedAt ?? "");
@@ -638,9 +653,14 @@ export function planPace(
   m: Pick<PlanMomentum, "input">,
   entries: readonly { utr: number; recordedAt: string }[] | null | undefined
 ): PlanPace | null {
-  const { input } = m;
+  // The cap as a goal could be saved at: a real number on the scale, cut
+  // down (never rounded up) to hundredths. Anything else is no cap.
+  const input: PlanPathInput = { ...m.input, cap: usableCap(m.input.cap) };
   const years = yearsBetweenDates(input.today, input.goalDate);
-  if (calendarDaysBetween(input.today, input.goalDate) <= 0 || years <= 0) return null;
+  const daysLeft = calendarDaysBetween(input.today, input.goalDate);
+  if (daysLeft <= 0 || years <= 0) return null;
+  // No card without a real rating today (0 is "none logged", never a number).
+  if (!Number.isFinite(input.currentUtr) || input.currentUtr < 1 || input.currentUtr > UTR_SCALE_MAX) return null;
 
   const current = input.currentUtr;
   const goal = realGoal(input.goalUtr);
@@ -669,25 +689,43 @@ export function planPace(
 
   const landsText = lands == null ? null : lands.toFixed(2);
   const goalText = goal == null ? null : goal.toFixed(2);
+  // A falling pace: no number on this page goes below today's rating, so the
+  // landing is today's own rating, and the sentence says why instead of
+  // calling that where the pace "finishes".
+  const falling = pace != null && pace < 0;
   const sentence =
     verdict === "ahead"
       ? `You are ahead. At your pace you finish at ${landsText}.`
       : verdict === "matches"
         ? `Your goal matches your pace. At your pace you finish at ${landsText}.`
         : verdict === "behind"
-          ? `You are behind your goal. At your pace you finish at ${landsText}, not ${goalText}.`
+          ? falling
+            ? `You are behind your goal. Your logged pace is going down, so it is held at today's ${landsText}, not ${goalText}.`
+            : `You are behind your goal. At your pace you finish at ${landsText}, not ${goalText}.`
           : verdict === "no-pace"
             ? `Your pace is not tracked yet. It needs a rating you logged ${LOGGED_PACE_MIN_MONTHS} to ${LOGGED_PACE_MAX_MONTHS} months ago.`
             : verdict === "reached"
               ? `You are already at your goal of ${goalText}. Set a higher one to see if your pace gets you there.`
               : landsText != null
-                ? `At your pace you finish at ${landsText}. Set a goal to see if that is enough.`
+                ? falling
+                  ? `Your logged pace is going down, so it is held at today's ${landsText}. Set a goal to see what it needs.`
+                  : `At your pace you finish at ${landsText}. Set a goal to see if that is enough.`
                 : "Set a goal and log your UTR to see if you are moving fast enough.";
 
-  const behindNote =
-    verdict === "behind" && needed != null && pace != null
-      ? `Your goal needs ${formatPacePerYear(needed - pace, { signed: false })} more than your pace.`
-      : null;
+  // How much more the goal needs. A year, as the bars are; with under three
+  // months left a yearly rate is a big number for a small gap ("182.13 a
+  // year" one day out), so it is the gap itself and the days left. A gap
+  // that prints as 0.00 a year (one hundredth short, years away) says so.
+  let behindNote: string | null = null;
+  if (verdict === "behind" && needed != null && pace != null && lands != null && goal != null) {
+    const more = formatPacePerYear(needed - pace, { signed: false });
+    behindNote =
+      daysLeft < NEAR_GOAL_DAYS
+        ? `Your goal needs ${((cents(goal) - cents(lands)) / 100).toFixed(2)} more than your pace gives in the ${formatDays(daysLeft)} left.`
+        : more.startsWith("0.00")
+          ? "Your goal needs less than 0.01 a year more than your pace."
+          : `Your goal needs ${more} more than your pace.`;
+  }
 
   // One scale for the three bars: the largest of the three rates.
   const scale = Math.max(pace ?? 0, needed ?? 0, typicalRate, 0.01);

@@ -43,36 +43,51 @@ export function PaceCard({
   className?: string;
 }) {
   const offer = canEditGoal ? pace.raise : null;
-  const [confirming, setConfirming] = useState(false);
+  // The number the open confirm step is for. The step shows only while the
+  // offer is still that number: a new rating or a new goal changes the offer,
+  // and a step left open can never save a number the player did not see.
+  // Worked out in the render, so there is no frame in which it is stale.
+  const [confirmTo, setConfirmTo] = useState<number | null>(null);
+  const confirming = offer != null && confirmTo === offer.to;
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
 
-  // A different offer (a new rating, a new goal) starts over: a confirm step
-  // left open must never save a number the player did not see.
-  const offerTo = offer?.to ?? null;
-  useEffect(() => {
-    setConfirming(false);
-    setError("");
-  }, [offerTo]);
-
-  // When the confirm step opened. A double tap or a held Enter on the first
-  // button must not also press the second: the save needs its own tap.
+  // When the confirm step opened. A double tap on the first button must not
+  // also press the second: the save needs its own tap.
   const openedAt = useRef(0);
   const openConfirm = () => {
+    if (!offer) return;
     openedAt.current = Date.now();
-    setConfirming(true);
+    setError("");
+    setConfirmTo(offer.to);
   };
 
+  // Focus goes to the question, never to the save button: a held Enter on the
+  // first button repeats, and a repeat must not land on "Raise goal". "Keep"
+  // hands focus back to the first button.
+  const questionRef = useRef<HTMLDivElement>(null);
+  const openerRef = useRef<HTMLButtonElement>(null);
+  const wasConfirming = useRef(false);
+  useEffect(() => {
+    if (confirming) questionRef.current?.focus();
+    else if (wasConfirming.current) openerRef.current?.focus();
+    wasConfirming.current = confirming;
+  }, [confirming]);
+
   const raise = async () => {
-    if (!offer || saving) return;
+    if (!offer || !confirming || saving) return;
     if (Date.now() - openedAt.current < CONFIRM_GUARD_MS) return;
     setSaving(true);
     setError("");
     try {
       await onRaise(offer.to);
-      setConfirming(false);
+      setConfirmTo(null);
     } catch {
-      setError("That didn't save. Try again.");
+      // The save path shows the new goal at once and takes it back when the
+      // save fails, so the confirm step is gone by now. The message is the
+      // card's, not the step's, and stays until the player tries again.
+      setConfirmTo(null);
+      setError("Your goal was not saved. Try again.");
     } finally {
       setSaving(false);
     }
@@ -94,30 +109,37 @@ export function PaceCard({
       )}
 
       {offer && !confirming && (
-        <SeededButton type="button" variant="secondary" className="mt-4" onClick={openConfirm}>
+        <SeededButton ref={openerRef} type="button" variant="secondary" className="mt-4" loading={saving} onClick={openConfirm}>
           <NumText text={offer.label} />
         </SeededButton>
       )}
       {offer && confirming && (
-        <div role="group" aria-labelledby="plan-raise-question" className="mt-4 rounded-lg bg-grass-50 p-4">
+        <div
+          ref={questionRef}
+          tabIndex={-1}
+          role="group"
+          aria-labelledby="plan-raise-question"
+          className="mt-4 rounded-lg bg-grass-50 p-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+        >
           <p id="plan-raise-question" className="text-[15px] font-semibold text-ink">
             <NumText text={offer.confirm} />
           </p>
           <p className="mt-1 text-[13px] text-stone">{offer.confirmNote}</p>
           <div className="mt-3 flex flex-wrap gap-2">
-            <SeededButton type="button" autoFocus loading={saving} onClick={() => void raise()}>
+            <SeededButton type="button" loading={saving} onClick={() => void raise()}>
               <NumText text={offer.label} />
             </SeededButton>
-            <SeededButton type="button" variant="secondary" disabled={saving} onClick={() => setConfirming(false)}>
+            <SeededButton type="button" variant="secondary" disabled={saving} onClick={() => setConfirmTo(null)}>
               <NumText text={offer.keepLabel} />
             </SeededButton>
           </div>
-          {error && (
-            <p role="alert" className="mt-2 text-[13px] text-error">
-              {error}
-            </p>
-          )}
         </div>
+      )}
+      {/* Outside the confirm step: a failed save closes the step. */}
+      {error && canEditGoal && (
+        <p role="alert" className="mt-2 text-[13px] text-error">
+          {error}
+        </p>
       )}
       {/* About raising the goal: a parent cannot, so they are not told how. */}
       {canEditGoal && pace.raiseNote && (

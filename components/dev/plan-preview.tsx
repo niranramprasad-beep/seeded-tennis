@@ -35,6 +35,7 @@ export function PlanPreview({
   today,
   entries,
   role,
+  saveFails,
 }: {
   targetSchools: SchoolLite[];
   utr?: number;
@@ -47,6 +48,9 @@ export function PlanPreview({
   /** Clearly-fake logged ratings, "2026-06-18:5.80" each. */
   entries?: string[];
   role?: Player["role"];
+  /** Every save fails as the real one does: the new goal shows at once
+   * (optimistic), then is taken back and the save rejects. */
+  saveFails?: boolean;
 }) {
   const player: Player = {
     ...MOCK_PLAYER,
@@ -71,7 +75,14 @@ export function PlanPreview({
         goal: savedGoal === null ? null : { value: savedGoal, estimate: null },
         loaded: true,
         estimate: null,
-        setGoal: async (value) => setSavedGoal(value),
+        setGoal: async (value) => {
+          const before = savedGoal;
+          setSavedGoal(value);
+          if (!saveFails) return;
+          await new Promise((resolve) => setTimeout(resolve, 400));
+          setSavedGoal(before);
+          throw new Error("plan preview: the save failed, as asked");
+        },
       }}
       now={now}
       previewEntries={previewEntries}
