@@ -855,7 +855,7 @@ export function SeededSchoolsBrowser({
         ) : (
           // The plan UTR control needs a rating to plan from (a plan must be
           // above today's), so without one the page asks for it first.
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-dashed border-line bg-cream/60 px-[18px] py-4">
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-card border border-line bg-card px-[18px] py-4">
             {/* A parent has no rating of their own: before their player has
                 joined the family, "Enter your UTR" asked the wrong person for
                 the wrong thing. Same box, so the remembered layout holds. */}
@@ -1378,7 +1378,7 @@ export function SeededSchoolsBrowser({
         // that banner while a parent still has it open.
         <div
           className={cn(
-            "sticky mt-5 flex flex-wrap items-center gap-3 rounded-card border border-line bg-card px-[18px] py-3 shadow-card",
+            "sticky mt-5 flex flex-wrap items-center gap-3 rounded-card border border-line bg-card px-[18px] py-3 shadow-raise",
             isAuthed
               ? "bottom-[calc(max(18px,env(safe-area-inset-bottom))+68px+var(--verify-banner-clearance,0px))] lg:bottom-[calc(1rem+var(--verify-banner-clearance,0px))]"
               : "bottom-4"
@@ -1410,7 +1410,7 @@ export function SeededSchoolsBrowser({
             // every one of them. A drawer is still the page.
             const fit = bandFor(s);
             return (
-              <div key={s.id} className="rounded-xl border border-line p-4">
+              <div key={s.id} className="rounded-card border border-line p-4">
                 <div className="flex items-center justify-between gap-2">
                   <p className="font-semibold text-ink">{s.shortName}</p>
                   {fit ? <FitBadge band={fit} estimated={!s.utrRange} /> : null}
