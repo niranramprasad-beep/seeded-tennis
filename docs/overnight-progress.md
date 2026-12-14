@@ -54,3 +54,37 @@ anything else if context is lost. Update after every part.
   polling the site.
 - `.claude/launch.json` in the main checkout has a `seeded-run-1213` entry to
   remove at the end.
+
+## Facts for Parts 1 to 3 (found 2026-12-14, before starting them)
+
+- Last import (2026-11-29, HANDOFF §J Steps 29 to 31): `scripts/import-utr-database.ts`
+  reads CSV exports of the sheet's tabs (never .xlsx, never a CSV inside the
+  repo) and emits one SQL transaction (`--teams --players --program-info
+  --roster --emit-sql out.sql --target production`). The SQL was applied as
+  data (no migration) through the Supabase MCP in units of 40 KB or less,
+  staging first. Pure logic: `lib/catalog/utr-database.ts`,
+  `program-info.ts`, `roster-pages.ts`. Slug = slugify(school) + "-" + gender.
+- Tables: `programs` (slug unique; conference non-empty; division in
+  D1/D2/D3/NAIA/JUCO; `source_date` NOT NULL), `program_class_counts`,
+  `team_ranges` (low/middle/high NOT NULL with low <= middle <= high; `mean`
+  nullable; **`source_type` CHECK allows only licensed_feed, coach_submitted,
+  hand_curated**), `program_details`, `program_roster` (exact `utr` stored,
+  not selectable by anon/authenticated since 055; hometown no longer
+  written), `program_staff`.
+- **'utr_power6' is refused by the CHECK and schema changes are off limits.**
+  Plan: store `source_type = 'hand_curated'` with a `source` text that starts
+  "UTR Power 6" and let the app treat that prefix as the Power 6 kind.
+- The app's merge (`lib/catalog/merge.ts:65-70`) accepts only hand_curated
+  ranges whose source starts "College Tennis UTR Database" with a non-null
+  mean, not older than 365 days. A new program needs a `programs` row and a
+  `team_ranges` row; no static catalog entry.
+- School pages are static (`generateStaticParams`, `dynamicParams = false`,
+  revalidate 3600): **a new program gets a page only after a redeploy.**
+- Estimates today: 68 hand-typed programs in `lib/db/schools-data-mens.ts`,
+  `-womens.ts`, `-extra.ts` ("UNVERIFIED ESTIMATES", no source or date). 6 D2
+  and 8 D3 among them. The database has no D2 or D3 program.
+- "est." renders: `fit-badge.tsx:71,85,161`, `lib/fit-copy.ts:199,351,423,451`,
+  `lib/school-fit.ts:441,474`, `range-bar.tsx:232`, `seeded-schools-browser.tsx:1352`,
+  `seeded-school-detail.tsx:319`, `lib/db/schools.ts:189-229`; `FitBadge
+  estimated={!utrRange}` in six components. `teamFitNumber`
+  (`lib/school-fit.ts:157`) decides estimate / average / middle.
