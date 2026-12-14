@@ -4,7 +4,8 @@ import { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { CalendarDays, Check, ChevronDown, Clock, Mail, Route, School, TrendingUp, Trophy, UserRound } from "lucide-react";
-import { FREE_TIER_TARGET_SCHOOL_LIMIT, type SchoolLite } from "@/lib/types";
+import { FREE_TIER_TARGET_SCHOOL_LIMIT } from "@/lib/types";
+import type { HeroTeam } from "@/lib/landing-fit";
 import { cn } from "@/lib/utils";
 import { Pill } from "@/components/seeded/ui/pill";
 import { Reveal } from "@/components/shared/reveal";
@@ -27,7 +28,7 @@ export function SeededHomeView({
   renderedAt,
   projectionCaps,
 }: {
-  schools: SchoolLite[];
+  schools: HeroTeam[];
   renderedAt: string;
   projectionCaps: LandingCaps;
 }) {
@@ -71,12 +72,12 @@ function TrustStrip() {
             unverified estimates and now say so wherever they render.
             2026-11-26: "Every team rating is an estimate." was untrue once
             63 teams' ranges came from a checked roster (bug hunt BUG-003);
-            this is the site's own rule, in the words the hero's meta
-            description, /how-it-works and the calculator note already use, so
-            they cannot disagree. lib/honest-zero-state.test.ts pins it. */}
+            2026-12-14: every team now has UTR's own team number (Power 6
+            divided by six, the lineup average), so the strip says that.
+            lib/honest-zero-state.test.ts pins it. */}
         <span className="flex items-start gap-2">
           <Check className="mt-[3px] h-4 w-4 shrink-0 text-grass" strokeWidth={2.5} aria-hidden />
-          <strong className="text-pretty text-ink">A hand-checked roster where we have one, our estimate elsewhere.</strong>
+          <strong className="text-pretty text-ink">Every team&apos;s number is its lineup average, with the date we read it.</strong>
         </span>
         <span className="flex items-start gap-2">
           <Check className="mt-[3px] h-4 w-4 shrink-0 text-grass" strokeWidth={2.5} aria-hidden />
@@ -271,7 +272,7 @@ function ProductShot() {
               <div className="flex flex-col gap-2.5">
                 <ProductShotAction
                   title="Email the Emory coach"
-                  body="Your UTR today (9.90) is 0.40 below the estimated team average of 10.3."
+                  body="Your UTR today (9.90) is 1.37 above the lineup average of 8.53."
                   time="10 min"
                   cta="Open draft"
                   primary
@@ -428,8 +429,8 @@ function MethodAndFounder() {
               "a confidence level". None of the four is what the code does
               — see the note at the top of seeded-methodology-view.tsx. */}
           <li>
-            Each team has an average UTR: from a hand check of its official roster against players&apos; UTR
-            profiles where we&apos;ve done one (shown with the date), otherwise our estimate, labelled as one.
+            Each team has a lineup average: the average UTR of its six best players, from UTR&apos;s own team
+            number, shown with the date we read it.
           </li>
           <li>
             We compare you with that average &mdash; at your rating projected for the

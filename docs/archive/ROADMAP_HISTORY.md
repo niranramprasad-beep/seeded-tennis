@@ -14,6 +14,20 @@ Never edit or delete an older entry; correct it with a newer one.
 
 *(Entries after 2026-11-22 go here, newest first, above the snapshot.)*
 
+**2026-12-14 — one team number, one name (claude/one-team-number; no migration).**
+Production took the Power 6 data on 2026-12-14 (06:07 to 06:11 UTC, insert
+only, after PR #137 was live; 1,357 programs, 1,601 range rows, roster rows
+unchanged at 1,842; one rebuild for the new school pages). This change
+makes every screen call the number "Lineup average" with one hint ("The
+average UTR of the team's six best players."): the Schools column, the
+compare panel, the school page, the range notes, the pill legend,
+/methodology, the home page and the fit sentences ("0.50 below the lineup
+average of 8.13. Good match."). The Schools toolbar gets a division switch
+(All · D1 · D2 · D3); the Filters panel loses its copy. The home page sends
+the hero five fields per team in place of the whole catalog row. Tests:
+`lib/catalog/power6.test.ts` (label, hint, sentences, no "est.", the
+switch, the lean row).
+
 **2026-12-14 — UTR Power 6 lineup averages (claude/lineup-averages; data, no migration).**
 The catalog takes a second kind of sourced team number: UTR's Power 6 (the
 sum of a team's six highest UTRs) divided by six, read from three files the

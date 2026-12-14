@@ -276,7 +276,7 @@ describe("fitComparisonSentence — the gap to the team average, then the label 
   });
 
   it("a checked roster stored WITHOUT an average: only the side of its banded middle, never an exact gap (a median is one player's rating)", () => {
-    expect(teamFitNumber(NO_MEAN)).toEqual({ value: 10.05, kind: "middle", text: "10.xx" });
+    expect(teamFitNumber(NO_MEAN)).toEqual({ value: 10.05, kind: "middle", text: "10.xx", noun: "the team average" });
     expect(fitComparisonSentence(today, NO_MEAN, bandFor(9.6, NO_MEAN))).toBe(
       "Your UTR (9.60) is below the middle of the team's roster (10.xx). Good match."
     );
@@ -622,13 +622,13 @@ describe("team numbers print as whole numbers only, except the average and what 
     const src = readFileSync("lib/school-fit.ts", "utf8");
     const fn = src.slice(src.indexOf("export function teamFitNumber("), src.indexOf("function hundredths("));
     // Unchecked → the estimate; a stored mean → the average; else the median, banded.
-    expect(fn).toMatch(/if \(!school\.utrRange\) \{\s*const text = formatTeamEstimate\(school\.avgRosterUTR\);\s*return \{ value: Number\(text\), kind: "estimate", text \};/);
-    expect(fn).toMatch(/const mean = school\.utrRange\.mean;\s*if \(mean != null\) \{\s*const text = formatTeamAverage\(mean\);\s*return \{ value: Number\(text\), kind: "average", text \};/);
-    expect(fn).toMatch(/return \{ value: school\.avgRosterUTR, kind: "middle", text: formatTeamUtr\(school\.avgRosterUTR\) \};/);
-    expect(teamFitNumber(CHECKED)).toEqual({ value: 9.97, kind: "average", text: "9.97" });
-    expect(teamFitNumber(ESTIMATED)).toEqual({ value: 10.5, kind: "estimate", text: "10.5" });
-    expect(teamFitNumber({ avgRosterUTR: 10.46 })).toEqual({ value: 10.5, kind: "estimate", text: "10.5" });
-    expect(teamFitNumber(NO_MEAN)).toEqual({ value: 10.05, kind: "middle", text: "10.xx" });
+    expect(fn).toMatch(/if \(!school\.utrRange\) \{\s*const text = formatTeamEstimate\(school\.avgRosterUTR\);\s*return \{ value: Number\(text\), kind: "estimate", text, noun: ESTIMATED_AVERAGE_NOUN \};/);
+    expect(fn).toMatch(/const mean = school\.utrRange\.mean;\s*if \(mean != null\) \{\s*const text = formatTeamAverage\(mean\);\s*return \{ value: Number\(text\), kind: "average", text, noun: school\.utrRange\.lineup \? LINEUP_AVERAGE_NOUN : TEAM_AVERAGE_NOUN \};/);
+    expect(fn).toMatch(/return \{ value: school\.avgRosterUTR, kind: "middle", text: formatTeamUtr\(school\.avgRosterUTR\), noun: TEAM_AVERAGE_NOUN \};/);
+    expect(teamFitNumber(CHECKED)).toEqual({ value: 9.97, kind: "average", text: "9.97", noun: "the team average" });
+    expect(teamFitNumber(ESTIMATED)).toEqual({ value: 10.5, kind: "estimate", text: "10.5", noun: "the estimated team average" });
+    expect(teamFitNumber({ avgRosterUTR: 10.46 })).toEqual({ value: 10.5, kind: "estimate", text: "10.5", noun: "the estimated team average" });
+    expect(teamFitNumber(NO_MEAN)).toEqual({ value: 10.05, kind: "middle", text: "10.xx", noun: "the team average" });
   });
 
   it("the label lines: exact only when read from a checked average, 'est.' from an estimate, banded from a median (Niran, 2026-11-30)", () => {

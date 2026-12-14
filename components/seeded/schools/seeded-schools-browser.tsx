@@ -16,6 +16,8 @@ import {
   type SchoolFitBand,
 } from "@/lib/school-fit";
 import { teamRangeNote } from "@/lib/db/schools";
+import { DivisionSwitch } from "@/components/seeded/schools/division-switch";
+import { LINEUP_AVERAGE_HINT, LINEUP_AVERAGE_LABEL } from "@/lib/catalog/power6";
 import { formatIsoDate, leavingLabel, leavingTitle } from "@/lib/catalog/programs";
 import { regionForState, ALL_REGIONS, type SchoolRegion } from "@/lib/school-regions";
 import { ACADEMIC_RANK_SOURCE_LABEL, schoolsListAcademicsCell } from "@/lib/school-academics";
@@ -979,9 +981,6 @@ export function SeededSchoolsBrowser({
             <GenderToggle value={gender} onChange={pickGender} dense />
           </div>
           <SchoolsFiltersPanel
-            division={division}
-            setDivision={setDivision}
-            divisions={divisions}
             region={region}
             setRegion={setRegion}
             academic={academicValue}
@@ -1009,6 +1008,10 @@ export function SeededSchoolsBrowser({
               "Compare"
             )}
           </SeededButton>
+          {/* Division: one tap, always on screen (2026-12-14). On a phone it
+              wraps to the line under the team switch, Filters and Compare,
+              so those three keep their one row (Niran, 2026-12-13). */}
+          <DivisionSwitch value={division} onChange={setDivision} divisions={divisions} />
         <label className="flex items-center gap-1.5 text-xs font-medium text-stone sm:ml-auto">
           Sort
           {/* "Gap (closest first)" and "Fit (band order)" both order the
@@ -1056,11 +1059,14 @@ export function SeededSchoolsBrowser({
               {/* Estimates are labelled in each row, next to the numbers
                   (CLAUDE.md): "est." on the team line and on the fit pill. */}
               <span className={cn("flex-wrap items-center gap-x-2 gap-y-1", showFitCol ? "hidden sm:flex" : "flex")}>
-                {/* Phones: the column is the team line alone; each row says
-                    "Team avg" or "Team est." and the note under the table
-                    says what an estimate is. */}
-                <span className="sm:hidden">Team UTR</span>
-                <span className="hidden sm:inline">{viewingAsParent ? `${subjectName} vs team UTR` : "You vs team UTR"}</span>
+                {/* Phones: the column is the team's number alone. The
+                    header names it (2026-12-14: every team's number is its
+                    lineup average) and the note under the table says what
+                    that is; a team without one still says "Team est.". */}
+                <span className="sm:hidden" title={LINEUP_AVERAGE_HINT}>{LINEUP_AVERAGE_LABEL}</span>
+                <span className="hidden sm:inline" title={LINEUP_AVERAGE_HINT}>
+                  {viewingAsParent ? `${subjectName} vs lineup average` : "You vs lineup average"}
+                </span>
                 {judging && (
                   <span className="hidden normal-case tracking-normal sm:inline">{ratingBasisLabel(judging.basis)}</span>
                 )}
@@ -1184,12 +1190,14 @@ export function SeededSchoolsBrowser({
                       rangeEndPct={bar.rangeEndPct}
                       medianPct={bar.tickPct}
                       youPct={judgingUtr === null ? null : utrToPct(judgingUtr)}
-                      // One readable line: "Team avg 13.07" for a checked
-                      // roster, or "Team est. 10.5" for an unchecked team's
-                      // own estimate (Niran, 2026-11-29). The player's
-                      // rating and the full range are in the bar's tooltip
-                      // (hover or tap) and on the school page.
-                      caption={schoolsListTeamLine(s)}
+                      // A lineup average is the number alone ("12.86"):
+                      // the column header names it, and every row repeating
+                      // "Lineup average" crowded the bar (2026-12-14). A team
+                      // without one still labels its own number, "Team est.
+                      // 10.5" (Niran, 2026-11-29). The player's rating and
+                      // the full range are in the bar's tooltip (hover or
+                      // tap) and on the school page.
+                      caption={s.utrRange?.lineup && s.utrRange.mean != null ? formatTeamAverage(s.utrRange.mean) : schoolsListTeamLine(s)}
                       captionClassName="text-sm text-ink"
                       captionPlacement="side"
                       className={showFitCol ? "hidden sm:flex" : undefined}
@@ -1416,7 +1424,9 @@ export function SeededSchoolsBrowser({
                       "est." (Niran, 2026-11-29). */}
                   {s.utrRange?.mean != null && (
                     <>
-                      <dt className="text-stone-light">{s.utrRange.lineup ? "Lineup average UTR" : "Team average UTR (mean)"}</dt>
+                      <dt className="text-stone-light" title={s.utrRange.lineup ? LINEUP_AVERAGE_HINT : undefined}>
+                        {s.utrRange.lineup ? LINEUP_AVERAGE_LABEL : "Team average UTR (mean)"}
+                      </dt>
                       <dd className="text-right tabular-nums text-ink">{formatTeamAverage(s.utrRange.mean)}</dd>
                     </>
                   )}

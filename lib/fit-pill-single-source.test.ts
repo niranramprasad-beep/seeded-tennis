@@ -128,18 +128,18 @@ describe("the pill's words match the rule the code applies (the gap to the team 
       expect(classifySchoolFit(basis(9.5), team)).toBe("target");
       expect(classifySchoolFit(basis(9.49), team)).toBe("reach");
     }
-    expect(FIT_BAND_RULE.likely).toBe("Your rating is at or above the team average.");
-    expect(FIT_BAND_RULE.target).toBe(`Your rating is below the team average by ${GOOD_MATCH_GAP_UTR.toFixed(1)} or less.`);
-    expect(FIT_BAND_RULE.target).toBe("Your rating is below the team average by 0.5 or less.");
+    expect(FIT_BAND_RULE.likely).toBe("Your rating is at or above the team's lineup average.");
+    expect(FIT_BAND_RULE.target).toBe(`Your rating is below the team's lineup average by ${GOOD_MATCH_GAP_UTR.toFixed(1)} or less.`);
+    expect(FIT_BAND_RULE.target).toBe("Your rating is below the team's lineup average by 0.5 or less.");
   });
 
   it("Stretch / Long shot say the 0.5 and 1.5 gaps below the team average, and no pace or date (D2)", () => {
     const good = GOOD_MATCH_GAP_UTR.toFixed(1);
     const stretch = STRETCH_GAP_UTR.toFixed(1);
-    expect(FIT_BAND_RULE.reach).toBe(`Your rating is below the team average by more than ${good}, up to ${stretch}.`);
-    expect(FIT_BAND_RULE["out-of-range"]).toBe(`Your rating is more than ${stretch} below the team average.`);
-    expect(FIT_BAND_RULE.reach).toBe("Your rating is below the team average by more than 0.5, up to 1.5.");
-    expect(FIT_BAND_RULE["out-of-range"]).toBe("Your rating is more than 1.5 below the team average.");
+    expect(FIT_BAND_RULE.reach).toBe(`Your rating is below the team's lineup average by more than ${good}, up to ${stretch}.`);
+    expect(FIT_BAND_RULE["out-of-range"]).toBe(`Your rating is more than ${stretch} below the team's lineup average.`);
+    expect(FIT_BAND_RULE.reach).toBe("Your rating is below the team's lineup average by more than 0.5, up to 1.5.");
+    expect(FIT_BAND_RULE["out-of-range"]).toBe("Your rating is more than 1.5 below the team's lineup average.");
     // No projection decides a label, so no tooltip may say one does. (The
     // plan's own tooltip was removed on 2026-12-12: a goal no longer decides
     // the pill, only a second line beside it.)
@@ -163,12 +163,12 @@ describe("the pill's words match the rule the code applies (the gap to the team 
     // sentence itself, and check it against classifySchoolFit hundredth by
     // hundredth. A rule that says one thing while the code does another fails.
     const holds = (rule: string, gap: number): boolean => {
-      if (/is at or above the team average\.$/.test(rule)) return gap <= 0;
-      let m = rule.match(/is below the team average by (\d\.\d) or less\.$/);
+      if (/is at or above the team's lineup average\.$/.test(rule)) return gap <= 0;
+      let m = rule.match(/is below the team's lineup average by (\d\.\d) or less\.$/);
       if (m) return gap > 0 && gap <= Number(m[1]);
-      m = rule.match(/is below the team average by more than (\d\.\d), up to (\d\.\d)\.$/);
+      m = rule.match(/is below the team's lineup average by more than (\d\.\d), up to (\d\.\d)\.$/);
       if (m) return gap > Number(m[1]) && gap <= Number(m[2]);
-      m = rule.match(/is more than (\d\.\d) below the team average\.$/);
+      m = rule.match(/is more than (\d\.\d) below the team's lineup average\.$/);
       if (m) return gap > Number(m[1]);
       throw new Error(`a rule this test cannot read: ${rule}`);
     };
@@ -189,11 +189,11 @@ describe("the pill's words match the rule the code applies (the gap to the team 
       expect(s).not.toMatch(OLD_DECIDERS);
     }
     for (const band of BANDS) {
-      expect(FIT_BAND_RULE[band]).toMatch(/the team average/);
+      expect(FIT_BAND_RULE[band]).toMatch(/the team's lineup average/);
       // Which average it is depends on the team; FIT_TEAM_AVERAGE_RULE says.
       expect(FIT_BAND_RULE[band]).not.toMatch(/estimate|checked|mean/i);
     }
-    expect(FIT_BAND_RULE.unverified).toBe("No rating logged yet, so there is nothing to compare with the team average.");
+    expect(FIT_BAND_RULE.unverified).toBe("No rating logged yet, so there is nothing to compare with a team's lineup average.");
   });
 
   it("the team-average rule names BOTH sources of the number a label is judged on", () => {
@@ -203,13 +203,12 @@ describe("the pill's words match the rule the code applies (the gap to the team 
     // a label is the team AVERAGE on the school's row: a checked roster's
     // exact mean ("Team avg"), or our estimate ("Team est."). The legend must
     // say both, where each comes from, and that an estimate is marked.
-    expect(FIT_TEAM_AVERAGE_RULE).toMatch(/The team average is the number on the school's row\./);
-    expect(FIT_TEAM_AVERAGE_RULE).toMatch(/hand-checked against each player's UTR profile/);
-    expect(FIT_TEAM_AVERAGE_RULE).toMatch(/Roster checked/);
-    expect(FIT_TEAM_AVERAGE_RULE).toMatch(/the exact average of the reliable singles ratings, “Team avg”/);
-    expect(FIT_TEAM_AVERAGE_RULE).toMatch(/Every other team's is our estimate from section 1, “Team est\.”/);
-    expect(FIT_TEAM_AVERAGE_RULE).toMatch(/no published source or check date/);
-    expect(FIT_TEAM_AVERAGE_RULE).toMatch(/its label says “est\.”/);
+    expect(FIT_TEAM_AVERAGE_RULE).toMatch(/The lineup average is the number on the school's row: the average UTR of the team's six best players\./);
+    // 2026-12-14: one source now. Every team's number is UTR's own team
+    // number (Power 6) divided by six; the estimate is only the fallback.
+    expect(FIT_TEAM_AVERAGE_RULE).toMatch(/UTR publishes a team number, Power 6, the sum of a team's six highest UTRs; we divide it by six and show the date it was read\./);
+    expect(FIT_TEAM_AVERAGE_RULE).toMatch(/A team with no lineup average would show our own estimate instead/);
+    expect(FIT_TEAM_AVERAGE_RULE).toMatch(/its label would say “est\.”/);
     // It must not call the estimate a quartile or a median, nor say a floor
     // or a middle decides anything.
     expect(FIT_TEAM_AVERAGE_RULE).not.toMatch(/floor|middle|median|quartile/i);
@@ -266,15 +265,15 @@ describe("the pill's words match the rule the code applies (the gap to the team 
     expect(to).toBeGreaterThan(from);
     const judged = decodeSourceText(raw.slice(from, to));
     expect(judged.length).toBeGreaterThan(500);
-    expect(judged).toMatch(/One subtraction decides every label: the team average on the school's row, minus your rating\./);
+    expect(judged).toMatch(/One subtraction decides every label: the lineup average on the school's row, minus your rating\./);
     // Since 2026-12-12 no logged pace is read at all; the goal is what a
     // reader might think decides it, and the page says it does not.
     expect(judged).toMatch(/Your goal never decides a\s+label/);
-    expect(judged).toMatch(/states the gap its label came from, like "0\.47 below the team average of 9\.97\. Good match\."/);
+    expect(judged).toMatch(/states the gap its label came from, like "0\.47 below the lineup average of 9\.97\. Good match\."/);
     expect(judged).not.toMatch(/\b(floor|middle|median|quartile)\b/i);
     // The short version at the top: the average, not a range.
     const intro = text.slice(text.indexOf("Short version:"), text.indexOf("We never show a percent chance"));
-    expect(intro).toMatch(/we compare your UTR to each team's average, the number on its row/);
+    expect(intro).toMatch(/we compare your UTR to each team's lineup average \(the average UTR of its six best\s+players, the number on its row\)/);
     expect(intro).not.toMatch(/\b(floor|middle|median|quartile|range)\b/i);
     // Elsewhere the page still describes the floor, middle and top as what
     // the range BAR draws. That is allowed; saying one of them decides a
@@ -297,6 +296,6 @@ describe("the pill's words match the rule the code applies (the gap to the team 
     const DECIDES = /\b(labels?|Safe bet|Good match|Stretch|Long shot|judged|decides?|your fit)\b/;
     expect(sentences.filter((x) => BAR_WORDS.test(x) && DECIDES.test(x))).toEqual([]);
     // And section 3 says outright that the bar is not the label.
-    expect(text).toMatch(/The bar shows where a team's players sit; your label is read from the\s+team average alone \(section 5\)\./);
+    expect(text).toMatch(/The bar shows where a team's players sit; your label is read from the\s+lineup average alone \(section 5\)\./);
   });
 });

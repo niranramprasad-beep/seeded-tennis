@@ -24,9 +24,19 @@ Status lines are claims about live systems. Re-check the source each one names.
   source"). 202 keep their checked roster's floor and top; 1,155 are number
   only ("Roster coming soon"). No "est." on any of them. The Schools list
   draws 60 rows at a time; school pages carry only their "Consider instead"
-  candidates. Staging loaded 2026-12-14; production after this PR's deploy
-  (progress and counts: `docs/overnight-progress.md`). The roster import
-  from the workbook (Part 1) did not run: the .xlsx was not in ~/Downloads.
+  candidates. Staging and production loaded 2026-12-14 (production: 1,357
+  programs, 1,601 range rows, roster unchanged at 1,842; progress and
+  counts: `docs/overnight-progress.md`). The roster import from the workbook
+  (Part 1) did not run: the .xlsx was not in ~/Downloads.
+- **One team number, one name (2026-12-14):** every screen calls the team's
+  number "Lineup average" with the hint "The average UTR of the team's six
+  best players." (`LINEUP_AVERAGE_LABEL` / `LINEUP_AVERAGE_HINT`); fit
+  sentences say "below the lineup average of 8.13". The Schools toolbar has
+  a division switch (All · D1 · D2 · D3) in place of the Filters panel's
+  group. The home page sends the hero five fields per team (`heroTeams`).
+  Open: "Fit (best first)" lists the weakest teams first for a strong
+  player now that 1,350 teams are in (a decision for Niran, TODO); Today,
+  Plan and Family still carry the whole catalog (TODO).
 - **One projection rule in the signed-in app (2026-12-12, Niran):** the app
   now uses the public rule, `lib/projection-rule.ts` `projectUtr`, with the
   server's caps (`projectionCaps` → `ProjectionCapsProvider` on /today,

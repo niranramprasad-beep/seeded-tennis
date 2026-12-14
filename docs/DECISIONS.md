@@ -7,6 +7,27 @@ Newest first.
 
 ---
 
+## 2026-12-14 — One team number: calls made on the way (Niran's brief, away)
+
+- **The division filter is a switch on the toolbar, not a group in
+  Filters.** Why: with three divisions it is the first cut a family makes.
+  One control only. On phones it wraps under Men's/Women's, Filters and
+  Compare so the 2026-12-13 Compare placement holds. Undo: put the group
+  back in `schools-filters-panel.tsx` and remove `<DivisionSwitch>`.
+- **A fit sentence names the number it used**: "the lineup average" for a
+  Power 6 team, "the team average" for a roster-only mean, "the estimated
+  team average" for an unchecked team (`teamFitNumber().noun`). Today every
+  team is the first kind.
+- **A Schools row shows the lineup average as the number alone**; the
+  column header and the note under the table name it. An unchecked team
+  would still print "Team est. 10.5".
+- **The home example card uses a real number** (Emory women, lineup average
+  8.53, read 2026-12-13) now that the old estimate it quoted (10.3) is gone.
+- **"Fit (best first)" was not changed.** It sorts by smallest gap (Niran,
+  2026-11-30). With 1,350 teams, a strong player's first rows are the
+  weakest teams in the country, all Safe bets. A better default may be
+  "closest to my level"; that is Niran's call.
+
 ## 2026-12-14 — Lineup averages: calls made on the way (Niran's brief, away)
 
 - **"utr_power6" is a source text, not a source type.** `team_ranges.source_type`

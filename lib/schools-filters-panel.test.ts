@@ -19,9 +19,8 @@ describe("the Schools Filters panel", () => {
   });
 
   it("shows one removable pill per active choice, none when nothing is filtered", () => {
-    expect(activeFilterLabels({ division: "all", region: "all", academic: "all" })).toEqual([]);
-    expect(activeFilterLabels({ division: "D1", region: "West", academic: "top50" }).map((f) => f.label)).toEqual([
-      "D1",
+    expect(activeFilterLabels({ region: "all", academic: "all" })).toEqual([]);
+    expect(activeFilterLabels({ region: "West", academic: "top50" }).map((f) => f.label)).toEqual([
       "West",
       "Top 50 national",
     ]);

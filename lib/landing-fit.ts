@@ -1,6 +1,6 @@
 import type { SchoolLite } from "@/lib/types";
 import { buildFitReport, isUsableUtr, type BandCounts } from "@/lib/fit";
-import { GOOD_MATCH_GAP_UTR, SCHOOL_FIT_BAND_LABEL, STRETCH_GAP_UTR, teamFitNumber, type SchoolFitBand } from "@/lib/school-fit";
+import { GOOD_MATCH_GAP_UTR, SCHOOL_FIT_BAND_LABEL, STRETCH_GAP_UTR, teamFitNumber, type FitTeam, type SchoolFitBand } from "@/lib/school-fit";
 import { hasRealUtr, pluralNoun } from "@/lib/utils";
 
 // The public landing page's fit checker: the hero whose headline is the
@@ -22,6 +22,25 @@ import {
   type Projection,
   type ProjectionGender,
 } from "@/lib/projection-rule";
+
+/**
+ * What the home page sends the browser for each team: the fields the hero
+ * counts and draws with, and nothing else (2026-12-14). The full catalog row
+ * is about 800 bytes a team; with 1,350 teams that was over a megabyte of
+ * page for four counts and a number line.
+ */
+export type HeroTeam = Pick<SchoolLite, "slug" | "gender" | "division"> & FitTeam;
+
+/** The catalog cut down to HeroTeam rows. Runs on the server. */
+export function heroTeams(schools: readonly SchoolLite[]): HeroTeam[] {
+  return schools.map((s) => ({
+    slug: s.slug,
+    gender: s.gender,
+    division: s.division,
+    avgRosterUTR: s.avgRosterUTR,
+    ...(s.utrRange ? { utrRange: { mean: s.utrRange.mean, ...(s.utrRange.lineup ? { lineup: true } : {}) } } : {}),
+  }));
+}
 
 /** A program gender, as the catalogue spells it. */
 export type LandingGender = ProjectionGender;
@@ -61,7 +80,7 @@ export function landingFit(input: {
   currentUtr: number | null | undefined;
   graduationYear: number;
   gender: "female" | "male";
-  schools: SchoolLite[];
+  schools: HeroTeam[];
   today: Date;
   /** landingProjectionCaps for this gender, from the server. */
   cap: number | null;
@@ -164,7 +183,7 @@ export function heroAnswer(input: {
   graduationYear: number;
   gender: LandingGender;
   /** This gender's teams only. */
-  schools: SchoolLite[];
+  schools: HeroTeam[];
   today: Date;
   cap: number | null;
 }): { parsed: HeroUtr; answer: HeroAnswer | null } {
@@ -330,7 +349,7 @@ export interface HeroScale {
 }
 
 /** A team-number line for one gender's teams. Null when there are none. */
-export function heroScale(schools: readonly SchoolLite[], answer: HeroAnswer | null): HeroScale | null {
+export function heroScale(schools: readonly HeroTeam[], answer: HeroAnswer | null): HeroScale | null {
   if (schools.length === 0) return null;
   let low = Infinity;
   let high = -Infinity;

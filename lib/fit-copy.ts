@@ -1,4 +1,5 @@
 import type { SchoolLite } from "@/lib/types";
+import { LINEUP_AVERAGE_LABEL } from "@/lib/catalog/power6";
 import type { BandCounts, FitReport, RecruitingTimeUtr } from "@/lib/fit";
 import { projectionTargetLabel } from "@/lib/fit";
 import { GOOD_MATCH_GAP_UTR, SCHOOL_FIT_BAND_LABEL as SCHOOL_FIT_LABELS, STRETCH_GAP_UTR, fitGap, teamGapPhrase, type FitTeam } from "@/lib/school-fit";
@@ -168,13 +169,13 @@ export function emptyBandSentence(band: FitTabBand): string {
   const stretch = STRETCH_GAP_UTR.toFixed(1);
   switch (band) {
     case "target":
-      return `No program is a Good match: no team average is above this rating by ${good} or less.`;
+      return `No program is a Good match: no team's lineup average is above this rating by ${good} or less.`;
     case "likely":
-      return "No program is a Safe bet: this rating is below every team average.";
+      return "No program is a Safe bet: this rating is below every team's lineup average.";
     case "reach":
-      return `No program is a Stretch: no team average is above this rating by more than ${good} and up to ${stretch}.`;
+      return `No program is a Stretch: no team's lineup average is above this rating by more than ${good} and up to ${stretch}.`;
     case "out-of-range":
-      return `No program is a Long shot: no team average is more than ${stretch} above this rating.`;
+      return `No program is a Long shot: no team's lineup average is more than ${stretch} above this rating.`;
   }
 }
 
@@ -364,7 +365,7 @@ export type TeamNumberKind = { lineup?: boolean; numberOnly?: boolean } | null |
 export function schoolsListTeamLine(school: Pick<SchoolLite, "avgRosterUTR" | "utrRange">): string {
   if (!school.utrRange) return `Team est. ${formatTeamEstimate(school.avgRosterUTR)}`;
   const mean = school.utrRange.mean;
-  if (mean != null && school.utrRange.lineup) return `Lineup avg ${formatTeamAverage(mean)}`;
+  if (mean != null && school.utrRange.lineup) return `${LINEUP_AVERAGE_LABEL} ${formatTeamAverage(mean)}`;
   return mean != null ? `Team avg ${formatTeamAverage(mean)}` : `Team ${formatTeamUtr(school.avgRosterUTR)}`;
 }
 

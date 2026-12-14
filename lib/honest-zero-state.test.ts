@@ -233,7 +233,7 @@ describe("the screens render through these functions", () => {
     // headline now gives a counted N itself. The roster qualifier still sits
     // in the trust strip directly under the top, and every team line says
     // "est." or "avg" (schoolsListTeamLine).
-    expect(home).toMatch(/A hand-checked roster where we have one, our estimate elsewhere\./);
+    expect(home).toMatch(/Every team's number is its lineup average, with the date we read it\./);
     expect(home).not.toMatch(/against the range for|real rosters|\d+ college teams/);
     // The hero's count is worked out, never typed. The scale's one caption
     // is about divisions and shows only while it is true (heroDivisionLine);
@@ -246,7 +246,7 @@ describe("the screens render through these functions", () => {
     const page = readFileSync("app/page.tsx", "utf8");
     expect(page).toMatch(/getCatalogCounts\(\)/);
     expect(page).toContain(
-      "compares your UTR with the team average for ${total} college teams (a hand-checked roster's where we have one, our estimate elsewhere), says whether each is a Safe bet, Good match, Stretch or Long shot"
+      "compares your UTR with the lineup average of ${total} college teams (the average UTR of each team's six best players), says whether each is a Safe bet, Good match, Stretch or Long shot"
     );
     expect(page).not.toMatch(/compares you to real programs|with the range for|real rosters/);
   });
@@ -260,10 +260,12 @@ describe("the screens render through these functions", () => {
     expect(home).not.toMatch(/Each team has an estimated UTR range|Each team has a UTR range/);
     // Rosters don't publish UTRs: the average comes from a hand check of the
     // roster against each player's UTR profile (review, 2026-11-24).
-    expect(home).toMatch(/Each team has an average UTR: from a hand check of its official roster against players'\s+UTR\s+profiles where we've done one \(shown with the date\), otherwise our estimate, labelled as one\./);
+    // Since 2026-12-14 every team's number is UTR's own (Power 6 divided by
+    // six): one source, named, with its date.
+    expect(home).toMatch(/Each team has a lineup average: the average UTR of its six best players, from UTR's own team\s+number, shown with the date we read it\./);
     expect(home).toMatch(/We compare you with that average . at your rating projected for the\s+summer before senior year, labelled as an estimate\./);
     // The list from its first item to its last names nothing else as deciding fit.
-    const list = home.slice(home.indexOf("Each team has an average UTR"), home.indexOf("We never show a percent chance"));
+    const list = home.slice(home.indexOf("Each team has a lineup average"), home.indexOf("We never show a percent chance"));
     expect(list.length).toBeGreaterThan(100);
     expect(list).not.toMatch(/\b(floor|middle|median|quartile|range)\b/i);
     expect(list).toMatch(/Each program is a Safe bet, Good match, Stretch or Long shot\./);
@@ -272,10 +274,10 @@ describe("the screens render through these functions", () => {
   it("the home product shot's email line is the gap to the team average, as /today words it", () => {
     // An attribute, so read from the code: readableSource drops JSX tags.
     const home = codeOnly("components/seeded/home/seeded-home-view.tsx");
-    expect(home).toContain('body="Your UTR today (9.90) is 0.40 below the estimated team average of 10.3."');
+    expect(home).toContain('body="Your UTR today (9.90) is 1.37 above the lineup average of 8.53."');
     expect(home).not.toMatch(/competitive range/);
     // The same words the helper gives for those two numbers.
-    expect(teamGapPhrase(9.9, { avgRosterUTR: 10.3 })).toBe("0.40 below the estimated team average of 10.3");
+    expect(teamGapPhrase(9.9, { avgRosterUTR: 8.53, utrRange: { mean: 8.53, lineup: true } })).toBe("1.37 above the lineup average of 8.53");
   });
 
   it("the trust strip under the hero does not call every rating an estimate", () => {
@@ -286,7 +288,7 @@ describe("the screens render through these functions", () => {
     // meta description, /how-it-works and the calculator note already use.
     const home = readableSource("components/seeded/home/seeded-home-view.tsx");
     expect(home).not.toMatch(/Every team rating is an estimate/);
-    expect(home).toMatch(/A hand-checked roster where we have one, our estimate elsewhere\./);
+    expect(home).toMatch(/Every team's number is its lineup average, with the date we read it\./);
   });
 });
 

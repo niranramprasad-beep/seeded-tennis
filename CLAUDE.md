@@ -5,7 +5,7 @@
 - **Herdy's branches (`herdy-work`, `herdy-colours`, any he creates) are his. Never touch them.** No delete, merge, rebase, push, PR close or conflict fix, and never in a "clean up branches" sweep (Niran, 2026-11-22). If your work conflicts with his, adapt your branch or tell Niran.
 - Production database: every migration through **060** (058 `team_ranges_public()`, 059 the revoke of `team_ranges.low/middle/high/mean`, 060 the roster line on whole numbers; applied 2026-12-05/06 on Niran's go, HANDOFF §J Steps 34–36). Check `list_migrations` on `tfpjssmhiptbwigarxpx`, not this line.
 - Catalog phase 1 is ON in production (`NEXT_PUBLIC_CATALOG_PHASE1_ENABLED=true`). Fed by the owner's College Tennis UTR Database sheet: 202 D1 programs in 10 conferences (ACC, SEC, Big Ten, Big 12, American, Big East, Atlantic 10, ASUN, Big Sky, Big South) with a sourced range (floor = lower quartile, middle = median), 202 Program Info rows, 1,842 roster players, 506 staff (imported 2026-11-29; HANDOFF §J Step 31). 20 sheet teams are held (19 under 5 reliable ratings, Pittsburgh women no roster). The sheet feeds the one catalog (`lib/catalog/merge.ts`).
-- UTR Power 6 lineup averages (2026-12-14, HANDOFF §J Step 37): a `team_ranges` row, `hand_curated`, `source` starting "UTR Power 6", `mean` = Power 6 / 6. A team with one is not an estimate. 1,357 teams (D1 536, D2 303, D3 518); the 1,155 without a checked roster are `utrRange.numberOnly`: never print or draw their floor, middle or top, and keep them out of `projectionCaps` (`teamsWithRosterRange`). Check production's count on `tfpjssmhiptbwigarxpx`, not this line.
+- UTR Power 6 lineup averages (2026-12-14, HANDOFF §J Step 37): a `team_ranges` row, `hand_curated`, `source` starting "UTR Power 6", `mean` = Power 6 / 6. A team with one is not an estimate. On screen the number is "Lineup average" with the hint "The average UTR of the team's six best players." (`LINEUP_AVERAGE_LABEL` / `LINEUP_AVERAGE_HINT`, the only copies); fit sentences say "the lineup average". Staging and production loaded 2026-12-14: 1,357 teams (D1 536, D2 303, D3 518); the 1,155 without a checked roster are `utrRange.numberOnly`: never print or draw their floor, middle or top, and keep them out of `projectionCaps` (`teamsWithRosterRange`). Check production's count on `tfpjssmhiptbwigarxpx`, not this line.
 - `School.city/state/usNewsRanking` can be null ("Not tracked"). Render UTR numbers with `utrSourceLabel()` / `teamRangeNote()`, never the bare estimate label.
 - Staging `gnlcpnsweqbtwpaqhqqg` has the same schema and, since 2026-11-29, the same 202 programs, rosters and staff as production. `.env.local` and Vercel Preview point at it.
 - Week of 2026-11-24: Herdy is the main developer. Niran is away.
@@ -86,7 +86,7 @@ pre-redesign commits that never landed — don't merge it.
   label either. It replaced the floor-and-middle rule (and the 1.0 gap of
   D2, and D1's "Safe bet on the middle"), under which "est. 10.5" and "avg
   10.5" gave one player two labels. Every explanation sentence states the
-  gap and then the label ("0.47 below the team average of 9.97. Good
+  gap and then the label ("0.47 below the lineup average of 9.97. Good
   match.", `teamGapPhrase` / `fitComparisonSentence`); a label on an
   unchecked team keeps its "est." mark (`FitBadge estimated`). "Fit (best
   first)" sorts by that gap, smallest first (`lib/school-sort.ts`). A Good

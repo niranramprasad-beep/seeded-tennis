@@ -128,7 +128,7 @@ export const STRETCH_GAP_UTR = 1.5;
  *  has only Seeded's estimate in `avgRosterUTR`. */
 export interface FitTeam {
   avgRosterUTR: number;
-  utrRange?: { mean: number | null };
+  utrRange?: { mean: number | null; lineup?: boolean };
 }
 
 export interface TeamFitNumber {
@@ -147,7 +147,16 @@ export interface TeamFitNumber {
   kind: "average" | "estimate" | "middle";
   /** The number as a sentence may print it: "9.97", "10.5", "12.xx". */
   text: string;
+  /** What a sentence calls it: "the lineup average" (UTR Power 6 / 6, every
+   *  team on the site since 2026-12-14), "the team average" (a checked
+   *  roster's own mean, a team with no lineup average), "the estimated team
+   *  average" (Seeded's old estimate). */
+  noun: string;
 }
+
+export const LINEUP_AVERAGE_NOUN = "the lineup average";
+export const TEAM_AVERAGE_NOUN = "the team average";
+export const ESTIMATED_AVERAGE_NOUN = "the estimated team average";
 
 /**
  * THE team number a label is judged against: the one on the school's row
@@ -157,14 +166,14 @@ export interface TeamFitNumber {
 export function teamFitNumber(school: FitTeam): TeamFitNumber {
   if (!school.utrRange) {
     const text = formatTeamEstimate(school.avgRosterUTR);
-    return { value: Number(text), kind: "estimate", text };
+    return { value: Number(text), kind: "estimate", text, noun: ESTIMATED_AVERAGE_NOUN };
   }
   const mean = school.utrRange.mean;
   if (mean != null) {
     const text = formatTeamAverage(mean);
-    return { value: Number(text), kind: "average", text };
+    return { value: Number(text), kind: "average", text, noun: school.utrRange.lineup ? LINEUP_AVERAGE_NOUN : TEAM_AVERAGE_NOUN };
   }
-  return { value: school.avgRosterUTR, kind: "middle", text: formatTeamUtr(school.avgRosterUTR) };
+  return { value: school.avgRosterUTR, kind: "middle", text: formatTeamUtr(school.avgRosterUTR), noun: TEAM_AVERAGE_NOUN };
 }
 
 /** A rating in whole hundredths, read from the two decimals it prints at
@@ -452,7 +461,7 @@ export function teamGapPhrase(utr: number, school: FitTeam): string {
   if (team.kind === "middle") {
     return `${gap > 0 ? "below" : "at or above"} the middle of the team's roster (${team.text})`;
   }
-  const noun = team.kind === "estimate" ? "the estimated team average" : "the team average";
+  const noun = team.noun;
   if (gap === 0) return `at ${noun} of ${team.text}`;
   return `${Math.abs(gap).toFixed(2)} ${gap > 0 ? "below" : "above"} ${noun} of ${team.text}`;
 }
@@ -543,7 +552,7 @@ function computeNextBandChange(
 export type AlternativeTeam = Pick<
   SchoolLite,
   "slug" | "name" | "shortName" | "gender" | "state" | "usNewsRanking" | "avgRosterUTR"
-> & { utrRange?: { mean: number | null } };
+> & { utrRange?: { mean: number | null; lineup?: boolean } };
 
 /**
  * Up to `limit` real catalog schools — never invented — with similar
@@ -617,7 +626,7 @@ export function alternativeCandidates(school: SchoolLite, catalog: readonly Scho
       usNewsRanking: s.usNewsRanking,
       avgRosterUTR: s.avgRosterUTR,
       // The fit label reads the range's average and nothing else of it.
-      ...(s.utrRange ? { utrRange: { mean: s.utrRange.mean } } : {}),
+      ...(s.utrRange ? { utrRange: { mean: s.utrRange.mean, ...(s.utrRange.lineup ? { lineup: true } : {}) } } : {}),
     }));
 }
 

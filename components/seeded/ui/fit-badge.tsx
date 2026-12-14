@@ -47,10 +47,10 @@ function fitBandRules(rating: string): Record<SchoolFitBand, string> {
   const good = GOOD_MATCH_GAP_UTR.toFixed(1);
   const stretch = STRETCH_GAP_UTR.toFixed(1);
   return {
-    likely: `${rating} is at or above the team average.`,
-    target: `${rating} is below the team average by ${good} or less.`,
-    reach: `${rating} is below the team average by more than ${good}, up to ${stretch}.`,
-    "out-of-range": `${rating} is more than ${stretch} below the team average.`,
+    likely: `${rating} is at or above the team's lineup average.`,
+    target: `${rating} is below the team's lineup average by ${good} or less.`,
+    reach: `${rating} is below the team's lineup average by more than ${good}, up to ${stretch}.`,
+    "out-of-range": `${rating} is more than ${stretch} below the team's lineup average.`,
   };
 }
 
@@ -58,7 +58,7 @@ function fitBandRules(rating: string): Record<SchoolFitBand, string> {
  *  methodology legend both read it. */
 export const FIT_BAND_RULE: Record<FitPillState, string> = {
   ...fitBandRules("Your rating"),
-  unverified: "No rating logged yet, so there is nothing to compare with the team average.",
+  unverified: "No rating logged yet, so there is nothing to compare with a team's lineup average.",
   locked: "The player has a rating; this plan hides it. The Family plan shows how they fit.",
 };
 
@@ -78,11 +78,12 @@ export function fitBadgeTitle(band: FitPillState, opts: { estimated?: boolean } 
   return opts.estimated && isBand ? `${rule} ${FIT_ESTIMATE_NOTE}` : rule;
 }
 
-/** What "the team average" is (methodology section 2). Two sources: a
- *  hand-checked official roster's exact average, and our estimate for every
- *  other team. Changed in the same commit as FIT_BAND_RULE. */
+/** What "the lineup average" is (methodology section 5): UTR's own team
+ *  number, Power 6, divided by six. A team without one (none on the site
+ *  since 2026-12-14) falls back to Seeded's old estimate and says "est.".
+ *  Changed in the same commit as FIT_BAND_RULE. */
 export const FIT_TEAM_AVERAGE_RULE =
-  "The team average is the number on the school's row. Where a team's official roster has been hand-checked against each player's UTR profile (the school says “Roster checked” and the date), it is the exact average of the reliable singles ratings, “Team avg”. Every other team's is our estimate from section 1, “Team est.”: entered by hand, with no published source or check date, and its label says “est.”.";
+  "The lineup average is the number on the school's row: the average UTR of the team's six best players. UTR publishes a team number, Power 6, the sum of a team's six highest UTRs; we divide it by six and show the date it was read. A team with no lineup average would show our own estimate instead, and its label would say “est.”.";
 
 // Pixel-exact to DesignSystem.dc.html's ".chip" base + fit-band colors.
 export const FIT_BAND_TONE: Record<FitPillState, string> = {

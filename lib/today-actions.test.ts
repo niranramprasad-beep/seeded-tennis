@@ -113,11 +113,18 @@ describe("buildTodayActions", () => {
 
   it("the homepage's example Today card is this function's output for Emory women's at 9.90", () => {
     // components/seeded/home/seeded-home-view.tsx hard-codes the example
-    // card's sentence. It is pinned to the code here: if the legacy catalog's
-    // estimate for Emory changes, or the wording does, this fails the build
-    // instead of the homepage going stale.
-    const emoryW = extraSchools.find((s) => s.slug === "emory-w")!;
-    expect(emoryW).toBeDefined();
+    // card's sentence. It is pinned to the code here: if the wording changes
+    // this fails the build instead of the homepage going stale. The team
+    // number is Emory women's lineup average as read from its UTR team page
+    // on 2026-12-13 (8.53); until 2026-12-14 the card used the legacy
+    // catalog's estimate (10.3).
+    const legacy = extraSchools.find((s) => s.slug === "emory-w")!;
+    expect(legacy).toBeDefined();
+    const emoryW = {
+      ...legacy,
+      avgRosterUTR: 8.53,
+      utrRange: { low: 8, middle: 8, high: 8, mean: 8.53, source: "UTR Power 6 lineup average", sourceUrl: null, sourceDate: "2026-12-13", lineup: true, numberOnly: true },
+    };
     const actions = buildTodayActions(9.9, [emoryW], {}, NOW);
     expect(actions).toHaveLength(1);
     const [action] = actions;

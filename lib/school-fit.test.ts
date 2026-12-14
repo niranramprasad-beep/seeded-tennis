@@ -66,19 +66,19 @@ const CHECKED = schoolLite({
 
 describe("teamFitNumber — the number on the school's row", () => {
   it("an unchecked team: the estimate, at one decimal", () => {
-    expect(teamFitNumber({ avgRosterUTR: 10.5 })).toEqual({ value: 10.5, kind: "estimate", text: "10.5" });
+    expect(teamFitNumber({ avgRosterUTR: 10.5 })).toEqual({ value: 10.5, kind: "estimate", text: "10.5", noun: "the estimated team average" });
     // Compared as printed: 10.54 shows "10.5", so it IS 10.5.
-    expect(teamFitNumber({ avgRosterUTR: 10.54 })).toEqual({ value: 10.5, kind: "estimate", text: "10.5" });
+    expect(teamFitNumber({ avgRosterUTR: 10.54 })).toEqual({ value: 10.5, kind: "estimate", text: "10.5", noun: "the estimated team average" });
   });
 
   it("a checked team: the exact average, at two decimals — not its median", () => {
-    expect(teamFitNumber({ avgRosterUTR: 10.4, utrRange: { mean: 9.97 } })).toEqual({ value: 9.97, kind: "average", text: "9.97" });
-    expect(teamFitNumber({ avgRosterUTR: 10.4, utrRange: { mean: 9.974 } })).toEqual({ value: 9.97, kind: "average", text: "9.97" });
+    expect(teamFitNumber({ avgRosterUTR: 10.4, utrRange: { mean: 9.97 } })).toEqual({ value: 9.97, kind: "average", text: "9.97", noun: "the team average" });
+    expect(teamFitNumber({ avgRosterUTR: 10.4, utrRange: { mean: 9.974 } })).toEqual({ value: 9.97, kind: "average", text: "9.97", noun: "the team average" });
     expect(teamFitNumber(CHECKED).value).toBe(9.97);
   });
 
   it("a checked team stored without an average: its median, shown as a whole number", () => {
-    expect(teamFitNumber({ avgRosterUTR: 12.4, utrRange: { mean: null } })).toEqual({ value: 12.4, kind: "middle", text: "12.xx" });
+    expect(teamFitNumber({ avgRosterUTR: 12.4, utrRange: { mean: null } })).toEqual({ value: 12.4, kind: "middle", text: "12.xx", noun: "the team average" });
   });
 });
 

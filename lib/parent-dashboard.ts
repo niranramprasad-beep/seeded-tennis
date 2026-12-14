@@ -627,7 +627,7 @@ export function utrChartCaption(model: UtrChartModel | null, input: ChartInput &
   if (!model) return `${child} hasn't logged a UTR yet, so there is no trend to show.`;
   const start = input.targetStart;
   const current = model.today.utr;
-  if (start == null) return `${child} has no target schools yet, so there is no team average to compare against.`;
+  if (start == null) return `${child} has no target schools yet, so there is no lineup average to compare against.`;
   // Compared as printed, in hundredths, like the rule itself (fitGap).
   if (Math.round(Number(current.toFixed(2)) * 100) >= Math.round(Number(start.toFixed(2)) * 100)) {
     return `${child} is already a Good match or better for at least one target school.`;
