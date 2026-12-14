@@ -14,6 +14,17 @@ Never edit or delete an older entry; correct it with a newer one.
 
 *(Entries after 2026-11-22 go here, newest first, above the snapshot.)*
 
+**2026-12-14 — Plan momentum, Part 1: checkpoints every 3 months (claude/plan-checkpoints; no migration, no screen change).**
+`lib/plan-momentum.ts` `planCheckpoints`: from today to the goal date
+(August 1 of the summer before senior year), one checkpoint at each Mar 31,
+Jun 30, Sep 30 and Dec 31, named by the season that ended ("Winter '27"),
+then the goal date as "Senior summer". Each carries the date, days from
+today, the goal path's rating and its step, the projection rule's rating
+on that date and the player's logged pace carried forward (never below
+today's rating). `lib/projection-rule.ts` gained `projectUtrToDate`; it and
+`projectUtr` share one growth loop, so `projectUtr`'s answers are unchanged
+(its tests pass untouched). Nothing here feeds a fit label.
+
 **2026-12-14 — the overnight run's record (claude/overnight-record; docs only).**
 PR #141 (premium polish) merged as `0debae2` and passed its live check.
 Part 7's proof, on production: 1,357 teams (202 before), all with a

@@ -17,6 +17,16 @@ Status lines are claims about live systems. Re-check the source each one names.
 
 ## Status (2026-12-05)
 
+- **Plan momentum (2026-12-14, Niran's brief; in parts):** the Plan page is
+  being rebuilt around one question, "am I moving fast enough for my goal?".
+  Part 1 (data only, no screen change): `planCheckpoints`
+  (`lib/plan-momentum.ts`) returns a checkpoint at each Mar 31, Jun 30,
+  Sep 30 and Dec 31 from today to the goal date, then the goal date as
+  "Senior summer". Each carries the goal path's rating (a straight line from
+  today's rating to the Plan UTR), its step, the projection rule's rating
+  on that date (`projectUtrToDate`, the same growth loop as `projectUtr`)
+  and the player's own logged pace carried forward. None of it decides a fit
+  label. Tests: `lib/plan-momentum.test.ts`.
 - **Lineup averages (2026-12-14, Niran's overnight brief):** every team
   UTR publishes a Power 6 number for is in the catalog with its lineup
   average (Power 6 / 6): 1,357 teams, D1 536, D2 303, D3 518
