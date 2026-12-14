@@ -48,8 +48,10 @@ export default function TermsPage() {
 
 function SeededTerms() {
   return (
-    <div className="seeded-section-y mx-auto max-w-4xl px-6">
-      <Reveal className="seeded-section-head">
+    // From 1536px the page uses the shared container: the heading on the
+    // left, the terms on the right (docs/LAYOUT_RULES.md "Big screens").
+    <div className="seeded-section-y mx-auto max-w-4xl px-6 2xl:grid 2xl:max-w-content 2xl:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] 2xl:items-start 2xl:gap-x-16">
+      <Reveal className="seeded-section-head 2xl:sticky 2xl:top-24">
         <p className="seeded-eyebrow">Seeded terms</p>
         <h1 className="font-seeded text-[28px] font-bold leading-[1.1] tracking-[-0.02em] text-balance text-ink sm:text-4xl">
           Terms, kept simple.
@@ -72,7 +74,9 @@ function SeededTerms() {
           ))}
         </div>
       </Reveal>
-      <PrivacyLink />
+      <div className="2xl:col-start-2">
+        <PrivacyLink />
+      </div>
     </div>
   );
 }
