@@ -90,8 +90,27 @@ Status lines are claims about live systems. Re-check the source each one names.
   - Calls made without asking: DECISIONS 2026-12-12 (two entries). Guards:
     `lib/home-hero.test.tsx`, `lib/landing-fit.test.ts`,
     `lib/fit-inputs.test.ts`, `lib/honest-zero-state.test.ts`,
-    `lib/home-calculator.test.ts`, `lib/home-single-h1.test.tsx`,
+    `lib/home-single-h1.test.tsx`,
     `lib/design-system-v2.test.ts` (the header's cap is 1, on `/` only).
+  - 2026-12-13 (home and Schools hand-off): with only Long shots the
+    headline reads "A 6.0 UTR is below the Division 1 teams we track."
+    ("the teams we track" unless more than 60% of that team type's list is
+    Division 1, `heroBelowLine`) and the button "See the closest teams"
+    opens Schools closest first (`/schools?sort=closest`). The scale does
+    not draw a Good match or Stretch band that has no team and runs off an
+    end of the line; a rating off the line shows its marker at that end,
+    "You 7.9, below this range". Four lines are held for the headline on a
+    narrow phone. **No link carries the visitor's UTR, grad year or team
+    type** (`schoolsFitHref` is `/schools?fit=…`; the quiz link is plain
+    `/onboarding`): they travel in the visit's sessionStorage and Schools,
+    a school page and the quiz read it in the browser. Vercel Web Analytics
+    and Speed Insights are mounted through `VercelAnalytics`, whose
+    `beforeSend` cuts every URL to its path (`lib/analytics-url.ts`). A
+    signed-out school page has the Schools list's "Enter your UTR and grad
+    year" form in its fit card, prefilled from the visit. Guards:
+    `lib/fit-inputs.test.ts`, `lib/analytics-url.test.ts`,
+    `lib/signed-out-fit-prompt.test.ts`. Calls: DECISIONS 2026-12-13
+    (second entry).
 - **Landing and Schools polish (2026-12-06, Niran's 14-item brief):**
   (its hero and fit card were replaced on 2026-12-12, above) the
   hero has court lines only inside the green, faint and masked behind the

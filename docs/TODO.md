@@ -778,15 +778,13 @@ plain sentence added to /privacy by the adult who reviews it.
   new, now more visible since the step gained a birth year.
 - Pricing comparison table at 390px: 640px table in a 350px scroller, only
   the Free column visible, no scroll affordance (P2).
-- **The homepage calculator puts its answers in the URL**
-  (`/onboarding?utr=…&gradYear=…&gender=…`) — move them out (e.g. the
-  sessionStorage hand-off the diagnostic already uses). From the owner's list
-  in §1, where it is the one code item. Since 2026-12-12 the hero's Schools
-  links carry them too (`/schools?utr=…&gradYear=…&gender=…&fit=…`, removed
-  from the address on arrival), and the header's "Fit report" link once a
-  visitor has typed a UTR. The visit's inputs are already in sessionStorage
-  (`lib/fit-inputs.ts`), so the fix is to have Schools and the quiz read
-  that and drop the query.
+- ~~The homepage calculator puts its answers in the URL~~ — DONE
+  2026-12-13 (`claude/home-schools-handoff`): no link carries a UTR, grad
+  year or team type any more. They travel in the visit's sessionStorage
+  (`lib/fit-inputs.ts`); Schools, a school page and the quiz read it in the
+  browser. An old `?utr=` link still works and is cleaned from the address.
+  Vercel Web Analytics and Speed Insights get the path only
+  (`lib/analytics-url.ts`).
 
 ### From PR D (2026-11-19)
 - ~~`tournaments_goal` defaults to 12 and nobody is ever asked~~ — DONE on
