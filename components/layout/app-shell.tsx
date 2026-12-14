@@ -183,7 +183,9 @@ export function AppShell({ children }: { children: ReactNode }) {
             // sidebar.tsx) is fixed to the bottom, ~75px with the safe-area
             // inset. Without this it covered the end of every app page —
             // and, since design system v2, the footer.
-            "min-h-screen pb-24 transition-[margin-left] duration-300 ease-out lg:pb-0",
+            // app-frame: beside the sidebar the page container uses the
+            // width that is there, up to 1480px (globals.css, Big screens).
+            "app-frame min-h-screen pb-24 transition-[margin-left] duration-300 ease-out lg:pb-0",
             collapsed ? "lg:ml-[76px]" : "lg:ml-[248px]",
             !sidebarHydrated && "duration-0",
           ]

@@ -85,7 +85,10 @@ const config: Config = {
         hairline: "0.5px",
       },
       maxWidth: {
-        content: "1208px",
+        // The one page container. --content-max is the text width: 1160px,
+        // stepping up on big screens (app/globals.css, "Big screens"); the
+        // 3rem is the container's 24px padding on each side.
+        content: "calc(var(--content-max, 1160px) + 3rem)",
       },
       keyframes: {
         "fade-up": {

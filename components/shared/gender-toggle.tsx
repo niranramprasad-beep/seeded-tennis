@@ -15,6 +15,7 @@ export function GenderToggle({
   layoutId = "gender-toggle",
   className,
   labelledBy,
+  dense = false,
 }: {
   value: Gender;
   onChange: (g: Gender) => void;
@@ -22,6 +23,10 @@ export function GenderToggle({
   className?: string;
   /** The id of the visible label naming the switch, when it has one. */
   labelledBy?: string;
+  /** Tighter sides on phones, for a toolbar row that holds two more buttons
+   *  (the Schools toolbar at 390px). Each half is still 44px tall and over
+   *  44px wide. */
+  dense?: boolean;
 }) {
   return (
     <div
@@ -42,7 +47,8 @@ export function GenderToggle({
             onClick={() => onChange(o.value)}
             className={cn(
               // 44px on phones; 40 overall on desktop, the toolbar height.
-              "relative flex min-h-11 items-center justify-center rounded-pill px-4 text-sm font-medium transition-colors sm:min-h-8",
+              "relative flex min-h-11 items-center justify-center rounded-pill text-sm font-medium transition-colors sm:min-h-8",
+              dense ? "px-2 sm:px-4" : "px-4",
               active ? "text-grass-900" : "text-stone hover:text-ink"
             )}
           >

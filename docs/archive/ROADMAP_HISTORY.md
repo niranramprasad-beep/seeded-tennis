@@ -14,6 +14,26 @@ Never edit or delete an older entry; correct it with a newer one.
 
 *(Entries after 2026-11-22 go here, newest first, above the snapshot.)*
 
+**2026-12-14 — big screens and leftovers (claude/big-screens; no migration).**
+The page container is one variable: 1160px of text up to a 1535px window,
+1320px from 1536, 1480px from 1920 and 1680px from 2400, on every public
+page, the header and the footer; signed-in pages use up to 1480px beside
+the sidebar. Type grows with the window through one PostCSS step
+(`postcss/seeded-type-grow.cjs`): 17px body text is 20px at 2560, every
+other size in proportion, nothing under 13px at 1440 or 15px at 2560; the
+home hero headline keeps its own clamp and cap. Section gaps grow from 64px
+to 88px and never pass 12% of the window's height. Privacy, terms and
+contact use the container from 1536px. On a 390px phone the Schools
+"Compare" button shares the row with Men's/Women's and Filters (it moves
+into the Filters panel under 390px). The "Who built this" card shows
+`public/founder.jpg` when the file exists (it does not yet, so the
+placeholder stays). PR #128's "for later" list is closed: the "Example"
+caption is 13px, the trust strip's repeated "How we calculate fit" link is
+gone, and the other items were already done here or in #131 and #135.
+Measured on a local build: content 1160 / 1480 / 1680px and body text 17 /
+18.3 / 20px at 1440 / 1920 / 2560. Rule: `docs/LAYOUT_RULES.md` §8. Guard:
+`lib/big-screens.test.ts`.
+
 **2026-12-13 — home page and Schools hand-off (claude/home-schools-handoff; no migration).**
 With only Long shots the home headline says "A 6.0 UTR is below the Division
 1 teams we track." (or "the teams we track" when that team type's list is

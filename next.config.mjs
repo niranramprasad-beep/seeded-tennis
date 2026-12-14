@@ -1,4 +1,5 @@
-import { dirname } from "node:path";
+import { existsSync } from "node:fs";
+import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 /** @type {import('next').NextConfig} */
@@ -151,8 +152,18 @@ const schoolLogoRefusals = [
   ["sec-fetch-site", "cross-site"],
 ];
 
+// The founder photo (home page, "Who built this"). The card shows
+// public/founder.jpg when the file is in the repo at build time and the
+// neutral placeholder when it is not, so adding the photo is one file and no
+// code. Read here, once per build, because a page re-rendered on the server
+// later cannot see the public folder.
+const hasFounderPhoto = existsSync(join(dirname(fileURLToPath(import.meta.url)), "public", "founder.jpg"));
+
 const nextConfig = {
   reactStrictMode: true,
+  env: {
+    NEXT_PUBLIC_FOUNDER_PHOTO: hasFounderPhoto ? "1" : "",
+  },
   // Next 15 streams metadata into the <body> for dynamic routes unless the
   // user agent is on its bot list — and /onboarding is dynamic (it reads
   // searchParams for the homepage calculator's prefill). Measured

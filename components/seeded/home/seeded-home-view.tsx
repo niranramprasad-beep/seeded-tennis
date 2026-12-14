@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { CalendarDays, Check, ChevronDown, Clock, Mail, Route, School, TrendingUp, Trophy, UserRound } from "lucide-react";
 import { FREE_TIER_TARGET_SCHOOL_LIMIT, type SchoolLite } from "@/lib/types";
@@ -64,7 +65,7 @@ function TrustStrip() {
           (still text-stone) — an earlier version of this comment claimed
           text-ink-2 and was simply wrong about its own diff. Measured:
           6.24:1 light, 7.14:1 dark, both past AA. */}
-      <div className="mx-auto grid max-w-content grid-cols-1 gap-3 px-6 py-5 text-[15px] leading-[1.5] text-stone sm:grid-cols-2 lg:grid-cols-[repeat(3,minmax(0,1fr))_auto] lg:items-baseline lg:gap-8">
+      <div className="mx-auto grid max-w-content grid-cols-1 gap-3 px-6 py-5 text-[15px] leading-[1.5] text-stone sm:grid-cols-2 lg:grid-cols-3 lg:items-baseline lg:gap-8">
         {/* P0-7: was "Real rosters. Every team rating shows its source and
             date." There is no source or date field; the team ranges are
             unverified estimates and now say so wherever they render.
@@ -85,9 +86,8 @@ function TrustStrip() {
           <Check className="mt-[3px] h-4 w-4 shrink-0 text-grass" strokeWidth={2.5} aria-hidden />
           <strong className="text-ink">Built by a junior player</strong>
         </span>
-        <Link href="/methodology" className="inline-flex min-h-11 items-center text-grass hover:text-grass-700 sm:min-h-6">
-          How we calculate fit
-        </Link>
+        {/* The "How we calculate fit" link that closed this row is gone
+            (2026-12-13): the hero directly above carries the same link. */}
       </div>
     </section>
   );
@@ -138,7 +138,7 @@ function WhatItDoes() {
         One plan for the three things that decide recruiting.
       </h2>
       <figure>
-        <figcaption className="mb-3 text-xs text-stone">Example</figcaption>
+        <figcaption className="mb-3 text-[13px] text-stone">Example</figcaption>
         <div className="seeded-card-row grid-cols-1 sm:grid-cols-2 lg:grid-cols-3">
         {CAPABILITY_CARDS.map((c, i) => (
           // Two columns between sm and lg left the third card alone at half
@@ -410,6 +410,9 @@ function ParentsSection() {
 
 /* --------------------------------------------------- METHOD + FOUNDER */
 
+/** Set at build time (next.config.mjs): is public/founder.jpg in the repo? */
+const HAS_FOUNDER_PHOTO = process.env.NEXT_PUBLIC_FOUNDER_PHOTO === "1";
+
 function MethodAndFounder() {
   // Design system v2 rule 5: the two cards share a height. The dead space an
   // earlier stretch left under the shorter card is gone because each card is
@@ -445,21 +448,36 @@ function MethodAndFounder() {
           <TennisBall size={32} className="h-8 w-8 shrink-0" />
           Who built this
         </h2>
-        {/* The photo slot (Niran, 2026-12-06): a neutral placeholder until a
-            real photo of Niran is added — never a stock image. It grows to
-            fill the card, so this card and "How fit works" share a height
-            with no empty band. To add the photo, replace the placeholder
-            with an <img> carrying the same alt text. */}
-        <figure className="m-0 mt-5 flex min-h-[180px] flex-1 flex-col">
-          <div
-            role="img"
-            aria-label="Niran, Seeded's founder"
-            className="flex flex-1 items-center justify-center rounded-card border border-dashed border-line bg-panel text-stone-light"
-          >
-            <UserRound className="h-12 w-12" strokeWidth={1.25} aria-hidden />
-          </div>
-          <figcaption className="mt-2 text-[13px] text-stone">Founder photo</figcaption>
-        </figure>
+        {/* The photo slot (Niran, 2026-12-06 and 2026-12-13). With
+            public/founder.jpg in the repo the card shows it: cropped square,
+            rounded like the card, sized by next/image and loaded lazily.
+            Without the file it stays the neutral placeholder, never a stock
+            image, which grows to fill the card so this card and "How fit
+            works" share a height with no empty band. */}
+        {HAS_FOUNDER_PHOTO ? (
+          <figure className="m-0 mt-5 flex flex-1 items-start">
+            <div className="relative aspect-square w-full max-w-[280px] overflow-hidden rounded-card border border-line bg-panel">
+              <Image
+                src="/founder.jpg"
+                alt="Niran, Seeded's founder"
+                fill
+                sizes="(min-width: 1536px) 320px, 280px"
+                className="object-cover"
+              />
+            </div>
+          </figure>
+        ) : (
+          <figure className="m-0 mt-5 flex min-h-[180px] flex-1 flex-col">
+            <div
+              role="img"
+              aria-label="Niran, Seeded's founder"
+              className="flex flex-1 items-center justify-center rounded-card border border-dashed border-line bg-panel text-stone-light"
+            >
+              <UserRound className="h-12 w-12" strokeWidth={1.25} aria-hidden />
+            </div>
+            <figcaption className="mt-2 text-[13px] text-stone">Founder photo</figcaption>
+          </figure>
+        )}
         <p className="mt-4 leading-[1.6] text-stone">
           I&apos;m a junior tennis player going through recruiting right now.
           I built Seeded because my family was tracking schools, tournaments

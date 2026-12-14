@@ -111,6 +111,16 @@ Status lines are claims about live systems. Re-check the source each one names.
     `lib/fit-inputs.test.ts`, `lib/analytics-url.test.ts`,
     `lib/signed-out-fit-prompt.test.ts`. Calls: DECISIONS 2026-12-13
     (second entry).
+- **Big screens (2026-12-14):** one container variable (`--content-max`:
+  1160 / 1320 / 1480 / 1680px of text at up to 1535 / 1536 / 1920 / 2400px
+  wide) for every public page, the header and the footer; signed-in pages
+  use up to 1480px beside the sidebar (`main.app-frame`). Type grows with
+  the window through `postcss/seeded-type-grow.cjs` (17px body at 1440, 20px
+  at 2560, floor 13px / 15px); the home hero headline keeps its own clamp.
+  Section gaps 64 to 88px, capped at 12vh. 390 to 1440 unchanged. Compare
+  shares the phone toolbar row from 390px. The founder card shows
+  `public/founder.jpg` when it exists (not yet). Rule: LAYOUT_RULES §8.
+  Guard: `lib/big-screens.test.ts`. Calls: DECISIONS 2026-12-14.
 - **Landing and Schools polish (2026-12-06, Niran's 14-item brief):**
   (its hero and fit card were replaced on 2026-12-12, above) the
   hero has court lines only inside the green, faint and masked behind the

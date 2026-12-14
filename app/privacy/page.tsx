@@ -18,7 +18,11 @@ export const metadata: Metadata = {
 // when one of those stops being true. This page is only the rendering.
 export default function PrivacyPage() {
   return (
-    <div className="mx-auto max-w-[760px] container-px py-14">
+    // One reading column up to 1535px. From 1536px the page uses the shared
+    // container (docs/LAYOUT_RULES.md "Big screens"): the title and the
+    // contents list stay in view on the left, the policy reads on the right.
+    <div className="mx-auto max-w-[760px] container-px py-14 2xl:grid 2xl:max-w-content 2xl:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] 2xl:items-start 2xl:gap-x-16">
+      <div className="2xl:sticky 2xl:top-24">
       <h1 className="font-seeded text-[28px] font-bold leading-[1.1] tracking-[-0.02em] text-balance text-ink sm:text-4xl">
         Privacy policy
       </h1>
@@ -38,7 +42,7 @@ export default function PrivacyPage() {
         <p className="text-[13px] font-semibold uppercase tracking-wider text-stone">
           On this page
         </p>
-        <ul className="mt-2.5 grid gap-1.5 sm:grid-cols-2">
+        <ul className="mt-2.5 grid gap-1.5 sm:grid-cols-2 2xl:grid-cols-1">
           {PRIVACY_SECTIONS.map((section) => (
             <li key={section.id}>
               <a
@@ -51,8 +55,10 @@ export default function PrivacyPage() {
           ))}
         </ul>
       </nav>
+      </div>
 
-      <div className="mt-10 space-y-10">
+      <div>
+      <div className="mt-10 space-y-10 2xl:mt-0">
         {PRIVACY_SECTIONS.map((section) => (
           <section key={section.id} id={section.id} className="scroll-mt-24">
             <h2 className="font-seeded text-2xl font-semibold tracking-[-0.01em] text-ink">
@@ -77,6 +83,7 @@ export default function PrivacyPage() {
         </a>{" "}
         — we would rather fix the page than defend it.
       </p>
+      </div>
     </div>
   );
 }

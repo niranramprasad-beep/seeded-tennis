@@ -78,6 +78,11 @@ interface Props {
    *  a ranking or region filter cannot place them, so it leaves them out. */
   unrankedCount: number;
   noLocationCount: number;
+  /** Compare mode, for the narrowest phones (under 390px), where the
+   *  toolbar row has no room for a Compare button beside this one: the
+   *  panel carries it instead (Niran, 2026-12-13). */
+  compareMode?: boolean;
+  onToggleCompare?: () => void;
 }
 
 export function SchoolsFiltersPanel({
@@ -91,6 +96,8 @@ export function SchoolsFiltersPanel({
   resultCount,
   unrankedCount,
   noLocationCount,
+  compareMode = false,
+  onToggleCompare,
 }: Props) {
   const [open, setOpen] = useState(false);
   const active = activeFilterLabels({ division, region, academic });
@@ -114,9 +121,11 @@ export function SchoolsFiltersPanel({
         aria-haspopup="dialog"
         aria-expanded={open}
         aria-label={active.length > 0 ? `Filters, ${active.length} on` : undefined}
-        className="inline-flex h-11 items-center gap-2 rounded-lg border border-input bg-card px-4 font-sans text-[15px] font-semibold text-ink transition-colors hover:bg-subtle-hover active:bg-grass-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus sm:h-10"
+        className="inline-flex h-11 items-center gap-2 rounded-lg border border-input bg-card px-3 font-sans text-[15px] font-semibold text-ink transition-colors hover:bg-subtle-hover active:bg-grass-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus sm:h-10 sm:px-4"
       >
-        <SlidersHorizontal className="h-4 w-4" aria-hidden />
+        {/* The icon waits for 420px: on a phone the row also holds the
+            team switch and Compare, and the word is the label. */}
+        <SlidersHorizontal className="hidden h-4 w-4 min-[420px]:block" aria-hidden />
         Filters
         {active.length > 0 && (
           <span aria-hidden className="inline-flex h-5 min-w-5 items-center justify-center rounded-pill bg-ink px-1 text-xs tabular-nums text-cream">
@@ -192,6 +201,22 @@ export function SchoolsFiltersPanel({
             onChange={(v) => setAcademic(v as AcademicChoice)}
             options={ACADEMIC_CHOICES}
           />
+          {onToggleCompare && (
+            <div className="border-t border-line pt-5 min-[390px]:hidden">
+              <SeededButton
+                type="button"
+                variant="secondary"
+                aria-pressed={compareMode}
+                className="w-full"
+                onClick={() => {
+                  onToggleCompare();
+                  setOpen(false);
+                }}
+              >
+                {compareMode ? "Done comparing" : "Compare schools"}
+              </SeededButton>
+            </div>
+          )}
         </div>
       </Drawer>
     </>

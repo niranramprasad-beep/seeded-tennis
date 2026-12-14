@@ -604,6 +604,10 @@ export function SeededSchoolsBrowser({
   const safeHighlightIndex =
     highlightedIndex != null && highlightedIndex < visible.length ? highlightedIndex : null;
 
+  const toggleCompareMode = () => {
+    if (compareMode) setCompareSlugs([]);
+    setCompareMode(!compareMode);
+  };
   const toggleCompare = (slug: string) => {
     setCompareSlugs((prev) =>
       prev.includes(slug) ? prev.filter((s) => s !== slug) : prev.length >= 3 ? prev : [...prev, slug]
@@ -926,9 +930,14 @@ export function SeededSchoolsBrowser({
         {/* One toolbar (docs/LAYOUT_RULES.md): team, filters and sort sit on
             the band chips' line instead of in a second boxed band of their
             own. The Filters panel (Niran, 2026-11-29) is unchanged. */}
-        <div className="order-first flex flex-wrap items-center gap-3" aria-label="Filters" role="group">
+        {/* On a phone the team switch, Filters and Compare share one row
+            (Niran, 2026-12-13): 8px gaps and tighter sides, every target
+            still 44px. Under 390px there is no room for the third, so
+            Compare moves into the Filters panel and only "Done" shows here
+            while comparing. */}
+        <div className="order-first flex flex-wrap items-center gap-2 sm:gap-3" aria-label="Filters" role="group">
           <div role="group" aria-label="Gender">
-            <GenderToggle value={gender} onChange={pickGender} />
+            <GenderToggle value={gender} onChange={pickGender} dense />
           </div>
           <SchoolsFiltersPanel
             division={division}
@@ -941,18 +950,25 @@ export function SeededSchoolsBrowser({
             resultCount={visible.length}
             unrankedCount={unrankedCount}
             noLocationCount={noLocationCount}
+            compareMode={compareMode}
+            onToggleCompare={toggleCompareMode}
           />
           <SeededButton
             type="button"
             variant="secondary"
             aria-pressed={compareMode}
-            onClick={() => {
-              if (compareMode) setCompareSlugs([]);
-              setCompareMode(!compareMode);
-            }}
-            className="min-h-11 sm:min-h-10"
+            aria-label={compareMode ? "Done comparing" : undefined}
+            onClick={toggleCompareMode}
+            className={cn("min-h-11 px-3 sm:min-h-10 sm:px-[18px]", !compareMode && "max-[389px]:hidden")}
           >
-            {compareMode ? "Done comparing" : "Compare"}
+            {compareMode ? (
+              <>
+                <span className="sm:hidden">Done</span>
+                <span className="hidden sm:inline">Done comparing</span>
+              </>
+            ) : (
+              "Compare"
+            )}
           </SeededButton>
         <label className="flex items-center gap-1.5 text-xs font-medium text-stone sm:ml-auto">
           Sort
