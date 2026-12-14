@@ -40,7 +40,9 @@ Status lines are claims about live systems. Re-check the source each one names.
   (AA on every page, light and dark). Guard: `lib/design-tokens.test.ts`.
   Before and after: `docs/overnight-design/`. A hidden, unlinked, noindex
   page at `/design-preview` shows a bolder direction for Niran to judge.
-  Calls: DECISIONS 2026-12-14.
+  Calls: DECISIONS 2026-12-14. Merged as PR #141; the whole run's live
+  proof (team counts, home counts, school pages, source check) is in
+  `docs/overnight-progress.md`, Part 7.
 - **After Division 2 and 3 (2026-12-14, Part 5):** the home scale's caption
   no longer says more Division 2 and 3 teams are coming (it states the mix
   only, behind the same 60% rule, and does not show on tonight's mix). The

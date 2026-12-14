@@ -14,6 +14,15 @@ Never edit or delete an older entry; correct it with a newer one.
 
 *(Entries after 2026-11-22 go here, newest first, above the snapshot.)*
 
+**2026-12-14 — the overnight run's record (claude/overnight-record; docs only).**
+PR #141 (premium polish) merged as `0debae2` and passed its live check.
+Part 7's proof, on production: 1,357 teams (202 before), all with a
+lineup average; men's 6.0, women's 5.0 and men's 10.0 for 2029 show 169,
+300 and 431 teams in range; D1, D2 and D3 pages load with "Roster coming
+soon" where there is no roster; no player rating in a school page's
+source; no "Safe bet", "are being added" or "est." on 13 public pages; no
+sideways scroll at six widths. Numbers: `docs/overnight-progress.md`.
+
 **2026-12-14 — premium polish (claude/premium-polish; no migration).**
 PR #140 (after Division 2 and 3) merged as `20d7062` and passed its live
 check: men 6.0 / 2029 opens Schools on "Gap (closest first)" with 169 of
