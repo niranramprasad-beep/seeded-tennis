@@ -136,7 +136,12 @@ export function typicalUtrAt(
 ): { shown: number; exact: number } {
   const p = projectUtrToDate({ currentUtr: input.currentUtr, gender: input.gender, today: input.today, date, cap: input.cap });
   // currentUtr is a real rating by contract; an unusable one draws flat.
-  return p ? { shown: p.shown, exact: p.value } : { shown: input.currentUtr, exact: input.currentUtr };
+  if (!p) return { shown: input.currentUtr, exact: input.currentUtr };
+  // An estimate for a later date is never below today's rating (Niran,
+  // 2026-12-14: "the summer estimate can sit below today's rating. It must
+  // never be"). The rule already holds that; this holds it here too, so no
+  // number or line on /plan can dip under today whatever the rule returns.
+  return { shown: Math.max(input.currentUtr, p.shown), exact: Math.max(input.currentUtr, p.value) };
 }
 
 /** The March 31 / June 30 / September 30 / December 31 dates strictly after
@@ -743,6 +748,92 @@ export function planPace(
     raise,
     raiseNote,
   };
+}
+
+/* ==========================================================================
+ * THE GOAL CARD (Part 5): "Try a different goal"
+ * ========================================================================== */
+
+export const GOAL_CARD_TITLE = "Try a different goal";
+
+/** One click of the minus or plus button, and the slider's step. */
+export const GOAL_STEP = 0.05;
+
+/** Shown in place of the "more teams in range" line while a goal is being
+ * previewed: that count is worked out for the SAVED goal only. */
+export const GOAL_PREVIEW_TEAMS_NOTE = "Team count updates when you save.";
+
+export const GOAL_NUMBER_LABELS = { total: "Total to gain", perYear: "Needed a year", days: "Days left" } as const;
+
+export interface GoalRange {
+  min: number;
+  max: number;
+  step: number;
+}
+
+/**
+ * The goals the slider can reach: from the first 0.05 above today's rating
+ * (a goal must be above it, planGoalInputError) up to the cap for the
+ * player's gender, or the saved goal when that is higher, and never past the
+ * 16.5 scale. Null when there is no goal above today's rating to pick.
+ */
+export function goalRange(currentUtr: number, cap: number | null, savedGoal: number | null): GoalRange | null {
+  if (!Number.isFinite(currentUtr) || currentUtr <= 0) return null;
+  const stepCents = Math.round(GOAL_STEP * 100);
+  const min = (Math.floor(cents(currentUtr) / stepCents) * stepCents + stepCents) / 100;
+  if (min > UTR_SCALE_MAX) return null;
+  const top = Math.max(cap != null && Number.isFinite(cap) ? cap : UTR_SCALE_MAX, realGoal(savedGoal) ?? 0, min);
+  return { min, max: Math.min(UTR_SCALE_MAX, hundredths(top)), step: GOAL_STEP };
+}
+
+/** A previewed goal held inside the range, in hundredths. */
+export function clampGoal(value: number, range: GoalRange): number {
+  if (!Number.isFinite(value)) return range.min;
+  return hundredths(Math.min(range.max, Math.max(range.min, value)));
+}
+
+/** The goal one step down (-1) or up (+1), on the 0.05 grid, inside the range. */
+export function stepGoal(value: number, direction: -1 | 1, range: GoalRange): number {
+  const stepCents = Math.round(range.step * 100);
+  const v = cents(value);
+  const next = direction === 1 ? Math.floor(v / stepCents) * stepCents + stepCents : Math.ceil(v / stepCents) * stepCents - stepCents;
+  return clampGoal(next / 100, range);
+}
+
+/**
+ * The goal card's three small numbers for the goal on show (the saved one,
+ * or the one being previewed): how much there is to gain in all, what that
+ * is a year, and the days left.
+ */
+export function goalCardNumbers(input: PlanPathInput): { label: string; value: string }[] {
+  const days = Math.max(0, calendarDaysBetween(input.today, input.goalDate));
+  const years = yearsBetweenDates(input.today, input.goalDate);
+  const goal = realGoal(input.goalUtr);
+  const ahead = goal != null && cents(goal) > cents(input.currentUtr);
+  return [
+    { label: GOAL_NUMBER_LABELS.total, value: goal == null ? "No goal set" : ahead ? formatUtrChange(goal - input.currentUtr) : "0.00" },
+    {
+      label: GOAL_NUMBER_LABELS.perYear,
+      value: goal == null ? "No goal set" : ahead && years > 0 ? formatPacePerYear((goal - input.currentUtr) / years) : "Goal reached",
+    },
+    { label: GOAL_NUMBER_LABELS.days, value: String(days) },
+  ];
+}
+
+/**
+ * The profile card's last tile (Niran, 2026-12-14). It read "Not tracked ·
+ * logged record" beside a chart full of logged ratings, because it counted
+ * match results only. Now: the win–loss record when results are logged;
+ * otherwise the real number of ratings the player has logged; "Not tracked"
+ * only when there is neither.
+ */
+export function loggedTile(
+  record: { wins: number; losses: number } | null,
+  ratingCount: number
+): { value: string; label: string } {
+  if (record && record.wins + record.losses > 0) return { value: `${record.wins}–${record.losses}`, label: "logged record" };
+  if (ratingCount > 0) return { value: String(ratingCount), label: ratingCount === 1 ? "logged rating" : "logged ratings" };
+  return { value: "Not tracked", label: "logged ratings · log your UTR to start" };
 }
 
 /* ==========================================================================

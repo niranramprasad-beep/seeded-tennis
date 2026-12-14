@@ -6,8 +6,8 @@ import { join } from "node:path";
 // With logged ratings but an empty profile current_utr, its UTR tile read
 // "Not tracked" (Niran, 2026-12-05). The tile, and the "last 12 months" note
 // that replaced the pace tile (2026-12-13), read the latest logged rating in
-// that case; the plan, its
-// expected path, the pace check and the fit report still read player.currentUTR.
+// that case; the plan's own numbers (lib/plan-momentum.ts) and the fit report
+// still read player.currentUTR.
 const src = readFileSync(join(__dirname, "..", "components/seeded/roadmap/seeded-roadmap-layout.tsx"), "utf8");
 
 describe("the Plan profile tiles agree with the chart", () => {
@@ -23,7 +23,15 @@ describe("the Plan profile tiles agree with the chart", () => {
 
   it("the plan math still reads player.currentUTR only", () => {
     expect(src).toMatch(/const realUtr = hasRealUtr\(player\.currentUTR\) \? player\.currentUTR : null;/);
-    expect(src).toMatch(/expectedPath\(\{ currentUtr: realUtr,/);
-    expect(src).not.toMatch(/expectedPath\(\{ currentUtr: tileUtr/);
+    expect(src).toMatch(/buildPlanMomentum\(\{ today, goalDate, currentUtr: realUtr,/);
+    expect(src).not.toMatch(/buildPlanMomentum\([^)]*tileUtr/);
+  });
+
+  // Niran, 2026-12-14: the last tile read "Not tracked · logged record"
+  // beside a chart full of logged ratings. It counted match results only.
+  it("the last tile shows the record, or the real count of logged ratings", () => {
+    expect(src).toMatch(/const loggedCount = useMemo\(\(\) => loggedRatingCount\(utrEntries\), \[utrEntries\]\);/);
+    expect(src).toMatch(/<StatTile \{\.\.\.loggedTile\(record, loggedCount\)\} \/>/);
+    expect(src).not.toMatch(/recordTile/);
   });
 });

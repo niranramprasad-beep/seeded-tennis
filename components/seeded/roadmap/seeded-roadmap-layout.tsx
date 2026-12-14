@@ -4,17 +4,27 @@ import { NumText, Num } from "@/components/seeded/ui/num";
 import { seededCardHeading, seededSectionHeading } from "@/components/seeded/ui/heading";
 import Link from "next/link";
 import useSWR from "swr";
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { seededLinkButtonClass } from "@/components/seeded/ui/button";
 import { EmptyState } from "@/components/seeded/ui/empty-state";
 import { Toast } from "@/components/seeded/ui/toast";
 import { PlanUtrControl } from "@/components/seeded/ui/plan-utr-control";
-import { ExpectedPathCheckpoints } from "./expected-path";
+import { GoalCard } from "./momentum/goal-card";
 import { PaceCard } from "./momentum/pace-card";
 import { PlanPath } from "./momentum/plan-path";
 import { PlanTop } from "./momentum/plan-top";
 import { SeededDialog } from "@/components/seeded/ui/dialog";
-import { buildPlanMomentum, planPace, type GoalPaceStatus } from "@/lib/plan-momentum";
+import {
+  buildPlanMomentum,
+  formatCheckpointDate,
+  goalCardNumbers,
+  goalRange,
+  loggedRatingCount,
+  loggedTile,
+  planPace,
+  GOAL_PREVIEW_TEAMS_NOTE,
+  type GoalPaceStatus,
+} from "@/lib/plan-momentum";
 import { TargetSchoolsList } from "./target-schools-list";
 import { ClosestSchoolsCard } from "./closest-schools";
 import { RecruitingChecklistCard } from "./recruiting-checklist";
@@ -22,7 +32,6 @@ import { opponentLine } from "@/components/matches/result-display";
 import { summerBeforeSeniorYear } from "@/lib/school-fit";
 import {
   closestSchoolsFromReport,
-  expectedPath,
   goalMoreTeamsLine,
   isRealisticTarget,
 } from "@/lib/fit";
@@ -42,7 +51,6 @@ import { utrProfileLinkHref } from "@/lib/utr-profile-link";
 import { cn, formatUtrOrNotTracked, hasRealUtr } from "@/lib/utils";
 import { closestSchoolsMeasuredFrom, judgingRatingFor, recruitingUtrLine, todayRatingFor } from "@/lib/fit-copy";
 import type { RoadmapLayoutProps } from "@/components/roadmap/roadmap-view";
-import { recordTile } from "@/lib/empty-state-copy";
 
 function initialOf(name: string): string {
   const parts = name.trim().split(/\s+/).filter(Boolean);
@@ -102,6 +110,8 @@ export function SeededRoadmapLayout({ player, targetSchools, pickerSchools, plan
     [player.graduationYear, pickerSchools]
   );
   const record = useMemo(() => (matches ? winLossRecord(matches) : null), [matches]);
+  // How many ratings the player has logged: the chart's own count.
+  const loggedCount = useMemo(() => loggedRatingCount(utrEntries), [utrEntries]);
   // The most recent UTR the player typed in. P0-7: this was named
   // `lastVerified` and rendered as "UTR · verified {date}". Nothing verifies
   // it — Seeded never fetches or checks UTR, by design. It is simply the date
@@ -146,40 +156,41 @@ export function SeededRoadmapLayout({ player, targetSchools, pickerSchools, plan
     [pickerSchools, player.targetSchoolSlugs]
   );
 
-  // THE roadmap. The top of the page and the chart are lib/plan-momentum.ts
-  // (Niran, 2026-12-14): the player's own goal, their own logged pace and THE
-  // public projection rule, each as a line to the summer before senior year.
-  // The expected path's tiles under the chart (lib/fit expectedPath) are the
-  // same rule on each August 1. All read today's rating, so a new rating (an
+  // THE roadmap. Everything from the top of the page to the goal card is
+  // lib/plan-momentum.ts (Niran, 2026-12-14): the player's own goal, their
+  // own logged pace and THE public projection rule, each as a line to the
+  // summer before senior year. All read today's rating, so a new rating (an
   // edit or a logged result) redraws them.
   const { goal } = planGoal;
   const goalDate = useMemo(() => summerBeforeSeniorYear(player.graduationYear), [player.graduationYear]);
   const realUtr = hasRealUtr(player.currentUTR) ? player.currentUTR : null;
   const cap = useProjectionCap(player.gender);
-  const path = useMemo(
-    () => expectedPath({ currentUtr: realUtr, graduationYear: player.graduationYear, gender: player.gender, cap }),
-    [realUtr, player.graduationYear, player.gender, cap]
-  );
+  const savedGoal = goal?.value ?? null;
+  // The goal card's preview: a goal the player is trying, saved nowhere. The
+  // chart, the track and the pace card draw it; the top of the page, the
+  // "more teams" line and every fit label stay on the saved goal. Null: the
+  // saved goal is on show. A preview equal to the saved goal is no preview.
+  const [previewGoal, setPreviewGoal] = useState<number | null>(null);
+  const previewing = previewGoal != null && (savedGoal == null || Math.round(previewGoal * 100) !== Math.round(savedGoal * 100));
+  const shownGoal = previewing ? previewGoal : savedGoal;
   // The Plan page's own numbers (lib/plan-momentum.ts): the status, the
   // checkpoints every 3 months, the next one, and what the chart draws. Null
   // without a real rating today. `now` lets the dev preview pin the date.
   const today = useMemo(() => now ?? new Date(), [now]);
-  const momentum = useMemo(
-    () =>
+  const momentumFor = useCallback(
+    (goalUtr: number | null) =>
       realUtr == null
         ? null
-        : buildPlanMomentum({
-            today,
-            goalDate,
-            currentUtr: realUtr,
-            goalUtr: goal?.value ?? null,
-            entries: utrEntries,
-            gender: player.gender,
-            cap,
-          }),
-    [today, goalDate, realUtr, goal, utrEntries, player.gender, cap]
+        : buildPlanMomentum({ today, goalDate, currentUtr: realUtr, goalUtr, entries: utrEntries, gender: player.gender, cap }),
+    [today, goalDate, realUtr, utrEntries, player.gender, cap]
   );
+  // The saved goal's numbers: the top of the page.
+  const savedMomentum = useMemo(() => momentumFor(savedGoal), [momentumFor, savedGoal]);
+  // The goal on show: the chart, the track, the pace card and the goal card.
+  const momentum = useMemo(() => (previewing ? momentumFor(shownGoal) : savedMomentum), [previewing, momentumFor, shownGoal, savedMomentum]);
   const pace = useMemo(() => (momentum ? planPace(momentum, utrEntries) : null), [momentum, utrEntries]);
+  const range = useMemo(() => (realUtr == null ? null : goalRange(realUtr, cap, savedGoal)), [realUtr, cap, savedGoal]);
+  const goalNumbers = useMemo(() => (momentum ? goalCardNumbers(momentum.input) : []), [momentum]);
   // A parent reads the plan and cannot change the goal (CLAUDE.md: parents
   // write the budget and encouragement notes, nothing else).
   const canEditGoal = player.role !== "parent";
@@ -223,16 +234,17 @@ export function SeededRoadmapLayout({ player, targetSchools, pickerSchools, plan
       {/* The page top and the chart (Niran, 2026-12-14): where the player
           is, where they are going, the next checkpoint, and one chart of the
           way there. Every number is lib/plan-momentum.ts's. */}
-      {momentum ? (
+      {momentum && savedMomentum ? (
         <div data-plan-momentum>
           <PlanTop
-            status={momentum.status}
-            currentUtr={momentum.input.currentUtr}
-            goalUtr={goal?.value ?? null}
-            nextLine={momentum.next?.line ?? null}
-            note={planTopNote(momentum.status)}
+            status={savedMomentum.status}
+            currentUtr={savedMomentum.input.currentUtr}
+            goalUtr={savedGoal}
+            nextLine={savedMomentum.next?.line ?? null}
+            note={planTopNote(savedMomentum.status)}
             canEditGoal={canEditGoal}
             onChangeGoal={() => setGoalDialogOpen(true)}
+            quiet={previewing}
           />
           <section aria-labelledby="plan-path-heading" className="mt-6 rounded-card border border-line bg-card p-5 sm:p-6">
             <h2 id="plan-path-heading" className="text-lg font-semibold text-ink">
@@ -247,23 +259,37 @@ export function SeededRoadmapLayout({ player, targetSchools, pickerSchools, plan
               </p>
             )}
             <PlanPath momentum={momentum} className="mt-4" />
-            {/* The goal changes no label. What it would add, in one line. */}
-            {moreTeamsLine && (
-              <p className="mt-3 text-sm font-medium text-ink">
-                <NumText text={moreTeamsLine} />
-              </p>
-            )}
             {lastMonths && (
-              <p className="mt-2 text-[13px] text-stone">
+              <p className="mt-3 text-[13px] text-stone">
                 <NumText text={lastMonths} />
               </p>
             )}
-            <ExpectedPathCheckpoints checkpoints={path} className="mt-4" />
           </section>
-          {/* The pace against the goal, and the offer to raise the goal when
-              the pace is ahead of it. Saving goes through the one save path
-              (planGoal.setGoal); no fit label reads the goal. */}
-          {pace && <PaceCard pace={pace} canEditGoal={canEditGoal} onRaise={planGoal.setGoal} className="mt-5" />}
+          <div className={cn("mt-5 grid gap-5", pace && momentum.status !== "senior" && "lg:grid-cols-2")}>
+            {/* The pace against the goal on show, and the offer to raise the
+                goal when the pace is ahead of it. The offer is for the SAVED
+                goal only: none while another goal is being tried. Saving
+                goes through the one save path (planGoal.setGoal); no fit
+                label reads the goal. */}
+            {pace && <PaceCard pace={pace} canEditGoal={canEditGoal && !previewing} onRaise={planGoal.setGoal} />}
+            {/* "Try a different goal": a preview until Save goal. The "more
+                teams in range" line is the fit report's, worked out for the
+                saved goal, so a preview says the count waits for the save. */}
+            {momentum.status !== "senior" && (
+              <GoalCard
+                savedGoal={savedGoal}
+                shownGoal={shownGoal}
+                previewing={previewing}
+                range={range}
+                numbers={goalNumbers}
+                teamsLine={previewing ? GOAL_PREVIEW_TEAMS_NOTE : moreTeamsLine}
+                when={`by ${formatCheckpointDate(goalDate)}`}
+                canEditGoal={canEditGoal}
+                onPreview={setPreviewGoal}
+                onSave={planGoal.setGoal}
+              />
+            )}
+          </div>
         </div>
       ) : (
         <div className="rounded-card border border-line bg-card p-5 sm:p-6">
@@ -332,7 +358,9 @@ export function SeededRoadmapLayout({ player, targetSchools, pickerSchools, plan
             }
           />
           {/* "0–0" is not a record (final-check A10). */}
-          <StatTile {...recordTile(record)} />
+          {/* The win–loss record, or with no results logged, how many
+              ratings are (it read "Not tracked" beside a full chart). */}
+          <StatTile {...loggedTile(record, loggedCount)} />
         </div>
         <div className="flex gap-2">
           <Link href="/settings" className={seededLinkButtonClass("secondary")}>

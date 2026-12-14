@@ -31,6 +31,16 @@ import {
   hasGoalPath,
   STOP_NUMBER_LABELS,
   typicalUtrAt,
+  clampGoal,
+  goalCardNumbers,
+  goalRange,
+  loggedRatingCount,
+  loggedTile,
+  stepGoal,
+  GOAL_CARD_TITLE,
+  GOAL_NUMBER_LABELS,
+  GOAL_PREVIEW_TEAMS_NOTE,
+  GOAL_STEP,
   type PlanPathInput,
 } from "./plan-momentum";
 import { buildFitReport, planGoalInputError } from "./fit";
@@ -881,7 +891,8 @@ describe("the pace card, as built", () => {
     expect(card).toMatch(/const offer = canEditGoal \? pace\.raise : null;/);
     // Every button hangs off `offer`, never off pace.raise directly.
     expect(card.match(/pace\.raise\b/g)).toHaveLength(1);
-    expect(layout).toMatch(/<PaceCard pace=\{pace\} canEditGoal=\{canEditGoal\} onRaise=\{planGoal\.setGoal\}/);
+    // Part 5: no offer while another goal is being tried in the goal card.
+    expect(layout).toMatch(/<PaceCard pace=\{pace\} canEditGoal=\{canEditGoal && !previewing\} onRaise=\{planGoal\.setGoal\}/);
     expect(layout).toMatch(/const canEditGoal = player\.role !== "parent";/);
   });
 
@@ -907,5 +918,262 @@ describe("the pace card, as built", () => {
     expect(card).not.toMatch(/toFixed\(|formatPacePerYear|paceUtrAt|pacePerYear|goalUtr/);
     expect(card).not.toMatch(/font-mono|text-xs\b|text-\[(?:\d|1[0-2])(?:\.\d+)?px\]|font-(thin|extralight|light)\b/);
     expect(layout).toMatch(/planPace\(momentum, utrEntries\)/);
+  });
+});
+
+/* ==========================================================================
+ * PART 5: the goal card, and the two Plan bugs
+ * ========================================================================== */
+
+describe("goalRange: the goals the slider can reach", () => {
+  it("starts at the first 0.05 above today's rating and ends at the cap", () => {
+    expect(goalRange(5.95, 16, 9)).toEqual({ min: 6, max: 16, step: GOAL_STEP });
+    expect(goalRange(6, 16, null)).toEqual({ min: 6.05, max: 16, step: 0.05 });
+    expect(goalRange(9.42, 11, null)).toEqual({ min: 9.45, max: 11, step: 0.05 });
+    expect(goalRange(9.44, 11, null)!.min).toBe(9.45);
+    expect(goalRange(9.45, 11, null)!.min).toBe(9.5);
+  });
+
+  it("every goal in the range is one the editor accepts", () => {
+    for (const utr of [1, 3.33, 5.95, 6, 9.42, 12.99, 16.4]) {
+      for (const cap of [null, 11, 15, 16]) {
+        const r = goalRange(utr, cap, null)!;
+        expect(planGoalInputError(r.min, utr), `${utr} ${cap}`).toBeNull();
+        expect(planGoalInputError(r.max, utr), `${utr} ${cap}`).toBeNull();
+        expect(r.max).toBeGreaterThanOrEqual(r.min);
+        expect(r.max).toBeLessThanOrEqual(16.5);
+      }
+    }
+  });
+
+  it("reaches a saved goal above the cap, and never passes the 16.5 scale", () => {
+    expect(goalRange(9.42, 11, 12.5)!.max).toBe(12.5);
+    expect(goalRange(9.42, null, null)!.max).toBe(16.5);
+    expect(goalRange(9.42, 99, null)!.max).toBe(16.5);
+  });
+
+  it("a rating at or above the cap still has a goal to pick; the top of the scale has none", () => {
+    expect(goalRange(11.5, 11, null)).toEqual({ min: 11.55, max: 11.55, step: 0.05 });
+    expect(goalRange(16.5, 16, null)).toBeNull();
+    expect(goalRange(0, 16, null)).toBeNull();
+    expect(goalRange(Number.NaN, 16, null)).toBeNull();
+  });
+});
+
+describe("stepGoal and clampGoal: the minus and plus buttons", () => {
+  const range = goalRange(5.95, 16, 9)!;
+
+  it("moves one 0.05 step on the grid, in hundredths", () => {
+    expect(stepGoal(9, 1, range)).toBe(9.05);
+    expect(stepGoal(9, -1, range)).toBe(8.95);
+    // A saved goal off the grid snaps to it on the way.
+    expect(stepGoal(7.42, 1, range)).toBe(7.45);
+    expect(stepGoal(7.42, -1, range)).toBe(7.4);
+    // No floating-point dust.
+    let v = 6;
+    for (let i = 0; i < 60; i++) v = stepGoal(v, 1, range);
+    expect(v).toBe(9);
+  });
+
+  it("stops at the ends of the range", () => {
+    expect(stepGoal(range.min, -1, range)).toBe(range.min);
+    expect(stepGoal(range.max, 1, range)).toBe(range.max);
+    expect(clampGoal(99, range)).toBe(16);
+    expect(clampGoal(1, range)).toBe(6);
+    expect(clampGoal(Number.NaN, range)).toBe(6);
+  });
+
+  it("a goal already reached steps up into the range", () => {
+    const r = goalRange(8.2, 16, 7.5)!;
+    expect(stepGoal(7.5, 1, r)).toBe(r.min);
+  });
+});
+
+describe("goalCardNumbers: total to gain, needed a year, days left", () => {
+  it("the three numbers for a goal ahead", () => {
+    const numbers = goalCardNumbers(BASE);
+    expect(numbers.map((n) => n.label)).toEqual([GOAL_NUMBER_LABELS.total, GOAL_NUMBER_LABELS.perYear, GOAL_NUMBER_LABELS.days]);
+    const days = calendarDaysBetween(BASE.today, BASE.goalDate);
+    const years = yearsBetweenDates(BASE.today, BASE.goalDate);
+    expect(numbers[0].value).toBe("+3.05");
+    expect(numbers[1].value).toBe(`+${((9 - 5.95) / years).toFixed(2)} a year`);
+    expect(numbers[2].value).toBe(String(days));
+  });
+
+  it("they follow the goal that is on show", () => {
+    expect(goalCardNumbers({ ...BASE, goalUtr: 7 })[0].value).toBe("+1.05");
+    expect(goalCardNumbers({ ...BASE, goalUtr: 7 })[1].value).not.toBe(goalCardNumbers(BASE)[1].value);
+  });
+
+  it("no goal, and a goal already reached, say so instead of a number", () => {
+    expect(goalCardNumbers({ ...BASE, goalUtr: null }).map((n) => n.value).slice(0, 2)).toEqual(["No goal set", "No goal set"]);
+    expect(goalCardNumbers({ ...BASE, goalUtr: 5.5 }).map((n) => n.value).slice(0, 2)).toEqual(["0.00", "Goal reached"]);
+    expect(goalCardNumbers({ ...BASE, goalUtr: 5.95 }).map((n) => n.value).slice(0, 2)).toEqual(["0.00", "Goal reached"]);
+  });
+
+  it("days left never goes below zero, and no number is blank", () => {
+    const past = { ...BASE, today: new Date(2028, 8, 1) };
+    expect(goalCardNumbers(past)[2].value).toBe("0");
+    for (const input of [BASE, past, { ...BASE, goalUtr: null }, { ...BASE, goalUtr: 5 }]) {
+      for (const n of goalCardNumbers(input)) expect(n.value).not.toMatch(/^$|NaN|Infinity|undefined/);
+    }
+  });
+});
+
+describe("the profile card's last tile (bug: \"Not tracked · logged record\" beside logged ratings)", () => {
+  it("with results logged, it is the win–loss record", () => {
+    expect(loggedTile({ wins: 3, losses: 1 }, 4)).toEqual({ value: "3–1", label: "logged record" });
+  });
+
+  it("with ratings logged and no results, it is the real count of ratings", () => {
+    expect(loggedTile(null, 4)).toEqual({ value: "4", label: "logged ratings" });
+    expect(loggedTile({ wins: 0, losses: 0 }, 1)).toEqual({ value: "1", label: "logged rating" });
+  });
+
+  it("\"Not tracked\" only when nothing at all is logged", () => {
+    expect(loggedTile(null, 0).value).toBe("Not tracked");
+    expect(loggedTile({ wins: 0, losses: 0 }, 0).value).toBe("Not tracked");
+    // Never the bug's pairing.
+    for (const n of [1, 2, 7, 40]) expect(loggedTile(null, n).value).not.toBe("Not tracked");
+  });
+
+  it("the count is the chart's own: every rating the player logged", () => {
+    const entries = [
+      { utr: 5.62, recordedAt: "2026-02-10" },
+      { utr: 5.8, recordedAt: "2026-06-18" },
+      { utr: 5.95, recordedAt: "2026-11-17" },
+    ];
+    expect(loggedRatingCount(entries)).toBe(3);
+    expect(loggedRatingCount(undefined)).toBe(0);
+    expect(loggedTile(null, loggedRatingCount(entries)).value).toBe("3");
+  });
+});
+
+describe("no estimate on /plan is ever below today's rating (bug: the summer estimate under today's)", () => {
+  // Read as PRINTED: one decimal for an estimate, two for the player's own.
+  const printed = (text: string) => Number.parseFloat(text);
+  const DAYS = [new Date(2026, 11, 14, 15, 30), new Date(2027, 6, 31, 9), new Date(2027, 7, 1, 9), new Date(2028, 1, 29, 23, 59)];
+
+  it("the typical-pace number, on every date, for every rating, gender, year and cap", () => {
+    for (const today of DAYS) {
+      for (const gender of ["male", "female"] as const) {
+        for (const gradYear of [2027, 2028, 2029, 2030, 2031]) {
+          for (const cap of [null, 11, 15, 16]) {
+            for (let c = 100; c <= 1650; c += 7) {
+              const currentUtr = c / 100;
+              const input: PlanPathInput = { today, goalDate: summerBeforeSeniorYear(gradYear), currentUtr, goalUtr: null, pacePerYear: null, gender, cap };
+              const label = `${currentUtr} ${gender} ${gradYear} ${cap} ${localDateKey(today)}`;
+              const end = typicalUtrAt(input, input.goalDate);
+              expect(end.shown, label).toBeGreaterThanOrEqual(currentUtr);
+              expect(end.exact, label).toBeGreaterThanOrEqual(currentUtr);
+              expect(printed(formatTypicalUtr(end.shown, currentUtr)), label).toBeGreaterThanOrEqual(currentUtr);
+              for (const cp of planCheckpoints(input)) {
+                expect(cp.typicalUtr, label).toBeGreaterThanOrEqual(currentUtr);
+                expect(printed(formatTypicalUtr(cp.typicalUtr, currentUtr)), label).toBeGreaterThanOrEqual(currentUtr);
+              }
+            }
+          }
+        }
+      }
+    }
+  });
+
+  it("the pace card's two landings, even on a falling pace", () => {
+    for (const currentUtr of [3.33, 5.95, 9.94, 9.96, 10.04, 12.49]) {
+      for (const pacePerYear of [-2, -0.3, 0, 0.004, 0.4, 3]) {
+        const m = buildPlanMomentum({ today: TODAY, goalDate: BASE.goalDate, currentUtr, goalUtr: null, entries: [], gender: "female", cap: 11 });
+        const pace = planPace({ ...m, input: { ...m.input, pacePerYear } }, [])!;
+        for (const landing of pace.landings) {
+          if (landing.value === "Not tracked") continue;
+          expect(printed(landing.value), `${currentUtr} ${pacePerYear} ${landing.label}`).toBeGreaterThanOrEqual(currentUtr);
+        }
+      }
+    }
+  });
+
+  it("the Recruiting UTR the page prints above the chart", () => {
+    for (let c = 100; c <= 1650; c += 3) {
+      for (const cap of [null, 11, 16]) {
+        const p = projectUtr({ currentUtr: c / 100, graduationYear: 2029, gender: "female", today: TODAY, cap })!;
+        expect(p.shown, `${c} ${cap}`).toBeGreaterThanOrEqual(c / 100);
+      }
+    }
+  });
+});
+
+describe("the goal card, as built", () => {
+  const card = readFileSync("components/seeded/roadmap/momentum/goal-card.tsx", "utf8");
+  const layout = readFileSync("components/seeded/roadmap/seeded-roadmap-layout.tsx", "utf8");
+
+  it("the words", () => {
+    expect(GOAL_CARD_TITLE).toBe("Try a different goal");
+    expect(GOAL_PREVIEW_TEAMS_NOTE).toBe("Team count updates when you save.");
+    expect(GOAL_NUMBER_LABELS).toEqual({ total: "Total to gain", perYear: "Needed a year", days: "Days left" });
+    expect(card).toMatch(/Save goal/);
+    expect(card).toMatch(/>\s*Reset\s*</);
+  });
+
+  it("the slider and the two buttons only preview: one place saves, and only from Save goal", () => {
+    expect(card.match(/onSave\(/g)).toHaveLength(1);
+    expect(card).toMatch(/await onSave\(shownGoal\);/);
+    expect(card.match(/onClick=\{\(\) => void save\(\)\}/g)).toHaveLength(1);
+    // The slider and the step buttons call onPreview, never onSave.
+    expect(card).toMatch(/onChange=\{\(e\) => onPreview\(/);
+    expect(card).toMatch(/onPreview\(stepGoal\(/);
+    expect(card).not.toMatch(/useEffect|setTimeout|setInterval/);
+    // Save goal exists only while a different goal is on show.
+    expect(card).toMatch(/if \(!previewing \|\| shownGoal == null \|\| saving\) return;/);
+    expect(card).toMatch(/\{previewing && shownGoal != null && \(/);
+    // The layout's preview is plain state; the save is the page's one path.
+    expect(layout).toMatch(/const \[previewGoal, setPreviewGoal\] = useState<number \| null>\(null\);/);
+    expect(layout).toMatch(/onPreview=\{setPreviewGoal\}\s*onSave=\{planGoal\.setGoal\}/);
+    expect(layout.match(/setPreviewGoal/g)).toHaveLength(2);
+  });
+
+  it("Reset goes back to the saved goal, and a saved preview stops being one", () => {
+    expect(card.match(/onPreview\(null\)/g)).toHaveLength(2);
+    expect(layout).toMatch(
+      /const previewing = previewGoal != null && \(savedGoal == null \|\| Math\.round\(previewGoal \* 100\) !== Math\.round\(savedGoal \* 100\)\);/
+    );
+    expect(layout).toMatch(/const shownGoal = previewing \? previewGoal : savedGoal;/);
+  });
+
+  it("the chart, the track and the pace card draw the goal on show; the top of the page and fit stay on the saved one", () => {
+    expect(layout).toMatch(/const savedMomentum = useMemo\(\(\) => momentumFor\(savedGoal\), \[momentumFor, savedGoal\]\);/);
+    expect(layout).toMatch(/const momentum = useMemo\(\(\) => \(previewing \? momentumFor\(shownGoal\) : savedMomentum\)/);
+    expect(layout).toMatch(/<PlanTop\s+status=\{savedMomentum\.status\}/);
+    expect(layout).toMatch(/goalUtr=\{savedGoal\}/);
+    expect(layout).toMatch(/<PlanPath momentum=\{momentum\}/);
+    expect(layout).toMatch(/planPace\(momentum, utrEntries\)/);
+    // No fit input reads the preview.
+    expect(layout).not.toMatch(/useFitReport\([^)]*(previewGoal|shownGoal)/);
+    expect(layout).not.toMatch(/goalMoreTeamsLine\([^)]*(previewGoal|shownGoal)/);
+  });
+
+  it("a parent reads the goal and gets no slider, step button or Save goal", () => {
+    expect(card).toMatch(/const editable = canEditGoal && range != null;/);
+    // Every control sits behind `editable`.
+    const controls = card.split("{editable && (").length - 1;
+    expect(controls).toBe(3);
+    expect(card.indexOf('type="range"')).toBeGreaterThan(card.indexOf("{editable && ("));
+    expect(card.indexOf("Save goal\n")).toBeGreaterThan(card.lastIndexOf("{editable && ("));
+  });
+
+  it("every control is a real button or input with a name, and the type follows the page's rules", () => {
+    expect(card).toMatch(/<StepButton label="Lower the goal by 0\.05"/);
+    expect(card).toMatch(/<StepButton label="Raise the goal by 0\.05"/);
+    expect(card).toMatch(/type="button"\s+aria-label=\{label\}/);
+    expect(card).toMatch(/aria-label=\{`Try a goal \$\{when\}`\}/);
+    expect(card.match(/focus-visible:outline-focus/g)!.length).toBeGreaterThanOrEqual(3);
+    expect(card).not.toMatch(/font-mono|text-xs\b|text-\[(?:\d|1[0-2])(?:\.\d+)?px\]|font-(thin|extralight|light)\b/);
+    expect(card).not.toMatch(/toFixed\(|formatPacePerYear|yearsBetweenDates|calendarDaysBetween/);
+  });
+
+  it("the old three boxes and their heading are gone", () => {
+    expect(layout).not.toMatch(/ExpectedPathCheckpoints|expected-path|expectedPath\(/);
+    expect(() => readFileSync("components/seeded/roadmap/expected-path.tsx", "utf8")).toThrow();
+    for (const f of ["components/seeded/roadmap/seeded-roadmap-layout.tsx", "components/seeded/roadmap/momentum/plan-path.tsx", "components/seeded/roadmap/momentum/momentum-chart.tsx"]) {
+      expect(readFileSync(f, "utf8"), f).not.toMatch(/Expected path\. An estimate|What each number means|what each number means/);
+    }
   });
 });

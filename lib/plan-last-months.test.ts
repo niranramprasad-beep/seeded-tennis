@@ -66,12 +66,16 @@ describe("/plan shows the note under the chart, not as a profile tile", () => {
     expect(src).not.toMatch(/formatPacePerYear/);
   });
 
-  it("the note sits after the chart and before the checkpoint tiles", () => {
+  it("the note sits after the chart, in the chart's own card", () => {
+    // The three checkpoint tiles that followed it were removed on
+    // 2026-12-14 (Plan momentum, Part 5); the pace card and the goal card
+    // come after the chart's card.
     const chart = src.indexOf("<PlanPath");
     const note = src.indexOf("{lastMonths &&");
-    const tiles = src.indexOf("<ExpectedPathCheckpoints");
+    const cards = src.indexOf("<PaceCard");
     expect(chart).toBeGreaterThan(-1);
     expect(note).toBeGreaterThan(chart);
-    expect(tiles).toBeGreaterThan(note);
+    expect(cards).toBeGreaterThan(note);
+    expect(src).not.toMatch(/ExpectedPathCheckpoints/);
   });
 });
