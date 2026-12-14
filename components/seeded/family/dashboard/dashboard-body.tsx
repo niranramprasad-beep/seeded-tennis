@@ -168,8 +168,8 @@ export function DashboardBody({
           {model.chart && <p className="text-[15px] text-ink">{model.chartCaption}</p>}
           {model.chart?.targetStart != null && (
             <DataNote className="mt-2">
-              The line is {GOOD_MATCH_GAP_UTR.toFixed(1)} below the lowest team average on the target list: a hand-checked roster&apos;s average
-              for some programs, our estimate for the rest.
+              The line is {GOOD_MATCH_GAP_UTR.toFixed(1)} below the lowest lineup average on the target list (the average UTR of a
+              team&apos;s six best players).
             </DataNote>
           )}
         </div>

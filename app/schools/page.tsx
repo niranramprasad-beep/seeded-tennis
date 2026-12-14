@@ -10,7 +10,7 @@ import { teamsWithRosterRange } from "@/lib/catalog/power6";
 export const metadata: Metadata = {
   title: "College tennis programs by UTR fit — Seeded",
   description:
-    "Browse college tennis programs sorted by how your UTR compares to each team's average — Safe bet, Good match, Stretch or Long shot — with division, conference and location filters.",
+    "Browse college tennis programs sorted by how your UTR compares to each team's lineup average — Safe bet, Good match, Stretch or Long shot — with division, conference and location filters.",
   alternates: { canonical: "/schools" },
 };
 

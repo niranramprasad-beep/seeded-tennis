@@ -75,12 +75,12 @@ describe("no range, no level — the gate", () => {
   it("a current, sourced range is bandable: it carries the average the label is judged on", () => {
     const bandable = bandableRange(program({ ranges: [range()] }), NOW);
     expect(bandable).toEqual({ minCompetitiveUTR: 6, avgRosterUTR: 7, utrRange: { mean: 7.1 } });
-    expect(teamFitNumber(bandable!)).toEqual({ value: 7.1, kind: "average", text: "7.10" });
+    expect(teamFitNumber(bandable!)).toEqual({ value: 7.1, kind: "average", text: "7.10", noun: "the team average" });
     // A range stored without an average (a history row, or one the sheet's
     // importer did not write) says so, and is judged on its median instead.
     const noMean = bandableRange(program({ ranges: [range({ mean: null })] }), NOW);
     expect(noMean).toEqual({ minCompetitiveUTR: 6, avgRosterUTR: 7, utrRange: { mean: null } });
-    expect(teamFitNumber(noMean!)).toEqual({ value: 7, kind: "middle", text: "7.xx" });
+    expect(teamFitNumber(noMean!)).toEqual({ value: 7, kind: "middle", text: "7.xx", noun: "the team average" });
   });
 
   it("a range over a year old is shown, greyed, and kept out of bands", () => {

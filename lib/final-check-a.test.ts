@@ -162,7 +162,9 @@ describe("A1: 'today' is only ever the real rating", () => {
     expect(browser).toMatch(/<p>\{fitComparisonSentence\(judging, s, fit, judgingWho\) \?\? explanation\.summary\}<\/p>/);
     // The list prints one line per team (Niran, 2026-11-29); the player's
     // rating stays in the bar's tooltip, built from the pinned youBasis below.
-    expect(browser).toMatch(/caption=\{schoolsListTeamLine\(s\)\}/);
+    // Since 2026-12-14 a lineup average is the number alone under its
+    // column header; any other team still prints its labelled line.
+    expect(browser).toMatch(/caption=\{s\.utrRange\?\.lineup && s\.utrRange\.mean != null \? formatTeamAverage\(s\.utrRange\.mean\) : schoolsListTeamLine\(s\)\}/);
     expect(browser).not.toMatch(/rangeCaption\(/);
     expect(browser).toMatch(/youBasis=\{judging \? ratingBasisLabel\(judging\.basis\) : null\}/);
 
@@ -372,17 +374,17 @@ describe("A4: the fit report's zero state", () => {
   });
 
   it("an empty label tab says the label's rule (the gap to the team average), in words, not '0 programs'", () => {
-    expect(emptyBandSentence("likely")).toBe("No program is a Safe bet: this rating is below every team average.");
-    expect(emptyBandSentence("target")).toBe("No program is a Good match: no team average is above this rating by 0.5 or less.");
-    expect(emptyBandSentence("reach")).toBe("No program is a Stretch: no team average is above this rating by more than 0.5 and up to 1.5.");
-    expect(emptyBandSentence("out-of-range")).toBe("No program is a Long shot: no team average is more than 1.5 above this rating.");
+    expect(emptyBandSentence("likely")).toBe("No program is a Safe bet: this rating is below every team's lineup average.");
+    expect(emptyBandSentence("target")).toBe("No program is a Good match: no team's lineup average is above this rating by 0.5 or less.");
+    expect(emptyBandSentence("reach")).toBe("No program is a Stretch: no team's lineup average is above this rating by more than 0.5 and up to 1.5.");
+    expect(emptyBandSentence("out-of-range")).toBe("No program is a Long shot: no team's lineup average is more than 1.5 above this rating.");
     // The numbers are the rule's own, not typed here twice.
     expect(emptyBandSentence("target")).toContain(GOOD_MATCH_GAP_UTR.toFixed(1));
     expect(emptyBandSentence("reach")).toContain(`more than ${GOOD_MATCH_GAP_UTR.toFixed(1)} and up to ${STRETCH_GAP_UTR.toFixed(1)}`);
     expect(emptyBandSentence("out-of-range")).toContain(`more than ${STRETCH_GAP_UTR.toFixed(1)}`);
     for (const band of ["reach", "target", "likely", "out-of-range"] as const) {
       expect(emptyBandSentence(band)).toMatch(/^No program/);
-      expect(emptyBandSentence(band)).toMatch(/team average/);
+      expect(emptyBandSentence(band)).toMatch(/lineup average/);
       // No count of zero. (The rule's "0.5" is a gap, not a count.)
       expect(emptyBandSentence(band)).not.toMatch(/(?<![\d.])0(?![\d.])/);
       // No floor or middle decides a label (Niran, 2026-11-30).

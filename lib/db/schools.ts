@@ -10,6 +10,7 @@
 // `await` these) so swapping the body for a real `supabase.from("schools")`
 // query later needs no call-site changes.
 
+import { LINEUP_AVERAGE_HINT, LINEUP_AVERAGE_LABEL } from "@/lib/catalog/power6";
 import type { Division, Player, School, SchoolLite } from "@/lib/types";
 import { formatDate, getCurrentGrade, ordinalGrade } from "@/lib/time";
 import { formatPlayerUtr, hasRealUtr } from "@/lib/utils";
@@ -226,7 +227,7 @@ export function teamRangeNote(
 
 /** Where a lineup average comes from, in one sentence. */
 export const LINEUP_AVERAGE_NOTE =
-  "Each team's lineup average is the average UTR of its six highest-rated players, from UTR's own team number (Power 6 divided by six); each school's page shows the date and the team's UTR page.";
+  `${LINEUP_AVERAGE_LABEL}: ${LINEUP_AVERAGE_HINT} It is UTR's own team number (Power 6) divided by six. Each school's page shows the date it was read and the team's UTR page.`;
 
 /** One school's range, in a sentence. */
 export function schoolRangeNote(school: Pick<School, "utrRange">): string {
@@ -235,7 +236,7 @@ export function schoolRangeNote(school: Pick<School, "utrRange">): string {
   if (r.lineup && r.mean != null) {
     // A lineup average is a team number (six players' average), no one
     // player's rating, so it prints exactly.
-    const lead = `Lineup average = the average UTR of the team's six highest-rated players (UTR Power 6 divided by six), read ${formatIsoDate(r.sourceDate)}: the number your fit label is judged on.`;
+    const lead = `${LINEUP_AVERAGE_LABEL}: ${LINEUP_AVERAGE_HINT} It is UTR's own team number (Power 6) divided by six, read ${formatIsoDate(r.sourceDate)}, and the number your fit label is judged on.`;
     return r.numberOnly
       ? `${lead} This team's official roster has not been checked yet, so there is no floor or top to show.`
       : `${lead} Floor = lower quartile, middle = median, top = highest of the hand-checked official roster, each shown as a whole number.`;

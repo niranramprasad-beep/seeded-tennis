@@ -361,7 +361,7 @@ function ScaleSection({
         {/* The same information as one sentence, for a screen reader. */}
         <p className="sr-only">
           {answer
-            ? `${heroCountsSentence(answer)} ${heroMarkerSentence(answer)}, ${off === "below" ? "below" : off === "above" ? "above" : "on"} a line of team average UTR from ${scale?.min} to ${scale?.max}.`
+            ? `${heroCountsSentence(answer)} ${heroMarkerSentence(answer)}, ${off === "below" ? "below" : off === "above" ? "above" : "on"} a line of lineup average UTR from ${scale?.min} to ${scale?.max}.`
             : "Type your UTR above to see how many teams are a Safe bet, a Good match, a Stretch and a Long shot."}
         </p>
 

@@ -251,7 +251,7 @@ describe("the scale section: one bar, one marker, one row of counts", () => {
   });
 
   it("says the same thing in one sentence for a screen reader", () => {
-    expect(text).toContain("Of 4 women's teams: 1 Safe bet, 2 Good match, 1 Stretch and 0 Long shot. You are projected at 9.7, on a line of team average UTR from 8 to 11.");
+    expect(text).toContain("Of 4 women's teams: 1 Safe bet, 2 Good match, 1 Stretch and 0 Long shot. You are projected at 9.7, on a line of lineup average UTR from 8 to 11.");
   });
 
   it("the Division 1 line shows only while most of the chosen teams are Division 1", () => {

@@ -34,7 +34,7 @@ export function ClosestSchoolsCard({ results, isStarred, onToggleStar, judging }
     <div className="mt-5 rounded-card border border-line bg-card p-5 sm:p-6">
       <h2 className="text-lg font-semibold text-ink">Closest schools to you</h2>
       <p className="mt-1 text-[15px] text-stone">
-        The schools in our catalog whose team average (a checked roster&apos;s, or our estimate)
+        The schools in our catalog whose lineup average (the average UTR of the team&apos;s six best players)
         is nearest {measuredFrom} —
         whether or not they&apos;re on your target list yet.
       </p>

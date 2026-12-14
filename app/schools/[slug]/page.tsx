@@ -13,7 +13,7 @@ import { ProjectionCapsProvider } from "@/lib/context/projection-caps-context";
 import { projectionCaps } from "@/lib/projection-rule";
 import { loadProgramRosterPage } from "@/lib/db/roster";
 import { schoolPageDescription, schoolPageTitle } from "@/lib/seo/school-meta";
-import { teamsWithRosterRange } from "@/lib/catalog/power6";
+import { LINEUP_AVERAGE_LABEL, teamsWithRosterRange } from "@/lib/catalog/power6";
 import { alternativeCandidates } from "@/lib/school-fit";
 
 // Every school page shared the site-wide default title and had no
@@ -114,7 +114,7 @@ export default async function SchoolDetailPage({
     // Without a mean (a range from before 056) the median tile stands in.
     school.utrRange?.mean != null
       ? {
-          label: `Team average UTR (${utrSourceShortLabel(school)})`,
+          label: school.utrRange.lineup ? `${LINEUP_AVERAGE_LABEL} (${utrSourceShortLabel(school)})` : `Team average UTR (${utrSourceShortLabel(school)})`,
           value: formatTeamAverage(school.utrRange.mean),
         }
       : {

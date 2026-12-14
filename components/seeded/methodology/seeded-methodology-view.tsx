@@ -57,7 +57,7 @@ const DATA_SOURCE_ROWS: { label: string; body: string }[] = [
   {
     label: "Rosters",
     body:
-      "For a hand-checked team, Seeded keeps the official roster as the school publishes it (each player's name, class and the link to their UTR profile), the range worked out from it (floor, middle, top and average), how many players are in each graduating class, the roster link and the date it was read. Every other team has a single estimated range, no roster and no check date.",
+      "For a hand-checked team, Seeded keeps the official roster as the school publishes it (each player's name, class and the link to their UTR profile), the range worked out from it (floor, middle, top and average), how many players are in each graduating class, the roster link and the date it was read. Every other team has its lineup average, the link to its UTR team page and the date that was read; no roster is stored for it yet.",
   },
   {
     label: "Coaches",
@@ -74,7 +74,7 @@ const DATA_SOURCE_ROWS: { label: string; body: string }[] = [
   // them. The page was contradicting itself, and a visitor reads this row
   // as a statement of fact rather than of intent. Caught by widening
   // lib/copy-honesty.test.ts to scan for check-date claims.
-  { label: "Ratings", body: "For a hand-checked team, each listed player's singles UTR is held to work out the team's range, and a school page shows it only as its whole number (12.xx), with a link to the player's own UTR profile. Every other team has only an estimated range." },
+  { label: "Ratings", body: "For a hand-checked team, each listed player's singles UTR is held to work out the team's range, and a school page shows it only as its whole number (12.xx), with a link to the player's own UTR profile. For every other team no player rating is held: only UTR's team number, the lineup average." },
   { label: "Academics", body: "A U.S. News academic rank for the schools first entered in our catalogue (no edition year recorded; school pages leave it out where there is none), and, for hand-checked programs, cost of attendance, acceptance rate and undergraduate enrollment, each with its College Scorecard or school source and read date. None of it is part of your fit." },
 ];
 
@@ -99,13 +99,13 @@ export function SeededMethodologyView() {
           How Seeded decides which teams are realistic for you.
         </h1>
         <p className="mt-4 max-w-[720px] text-lg leading-[1.55] text-stone">
-          Short version: we compare your UTR to each team&apos;s average, the number on its row, and say plainly
-          how far apart they are: Safe bet, Good match, Stretch or Long shot. We judge you at your expected UTR for
+          Short version: we compare your UTR to each team&apos;s lineup average (the average UTR of its six best
+          players, the number on its row) and say plainly how far apart they are: Safe bet, Good match, Stretch or Long shot. We judge you at your expected UTR for
           the summer before senior year, from one projection that is the same before and after you sign in, labelled
           as an estimate &mdash; and top D1 programs often decide earlier, during junior year. If you set a goal, we
           show whether you&apos;re on pace for it.
-          Some team averages come from a hand check of the official roster, with the date; the rest are our
-          estimates, and every one says which it is. We never show a percent chance, because nobody can know that.
+          Every lineup average is UTR&apos;s own team number, shown with the date we read it. We never show a
+          percent chance, because nobody can know that.
         </p>
 
         <div className="mt-10 flex flex-wrap items-start gap-10 lg:flex-nowrap">
@@ -124,13 +124,14 @@ export function SeededMethodologyView() {
           <div className="min-w-0 max-w-[760px] flex-1">
             <Section id="data-source" number={1} title="Where the data comes from">
               <p className="text-stone">
-                Each team has one number that decides how you fit: its team average, the number on its row. It comes
-                from one of two places. For a hand-checked team, a person read the program&apos;s official roster page
-                and each listed player&apos;s public UTR profile, kept only reliable singles ratings, and recorded the
-                date; the team average is the mean of those ratings. The same ratings give the range the bar draws: the
-                lower quartile, the median and the highest. Those schools say &ldquo;Roster checked&rdquo; with the
-                date. Every other team has an estimated average, entered by hand with no published source or check
-                date, and labelled an estimate wherever it appears.
+                Each team has one number that decides how you fit: its lineup average, the number on its row. It is
+                the average UTR of the team&apos;s six best players. UTR publishes a team number called Power 6, the sum
+                of a team&apos;s six highest UTRs; we divide it by six and keep the number, the link to the team&apos;s UTR
+                page and the date it was read. It is a team number, never one player&apos;s rating.
+                For about 200 Division 1 teams a person has also read the program&apos;s official roster page and each
+                listed player&apos;s public UTR profile and kept only reliable singles ratings. Those ratings give the
+                range the bar draws: the lower quartile, the median and the highest. A team with a lineup average and
+                no checked roster says &ldquo;Roster coming soon&rdquo; and shows no range.
                 For a hand-checked team we keep the roster and staff as the school publishes them (the table
                 below says exactly what); for every other team no player or coach is stored.
               </p>
@@ -183,15 +184,15 @@ export function SeededMethodologyView() {
 
             <Section id="team-ranges" number={3} title="Team ranges">
               <p className="text-stone">
-                The bar starts at the team&apos;s floor, and the tick is its middle. For a hand-checked team the top of
-                the bar is its highest reliable rating. For an estimated team the top is not a number we have: it is
-                drawn as far above the average as the floor is below it, so there is somewhere to show you landing.
+                For a hand-checked team the bar runs from the roster&apos;s floor to its top, and the tick is the
+                lineup average. A team with no checked roster has no floor or top to draw, so its bar shows the tick
+                alone.
                 Your yellow dot is your rating. The floor, middle and top are printed as whole numbers, like
                 &ldquo;10.xx&rdquo;: a checked team&apos;s top is its best player&apos;s rating, and its floor and middle
-                can be one player&apos;s, so the exact figure would give a college player&apos;s rating away. The team
-                average is printed exactly, to two decimals: it is the mean of all the reliable ratings, so it is no
+                can be one player&apos;s, so the exact figure would give a college player&apos;s rating away. The lineup
+                average is printed exactly, to two decimals: it is the average of six players, so it is no
                 one player&apos;s. The bar shows where a team&apos;s players sit; your label is read from the
-                team average alone (section 5).
+                lineup average alone (section 5).
               </p>
               <div className="mt-4 rounded-card border border-line bg-card p-5 sm:p-6">
                 <RangeBar
@@ -205,10 +206,11 @@ export function SeededMethodologyView() {
                   high={RANGE_EXAMPLE.high}
                   you={RANGE_EXAMPLE.you}
                   checked
+                  lineup
                 />
                 <div className="mt-2 flex items-center justify-between text-[13px] tabular-nums text-stone">
                   <span>floor {formatTeamUtr(RANGE_EXAMPLE.low)}</span>
-                  <span>average {formatTeamAverage(RANGE_EXAMPLE.mean)}</span>
+                  <span>lineup average {formatTeamAverage(RANGE_EXAMPLE.mean)}</span>
                   <span>top {formatTeamUtr(RANGE_EXAMPLE.high)}</span>
                 </div>
               </div>
@@ -250,8 +252,8 @@ export function SeededMethodologyView() {
                   the school's row. Until then a team's floor and middle decided
                   the label while the row showed its average. */}
               <p className="mt-5 text-stone">
-                One subtraction decides every label: the team average on the school&apos;s row, minus your rating. At
-                or above the average is a Safe bet. Up to {GOOD_MATCH_GAP_UTR.toFixed(1)} below is a Good match. More
+                One subtraction decides every label: the lineup average on the school&apos;s row, minus your rating. At
+                or above it is a Safe bet. Up to {GOOD_MATCH_GAP_UTR.toFixed(1)} below is a Good match. More
                 than {GOOD_MATCH_GAP_UTR.toFixed(1)} and up to {STRETCH_GAP_UTR.toFixed(1)} below is a Stretch. More
                 than {STRETCH_GAP_UTR.toFixed(1)} below is a Long shot. The same rule for every team, so two teams
                 showing the same number always get the same label, and a team with a higher number never gets a
@@ -265,15 +267,15 @@ export function SeededMethodologyView() {
               </p>
               <p className="mt-3 text-stone">{FIT_TEAM_AVERAGE_RULE}</p>
               <p className="mt-3 text-stone">
-                A label on a team whose roster hasn&apos;t been checked rests on our estimate of its average, and says
-                so: the pill reads &ldquo;{FIT_ESTIMATE_SUFFIX}&rdquo; after the label. Each school&apos;s row states the
-                gap its label came from, like &ldquo;0.47 below the team average of 9.97. Good match.&rdquo; The
+                A label on a team with no lineup average would rest on our own estimate, and would say so: the pill
+                reads &ldquo;{FIT_ESTIMATE_SUFFIX}&rdquo; after the label. Each school&apos;s row states the
+                gap its label came from, like &ldquo;0.47 below the lineup average of 9.97. Good match.&rdquo; The
                 &ldquo;Fit (best first)&rdquo; sort on the Schools list orders teams by that gap, smallest first.
               </p>
               {/* Niran, 2026-11-30. The row asks the database (migration 057, on
                   production since 2026-11-30) and shows nothing if it cannot. */}
               <p className="mt-3 text-stone">
-                A Good match is measured against the team average, so on some hand-checked teams it can still be
+                A Good match is measured against the lineup average, so on some hand-checked teams it can still be
                 below every player on the roster whose rating is reliable. When your number is below the lowest
                 player&apos;s whole number (under 9.00 when the lowest is 9.xx), the school&apos;s row and page say so
                 under the label: &ldquo;Below everyone on this roster today (lowest 9.xx).&rdquo; The label stays a
@@ -293,15 +295,16 @@ export function SeededMethodologyView() {
                   the model as if it were running overstated the data. State
                   where we actually are. */}
               <p className="text-stone">
-                A hand-checked team&apos;s numbers carry their source and the date the roster was read; a check more
-                than a year old stops deciding fit and says so. Every other team&apos;s average and range are an{" "}
-                <strong className="text-ink">unverified estimate</strong>, with no published source or check
-                date, labelled that way wherever it appears. Treat any range as a starting point for a
-                conversation with a coach, not as a roster you can plan around.
+                Every lineup average carries its source (the team&apos;s UTR page) and the date it was read; a number
+                more than a year old stops deciding fit and says so. It is UTR&apos;s count of a team&apos;s six
+                highest-rated players on that day, so a team with a short or partly rated roster can show a number
+                lower than it plays. A hand-checked team&apos;s floor, middle and top carry the date its roster was
+                read. Treat any number as a starting point for a conversation with a coach, not as a roster you
+                can plan around.
               </p>
               <p className="mt-3 text-stone">
-                Rosters change through the year. A checked range is a snapshot of the roster on its date, and
-                schools are added as they are checked.
+                Rosters change through the year. A lineup average and a checked range are snapshots on their
+                dates, and rosters are added as they are checked.
               </p>
             </Section>
 

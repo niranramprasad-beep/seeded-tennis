@@ -468,7 +468,7 @@ describe("the UTR chart: every number from lib/fit.ts, every sentence true", () 
 
     const none = { ...input, targetStart: null, targetStartText: null };
     expect(utrChartCaption(buildUtrChart(none), { ...none, childFirst: "Maya" })).toBe(
-      "Maya has no target schools yet, so there is no team average to compare against."
+      "Maya has no target schools yet, so there is no lineup average to compare against."
     );
   });
 
@@ -611,7 +611,7 @@ describe("the whole page model", () => {
     const none = page([]);
     expect(none.chart!.targetStart).toBeNull();
     expect(none.chart!.targetStartText).toBeNull();
-    expect(none.chartCaption).toBe("Maya has no target schools yet, so there is no team average to compare against.");
+    expect(none.chartCaption).toBe("Maya has no target schools yet, so there is no lineup average to compare against.");
     expect(none.chartAriaLabel).not.toMatch(/Good match/);
   });
 });

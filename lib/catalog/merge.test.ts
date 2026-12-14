@@ -159,7 +159,7 @@ describe("mergeCatalog — the spreadsheet sync", () => {
     const s = mergeCatalog([legacy], [program()], NOW).schools[0];
     const label = (utr: number, school: Parameters<typeof classifySchoolFit>[1]) => classifySchoolFit(fitBasis(utr), school);
     // Floor 12.94, median 13.34, average 13.07.
-    expect(teamFitNumber(s)).toEqual({ value: 13.07, kind: "average", text: "13.07" });
+    expect(teamFitNumber(s)).toEqual({ value: 13.07, kind: "average", text: "13.07", noun: "the team average" });
 
     // The median and the average straddle each threshold here, so every
     // line fails if the median (avgRosterUTR) is read instead of the mean:
@@ -192,7 +192,7 @@ describe("mergeCatalog — the spreadsheet sync", () => {
   it("rule 4: an unchecked legacy school is labelled from its estimate (avgRosterUTR), not its guessed floor", () => {
     const label = (utr: number) => classifySchoolFit(fitBasis(utr), legacy);
     // No utrRange: the row shows "Team est. 12.6", and that is the number.
-    expect(teamFitNumber(legacy)).toEqual({ value: 12.6, kind: "estimate", text: "12.6" });
+    expect(teamFitNumber(legacy)).toEqual({ value: 12.6, kind: "estimate", text: "12.6", noun: "the estimated team average" });
     expect(label(12.6)).toBe("likely");
     expect(label(12.1)).toBe("target"); // exactly 0.50 below
     expect(label(12.09)).toBe("reach");

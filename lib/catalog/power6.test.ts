@@ -13,6 +13,8 @@ import { mergeCatalog } from "./merge";
 import type { ImportedProgram, TeamRange } from "./programs";
 import {
   CONFERENCE_NOT_TRACKED,
+  LINEUP_AVERAGE_HINT,
+  LINEUP_AVERAGE_LABEL,
   isNumberOnlyProgram,
   isPower6Range,
   ROSTER_COMING_SOON,
@@ -20,8 +22,8 @@ import {
   UTR_POWER6_SOURCE_LABEL,
   UTR_POWER6_SOURCE_PREFIX,
 } from "./power6";
-import { alternativeCandidates, classifySchoolFit, findAlternativeSchools, fitBasis, schoolRangeBar, teamFitNumber } from "@/lib/school-fit";
-import { rangeCaption, schoolsListTeamLine, teamRangeCaption } from "@/lib/fit-copy";
+import { alternativeCandidates, classifySchoolFit, findAlternativeSchools, fitBasis, schoolRangeBar, teamFitNumber, teamGapPhrase } from "@/lib/school-fit";
+import { fitComparisonSentence, rangeCaption, schoolsListTeamLine, teamRangeCaption } from "@/lib/fit-copy";
 import { projectionCaps } from "@/lib/projection-rule";
 import { schoolRangeNote, teamRangeNote } from "@/lib/db/schools";
 
@@ -160,7 +162,7 @@ describe("a number-only team on screen", () => {
   const [rostered] = only([rosteredProgram()]);
 
   it("is judged on its lineup average, exactly, like any checked team", () => {
-    expect(teamFitNumber(team)).toEqual({ value: 8.13, kind: "average", text: "8.13" });
+    expect(teamFitNumber(team)).toEqual({ value: 8.13, kind: "average", text: "8.13", noun: "the lineup average" });
     expect(classifySchoolFit(fitBasis(8.13), team)).toBe("likely");
     expect(classifySchoolFit(fitBasis(7.63), team)).toBe("target");
     expect(classifySchoolFit(fitBasis(6.63), team)).toBe("reach");
@@ -193,12 +195,12 @@ describe("a number-only team on screen", () => {
 
   it("a rostered Power 6 team still prints its whole-number range, with the lineup average named", () => {
     expect(teamRangeCaption({ min: 11, max: 13 }, 12.86, rostered.utrRange)).toBe("Team 11.xx–13.xx · lineup average 12.86");
-    expect(schoolsListTeamLine(rostered)).toBe("Lineup avg 12.86");
+    expect(schoolsListTeamLine(rostered)).toBe("Lineup average 12.86");
     expect(schoolRangeNote(rostered)).toContain("hand-checked official roster");
   });
 
   it("the list note explains the lineup average once it is on the list", () => {
-    expect(teamRangeNote([team, rostered])).toContain("six highest-rated players");
+    expect(teamRangeNote([team, rostered])).toContain("The average UTR of the team's six best players.");
   });
 
   it("the school page says 'Roster coming soon' and reads no roster for it", () => {
@@ -257,7 +259,7 @@ describe("about 1,400 teams: the pages stay light", () => {
     expect(Object.keys(candidates[0]).sort()).toEqual(
       ["avgRosterUTR", "gender", "name", "shortName", "slug", "state", "usNewsRanking", "utrRange"].sort()
     );
-    expect(candidates[0].utrRange).toEqual({ mean: 8 });
+    expect(candidates[0].utrRange).toEqual({ mean: 8, lineup: true });
     const page = readFileSync("app/schools/[slug]/page.tsx", "utf8");
     expect(page).toMatch(/alternativeTeams=\{alternativeCandidates\(school, allSchools\)\}/);
     expect(page).not.toMatch(/allSchools=\{/);
@@ -283,5 +285,45 @@ describe("about 1,400 teams: the pages stay light", () => {
     expect(list).toMatch(/Show more teams/);
     // Counts, filters and the sort still read the whole list.
     expect(list).toMatch(/visible\.slice\(0, shownCount\)/);
+  });
+});
+
+// Part 3 (2026-12-14): one team number everywhere, called by one name.
+describe("the team number is the lineup average, by that name, with no 'est.'", () => {
+  const [team] = only([numberOnlyProgram()]);
+  const [rostered] = only([rosteredProgram()]);
+
+  it("the one label and the one hint", () => {
+    expect(LINEUP_AVERAGE_LABEL).toBe("Lineup average");
+    expect(LINEUP_AVERAGE_HINT).toBe("The average UTR of the team's six best players.");
+  });
+
+  it("every fit sentence names the lineup average, for a number-only team and a rostered one", () => {
+    expect(teamGapPhrase(7.63, team)).toBe("0.50 below the lineup average of 8.13");
+    expect(teamGapPhrase(13, rostered)).toBe("0.14 above the lineup average of 12.86");
+    expect(teamGapPhrase(12.86, rostered)).toBe("at the lineup average of 12.86");
+    const today = { utr: 7.63, basis: { kind: "today" as const } };
+    expect(fitComparisonSentence(today, team, "target")).toBe("Your UTR (7.63) is 0.50 below the lineup average of 8.13. Good match.");
+  });
+
+  it("a team with a Power 6 number is never marked an estimate", () => {
+    for (const t of [team, rostered]) {
+      expect(teamFitNumber(t).kind).toBe("average");
+      const sentence = fitComparisonSentence({ utr: 9, basis: { kind: "today" } }, t, classifySchoolFit(fitBasis(9), t));
+      expect(sentence).not.toMatch(/est\.|estimate/i);
+      expect(schoolsListTeamLine(t)).not.toMatch(/est\./);
+      expect(schoolRangeNote(t)).not.toMatch(/our estimate/i);
+    }
+    // Every pill reads `estimated={!utrRange}`: a lineup team has a utrRange.
+    expect(team.utrRange).toBeDefined();
+  });
+
+  it("the hint is on the school page's note and the Schools list's note and header", () => {
+    expect(schoolRangeNote(team)).toContain(`${LINEUP_AVERAGE_LABEL}: ${LINEUP_AVERAGE_HINT}`);
+    expect(teamRangeNote([team, rostered])).toContain(`${LINEUP_AVERAGE_LABEL}: ${LINEUP_AVERAGE_HINT}`);
+    const list = readFileSync("components/seeded/schools/seeded-schools-browser.tsx", "utf8");
+    expect(list).toMatch(/title=\{LINEUP_AVERAGE_HINT\}>\{LINEUP_AVERAGE_LABEL\}<\/span>/);
+    expect(list).toMatch(/`\$\{subjectName\} vs lineup average` : "You vs lineup average"/);
+    expect(list).not.toMatch(/You vs team UTR|>Team UTR</);
   });
 });
