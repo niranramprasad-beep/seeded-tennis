@@ -14,6 +14,41 @@ Never edit or delete an older entry; correct it with a newer one.
 
 *(Entries after 2026-11-22 go here, newest first, above the snapshot.)*
 
+**2026-12-14 — Plan momentum, Part 5: the goal card and the two Plan bugs (claude/plan-goal-card; no migration).**
+A card beside the pace card, "Try a different goal": the goal as a big
+number, a slider and minus and plus buttons (0.05 a step) that PREVIEW a
+goal, and three small numbers (Total to gain, Needed a year, Days left). The
+preview is plain page state: the chart, the milestone track and the pace
+card are rebuilt from it (`buildPlanMomentum` with the goal on show), and
+nothing is stored. "Save goal" appears only while a different goal is on
+show and is the card's one call to the save path (`planGoal.setGoal`);
+"Reset" returns to the saved goal. The slider runs from the first 0.05 above
+today's rating to the projection cap for the player's gender (or the saved
+goal, when that is higher), so every goal it can reach is one the editor
+accepts (`goalRange`); a preview outside that range is not a preview. The
+top of the page, every fit label and the "more teams in range" line stay on
+the SAVED goal: that line is the fit report's (`goalMoreTeamsLine`), moved
+from under the chart into this card, and while a goal is being tried the
+card reads "Team count updates when you save." The pace card offers no
+"Raise goal" while a goal is being tried. A parent reads the goal and the
+three numbers and gets no control. **Bug 1:** the profile card's last tile
+read "Not tracked · logged record" beside a chart of logged ratings; it
+counted match results only. It now shows the win–loss record when results
+are logged, otherwise the real count of logged ratings ("4 · logged
+ratings"), and "Not tracked" only with neither (`loggedTile`). **Bug 2:** "the
+summer estimate can sit below today's rating". Not reproduced in the code
+as it stood: the projection rule has held every estimate at or above today's
+rating since 2026-12-12. A second hold now sits in `typicalUtrAt`, and a
+sweep test checks every printed estimate on the page (each checkpoint, both
+landings, the Recruiting UTR) across ratings 1.00 to 16.50, both genders,
+five graduation years, four caps and four dates. **Removed:** the three
+"Expected path" boxes under the chart and their heading
+(`components/seeded/roadmap/expected-path.tsx` deleted; /today's own
+expected path is untouched). No "what each number means" section existed on
+/plan to remove; the chart's legend stays. Five guard tests that pinned the
+boxes now pin what replaced them (`fit-plain-words`, `plan-last-months`,
+`plan-profile-tiles`, `projection-single-source`, `target-utr-format`).
+
 **2026-12-14 — Plan momentum, Part 4: the pace card, two fixed labels and the pace goal (claude/plan-pace; no migration).**
 A card under the chart, "Are you moving fast enough?": one plain sentence,
 three bars on one scale (You, Goal needs, Typical; UTR gained a year) and

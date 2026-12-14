@@ -1133,7 +1133,11 @@ describe("the goal card, as built", () => {
   it("Reset goes back to the saved goal, and a saved preview stops being one", () => {
     expect(card.match(/onPreview\(null\)/g)).toHaveLength(2);
     expect(layout).toMatch(
-      /const previewing = previewGoal != null && \(savedGoal == null \|\| Math\.round\(previewGoal \* 100\) !== Math\.round\(savedGoal \* 100\)\);/
+      /const previewing = previewInRange && \(savedGoal == null \|\| Math\.round\(previewGoal \* 100\) !== Math\.round\(savedGoal \* 100\)\);/
+    );
+    // Only a goal the slider can reach is ever tried, so only one is saved.
+    expect(layout).toMatch(
+      /const previewInRange = previewGoal != null && range != null && previewGoal >= range\.min && previewGoal <= range\.max;/
     );
     expect(layout).toMatch(/const shownGoal = previewing \? previewGoal : savedGoal;/);
   });

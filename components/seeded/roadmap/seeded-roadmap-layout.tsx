@@ -171,7 +171,12 @@ export function SeededRoadmapLayout({ player, targetSchools, pickerSchools, plan
   // "more teams" line and every fit label stay on the saved goal. Null: the
   // saved goal is on show. A preview equal to the saved goal is no preview.
   const [previewGoal, setPreviewGoal] = useState<number | null>(null);
-  const previewing = previewGoal != null && (savedGoal == null || Math.round(previewGoal * 100) !== Math.round(savedGoal * 100));
+  const range = useMemo(() => (realUtr == null ? null : goalRange(realUtr, cap, savedGoal)), [realUtr, cap, savedGoal]);
+  // A goal is only tried, and so only ever saved from the card, while it is
+  // one the slider can reach: above today's rating, on the scale. A preview
+  // left over from before a new rating was logged falls away.
+  const previewInRange = previewGoal != null && range != null && previewGoal >= range.min && previewGoal <= range.max;
+  const previewing = previewInRange && (savedGoal == null || Math.round(previewGoal * 100) !== Math.round(savedGoal * 100));
   const shownGoal = previewing ? previewGoal : savedGoal;
   // The Plan page's own numbers (lib/plan-momentum.ts): the status, the
   // checkpoints every 3 months, the next one, and what the chart draws. Null
@@ -189,7 +194,6 @@ export function SeededRoadmapLayout({ player, targetSchools, pickerSchools, plan
   // The goal on show: the chart, the track, the pace card and the goal card.
   const momentum = useMemo(() => (previewing ? momentumFor(shownGoal) : savedMomentum), [previewing, momentumFor, shownGoal, savedMomentum]);
   const pace = useMemo(() => (momentum ? planPace(momentum, utrEntries) : null), [momentum, utrEntries]);
-  const range = useMemo(() => (realUtr == null ? null : goalRange(realUtr, cap, savedGoal)), [realUtr, cap, savedGoal]);
   const goalNumbers = useMemo(() => (momentum ? goalCardNumbers(momentum.input) : []), [momentum]);
   // A parent reads the plan and cannot change the goal (CLAUDE.md: parents
   // write the budget and encouragement notes, nothing else).

@@ -58,6 +58,19 @@ six parts. Calls made without him:
 - **A goal already reached gets no raise button**, even though the pace
   lands above it. The card says to set a higher goal; "Change goal" is the
   green button at the top in that state.
+- **The top of the page stays on the saved goal while another is tried.**
+  The brief names the chart, the track and the pace card as what redraws;
+  the headline says what is saved. While a goal is being tried, "Save goal"
+  is the page's one green button and the top's buttons are plain.
+- **The slider stops at the projection cap** (or the saved goal, if higher).
+  A goal above it can still be typed in "Change goal", as before.
+- **The "more teams in range" line moved into the goal card**, from under
+  the chart: it is about the saved goal, and the chart can now show a
+  different one.
+- **The profile card's last tile counts ratings only when no match result
+  is logged.** With results it is still the win–loss record. Undo:
+  `loggedTile` in `lib/plan-momentum.ts`.
+- **A parent sees the goal card read-only**, titled "The goal".
 - **`lib/pace-check.ts` stays** though no screen reads it now. Four parity
   tests use it as a second witness of the projection rule. Deleting it is a
   clean-up for another day.
