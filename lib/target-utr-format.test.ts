@@ -52,9 +52,11 @@ describe("the expected path's numbers as printed", () => {
     for (const c of path.slice(1)) expect(c.display).toMatch(/^\d+\.\d$/);
   });
 
-  it("/plan and /today print the checkpoint's display; the chart prints expected points as estimates", () => {
-    const plan = readFileSync("components/seeded/roadmap/expected-path.tsx", "utf8");
-    expect(plan).toMatch(/\{c\.display\}/);
+  it("/today prints the checkpoint's display; the chart prints expected points as estimates", () => {
+    // /plan's own tiles of this path were removed on 2026-12-14 (Plan
+    // momentum, Part 5): its chart and track print the same rule through
+    // lib/plan-momentum.ts formatTypicalUtr, one decimal too.
+    expect(readFileSync("lib/plan-momentum.ts", "utf8")).toMatch(/shown === currentUtr \? currentUtr\.toFixed\(2\) : shown\.toFixed\(1\)/);
     const today = readFileSync("components/seeded/dashboard/seeded-dashboard-layout.tsx", "utf8");
     expect(today).toMatch(/\{nextCheckpoint\.display\}/);
     expect(today).not.toMatch(/formatPlayerUtr\(nextCheckpoint/);

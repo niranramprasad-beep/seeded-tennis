@@ -54,6 +54,15 @@ Status lines are claims about live systems. Re-check the source each one names.
   as the Plan UTR after one confirm step, through `planGoal.setGoal`. Below
   the goal: an amber note, no button. A parent gets no button. No fit label
   reads any of it. `planPace` (`lib/plan-momentum.ts`), `pace-card.tsx`.
+  Part 5 (goal card and two bugs): "Try a different goal", a slider and
+  minus/plus buttons that PREVIEW a goal; the chart, the track and the pace
+  card redraw from it and nothing is saved until "Save goal"
+  (`planGoal.setGoal`); "Reset" returns to the saved goal. The "more teams
+  in range" line shows for the saved goal only; a preview reads "Team count
+  updates when you save." The profile card's last tile shows the real count
+  of logged ratings when no results are logged (`loggedTile`). The three
+  expected-path boxes under the chart are gone (`expected-path.tsx`
+  deleted). `goal-card.tsx`, `goalRange` / `stepGoal` / `goalCardNumbers`.
 - **Lineup averages (2026-12-14, Niran's overnight brief):** every team
   UTR publishes a Power 6 number for is in the catalog with its lineup
   average (Power 6 / 6): 1,357 teams, D1 536, D2 303, D3 518

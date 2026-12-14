@@ -189,14 +189,18 @@ describe("the Plan goal changes no label; it adds one line", () => {
     expect(goalMoreTeamsLine(low)).toBeNull();
   });
 
-  it("the roadmap prints it under the chart, above the checkpoints", () => {
+  it("the roadmap prints it in the goal card, for the saved goal only", () => {
+    // Niran, 2026-12-14 (Plan momentum, Part 5): the line is the fit
+    // report's, worked out for the SAVED goal. While another goal is being
+    // tried the card says the count waits for the save.
     const plan = read("components/seeded/roadmap/seeded-roadmap-layout.tsx");
     const chart = plan.indexOf("<PlanPath");
-    const line = plan.indexOf("{moreTeamsLine && (");
-    const tiles = plan.indexOf("<ExpectedPathCheckpoints");
+    const card = plan.indexOf("<GoalCard");
     expect(chart).toBeGreaterThan(0);
-    expect(line).toBeGreaterThan(chart);
-    expect(tiles).toBeGreaterThan(line);
+    expect(card).toBeGreaterThan(chart);
+    expect(plan).toMatch(/teamsLine=\{previewing \? GOAL_PREVIEW_TEAMS_NOTE : moreTeamsLine\}/);
+    // The report is never handed the previewed goal.
+    expect(plan).toMatch(/const fitReport = useFitReport\(\{ player, schools: reportSchools \}\);/);
     expect(plan).toMatch(/recruitingUtrLine\(fitReport\.utr, realUtr\)/);
   });
 });

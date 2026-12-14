@@ -175,10 +175,16 @@ describe("each screen reads the one projection", () => {
 
   it("/today and /plan: the expected path from the shared rule, with the server's cap", () => {
     for (const f of ["components/seeded/dashboard/seeded-dashboard-layout.tsx", "components/seeded/roadmap/seeded-roadmap-layout.tsx"]) {
-      const src = code(f);
-      expect(src, f).toMatch(/expectedPath\(/);
-      expect(src, f).toMatch(/useProjectionCap\(player\.gender\)/);
+      expect(code(f), f).toMatch(/useProjectionCap\(player\.gender\)/);
     }
+    expect(code("components/seeded/dashboard/seeded-dashboard-layout.tsx")).toMatch(/expectedPath\(/);
+    // /plan (2026-12-14): its typical-pace line and numbers are the same
+    // rule asked for a date (projectUtrToDate), handed the same cap. Its
+    // three tiles of expectedPath were removed.
+    const plan = code("components/seeded/roadmap/seeded-roadmap-layout.tsx");
+    expect(plan).toMatch(/buildPlanMomentum\(\{ today, goalDate, currentUtr: realUtr, goalUtr, entries: utrEntries, gender: player\.gender, cap \}\)/);
+    expect(plan).not.toMatch(/projectUtr\(|projectUtrToDate\(|projectionYearlyGain\(/);
+    expect(code("lib/plan-momentum.ts")).toMatch(/projectUtrToDate\(\{ currentUtr: input\.currentUtr, gender: input\.gender, today: input\.today, date, cap: input\.cap \}\)/);
     expect(code("components/seeded/dashboard/seeded-dashboard-layout.tsx")).toMatch(/projectionPath\(subject\)/);
     const chart = code("components/seeded/dashboard/utr-vs-plan-chart.tsx");
     expect(chart).not.toMatch(/computeUtrProjection|\.predict\(|upperBound|lowerBound/);

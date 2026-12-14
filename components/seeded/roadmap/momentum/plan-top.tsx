@@ -30,6 +30,7 @@ export function PlanTop({
   note,
   canEditGoal,
   onChangeGoal,
+  quiet = false,
 }: {
   status: GoalPaceStatus;
   currentUtr: number;
@@ -42,6 +43,9 @@ export function PlanTop({
   /** False for a parent: they read the plan and cannot change the goal. */
   canEditGoal: boolean;
   onChangeGoal: () => void;
+  /** True while the goal card holds an unsaved goal: its "Save goal" is the
+   * one green button then, so the buttons here are plain. */
+  quiet?: boolean;
 }) {
   const chip = GOAL_PACE_CHIP[status];
   const today = formatPlayerUtr(currentUtr);
@@ -76,11 +80,11 @@ export function PlanTop({
       )}
       <div className="mt-4 flex flex-wrap gap-2">
         {canEditGoal && status !== "senior" && (
-          <SeededButton variant={hasGoal && status !== "reached" ? "secondary" : "primary"} onClick={onChangeGoal}>
+          <SeededButton variant={quiet || (hasGoal && status !== "reached") ? "secondary" : "primary"} onClick={onChangeGoal}>
             {hasGoal ? "Change goal" : "Set a goal"}
           </SeededButton>
         )}
-        <Link href="/matches" className={seededLinkButtonClass(hasGoal && status !== "reached" && canEditGoal ? "primary" : "secondary")}>
+        <Link href="/matches" className={seededLinkButtonClass(!quiet && hasGoal && status !== "reached" && canEditGoal ? "primary" : "secondary")}>
           Log a result
         </Link>
       </div>
