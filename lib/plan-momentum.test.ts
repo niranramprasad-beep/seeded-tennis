@@ -1166,9 +1166,11 @@ describe("the goal card, as built", () => {
   it("every control is a real button or input with a name, and the type follows the page's rules", () => {
     expect(card).toMatch(/<StepButton label="Lower the goal by 0\.05"/);
     expect(card).toMatch(/<StepButton label="Raise the goal by 0\.05"/);
-    expect(card).toMatch(/type="button"\s+aria-label=\{label\}/);
+    expect(card).toMatch(/<SeededButton type="button" variant="secondary" aria-label=\{label\}/);
     expect(card).toMatch(/aria-label=\{`Try a goal \$\{when\}`\}/);
-    expect(card.match(/focus-visible:outline-focus/g)!.length).toBeGreaterThanOrEqual(3);
+    // The slider and the Reset link draw the page's focus ring themselves;
+    // the buttons get it from SeededButton.
+    expect(card.match(/focus-visible:outline-focus/g)!.length).toBeGreaterThanOrEqual(2);
     expect(card).not.toMatch(/font-mono|text-xs\b|text-\[(?:\d|1[0-2])(?:\.\d+)?px\]|font-(thin|extralight|light)\b/);
     expect(card).not.toMatch(/toFixed\(|formatPacePerYear|yearsBetweenDates|calendarDaysBetween/);
   });

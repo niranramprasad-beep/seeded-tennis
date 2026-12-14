@@ -197,14 +197,8 @@ function StepButton({
   children: React.ReactNode;
 }) {
   return (
-    <button
-      type="button"
-      aria-label={label}
-      onClick={onClick}
-      disabled={disabled}
-      className="flex h-11 w-11 items-center justify-center rounded-lg border border-line bg-card text-xl font-semibold text-ink hover:bg-subtle-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:cursor-not-allowed disabled:opacity-40"
-    >
+    <SeededButton type="button" variant="secondary" aria-label={label} onClick={onClick} disabled={disabled} className="h-11 w-11 px-0 text-xl">
       {children}
-    </button>
+    </SeededButton>
   );
 }
