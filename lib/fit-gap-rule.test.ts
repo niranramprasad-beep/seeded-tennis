@@ -282,7 +282,7 @@ describe("same shown number, same label; a higher number, never a better label",
 describe("'Fit (best first)' sorts by the gap, smallest first", () => {
   const teams = generatedTeams(5, 60);
   for (const utr of [8.2, 9.5, 10.75]) {
-    it(`at ${utr}: gaps never decrease down the list, so labels run Safe bet → Long shot`, () => {
+    it(`at ${utr}: gaps never decrease down the list, so labels run Strong fit → Long shot`, () => {
       const sorted = sortSchoolsForSeeded(teams, "fit", utr);
       expect(sorted).toHaveLength(teams.length);
       for (let i = 1; i < sorted.length; i++) {
@@ -306,7 +306,7 @@ describe("every explanation states the gap to the team average, then the label",
   it("Niran's example", () => {
     const t = checkedTeam("t", 9.97, rng(2));
     expect(fitComparisonSentence(plan, t, classifySchoolFit(fitBasis(9.5), t))).toBe(
-      "Your expected UTR (9.5 by summer 2027) is 0.47 below the team average of 9.97. Good match."
+      "Your Recruiting UTR (9.5) is 0.47 below the team average of 9.97. Good match."
     );
   });
   it("an estimated team keeps the est. mark on the label", () => {

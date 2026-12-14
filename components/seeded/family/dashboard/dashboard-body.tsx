@@ -265,7 +265,7 @@ export function DashboardBody({
           {model.targets.rows.length ? (
             <>
               {/* The same labels the player sees: both are judged on the
-                  player's expected UTR (2026-12-12). */}
+                  player's Recruiting UTR (2026-12-12). */}
               <ul className="mt-3 flex flex-col">
                 {model.targets.rows.slice(0, TARGET_ROWS_SHOWN).map((r) => (
                   <li key={r.slug} className="flex items-center justify-between gap-3 border-b border-line py-2.5 text-sm last:border-0">
@@ -278,14 +278,7 @@ export function DashboardBody({
                 <p className="mt-2 text-sm text-stone">And {model.targets.rows.length - TARGET_ROWS_SHOWN} more.</p>
               )}
               <div className="mt-auto pt-3">
-                {model.targets.judging?.isProjected ? (
-                  <ProjectionNote utr={model.targets.judging} who={child} />
-                ) : model.targets.judging ? (
-                  <DataNote>
-                    Fit uses {child}&rsquo;s UTR today:{" "}
-                    <span className="font-mono text-ink">{formatPlayerUtr(model.targets.judging.value)}</span>.
-                  </DataNote>
-                ) : null}
+                <ProjectionNote utr={model.targets.judging} today={model.targets.todayUtr} who={child} />
               </div>
             </>
           ) : (

@@ -10,7 +10,7 @@ import { cn, formatPlayerUtr, formatTargetUtr, formatUtrEstimate } from "@/lib/u
  * "Set your plan UTR" (2026-11-27). It replaced the unlabeled "What if my
  * UTR is ___ by June {year}?" slider on /schools and the goal editor on
  * /plan: ONE stored number (lib/hooks/use-plan-utr.ts), the player's own
- * goal. Since 2026-12-12 it judges no main label (that is the expected UTR,
+ * goal. Since 2026-12-12 it judges no main label (that is the Recruiting UTR,
  * THE public rule); /plan's pace check compares it with the expected number
  * and Schools shows its label on a second line where it differs. Saving it
  * here updates all of them (one SWR key, optimistic).
@@ -19,7 +19,7 @@ import { cn, formatPlayerUtr, formatTargetUtr, formatUtrEstimate } from "@/lib/u
  * my estimate" and "Clear" only change the draft, so dragging never rewrites
  * the stored value. The editor is closed until "Change plan UTR" / "Set your
  * plan UTR" opens it (Niran, 2026-11-30).
- * There is no default plan: the expected UTR is OFFERED ("Use my expected UTR"),
+ * There is no default plan: the Recruiting UTR is OFFERED ("Use my Recruiting UTR"),
  * never applied on its own (PR D, D1).
  */
 export function PlanUtrControl({
@@ -39,7 +39,7 @@ export function PlanUtrControl({
   loaded: boolean;
   /** Today's real rating, or null. A plan must be above it (planGoalInputError). */
   currentUtr: number | null;
-  /** The expected UTR for the summer before senior year (THE public rule),
+  /** The Recruiting UTR for the summer before senior year (THE public rule),
    * offered as a plan. Null without one. */
   estimate: number | null;
   /** The calendar year of the summer before senior year. */
@@ -164,7 +164,7 @@ export function PlanUtrControl({
 
   const help = (
     <p id={`${id}-help`} className="mt-1 text-sm text-stone">
-      The UTR you&apos;re aiming for {when}, the summer before senior year. Fit labels use your expected UTR;
+      The UTR you&apos;re aiming for {when}, the summer before senior year. Fit labels use your Recruiting UTR;
       where your goal would give a different label, Schools shows it on a second line.
     </p>
   );
@@ -276,7 +276,7 @@ export function PlanUtrControl({
             {/* One flex child: the button's 8px gap put spaces inside the
                 brackets, "( 8.20 )" (Niran, 2026-11-29). */}
             <span>
-              Use my expected UTR (<span className="font-mono tabular-nums">{formatUtrEstimate(estimate as number)}</span>)
+              Use my Recruiting UTR (<span className="font-mono tabular-nums">{formatUtrEstimate(estimate as number)}</span>)
             </span>
           </SeededButton>
         )}

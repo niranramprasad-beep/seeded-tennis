@@ -106,7 +106,7 @@ describe("landingFit — the one fit rule, on the projected rating only", () => 
       buildFitReport({ currentUtr: utr, graduationYear: 2029, gender: "female", schools, view: "today", now: DEC_5_2026 })!.todayCounts;
     expect(r.counts).toEqual(at(r.projection.shown));
     expect(r.projection.shown).toBe(7.4);
-    // 7.4 vs 6.2 = Safe bet; vs 8.0 and 8.4 (checked) = Stretch; 9.3, 12.0 = Long shot.
+    // 7.4 vs 6.2 = Strong fit; vs 8.0 and 8.4 (checked) = Stretch; 9.3, 12.0 = Long shot.
     expect(r.counts).toEqual({ likely: 1, target: 0, reach: 2, outOfRange: 2 });
     expect(r.total).toBe(5);
     expect(Object.keys(r)).not.toContain("today");
@@ -115,7 +115,7 @@ describe("landingFit — the one fit rule, on the projected rating only", () => 
   it("a team printed between the exact and the printed projection gets the label the printed numbers say", () => {
     // women 9.4 / 2028 → 9.713, printed 9.7. A checked team averaging 9.71
     // is above the printed 9.7: a Good match, as the screen reads (the
-    // unrounded 9.713 would have called it a Safe bet).
+    // unrounded 9.713 would have called it a Strong fit).
     const r = fit(9.4, 2028, [team("m", 9.71, { checked: true })])!;
     expect(r.projection.value).toBeGreaterThan(9.71);
     expect(r.counts).toEqual({ likely: 0, target: 1, reach: 0, outOfRange: 0 });
@@ -162,11 +162,11 @@ const WOMEN_124 = [...teams("s", 73, 9.0), ...teams("g", 26, 10.0), ...teams("r"
 const MEN_108 = [...teams("s", 8, 10.0, "men"), ...teams("g", 10, 11.2, "men"), ...teams("r", 37, 12.0, "men"), ...teams("x", 53, 13.5, "men")];
 
 describe("the headline counts every team in range (Niran, 2026-12-12)", () => {
-  it("in range is Safe bet and Good match together; then a Stretch, then a Long shot", () => {
+  it("in range is Strong fit and Good match together; then a Stretch, then a Long shot", () => {
     expect(HERO_HEADLINE_ORDER).toEqual(["in-range", "reach", "out-of-range"]);
   });
 
-  it("in range: Safe bets + Good matches", () => {
+  it("in range: Strong fits + Good matches", () => {
     const { answer } = answerFor("10", 2029, MEN_108, "men", 16);
     expect(answer!.counts).toEqual({ likely: 8, target: 10, reach: 37, outOfRange: 53 });
     expect(answer).toMatchObject({ group: "in-range", count: 18, total: 108, projectedText: "10.9", utrText: "10.0", clamped: false });
@@ -174,14 +174,14 @@ describe("the headline counts every team in range (Niran, 2026-12-12)", () => {
     expect(heroButtonLabel(answer, 108)).toBe("See the 18 teams");
   });
 
-  it("women's 9.4 / 2028: 73 Safe bets + 26 Good matches", () => {
+  it("women's 9.4 / 2028: 73 Strong fits + 26 Good matches", () => {
     expect(say("9.4", 2028, WOMEN_124)).toBe("A 9.4 UTR is in range at 99 college teams.");
     const { answer } = answerFor("9.4", 2028, WOMEN_124);
     expect(answer).toMatchObject({ group: "in-range", count: 99, total: 124, projectedText: "9.7" });
     expect(answer!.counts).toEqual({ likely: 73, target: 26, reach: 23, outOfRange: 2 });
   });
 
-  it("only Safe bets, or only Good matches, is still in range", () => {
+  it("only Strong fits, or only Good matches, is still in range", () => {
     expect(say("12.5", 2028, teams("s", 118, 11.0))).toBe("A 12.5 UTR is in range at 118 college teams.");
     expect(say("9.4", 2028, teams("g", 26, 10.0))).toBe("A 9.4 UTR is in range at 26 college teams.");
   });
@@ -244,16 +244,20 @@ describe("the headline counts every team in range (Niran, 2026-12-12)", () => {
 describe("the one line beside the button, and the marker", () => {
   it("says what the answer is based on", () => {
     const { answer } = answerFor("9.4", 2028, WOMEN_124);
-    expect(heroBasisLine(answer!)).toBe("Projected 9.7 by the summer before senior year. An estimate, not a promise.");
+    expect(heroBasisLine(answer!)).toBe(
+      "Recruiting UTR 9.7 (9.40 today). Projected for the summer before senior year. An estimate, not a promise."
+    );
     expect(heroMarkerLabel(answer!)).toBe("You 9.7");
     expect(heroMarkerSentence(answer!)).toBe("You are projected at 9.7");
     expect(heroBasisLine(answerFor("10", 2029, MEN_108, "men", 16).answer!)).toBe(
-      "Projected 10.9 by the summer before senior year. An estimate, not a promise."
+      "Recruiting UTR 10.9 (10.00 today). Projected for the summer before senior year. An estimate, not a promise."
     );
     // A 2027 senior on 2026-12-05: that summer is behind them.
     const senior = answerFor("9.4", 2027, WOMEN_124).answer!;
     expect(senior.projection.targetPassed).toBe(true);
-    expect(heroBasisLine(senior)).toBe("Based on your UTR today (9.4): the summer before senior year has passed.");
+    expect(heroBasisLine(senior)).toBe(
+      "Recruiting UTR 9.40 (9.40 today). The summer before senior year has passed, so it is your UTR today."
+    );
     expect(heroMarkerLabel(senior)).toBe("You 9.4");
     expect(heroMarkerSentence(senior)).toBe("You are at 9.4 today");
   });
@@ -309,7 +313,7 @@ describe("the scale: a team-number line split by the fit rule", () => {
   });
 
   it("a band that falls off the line has no width, and its count is zero", () => {
-    // Projected above every team: all Safe bets, the marker at the right end.
+    // Projected above every team: all Strong fits, the marker at the right end.
     const high = answerFor("14", 2028, list, "women", 16).answer!;
     const top = heroScale(list, high)!;
     expect(top.marker).toBe(1);
@@ -384,10 +388,10 @@ describe("the scale: a team-number line split by the fit rule", () => {
   });
 
   it("names each band for a screen reader, and gives the four counts as one sentence", () => {
-    expect(heroBandLinkLabel(73, "likely")).toBe("73 Safe bet teams, open the list");
+    expect(heroBandLinkLabel(73, "likely")).toBe("73 Strong fit teams, open the list");
     expect(heroBandLinkLabel(1, "target")).toBe("1 Good match team, open the list");
     expect(heroCountsSentence(answerFor("9.4", 2028, WOMEN_124).answer!)).toBe(
-      "Of 124 women's teams: 73 Safe bet, 26 Good match, 23 Stretch and 2 Long shot."
+      "Of 124 women's teams: 73 Strong fit, 26 Good match, 23 Stretch and 2 Long shot."
     );
   });
 });

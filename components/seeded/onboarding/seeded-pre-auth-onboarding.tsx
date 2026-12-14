@@ -22,9 +22,12 @@ import {
   type FitTabBand,
   lowerFirst,
   teamRangeCaption,
+  recruitingUtrLine,
 } from "@/lib/fit-copy";
+import { FitKey, FitMeaning } from "@/components/seeded/ui/fit-key";
+import { NumText } from "@/components/seeded/ui/num";
 import { diagnosticValues, type DiagnosticAnswers } from "@/lib/onboarding/diagnostic";
-import { DataNote, EstimateChip } from "@/components/seeded/ui/data-note";
+import { DataNote } from "@/components/seeded/ui/data-note";
 import { cn, formatPlayerUtr, formatUtrEstimate, plural } from "@/lib/utils";
 import { RECRUITING_TIMING_NOTE } from "@/lib/config/growth";
 import { FIT_BAND_LABEL, FIT_BAND_ORDER, FitBandIcon } from "@/components/seeded/ui/fit-badge";
@@ -156,8 +159,8 @@ export function DiagnosticFitReport({
           {report && counts.target + counts.likely > 0 && (
             <p className="mt-2 text-base text-stone">
               {report.utr.isProjected && report.view === "recruiting"
-                ? `${PROJECTION_LABEL_CAP}: ${counts.target} Good match and ${counts.likely} Safe bet.`
-                : `Today: ${counts.target} Good match and ${counts.likely} Safe bet.`}
+                ? `${PROJECTION_LABEL_CAP}: ${counts.target} Good match and ${counts.likely} Strong fit.`
+                : `Today: ${counts.target} Good match and ${counts.likely} Strong fit.`}
             </p>
           )}
           <p className="mt-2 text-base text-stone">
@@ -205,14 +208,14 @@ export function DiagnosticFitReport({
               </>
             ) : projection.isEstimate ? (
               <>
-                <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
-                  <span className="text-sm text-stone">{PROJECTION_LABEL_CAP}</span>
-                  <span className="font-mono text-[28px] font-semibold leading-none tabular-nums text-ink">
-                    {projection.display}
-                  </span>
-                  <EstimateChip />
-                </div>
-                <p className="mt-1.5 text-sm text-stone">{projection.note}</p>
+                {/* The player's number, said the way every page says it
+                    (Niran, 2026-12-14). */}
+                <p className="m-0 text-[20px] font-semibold leading-7 text-ink">
+                  <NumText text={recruitingUtrLine(report.utr, today)} />
+                </p>
+                <p className="mt-1.5 text-sm text-stone">
+                  {PROJECTION_LABEL_CAP}. {projection.note}
+                </p>
                 {report.todayInRange + report.recruitingInRange > 0 && (
                   <p className="mt-2.5 text-sm text-ink">
                     Programs in range:{" "}
@@ -230,8 +233,8 @@ export function DiagnosticFitReport({
               </>
             ) : (
               <>
-                <p className="m-0 font-semibold text-ink">
-                  Judged at today&rsquo;s UTR, <span className="tabular-nums">{projection.display}</span>.
+                <p className="m-0 text-[20px] font-semibold leading-7 text-ink">
+                  <NumText text={recruitingUtrLine(report.utr, today)} />
                 </p>
                 <p className="mt-1 text-sm text-stone">{projection.note}</p>
               </>
@@ -292,7 +295,10 @@ export function DiagnosticFitReport({
                 ))}
               </div>
 
-              <div className="mt-4 overflow-hidden rounded-card border border-line bg-card">
+              {/* What the open tab's label means, in its own words. */}
+              <FitMeaning band={tab} who={parent ? "your player" : null} className="mt-3 text-sm" />
+
+              <div className="mt-3 overflow-hidden rounded-card border border-line bg-card">
                 <div className="grid grid-cols-[2.2fr_2fr] gap-4 border-b border-line px-5 py-3 text-[13px] font-medium text-stone">
                   <span>Program</span>
                   <span>
@@ -367,6 +373,7 @@ export function DiagnosticFitReport({
                 )}
                 <DataNote className="px-5 py-3">{teamRangeNote(tabRows)}</DataNote>
               </div>
+              <FitKey who={parent ? "your player" : null} className="mt-3" />
             </>
           )}
         </section>

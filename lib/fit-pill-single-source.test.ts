@@ -11,11 +11,11 @@ import {
   fitBadgeTitle,
 } from "@/components/seeded/ui/fit-badge";
 import { FIT_ESTIMATE_SENTENCE } from "./fit-copy";
-import { classifySchoolFit, fitBasis, GOOD_MATCH_GAP_UTR, SCHOOL_FIT_BAND_LABEL, STRETCH_GAP_UTR } from "./school-fit";
+import { classifySchoolFit, fitBasis, GOOD_MATCH_GAP_UTR, SCHOOL_FIT_BAND_LABEL, SCHOOL_FIT_BAND_MEANING, STRETCH_GAP_UTR } from "./school-fit";
 import { decodeSourceText, readableSource } from "./testing/source-text";
 import { HelpCircle, Lock } from "lucide-react";
 
-// Herdy's design review (2026-11-22): ONE fit pill. Every Safe bet / Good
+// Herdy's design review (2026-11-22): ONE fit pill. Every Strong fit / Good
 // match / Stretch / Long shot (internally likely / target / reach /
 // out-of-range; the old names until 2026-11-27) — and "No UTR yet" / "Locked" — is
 // drawn by components/seeded/ui/fit-badge.tsx or reads its label, colour and
@@ -120,7 +120,7 @@ describe("the pill's words match the rule the code applies (the gap to the team 
   /** What decided a label before 2026-11-30. */
   const OLD_DECIDERS = /\b(floor|middle|median|quartile|range)\b/i;
 
-  it("Safe bet starts AT the team average; Good match runs to 0.5 below it, inclusive", () => {
+  it("Strong fit starts AT the team average; Good match runs to 0.5 below it, inclusive", () => {
     for (const team of TEAMS) {
       expect(classifySchoolFit(basis(10.3), team)).toBe("likely");
       expect(classifySchoolFit(basis(10), team)).toBe("likely");
@@ -221,8 +221,12 @@ describe("the pill's words match the rule the code applies (the gap to the team 
   it("an unchecked team's label carries 'est.' and the estimate sentence; a checked team's does not", () => {
     expect(FIT_ESTIMATE_SUFFIX).toBe("est.");
     for (const band of BANDS) {
-      expect(fitBadgeTitle(band, { estimated: true })).toBe(`${FIT_BAND_RULE[band]} ${FIT_ESTIMATE_SENTENCE}`);
-      expect(fitBadgeTitle(band)).toBe(FIT_BAND_RULE[band]);
+      // The tooltip leads with what the label means (Niran, 2026-12-14),
+      // then the rule that decides it.
+      expect(fitBadgeTitle(band, { estimated: true })).toBe(
+        `${SCHOOL_FIT_BAND_MEANING[band]} ${FIT_BAND_RULE[band]} ${FIT_ESTIMATE_SENTENCE}`
+      );
+      expect(fitBadgeTitle(band)).toBe(`${SCHOOL_FIT_BAND_MEANING[band]} ${FIT_BAND_RULE[band]}`);
       expect(fitBadgeTitle(band)).not.toMatch(/estimate/i);
     }
     // The two non-label states never claim an estimate.
@@ -293,7 +297,7 @@ describe("the pill's words match the rule the code applies (the gap to the team 
     // The bar's own section and the data table do name them, so the scan is
     // really reading the page.
     expect(sentences.filter((x) => BAR_WORDS.test(x)).length).toBeGreaterThanOrEqual(4);
-    const DECIDES = /\b(labels?|Safe bet|Good match|Stretch|Long shot|judged|decides?|your fit)\b/;
+    const DECIDES = /\b(labels?|Strong fit|Good match|Stretch|Long shot|judged|decides?|your fit)\b/;
     expect(sentences.filter((x) => BAR_WORDS.test(x) && DECIDES.test(x))).toEqual([]);
     // And section 3 says outright that the bar is not the label.
     expect(text).toMatch(/The bar shows where a team's players sit; your label is read from the\s+lineup average alone \(section 5\)\./);

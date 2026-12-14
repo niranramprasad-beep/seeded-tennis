@@ -21,7 +21,7 @@ describe("paceCheck: one status for each case", () => {
   it("no goal: the expected path only, and a prompt to set one", () => {
     const c = check(null);
     expect(c.status).toBe("no-goal");
-    expect(c.title).toBe("Expected 7.9 by summer 2028");
+    expect(c.title).toBe("Projected for summer 2028");
     expect(c.detail).toBe("Set a goal to see if you're on pace for it.");
     expect(c.goal).toBeNull();
   });
@@ -30,7 +30,7 @@ describe("paceCheck: one status for each case", () => {
     const c = check(7.9);
     expect(c.status).toBe("on-pace");
     expect(c.title).toBe("On pace");
-    expect(c.detail).toBe("Your expected UTR for summer 2028 is 7.9, at or above your goal of 7.9.");
+    expect(c.detail).toBe("Your Recruiting UTR for summer 2028 is 7.9, at or above your goal of 7.9.");
   });
 
   it("On pace: expected above the goal", () => {
@@ -49,7 +49,7 @@ describe("paceCheck: one status for each case", () => {
       expect(c.status, String(goal)).toBe("close");
       expect(c.title).toBe("Close");
     }
-    expect(check(8.2).detail).toBe("Your expected UTR for summer 2028 is 7.9, 0.3 below your goal of 8.2.");
+    expect(check(8.2).detail).toBe("Your Recruiting UTR for summer 2028 is 7.9, 0.3 below your goal of 8.2.");
     expect(CLOSE_GAP_UTR).toBe(0.3);
   });
 
@@ -82,7 +82,10 @@ describe("paceCheck: one status for each case", () => {
 
   it("the women's rule and a cap feed the same check", () => {
     const w = paceCheck({ ...BASE, gender: "female", goalUtr: null })!;
-    expect(w.title).toBe("Expected 7.4 by summer 2028");
+    expect(w.title).toBe("Projected for summer 2028");
+    // The women's number (the title no longer carries it; the line above
+    // the status does: "Recruiting UTR 7.4 (… today)").
+    expect(w.expected).toBe(7.4);
     // A cap below the uncapped number holds the expected number at the cap.
     const capped = paceCheck({ ...BASE, cap: 7, goalUtr: 7 })!;
     expect(capped.expected).toBe(7);

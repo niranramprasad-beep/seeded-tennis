@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { AlertCircle, ChevronDown } from "lucide-react";
 import type { Gender } from "@/lib/types";
-import type { SchoolFitBand } from "@/lib/school-fit";
+import { FIT_RATING_ONLY_NOTE, type SchoolFitBand } from "@/lib/school-fit";
 import {
   DIVISION_ONE_MOSTLY,
   divisionMix,
@@ -29,6 +29,7 @@ import {
 } from "@/lib/landing-fit";
 import { fitGradYears, type FitFilter, type FitInputs, readFitInputs, SCHOOLS_CLOSEST, schoolsFitHref, writeFitInputs } from "@/lib/fit-inputs";
 import { FIT_BAND_LABEL, FIT_BAND_SOLID } from "@/components/seeded/ui/fit-badge";
+import { FitMeaning } from "@/components/seeded/ui/fit-key";
 import { seededCardHeading } from "@/components/seeded/ui/heading";
 import { Num, NumText } from "@/components/seeded/ui/num";
 import { cn } from "@/lib/utils";
@@ -40,7 +41,7 @@ export type LandingCaps = Record<LandingGender, number | null>;
 
 // The top of the home page (Niran, 2026-12-12): a hero whose headline IS the
 // calculator ("A [9.4] UTR is in range at 99 college teams.", in range being
-// Safe bets and Good matches together) and, right under it, the same answer
+// Strong fits and Good matches together) and, right under it, the same answer
 // drawn to scale on a line of team averages. One set of inputs drives both;
 // every number comes from lib/landing-fit.ts (the one fit rule on THE public
 // projection, lib/projection-rule.ts).
@@ -130,7 +131,7 @@ export function HomeFitTop({
   }, [said]);
 
   const invalid = left && parsed.state !== "ok";
-  // The button opens the headline's group: Safe bet and Good match
+  // The button opens the headline's group: Strong fit and Good match
   // together. With only Long shots it opens every team, closest first. The
   // rating is not in the link: it travels in this visit's memory, written
   // again on the way out so the defaults nobody typed arrive too.
@@ -363,7 +364,7 @@ function ScaleSection({
         <p className="sr-only">
           {answer
             ? `${heroCountsSentence(answer)} ${heroMarkerSentence(answer)}, ${off === "below" ? "below" : off === "above" ? "above" : "on"} a line of lineup average UTR from ${scale?.min} to ${scale?.max}.`
-            : "Type your UTR above to see how many teams are a Safe bet, a Good match, a Stretch and a Long shot."}
+            : "Type your UTR above to see how many teams are a Strong fit, a Good match, a Stretch and a Long shot."}
         </p>
 
         {/* The marker's label sits above the bar and the tick numbers below
@@ -452,21 +453,26 @@ function ScaleSection({
         </div>
 
         {/* One row of four, in the bar's order; two by two on a phone. */}
-        <ul className="m-0 mt-4 grid list-none grid-cols-2 gap-x-6 gap-y-1 p-0 sm:grid-cols-4">
+        <ul className="m-0 mt-4 grid list-none grid-cols-2 gap-x-6 gap-y-3 p-0 sm:grid-cols-4">
           {bands.map((b) => (
             <li key={b.band} className="min-w-0">
               <BandCount band={b.band} count={answer ? b.count : null} href={answer && b.count > 0 ? bandHref(b.band) : null} onLeave={onLeave} />
+              {/* What the label means, under its name (Niran, 2026-12-14). */}
+              <FitMeaning band={b.band} className="pl-5 text-pretty" />
             </li>
           ))}
         </ul>
 
-        {divisionLine && <p className="m-0 mt-4 text-[13px] leading-snug text-stone">{divisionLine}</p>}
+        {/* A label compares two ratings and nothing else. */}
+        <p className="m-0 mt-4 text-[13px] leading-snug text-stone">{FIT_RATING_ONLY_NOTE}</p>
+
+        {divisionLine && <p className="m-0 mt-1 text-[13px] leading-snug text-stone">{divisionLine}</p>}
       </div>
     </section>
   );
 }
 
-/** "■ Safe bet 73": the fit's colour, its name and its count, and the way
+/** "■ Strong fit 73": the fit's colour, its name and its count, and the way
  *  into the Schools list filtered to it. A fit with no team is not a link. */
 function BandCount({
   band,

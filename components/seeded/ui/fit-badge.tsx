@@ -1,10 +1,10 @@
 import { Check, HelpCircle, Lock, Minus, Target, TrendingUp, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { GOOD_MATCH_GAP_UTR, SCHOOL_FIT_BAND_LABEL, STRETCH_GAP_UTR, type SchoolFitBand } from "@/lib/school-fit";
+import { GOOD_MATCH_GAP_UTR, SCHOOL_FIT_BAND_LABEL, SCHOOL_FIT_BAND_MEANING, STRETCH_GAP_UTR, type SchoolFitBand } from "@/lib/school-fit";
 import { PILL_BASE } from "./pill";
 import { FIT_ESTIMATE_SENTENCE } from "@/lib/fit-copy";
 
-// THE fit pill. Every Safe bet / Good match / Stretch / Long shot on the site
+// THE fit pill. Every Strong fit / Good match / Stretch / Long shot on the site
 // (internally likely / target / reach / out-of-range)
 // — and the two non-band states, "No UTR yet" and "Locked" — is drawn here,
 // or reads its label, colour and icon from here (the schools filter chips,
@@ -16,7 +16,7 @@ import { FIT_ESTIMATE_SENTENCE } from "@/lib/fit-copy";
 // classifySchoolFit), not the other way round. One comparison: the rating
 // fit is judged on against the team average shown on the school's row — a
 // hand-checked roster's exact average, or our estimate for every other team
-// (Niran, 2026-11-30). At or above it = Safe bet; up to GOOD_MATCH_GAP_UTR
+// (Niran, 2026-11-30). At or above it = Strong fit; up to GOOD_MATCH_GAP_UTR
 // (0.5) below = Good match; more than that and up to STRETCH_GAP_UTR (1.5)
 // below = Stretch; more = Long shot. The same rule for every team and for
 // every rating — the Plan UTR, the estimate, today's. FIT_TEAM_AVERAGE_RULE
@@ -27,7 +27,7 @@ export type FitBand = "reach" | "target" | "likely" | "out-of-range" | "unverifi
  *  family's plan hides (final-check B8: "No UTR yet" said it was missing). */
 export type FitPillState = FitBand | "locked";
 
-/** The one order the four fit labels are listed in, best first: Safe bet,
+/** The one order the four fit labels are listed in, best first: Strong fit,
  *  Good match, Stretch, Long shot (Niran, 2026-11-30, D7). Filter pills, tabs
  *  and count tiles all read it, so none runs Stretch first. */
 export const FIT_BAND_ORDER = ["likely", "target", "reach", "out-of-range"] as const;
@@ -70,12 +70,12 @@ const FIT_ESTIMATE_NOTE = FIT_ESTIMATE_SENTENCE;
 /** The pill's words for an estimated team: "Good match est." */
 export const FIT_ESTIMATE_SUFFIX = "est.";
 
-/** The pill's tooltip: the rule, plus the estimate note for an unchecked
- *  team. */
+/** The pill's tooltip: what the label means, then the rule that decides
+ *  it, plus the estimate note for an unchecked team. */
 export function fitBadgeTitle(band: FitPillState, opts: { estimated?: boolean } = {}): string {
-  const isBand = band !== "unverified" && band !== "locked";
-  const rule = FIT_BAND_RULE[band];
-  return opts.estimated && isBand ? `${rule} ${FIT_ESTIMATE_NOTE}` : rule;
+  if (band === "unverified" || band === "locked") return FIT_BAND_RULE[band];
+  const rule = `${SCHOOL_FIT_BAND_MEANING[band]} ${FIT_BAND_RULE[band]}`;
+  return opts.estimated ? `${rule} ${FIT_ESTIMATE_NOTE}` : rule;
 }
 
 /** What "the lineup average" is (methodology section 5): UTR's own team

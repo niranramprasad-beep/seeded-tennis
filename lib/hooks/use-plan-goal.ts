@@ -15,7 +15,7 @@ export interface UsePlanGoalResult {
   /** False until the saved goal has been read — so a screen does not show
    *  "Set a goal" and then swap to the chosen goal. */
   loaded: boolean;
-  /** The expected UTR for the summer before senior year (THE public rule,
+  /** The Recruiting UTR for the summer before senior year (THE public rule,
    *  `report.utr.value`) a screen may OFFER as a goal. Null without a
    *  projection. Never applied on its own. */
   estimate: number | null;

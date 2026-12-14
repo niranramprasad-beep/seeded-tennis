@@ -12,7 +12,7 @@ function realGoal(goal: number | null | undefined): number | null {
 }
 
 /**
- * "The road to 8.0": the goal when one is saved, otherwise the expected UTR
+ * "The road to 8.0": the goal when one is saved, otherwise the Recruiting UTR
  * at the last checkpoint, exactly as its tile prints it. Null when there is
  * no road to draw (no rating, or a senior past the target date).
  */

@@ -34,7 +34,7 @@ const NOW = new Date(2026, 10, 18, 10); // Wed Nov 18 2026, 10:00 local
 // THE FIT RULE these sentences rest on (Niran, 2026-11-30): one team number
 // per school — the one on its row: a checked roster's exact average
 // (utrRange.mean), an unchecked team's estimate (avgRosterUTR) — and the gap
-// from it to the rating. 0 or less = Safe bet, up to 0.5 = Good match, up to
+// from it to the rating. 0 or less = Strong fit, up to 0.5 = Good match, up to
 // 1.5 = Stretch, more = Long shot. No floor and no median decides a label.
 
 /** A team with a checked roster. Only `mean` is its team number; the median
@@ -163,7 +163,7 @@ describe("KPI sentences", () => {
   it("target schools: a true sentence from the report's own in-range count", () => {
     expect(targetSchoolsKpi({ inRange: 3 }, 3).sentence).toBe("All 3 are in range.");
     expect(targetSchoolsKpi({ inRange: 2 }, 2).sentence).toBe("Both are in range.");
-    expect(targetSchoolsKpi({ inRange: 1 }, 1).sentence).toBe("It's in range: a Good match or Safe bet.");
+    expect(targetSchoolsKpi({ inRange: 1 }, 1).sentence).toBe("It's in range: a Good match or Strong fit.");
     expect(targetSchoolsKpi({ inRange: 2 }, 5).sentence).toBe("2 of 5 are in range.");
     expect(targetSchoolsKpi({ inRange: 1 }, 5).sentence).toBe("1 of 5 is in range.");
     expect(targetSchoolsKpi({ inRange: 0 }, 4).sentence).toBe("None of the 4 are in range yet.");
@@ -177,7 +177,7 @@ describe("KPI sentences", () => {
     // floor was never in range), so the count fails if a floor decides a
     // label again: it would read "1 of 3".
     const schools = [
-      { slug: "a", minCompetitiveUTR: 8, avgRosterUTR: 9 }, // 0.20 above "est. 9.0": Safe bet
+      { slug: "a", minCompetitiveUTR: 8, avgRosterUTR: 9 }, // 0.20 above "est. 9.0": Strong fit
       { slug: "b", minCompetitiveUTR: 9.5, avgRosterUTR: 9.6 }, // 0.40 below, and below its floor: Good match
       { slug: "c", minCompetitiveUTR: 13, avgRosterUTR: 14 }, // 4.80 below: Long shot
     ] as SchoolLite[];
@@ -201,7 +201,7 @@ describe("KPI sentences", () => {
     // median (10.4, 1.20 away).
     const checked = [{ ...checkedTeam("e", 9.6, 10.4), minCompetitiveUTR: 9.4 }] as SchoolLite[];
     const avg = buildFitReport({ currentUtr: 9.2, graduationYear: 2027, gender: "male", schools: checked, now: NOW })!;
-    expect(targetSchoolsKpi(avg, 1).sentence).toBe("It's in range: a Good match or Safe bet.");
+    expect(targetSchoolsKpi(avg, 1).sentence).toBe("It's in range: a Good match or Strong fit.");
   });
 
   it("UTR: two decimals, a real delta with its month, and never a number nobody logged", () => {
@@ -457,7 +457,7 @@ describe("the UTR chart: every number from lib/fit.ts, every sentence true", () 
     const already = "Maya is already a Good match or better for at least one target school.";
     expect(utrChartCaption(buildUtrChart(there), { ...there, childFirst: "Maya" })).toBe(already);
     expect(labelAt(7.5, thereTeam)).toBe("target");
-    // Above the team number it is still true ("or better": a Safe bet).
+    // Above the team number it is still true ("or better": a Strong fit).
     const above = { ...there, currentUtr: 8.2 };
     expect(utrChartCaption(buildUtrChart(above), { ...above, childFirst: "Maya" })).toBe(already);
     expect(labelAt(8.2, thereTeam)).toBe("likely");
@@ -498,7 +498,7 @@ describe("the UTR chart: every number from lib/fit.ts, every sentence true", () 
     const rtu = rtuFor(input);
     expect(utrChartAriaLabel(model, "Maya")).toBe(
       `Maya's UTR trend. 2 ratings logged from Sep 2025 to Nov 2026. Today: 7.50. ` +
-        `Expected for summer 2028, the summer before senior year: about ${formatUtrEstimate(rtu.value)}. An estimate, not a promise. ` +
+        `Recruiting UTR, projected for summer 2028, the summer before senior year: about ${formatUtrEstimate(rtu.value)}. An estimate, not a promise. ` +
         `A Good match for a target school starts at 8.50.`
     );
     const none = buildUtrChart({ ...input, targetStart: null, targetStartText: null })!;

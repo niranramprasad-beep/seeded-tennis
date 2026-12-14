@@ -104,7 +104,7 @@ describe("closestProgramAbove — the nearest program not yet in range, by the g
     expect(closestProgramAbove(9.4, [school("nan", Number.NaN, Number.NaN)])).toBeNull();
   });
 
-  it("skips programs already in range (a Good match or Safe bet: no more than 0.5 below the team number)", () => {
+  it("skips programs already in range (a Good match or Strong fit: no more than 0.5 below the team number)", () => {
     // 9.70 is exactly 0.50 below "near" (10.2): a Good match, so not "closest".
     expect(closestProgramAbove(9.7, catalog)?.slug).toBe("mid");
     expect(closestProgramAbove(9.69, catalog)).toMatchObject({ slug: "near", gap: 0.51 });
@@ -246,7 +246,7 @@ describe("the screens render through these functions", () => {
     const page = readFileSync("app/page.tsx", "utf8");
     expect(page).toMatch(/getCatalogCounts\(\)/);
     expect(page).toContain(
-      "compares your UTR with the lineup average of ${total} college teams (the average UTR of each team's six best players), says whether each is a Safe bet, Good match, Stretch or Long shot"
+      "compares your UTR with the lineup average of ${total} college teams (the average UTR of each team's six best players), says whether each is a Strong fit, Good match, Stretch or Long shot"
     );
     expect(page).not.toMatch(/compares you to real programs|with the range for|real rosters/);
   });
@@ -268,7 +268,7 @@ describe("the screens render through these functions", () => {
     const list = home.slice(home.indexOf("Each team has a lineup average"), home.indexOf("We never show a percent chance"));
     expect(list.length).toBeGreaterThan(100);
     expect(list).not.toMatch(/\b(floor|middle|median|quartile|range)\b/i);
-    expect(list).toMatch(/Each program is a Safe bet, Good match, Stretch or Long shot\./);
+    expect(list).toMatch(/Each program is a Strong fit, Good match, Stretch or Long shot\./);
   });
 
   it("the home product shot's email line is the gap to the team average, as /today words it", () => {
@@ -298,7 +298,7 @@ describe("fitReportHeadline — today first (A-006), then the expected path", ()
   // shared rule (lib/projection-rule.ts), so it says "on your expected path".
   const NOW = new Date(2026, 10, 21, 12);
   const catalog = [
-    school("in-today", 8.5, 9.0), // a Safe bet today (9.40 is above the 9.0 estimate)
+    school("in-today", 8.5, 9.0), // a Strong fit today (9.40 is above the 9.0 estimate)
     school("by-summer", 9.5, 10.5), // a Stretch today (1.10 below), in range at the expected 10.2
     school("never", 13.0, 14.0), // a Long shot at either
   ];
@@ -312,10 +312,10 @@ describe("fitReportHeadline — today first (A-006), then the expected path", ()
     expect(report.todayInRange).toBe(1);
     expect(report.recruitingInRange).toBe(2);
     expect(fitReportHeadline(report, "player")).toBe(
-      "Today, 1 program is in range. On your expected path, that could be 2 by summer 2028."
+      "Today, 1 program is in range. At your Recruiting UTR, that could be 2 by summer 2028."
     );
     expect(fitReportHeadline(report, "parent")).toBe(
-      "Today, 1 program is in range. On your player's expected path, that could be 2 by summer 2028."
+      "Today, 1 program is in range. At your player's Recruiting UTR, that could be 2 by summer 2028."
     );
   });
 
@@ -379,7 +379,7 @@ describe("rangeBarYouLine — the range bar's tooltip: which side of the drawn l
     for (let i = 790; i <= 1020; i++) {
       for (const checked of [true, false]) {
         const text = side(i / 100, 10.0, checked);
-        expect(text, `${i}`).not.toMatch(/Safe bet|Good match|Stretch|Long shot|\d\.\d{2} (below|above)|\bby\b/);
+        expect(text, `${i}`).not.toMatch(/Strong fit|Good match|Stretch|Long shot|\d\.\d{2} (below|above)|\bby\b/);
       }
     }
   });
@@ -396,7 +396,7 @@ describe("rangeBarYouLine — the range bar's tooltip: which side of the drawn l
       const band = report.bandBySlug.get("one")!;
       seen.add(band);
       const text = side(utr, s.avgRosterUTR, false);
-      // At or above the estimate ⇔ a Safe bet; below it ⇔ any other label.
+      // At or above the estimate ⇔ a Strong fit; below it ⇔ any other label.
       if (band === "likely") expect(text, `${utr}`).toBe("at or above the team average (est. 10.0)");
       else expect(text, `${utr}`).toBe("below the team average (est. 10.0)");
       // And the fit sentence's own phrase points the same way.
@@ -457,7 +457,7 @@ describe("the next step names a line and a date (A-008)", () => {
       [9.5, "Reaching 10.50 by Aug 1, 2026 would make this a Good match for you."], // a Stretch, 1.50 below
       [9.49, "Reaching 9.50 by Aug 1, 2026 would make this a Stretch for you."], // a Long shot, 1.51 below
       [8.44, "Reaching 9.50 by Aug 1, 2026 would make this a Stretch for you."],
-      [10.6, "Reaching 11.00 by Aug 1, 2026 would make this a Safe bet for you."], // a Good match
+      [10.6, "Reaching 11.00 by Aug 1, 2026 would make this a Strong fit for you."], // a Good match
     ];
     for (const [utr, message] of cases) {
       const ex = explainSchoolFit(utr, averaged, { graduationYear: 2027, now: NOW });
