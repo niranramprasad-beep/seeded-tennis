@@ -65,7 +65,7 @@ function TrustStrip() {
           (still text-stone) — an earlier version of this comment claimed
           text-ink-2 and was simply wrong about its own diff. Measured:
           6.24:1 light, 7.14:1 dark, both past AA. */}
-      <div className="mx-auto grid max-w-content grid-cols-1 gap-3 px-6 py-5 text-[15px] leading-[1.5] text-stone sm:grid-cols-2 lg:grid-cols-[repeat(3,minmax(0,1fr))_auto] lg:items-baseline lg:gap-8">
+      <div className="mx-auto grid max-w-content grid-cols-1 gap-3 px-6 py-5 text-[15px] leading-[1.5] text-stone sm:grid-cols-2 lg:grid-cols-3 lg:items-baseline lg:gap-8">
         {/* P0-7: was "Real rosters. Every team rating shows its source and
             date." There is no source or date field; the team ranges are
             unverified estimates and now say so wherever they render.
@@ -86,9 +86,8 @@ function TrustStrip() {
           <Check className="mt-[3px] h-4 w-4 shrink-0 text-grass" strokeWidth={2.5} aria-hidden />
           <strong className="text-ink">Built by a junior player</strong>
         </span>
-        <Link href="/methodology" className="inline-flex min-h-11 items-center text-grass hover:text-grass-700 sm:min-h-6">
-          How we calculate fit
-        </Link>
+        {/* The "How we calculate fit" link that closed this row is gone
+            (2026-12-13): the hero directly above carries the same link. */}
       </div>
     </section>
   );
@@ -139,7 +138,7 @@ function WhatItDoes() {
         One plan for the three things that decide recruiting.
       </h2>
       <figure>
-        <figcaption className="mb-3 text-xs text-stone">Example</figcaption>
+        <figcaption className="mb-3 text-[13px] text-stone">Example</figcaption>
         <div className="seeded-card-row grid-cols-1 sm:grid-cols-2 lg:grid-cols-3">
         {CAPABILITY_CARDS.map((c, i) => (
           // Two columns between sm and lg left the third card alone at half
