@@ -584,6 +584,7 @@ html[data-session]:not([data-role="parent"]) .pre-session-parent-only {
   display: contents;
 }
 html[data-session] .pre-session-signedout-text,
+html[data-session] .pre-session-signedout-block,
 html:not([data-session]) .pre-session-player-text {
   display: none;
 }

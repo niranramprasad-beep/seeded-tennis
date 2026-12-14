@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import useSWR from "swr";
 import { ArrowLeft, Star } from "lucide-react";
 import type { School } from "@/lib/types";
@@ -19,7 +19,9 @@ import {
 import { loadFamilyPlanStatus, type FamilyPlanStatus } from "@/lib/db/family-plan";
 import { useFitReport } from "@/lib/hooks/use-fit-report";
 import { useBelowRosterLine } from "@/lib/hooks/use-below-roster";
-import { goalLabelLine } from "@/lib/fit";
+import { goalLabelLine, isUsableUtr } from "@/lib/fit";
+import { readFitInputs, writeFitInputs } from "@/lib/fit-inputs";
+import { SchoolsFitForm, schoolsFitGradYears } from "@/components/seeded/schools/schools-fit-form";
 import { fitComparisonSentence, judgingRatingFor, rangeCaption, ratingBasisLabel, teamRangeCaption, todayRatingFor, whyBandGapLines } from "@/lib/fit-copy";
 import { ProjectionNote } from "@/components/seeded/ui/projection-note";
 import { DataNote, EstimateChip } from "@/components/seeded/ui/data-note";
@@ -86,12 +88,37 @@ export function SeededSchoolDetail({ school, programType, allSchools, roster }: 
     loadFamilyPlanStatus()
   );
   const statsLocked = isParent ? rosterStatsLocked(plan) : false;
-  const subjectUtr = facts.currentUtr;
+
+  // A visitor with no account types a UTR and a grad year into the fit card
+  // (the Schools list's own form, Niran 2026-12-13) and the whole card
+  // answers: the same report, on the same public projection rule and cap.
+  // Prefilled from what this visit already typed on the home page or the
+  // Schools list; kept for the visit, saved nowhere, and never in the
+  // address (lib/fit-inputs.ts).
+  const [publicUtrText, setPublicUtrText] = useState("");
+  const [publicGradYear, setPublicGradYear] = useState<number | null>(null);
+  useEffect(() => {
+    const kept = readFitInputs();
+    if (kept?.utr) setPublicUtrText(kept.utr);
+    if (kept?.gradYear != null && schoolsFitGradYears().includes(kept.gradYear)) setPublicGradYear(kept.gradYear);
+  }, []);
+  const publicUtr = parseFloat(publicUtrText.trim());
+  const publicUtrUsable = isUsableUtr(publicUtr);
+  const rememberPublic = (utrText: string, gradYear: number | null) => {
+    const utr = utrText.trim();
+    // The team type the visitor chose elsewhere stays theirs: opening one
+    // school's page does not change it.
+    writeFitInputs({ utr: isUsableUtr(parseFloat(utr)) ? utr : "", gradYear, gender: readFitInputs()?.gender ?? school.gender });
+  };
+  const visitorFit = !isAuthed && publicUtrUsable && publicGradYear != null;
+
+  const subjectUtr = isAuthed ? facts.currentUtr : visitorFit ? publicUtr : null;
   const subjectFirst = isParent ? (familyPlayer?.name ?? "").trim().split(/\s+/)[0] || "Your player" : null;
   const subject = {
     currentUTR: subjectUtr ?? 0,
-    graduationYear: facts.graduationYear ?? player.graduationYear,
-    gender: facts.gender ?? player.gender,
+    graduationYear: visitorFit ? (publicGradYear as number) : (facts.graduationYear ?? player.graduationYear),
+    // A visitor is judged as a recruit for THIS team.
+    gender: isAuthed ? (facts.gender ?? player.gender) : school.gender === "men" ? ("male" as const) : ("female" as const),
   };
   const historyUserId = isParent ? (familyPlayer?.id ?? null) : null;
 
@@ -100,7 +127,7 @@ export function SeededSchoolDetail({ school, programType, allSchools, roster }: 
   // senior year until then, today's rating after), so the band here is the
   // band on the /schools row. explainSchoolFit() below only explains it.
   const oneSchool = useMemo(() => [school], [school]);
-  const report = useFitReport({ player: subject, schools: oneSchool, historyUserId });
+  const report = useFitReport({ player: subject, schools: oneSchool, historyUserId, withGoal: isAuthed });
   const reportBand = report?.bandBySlug.get(school.slug);
   const judging = report?.utr ?? null;
 
@@ -173,7 +200,9 @@ export function SeededSchoolDetail({ school, programType, allSchools, roster }: 
     pace.status !== "ready"
       ? subjectFirst
         ? `${missingPlayerUtrPhrase(subjectFirst, statsLocked)}.`
-        : "Log a UTR to see your expected path."
+        : isAuthed
+          ? "Log a UTR to see your expected path."
+          : "Enter your UTR above to see your expected path."
       : !pace.isProjected
         ? `Judged on ${whose} UTR today, ${formatPlayerUtr(pace.projectedUTR)}.`
         : `${formatUtrEstimate(pace.projectedUTR)} by ${formatDate(pace.byDate)}, the summer before senior year.`;
@@ -206,18 +235,34 @@ export function SeededSchoolDetail({ school, programType, allSchools, roster }: 
           actual range. The no-rating sentence otherwise — except to a
           visitor with no account, who has logged nothing because there is
           nowhere to log it yet (Niran, 2026-11-30, D10). */}
-      <p className="mb-3 mt-2 text-sm text-stone">
-        {!isAuthed && explanation.band === "unverified" ? (
-          <>
-            <Link href="/login" className="font-semibold text-grass hover:text-grass-700">
-              Sign in
-            </Link>{" "}
-            to see your fit.
-          </>
-        ) : (
-          fitComparisonSentence(judgingRating, school, explanation.band, subjectWho) ?? explanation.summary
-        )}
-      </p>
+      {/* No account: the Schools list's form, in the card. Before the
+          session is known it is drawn only when no session is remembered
+          (html:not([data-session]), globals.css), so it never flashes at a
+          signed-in player. */}
+      {!isAuthed && (
+        <div className={cn("mb-4 mt-3", !hydrated && "pre-session-signedout-block")}>
+          <SchoolsFitForm
+            utrText={publicUtrText}
+            setUtrText={(v) => {
+              setPublicUtrText(v);
+              rememberPublic(v, publicGradYear);
+            }}
+            gradYear={publicGradYear}
+            setGradYear={(v) => {
+              setPublicGradYear(v);
+              rememberPublic(publicUtrText, v);
+            }}
+            invalid={publicUtrText.trim() !== "" && !publicUtrUsable}
+            signInNext={`/schools/${school.slug}`}
+            stacked
+          />
+        </div>
+      )}
+      {(isAuthed || explanation.band !== "unverified") && (
+        <p className="mb-3 mt-2 text-sm text-stone">
+          {fitComparisonSentence(judgingRating, school, explanation.band, subjectWho) ?? explanation.summary}
+        </p>
+      )}
       {belowRoster && explanation.band === "target" && (
         <p className="mb-3 text-sm text-stone">
           <NumText text={belowRoster} />
