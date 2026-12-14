@@ -8,6 +8,7 @@ import {
   divisionMix,
   heroAnswer,
   heroBandLinkLabel,
+  heroBelowLine,
   heroBasisLine,
   heroButtonLabel,
   heroClampLine,
@@ -198,7 +199,10 @@ describe("the headline counts every team in range (Niran, 2026-12-12)", () => {
     const list = teams("x", 30, 11.0);
     const { answer } = answerFor("4.0", 2030, list);
     expect(answer).toMatchObject({ group: "out-of-range", count: 30 });
-    expect(say("4.0", 2030, list)).toBe("A 4.0 UTR is a Long shot at every team we track, for now.");
+    // Said plainly, with no label thrown at every team (Niran, 2026-12-13).
+    expect(say("4.0", 2030, list)).toBe("A 4.0 UTR is below the teams we track.");
+    expect(heroSentenceText(heroSentence(answer, "4.0", true), "4.0")).toBe("A 4.0 UTR is below the Division 1 teams we track.");
+    expect(heroBelowLine(false)).not.toMatch(/Division/);
     expect(heroSentence(answer, "4.0").count).toBeNull();
     expect(heroButtonLabel(answer, 30)).toBe("See the closest teams");
   });
@@ -320,6 +324,48 @@ describe("the scale: a team-number line split by the fit rule", () => {
     expect(bottom.markerOff).toBe("below");
     expect(bottom.bands.map((b) => b.width)).toEqual([0, 0, 0, 1]);
     expect(bottom.bands.map((b) => b.count)).toEqual([0, 0, 0, 125]);
+  });
+
+  it("a Good match or Stretch band with no team that runs off the end of the line is not drawn (Niran, 2026-12-13)", () => {
+    // The men's 6.0 / class of 2029 case: projected 7.9, every team at 10.0
+    // or more, so the line starts at 10 and nothing is a Stretch. With the
+    // line starting at 9 the Stretch band (8.4 to 9.4) would show as a sliver
+    // of orange at the left edge with no team in it.
+    const list = [...teams("a", 5, 9.6), ...teams("b", 30, 11.0)];
+    const low = answerFor("6.0", 2029, list, "men").answer!;
+    expect(low.projectedText).toBe("7.9");
+    expect(low.counts).toMatchObject({ likely: 0, target: 0, reach: 0, outOfRange: 35 });
+    const scale = heroScale(list, low)!;
+    expect(scale.min).toBe(9);
+    expect(scale.bands.map((b) => b.width)).toEqual([0, 0, 0, 1]);
+    expect(scale.bands[3].start).toBe(0);
+    expect(scale.markerOff).toBe("below");
+    expect(heroMarkerLabel(low, scale.markerOff)).toBe("You 7.9, below this range");
+
+    // The same band WITH a team in it is drawn, clipped at the line's end.
+    const some = [...teams("s", 1, 9.2), ...teams("b", 30, 11.0)];
+    const withStretch = heroScale(some, answerFor("6.0", 2029, some, "men").answer!)!;
+    expect(withStretch.bands[2].count).toBe(1);
+    expect(withStretch.bands[2].width).toBeGreaterThan(0);
+
+    // And a band with no team that is wholly ON the line stays: it is true
+    // that no team sits in it, and the line shows where it would be.
+    const gap = [...teams("lo", 3, 8.0), ...teams("hi", 3, 12.0)];
+    const mid = heroScale(gap, answerFor("9.0", 2027, gap).answer!)!;
+    expect(mid.bands[1].count).toBe(0);
+    expect(mid.bands[1].width).toBeGreaterThan(0);
+    expect(mid.bands.reduce((sum, b) => sum + b.width, 0)).toBeCloseTo(1, 10);
+  });
+
+  it("the same at the top end: an empty Stretch band past the last number goes to the band beside it", () => {
+    const list = teams("t", 10, 12.6);
+    const high = answerFor("12.0", 2027, list).answer!;
+    const scale = heroScale(list, high)!;
+    // Line 12 to 13; rating 12.0; Good match to 12.5... the teams at 12.6 are a Stretch.
+    expect(scale.bands.map((b) => b.count)).toEqual([0, 0, 10, 0]);
+    expect(scale.bands.reduce((sum, b) => sum + b.width, 0)).toBeCloseTo(1, 10);
+    const above = heroScale(list, answerFor("16", 2027, list).answer!)!;
+    expect(heroMarkerLabel(answerFor("16", 2027, list).answer!, above.markerOff)).toMatch(/^You \d+(\.\d)?, above this range$/);
   });
 
   it("every team is counted in the band its number sits in", () => {

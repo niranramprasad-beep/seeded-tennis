@@ -2,12 +2,14 @@
 
 import Link from "next/link";
 import { fitGradYears } from "@/lib/fit-inputs";
+import { cn } from "@/lib/utils";
 
 // The Schools page's fit form for a visitor who is not signed in (Niran,
 // 2026-12-06). It replaced "Sign in to see your fit.": a UTR and a grad year
 // fill the fit column for every row, with THE public projection rule
 // (lib/projection-rule.ts, via buildDiagnosticFitReport in the browser).
-// Nothing typed here is saved anywhere.
+// Nothing typed here is saved anywhere. A school page shows the same form
+// to the same visitor (Niran, 2026-12-13), prefilled from this visit.
 
 export function schoolsFitGradYears(): number[] {
   return fitGradYears();
@@ -19,6 +21,8 @@ export function SchoolsFitForm({
   gradYear,
   setGradYear,
   invalid,
+  signInNext = "/schools",
+  stacked = false,
 }: {
   utrText: string;
   setUtrText: (v: string) => void;
@@ -26,10 +30,15 @@ export function SchoolsFitForm({
   setGradYear: (v: number | null) => void;
   /** The typed UTR is not a rating (outside 1–16.5). */
   invalid: boolean;
+  /** The page "Sign in to save schools" comes back to: this list, or the
+   *  school page the form sits on. A path on this site, no query. */
+  signInNext?: string;
+  /** In a narrow card: the title keeps a line of its own at every width. */
+  stacked?: boolean;
 }) {
   return (
     <div className="flex w-full flex-wrap items-end gap-x-4 gap-y-3">
-      <p className="m-0 w-full text-[15px] font-semibold text-ink lg:w-auto lg:flex-1 lg:pb-[11px]">
+      <p className={cn("m-0 w-full text-[15px] font-semibold text-ink", !stacked && "lg:w-auto lg:flex-1 lg:pb-[11px]")}>
         Enter your UTR and grad year to see your fit
       </p>
       <label className="flex flex-col gap-1 text-[13px] font-medium text-stone">
@@ -60,7 +69,7 @@ export function SchoolsFitForm({
         </select>
       </label>
       <Link
-        href="/login?next=/schools"
+        href={`/login?next=${signInNext}`}
         className="inline-flex min-h-11 items-center text-sm font-medium text-grass underline underline-offset-4 hover:text-grass-700"
       >
         Sign in to save schools

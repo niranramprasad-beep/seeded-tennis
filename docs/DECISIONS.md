@@ -7,6 +7,34 @@ Newest first.
 
 ---
 
+## 2026-12-13 — Home page and Schools hand-off: calls made on the way (Niran's brief, away)
+
+- **The line "Division 2 and 3 teams, where most juniors play, are being
+  added." was not added.** The brief for this PR asked for it under the new
+  headline. A second brief arrived the same night that loads Division 2 and
+  3 teams and says to remove that line wherever it appears, so it was never
+  written. The muted line under the headline stays the projection line.
+  Undo: add the sentence in `heroBasisLine` (lib/landing-fit.ts).
+- **An empty band that runs off the line gives its space to the band beside
+  it.** For men's 6.0 / class of 2029 the whole bar is the Long shot colour;
+  the alternative was a grey gap at the left edge. No team has a number in
+  that stretch either way (the line's ends are whole numbers).
+- **Old links still work.** `/schools?utr=…` and `/onboarding?utr=…` are
+  read once and the numbers are then taken out of the address. New links
+  never carry them.
+- **Analytics get the path only, for every page**, not just Schools and the
+  quiz: `beforeSend` drops the whole query string and fragment from Vercel
+  Web Analytics and Speed Insights. Google Analytics already did this
+  (PR #110). Cost: no query-level detail in Vercel's dashboard (for example
+  `?compare=`). Undo: remove `beforeSend` in
+  `components/shared/vercel-analytics.tsx`.
+- **On a school page the visitor is judged as a recruit for that team**
+  (a men's team page uses the men's projection), whatever team type they
+  picked on the home page. Typing there does not change their saved team
+  type.
+
+---
+
 ## 2026-12-13 — Roadmap follow-ups: calls made on the way (Niran's brief, away)
 
 Niran asked for the rename, the chart, the "last 12 months" note and one

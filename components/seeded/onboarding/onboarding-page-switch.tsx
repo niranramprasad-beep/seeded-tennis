@@ -4,7 +4,8 @@ import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import useSWR from "swr";
 import type { SchoolLite } from "@/lib/types";
-import { readPendingAnswers, signedInDiagnosticStart, type DiagnosticAnswers } from "@/lib/onboarding/diagnostic";
+import { prefillFromSearchParams, readPendingAnswers, signedInDiagnosticStart, type DiagnosticAnswers } from "@/lib/onboarding/diagnostic";
+import { readFitInputs } from "@/lib/fit-inputs";
 import { usePlayer } from "@/lib/context/player-context";
 import { loadMyBirthYear } from "@/lib/db/account";
 import { SETTINGS_FROM_ONBOARDING_HREF } from "@/lib/settings-sections";
@@ -46,6 +47,35 @@ export function OnboardingPageSwitch({
   const { isAuthed, hydrated, player } = usePlayer();
   const router = useRouter();
 
+  // The UTR, team type and grad year typed on the home page or the Schools
+  // page are not in this page's address (Niran, 2026-12-13): they are read
+  // here, in the browser, from the visit's memory (lib/fit-inputs.ts), so no
+  // rating is ever part of a page view. The server renders the first
+  // question; when the visit has answers the quiz restarts once with them
+  // filled in, exactly as the old ?utr= link filled them. An old link still
+  // works (the server reads it), and its query is taken out of the address.
+  const [kept, setKept] = useState<{ answers: DiagnosticAnswers; prefilled: number[] } | null>(null);
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const linked = ["utr", "gradYear", "gender", "gpa"].some((k) => params.has(k));
+    if (linked) {
+      for (const k of ["utr", "gradYear", "gender", "gpa"]) params.delete(k);
+      const rest = params.toString();
+      window.history.replaceState(window.history.state, "", `${window.location.pathname}${rest ? `?${rest}` : ""}`);
+      return;
+    }
+    const inputs = readFitInputs();
+    if (!inputs) return;
+    const filled = prefillFromSearchParams({
+      utr: inputs.utr,
+      gradYear: inputs.gradYear === null ? "" : String(inputs.gradYear),
+      gender: inputs.gender ?? "",
+    });
+    if (filled.prefilled.length > 0) setKept(filled);
+  }, []);
+  const startAnswers = kept?.answers ?? initialAnswers;
+  const startPrefilled = kept?.prefilled ?? prefilled;
+
   // Decided ONCE, from the session as the page found it. Both saves on this
   // page start a session that is already onboarded and then navigate on
   // their own (sign-up → /today, signed-in save → /today); re-deciding on
@@ -64,9 +94,10 @@ export function OnboardingPageSwitch({
   if (arrival === null || arrival === "signed-out") {
     return (
       <SeededDiagnosticOnboarding
+        key={kept ? "kept" : "server"}
         schools={schools}
-        initialAnswers={initialAnswers}
-        prefilled={prefilled}
+        initialAnswers={startAnswers}
+        prefilled={startPrefilled}
         projectionCaps={projectionCaps}
       />
     );
@@ -79,8 +110,8 @@ export function OnboardingPageSwitch({
     <AuthGate>
       <SignedInDiagnostic
         schools={schools}
-        initialAnswers={initialAnswers}
-        prefilled={prefilled}
+        initialAnswers={startAnswers}
+        prefilled={startPrefilled}
         projectionCaps={projectionCaps}
       />
     </AuthGate>

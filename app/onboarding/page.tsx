@@ -11,8 +11,11 @@ export const metadata: Metadata = {
   alternates: { canonical: "/onboarding" },
 };
 
-// The homepage calculator links here as /onboarding?utr=…&gradYear=…&gender=…
-// The query string is read HERE, on the server, and handed down as props —
+// The site links here as plain /onboarding: what a visitor typed on the home
+// page travels in the visit's memory and is filled in by the browser
+// (OnboardingPageSwitch), so no rating is in a page view. An older link,
+// /onboarding?utr=…&gradYear=…&gender=…, still fills the quiz.
+// That query string is read HERE, on the server, and handed down as props —
 // not with useSearchParams() in the client, which bails the whole subtree
 // out of server rendering and left a crawler (and a no-JS visitor) with an
 // empty <main>.

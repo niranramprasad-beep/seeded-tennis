@@ -196,7 +196,7 @@ describe("the screens render through these functions", () => {
     // of it built by heroAnswer / heroSentence / heroBasisLine.
     const src = codeOnly("components/seeded/home/fit-hero.tsx");
     expect(src).toMatch(/heroAnswer\(\{ utrText, graduationYear: gradYear, gender, schools: teams, today, cap: projectionCaps\[gender\] \}\)/);
-    expect(src).toMatch(/heroSentence\(answer, utrText\)/);
+    expect(src).toMatch(/heroSentence\(answer, utrText, mostlyDivisionOne\)/);
     expect(src).toMatch(/heroBasisLine\(answer\)/);
     expect(src).not.toMatch(/CountTiles|<CountsSentence|landingCountParts|landingTodayHeading|today\.counts/);
     const lib = codeOnly("lib/landing-fit.ts");

@@ -9,7 +9,6 @@ import { SeededMark } from "@/components/seeded/icons";
 import { Drawer } from "@/components/ui/drawer";
 import { activeNavHref } from "@/lib/nav-active";
 import { seededLinkButtonClass } from "@/components/seeded/ui/button";
-import { FIT_INPUTS_EVENT, quizHref, readFitInputs } from "@/lib/fit-inputs";
 import { focusHeroUtr, HERO_UTR_ID } from "@/components/seeded/home/focus-utr";
 
 type NavLink = { href: string; label: string };
@@ -107,18 +106,6 @@ export function SeededNav() {
   const framedSignIn = !PLAIN_SIGN_IN_ROUTES.includes(pathname);
   const showCheckFit = CHECK_FIT_ROUTES.includes(pathname);
 
-  // "Fit report" opens the quiz with the UTR, team type and grad year this
-  // visit already typed (lib/fit-inputs.ts), so nobody types them twice. The
-  // plain link until the browser has read them: the server knows none.
-  const [quizLink, setQuizLink] = useState(QUIZ_HREF);
-  useEffect(() => {
-    const sync = () => setQuizLink(quizHref(readFitInputs()));
-    sync();
-    window.addEventListener(FIT_INPUTS_EVENT, sync);
-    return () => window.removeEventListener(FIT_INPUTS_EVENT, sync);
-  }, []);
-  const hrefFor = (href: string) => (href === QUIZ_HREF ? quizLink : href);
-
   const checkFit = (
     <a
       href={`/#${HERO_UTR_ID}`}
@@ -154,7 +141,7 @@ export function SeededNav() {
           {MARKETING_LINKS.map((l) => (
             <Link
               key={l.href}
-              href={hrefFor(l.href)}
+              href={l.href}
               aria-current={isActive(l.href) ? "page" : undefined}
               className={cn(
                 "inline-flex min-h-6 items-center whitespace-nowrap text-ink hover:text-grass",
@@ -224,7 +211,7 @@ export function SeededNav() {
           {MARKETING_LINKS.map((l) => (
             <li key={l.href}>
               <Link
-                href={hrefFor(l.href)}
+                href={l.href}
                 aria-current={isActive(l.href) ? "page" : undefined}
                 onClick={closeMenu}
                 className={cn(

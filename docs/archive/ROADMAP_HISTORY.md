@@ -14,6 +14,21 @@ Never edit or delete an older entry; correct it with a newer one.
 
 *(Entries after 2026-11-22 go here, newest first, above the snapshot.)*
 
+**2026-12-13 — home page and Schools hand-off (claude/home-schools-handoff; no migration).**
+With only Long shots the home headline says "A 6.0 UTR is below the Division
+1 teams we track." (or "the teams we track" when that team type's list is
+not more than 60% Division 1) and its button, "See the closest teams", opens
+Schools closest first. The scale no longer draws an empty Good match or
+Stretch band that runs off the end of the line, and a rating below the line
+shows "You 7.9, below this range" at the left end. Four lines are held for
+the headline at 390px. The visitor's UTR, grad year and team type left every
+link: they travel in the visit's sessionStorage, and the Schools list, a
+school page and the quiz read it in the browser (`lib/fit-inputs.ts`;
+`lib/home-calculator.ts` is deleted). Vercel Web Analytics and Speed
+Insights now send the path only (`components/shared/vercel-analytics.tsx`,
+`lib/analytics-url.ts`). A signed-out school page has the "Enter your UTR
+and grad year" form in its fit card with a "Sign in to save schools" link.
+
 **2026-12-13 — roadmap follow-ups from #131 (claude/roadmap-followups; no migration).**
 The pace status "Ahead of the typical pace needed" reads "Needs a faster
 pace" (code, tests, /methodology; the two yearly numbers stay). One chart is

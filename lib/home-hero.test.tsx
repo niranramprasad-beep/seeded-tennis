@@ -110,8 +110,9 @@ describe("the hero's headline is the calculator", () => {
       expect(px(wide)).toBe(92);
       expect(px(wide)).toBeLessThanOrEqual(96);
     }
-    // Two lines are held from a tablet up, three on a phone.
-    expect(hero).toMatch(/<h1 className=\{cn\("home-hero-title [^"]*min-h-\[3em\][^"]*md:min-h-\[2em\]/);
+    // Two lines are held from a tablet up, three on a wide phone and four
+    // on a narrow one (line height 1.05), so the page never jumps.
+    expect(hero).toMatch(/<h1 className=\{cn\("home-hero-title [^"]*min-h-\[4\.2em\][^"]*sm:min-h-\[3\.15em\] md:min-h-\[2\.1em\]/);
   });
 
   it("sits on the darkest brand green, a token used by this hero only", () => {
@@ -151,12 +152,17 @@ describe("what left the hero stays out", () => {
   });
 });
 
-describe("the hero's buttons carry the inputs", () => {
+describe("the hero's buttons open the right list, and the inputs travel in the visit's memory", () => {
   it("the white button opens Schools on Safe bet and Good match together; the quiz is the header's link", () => {
-    expect(hero).toMatch(/const listHref = schoolsFitHref\(inputs, answer\?\.group as FitFilter \| null \| undefined\)/);
-    expect(html).toContain('href="/schools?utr=9.4&amp;gradYear=2028&amp;gender=women&amp;fit=in-range"');
+    expect(hero).toMatch(/const listHref = schoolsFitHref\(inputs, answer\?\.group === "out-of-range" \? SCHOOLS_CLOSEST : \(answer\?\.group as FitFilter \| null \| undefined\)\)/);
+    expect(html).toContain('href="/schools?fit=in-range"');
+    // No link on the page carries the visitor's numbers (Niran, 2026-12-13).
+    expect(html).not.toMatch(/href="[^"]*(utr=|gradYear=|gender=)/);
     expect(html).not.toContain("/onboarding");
-    expect(codeOnly(NAV)).toMatch(/quizHref\(readFitInputs\(\)\)/);
+    expect(codeOnly(NAV)).not.toMatch(/quizHref|readFitInputs/);
+    // They are written to the visit's memory on the way out instead.
+    expect(hero).toMatch(/const carry = \(\) => remember\(\{\}\);/);
+    expect(hero).toMatch(/href=\{listHref\}\s*onClick=\{carry\}/);
     // What travels is the rating fit read, never a half-typed or out-of-range one.
     expect(hero).toMatch(/const inputs: FitInputs = \{ utr: answer\?\.utrText \?\? "", gradYear, gender \}/);
   });
@@ -179,8 +185,10 @@ describe("the hero's buttons carry the inputs", () => {
     const schools = codeOnly("components/seeded/schools/seeded-schools-browser.tsx");
     // Read once and kept, so a second pass of the mount effects cannot let
     // last visit's stored filter win over the link.
-    expect(schools).toMatch(/if \(arrivedWith\.current === undefined\) arrivedWith\.current = parseSchoolsFitQuery\(window\.location\.search, years\);\s*const linked = arrivedWith\.current;\s*const kept = linked \?\? readFitInputs\(\);/);
-    expect(schools).toMatch(/setChip\(linked\.band\);/);
+    expect(schools).toMatch(/if \(arrivedWith\.current === undefined\) arrivedWith\.current = parseSchoolsFitQuery\(window\.location\.search, years\);\s*const linked = arrivedWith\.current;\s*const kept = arrivalFitInputs\(linked, readFitInputs\(\)\);/);
+    expect(schools).toMatch(/setChip\(linked\.band \?\? "all"\);/);
+    // "See the closest teams": every team, the smallest gap first.
+    expect(schools).toMatch(/setSort\(linked\.band \? "fit" : "gap"\);/);
     // "in-range" shows both groups, and both of their chips read as on.
     expect(schools).toMatch(/const IN_RANGE_BANDS: readonly FitBand\[\] = \["likely", "target"\];/);
     expect(schools).toMatch(/!chipHolds\(chip, bandFor\(s\)\)\) return false;/);
@@ -216,7 +224,7 @@ describe("the scale section: one bar, one marker, one row of counts", () => {
   });
 
   it("the marker's label is above the bar and the tick numbers below it, so they cannot meet", () => {
-    const label = scale.indexOf("heroMarkerLabel(answer)");
+    const label = scale.indexOf("heroMarkerLabel(answer, off)");
     const bar = scale.indexOf('<div className="relative h-7">');
     const ticks = scale.indexOf("scale?.ticks.map");
     expect(label).toBeGreaterThan(0);
@@ -232,7 +240,7 @@ describe("the scale section: one bar, one marker, one row of counts", () => {
     const items = [...html.matchAll(/<li class="min-w-0">([\s\S]*?)<\/li>/g)].map((m) => plain(m[1]).trim());
     expect(items).toEqual(["Safe bet 1", "Good match 2", "Stretch 1", "Long shot 0"]);
     const link = (label: string, slug: string) =>
-      new RegExp(`<a aria-label="${label}, open the list"[^>]*href="/schools\\?utr=9\\.4&amp;gradYear=2028&amp;gender=women&amp;fit=${slug}"`);
+      new RegExp(`<a aria-label="${label}, open the list"[^>]*href="/schools\\?fit=${slug}"`);
     expect(html).toMatch(link("1 Safe bet team", "safe-bet"));
     expect(html).toMatch(link("2 Good match teams", "good-match"));
     expect(html).toMatch(link("1 Stretch team", "stretch"));
