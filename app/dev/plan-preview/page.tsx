@@ -6,7 +6,8 @@ import { PlanPreview } from "@/components/dev/plan-preview";
 // player's numbers, so the roadmap card can be looked at in each state.
 // &today=2028-06-20 pins the date, &entries=2026-06-18:5.80,2026-11-17:5.95
 // gives clearly-fake logged ratings, &role=parent shows a parent's view,
-// &savefail=1 makes every goal save fail the way a real one does.
+// &savefail=1 makes every goal save fail the way a real one does,
+// &loading=1 leaves the saved goal loading for good.
 export default async function DevPlanPreviewPage({
   searchParams,
 }: {
@@ -38,6 +39,7 @@ export default async function DevPlanPreviewPage({
       entries={one("entries")?.split(",").filter(Boolean)}
       role={one("role") === "parent" ? "parent" : undefined}
       saveFails={one("savefail") === "1"}
+      goalLoading={one("loading") === "1"}
     />
   );
 }
