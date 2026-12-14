@@ -31,6 +31,9 @@ export function PlanPreview({
   graduationYear,
   gender,
   goal,
+  today,
+  entries,
+  role,
 }: {
   targetSchools: SchoolLite[];
   utr?: number;
@@ -38,13 +41,23 @@ export function PlanPreview({
   gender?: Player["gender"];
   /** null = no goal saved; undefined = the mock's 9.9. */
   goal?: number | null;
+  /** "2028-06-20": the day to treat as today. */
+  today?: string;
+  /** Clearly-fake logged ratings, "2026-06-18:5.80" each. */
+  entries?: string[];
+  role?: Player["role"];
 }) {
   const player: Player = {
     ...MOCK_PLAYER,
     currentUTR: utr ?? MOCK_PLAYER.currentUTR,
     graduationYear: graduationYear ?? MOCK_PLAYER.graduationYear,
     gender: gender ?? MOCK_PLAYER.gender,
+    role: role ?? MOCK_PLAYER.role,
   };
+  const now = today && /^\d{4}-\d{2}-\d{2}$/.test(today) ? new Date(Number(today.slice(0, 4)), Number(today.slice(5, 7)) - 1, Number(today.slice(8, 10)), 12) : undefined;
+  const previewEntries = (entries ?? [])
+    .map((e, i) => ({ id: `preview-${i}`, recordedAt: e.split(":")[0], utr: Number(e.split(":")[1]), note: "" }))
+    .filter((e) => /^\d{4}-\d{2}-\d{2}$/.test(e.recordedAt) && Number.isFinite(e.utr));
   return (
     <SeededRoadmapLayout
       player={{ ...player, targetSchoolSlugs: targetSchools.map((s) => s.slug) }}
@@ -56,6 +69,8 @@ export function PlanPreview({
         estimate: null,
         setGoal: async () => {},
       }}
+      now={now}
+      previewEntries={previewEntries}
     />
   );
 }

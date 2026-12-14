@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Pencil } from "lucide-react";
 import { planGoalInputError } from "@/lib/fit";
 import { SeededButton } from "@/components/seeded/ui/button";
@@ -33,6 +33,8 @@ export function PlanUtrControl({
   onSave,
   id = "plan-utr",
   className,
+  defaultOpen = false,
+  onEditorClose,
 }: {
   /** The saved Plan UTR, null when none is set, undefined while loading. */
   planUtr: number | null | undefined;
@@ -49,6 +51,11 @@ export function PlanUtrControl({
   onSave: (value: number | null) => Promise<void>;
   id?: string;
   className?: string;
+  /** Start with the editor open (/plan's "Change goal" opens it in a
+   * dialog). Nothing is saved until Save, as everywhere else. */
+  defaultOpen?: boolean;
+  /** Called when the editor closes, after Save or Cancel. */
+  onEditorClose?: () => void;
 }) {
   const saved = planUtr ?? null;
   // A deliberate setting (Niran, 2026-11-30): the card shows the saved plan
@@ -56,7 +63,12 @@ export function PlanUtrControl({
   // not the stored plan, not a label anywhere — until Save. Cancel closes it
   // and keeps the old plan. "Use my estimate" and "Clear" only change the
   // draft.
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(defaultOpen);
+  const wasOpen = useRef(defaultOpen);
+  useEffect(() => {
+    if (wasOpen.current && !open) onEditorClose?.();
+    wasOpen.current = open;
+  }, [open, onEditorClose]);
   // The player's edit, or null while they have not touched it. Until then
   // the box shows the saved value, DERIVED — it arrives after the first
   // render (SWR) and can change on another screen, and a copy seeded on

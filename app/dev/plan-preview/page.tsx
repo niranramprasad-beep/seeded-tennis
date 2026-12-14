@@ -4,6 +4,8 @@ import { PlanPreview } from "@/components/dev/plan-preview";
 
 // ?utr=6&grad=2029&gender=male&goal=8 (goal=none for no goal) swaps the mock
 // player's numbers, so the roadmap card can be looked at in each state.
+// &today=2028-06-20 pins the date, &entries=2026-06-18:5.80,2026-11-17:5.95
+// gives clearly-fake logged ratings, &role=parent shows a parent's view.
 export default async function DevPlanPreviewPage({
   searchParams,
 }: {
@@ -31,6 +33,9 @@ export default async function DevPlanPreviewPage({
       graduationYear={num("grad")}
       gender={one("gender") === "male" ? "male" : one("gender") === "female" ? "female" : undefined}
       goal={one("goal") === "none" ? null : num("goal")}
+      today={one("today")}
+      entries={one("entries")?.split(",").filter(Boolean)}
+      role={one("role") === "parent" ? "parent" : undefined}
     />
   );
 }

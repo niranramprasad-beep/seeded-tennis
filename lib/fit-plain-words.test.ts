@@ -191,7 +191,7 @@ describe("the Plan goal changes no label; it adds one line", () => {
 
   it("the roadmap prints it under the chart, above the checkpoints", () => {
     const plan = read("components/seeded/roadmap/seeded-roadmap-layout.tsx");
-    const chart = plan.indexOf("<RoadChart");
+    const chart = plan.indexOf("<MomentumChart");
     const line = plan.indexOf("{moreTeamsLine && (");
     const tiles = plan.indexOf("<ExpectedPathCheckpoints");
     expect(chart).toBeGreaterThan(0);

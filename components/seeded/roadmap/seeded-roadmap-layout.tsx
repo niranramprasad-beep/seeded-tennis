@@ -9,8 +9,11 @@ import { seededLinkButtonClass } from "@/components/seeded/ui/button";
 import { EmptyState } from "@/components/seeded/ui/empty-state";
 import { Toast } from "@/components/seeded/ui/toast";
 import { PlanUtrControl } from "@/components/seeded/ui/plan-utr-control";
-import { ExpectedPathCheckpoints, RoadmapStatus } from "./expected-path";
-import { RoadChart } from "./road-chart";
+import { ExpectedPathCheckpoints } from "./expected-path";
+import { MomentumChart } from "./momentum/momentum-chart";
+import { PlanTop } from "./momentum/plan-top";
+import { SeededDialog } from "@/components/seeded/ui/dialog";
+import { buildPlanMomentum, type GoalPaceStatus } from "@/lib/plan-momentum";
 import { TargetSchoolsList } from "./target-schools-list";
 import { ClosestSchoolsCard } from "./closest-schools";
 import { RecruitingChecklistCard } from "./recruiting-checklist";
@@ -23,7 +26,6 @@ import {
   isRealisticTarget,
 } from "@/lib/fit";
 import { lastMonthsNote } from "@/lib/plan-last-months";
-import { paceCheck } from "@/lib/pace-check";
 import { useProjectionCap } from "@/lib/context/projection-caps-context";
 import { formatShortDate, parseLocalDate } from "@/lib/time";
 import { loadUtrEntries } from "@/lib/db/plan";
@@ -57,9 +59,11 @@ function initialOf(name: string): string {
 // adds editable target schools, a goal-pace warning, a "closest schools"
 // section, and the real recruiting checklist, all around the existing
 // pixel-exact structure.)
-export function SeededRoadmapLayout({ player, targetSchools, pickerSchools, planGoal }: RoadmapLayoutProps) {
+export function SeededRoadmapLayout({ player, targetSchools, pickerSchools, planGoal, now, previewEntries }: RoadmapLayoutProps) {
   const { updatePlayer } = usePlayer();
-  const { data: utrEntries } = useSWR("utr-entries", () => loadUtrEntries());
+  const { data: loadedEntries } = useSWR("utr-entries", () => loadUtrEntries());
+  // The dev preview (404 in production) hands in clearly-fake ratings.
+  const utrEntries = previewEntries ?? loadedEntries;
   const { data: matches } = useSWR("matches", () => loadMatches());
   const { data: outreach } = useSWR("coach-outreach-dated", () => loadCoachOutreachDated());
 
@@ -141,13 +145,12 @@ export function SeededRoadmapLayout({ player, targetSchools, pickerSchools, plan
     [pickerSchools, player.targetSchoolSlugs]
   );
 
-  // THE roadmap (Niran, 2026-12-12): one status at the top (lib/pace-check.ts
-  // — the player's own goal against the expected number), the expected path
-  // under it (lib/fit expectedPath — THE public projection rule, today then
-  // each August 1), and the goal box. Both read today's rating, so a new
-  // rating (an edit or a logged result) redraws them. The quarterly
-  // milestones to the goal and the logged-pace realism note that sat here are
-  // gone; one chart of the expected path came back on 2026-12-13 (RoadChart).
+  // THE roadmap. The top of the page and the chart are lib/plan-momentum.ts
+  // (Niran, 2026-12-14): the player's own goal, their own logged pace and THE
+  // public projection rule, each as a line to the summer before senior year.
+  // The expected path's tiles under the chart (lib/fit expectedPath) are the
+  // same rule on each August 1. All read today's rating, so a new rating (an
+  // edit or a logged result) redraws them.
   const { goal } = planGoal;
   const goalDate = useMemo(() => summerBeforeSeniorYear(player.graduationYear), [player.graduationYear]);
   const realUtr = hasRealUtr(player.currentUTR) ? player.currentUTR : null;
@@ -156,18 +159,29 @@ export function SeededRoadmapLayout({ player, targetSchools, pickerSchools, plan
     () => expectedPath({ currentUtr: realUtr, graduationYear: player.graduationYear, gender: player.gender, cap }),
     [realUtr, player.graduationYear, player.gender, cap]
   );
-  const check = useMemo(
+  // The Plan page's own numbers (lib/plan-momentum.ts): the status, the
+  // checkpoints every 3 months, the next one, and what the chart draws. Null
+  // without a real rating today. `now` lets the dev preview pin the date.
+  const today = useMemo(() => now ?? new Date(), [now]);
+  const momentum = useMemo(
     () =>
-      paceCheck({
-        currentUtr: realUtr,
-        goalUtr: goal?.value ?? null,
-        graduationYear: player.graduationYear,
-        gender: player.gender,
-        cap,
-        today: new Date(),
-      }),
-    [realUtr, goal, player.graduationYear, player.gender, cap]
+      realUtr == null
+        ? null
+        : buildPlanMomentum({
+            today,
+            goalDate,
+            currentUtr: realUtr,
+            goalUtr: goal?.value ?? null,
+            entries: utrEntries,
+            gender: player.gender,
+            cap,
+          }),
+    [today, goalDate, realUtr, goal, utrEntries, player.gender, cap]
   );
+  // A parent reads the plan and cannot change the goal (CLAUDE.md: parents
+  // write the budget and encouragement notes, nothing else).
+  const canEditGoal = player.role !== "parent";
+  const [goalDialogOpen, setGoalDialogOpen] = useState(false);
 
   // "In range only": the targets that are a Good match or Strong fit on the
   // SAME report every tier here reads (lib/fit.ts isRealisticTarget) — the
@@ -204,7 +218,82 @@ export function SeededRoadmapLayout({ player, targetSchools, pickerSchools, plan
     <div className="mx-auto max-w-content container-px py-10">
       {/* C24: the page had no title — the player's name was the H1. */}
       <h1 className={cn(seededSectionHeading, "mb-6")}>Plan</h1>
-      <div className="flex flex-wrap items-center gap-6 rounded-card border border-line bg-card p-5 sm:p-6">
+      {/* The page top and the chart (Niran, 2026-12-14): where the player
+          is, where they are going, the next checkpoint, and one chart of the
+          way there. Every number is lib/plan-momentum.ts's. */}
+      {momentum ? (
+        <div data-plan-momentum>
+          <PlanTop
+            status={momentum.status}
+            currentUtr={momentum.input.currentUtr}
+            goalUtr={goal?.value ?? null}
+            nextLine={momentum.next?.line ?? null}
+            note={planTopNote(momentum.status)}
+            canEditGoal={canEditGoal}
+            onChangeGoal={() => setGoalDialogOpen(true)}
+          />
+          <section aria-labelledby="plan-path-heading" className="mt-6 rounded-card border border-line bg-card p-5 sm:p-6">
+            <h2 id="plan-path-heading" className="text-lg font-semibold text-ink">
+              {momentum.status === "senior" ? "Your UTR" : "Your path to senior summer"}
+            </h2>
+            {/* The player's number, said the way every page says it (Niran,
+                2026-12-14): "Recruiting UTR 10.9 (10.00 today)". It is where
+                the typical-pace line ends. */}
+            {fitReport && (
+              <p className="mt-1 text-[15px] font-semibold text-ink">
+                <NumText text={recruitingUtrLine(fitReport.utr, realUtr)} />
+              </p>
+            )}
+            <MomentumChart input={momentum.input} logged={momentum.logged} checkpoints={momentum.checkpoints} className="mt-4" />
+            {/* The goal changes no label. What it would add, in one line. */}
+            {moreTeamsLine && (
+              <p className="mt-3 text-sm font-medium text-ink">
+                <NumText text={moreTeamsLine} />
+              </p>
+            )}
+            {lastMonths && (
+              <p className="mt-2 text-[13px] text-stone">
+                <NumText text={lastMonths} />
+              </p>
+            )}
+            <ExpectedPathCheckpoints checkpoints={path} className="mt-4" />
+          </section>
+        </div>
+      ) : (
+        <div className="rounded-card border border-line bg-card p-5 sm:p-6">
+          <h2 className="text-lg font-semibold text-ink">Your plan to senior summer</h2>
+          {/* No rating yet: the control says to log one first. */}
+          <PlanUtrControl
+            id="plan-page-utr-empty"
+            planUtr={goal?.value ?? (planGoal.loaded ? null : undefined)}
+            loaded={planGoal.loaded}
+            currentUtr={realUtr}
+            estimate={planGoal.estimate}
+            seniorSummerYear={goalDate.getFullYear()}
+            onSave={planGoal.setGoal}
+            className="mt-4"
+          />
+        </div>
+      )}
+
+      {/* "Change goal" opens the one Plan UTR editor (the same control as
+          /schools) in a dialog. Nothing is saved until Save. */}
+      <SeededDialog open={goalDialogOpen} onClose={() => setGoalDialogOpen(false)} title={goal ? "Change goal" : "Set a goal"}>
+        <PlanUtrControl
+          id="plan-page-utr"
+          planUtr={goal?.value ?? (planGoal.loaded ? null : undefined)}
+          loaded={planGoal.loaded}
+          currentUtr={realUtr}
+          estimate={planGoal.estimate}
+          seniorSummerYear={goalDate.getFullYear()}
+          onSave={planGoal.setGoal}
+          defaultOpen
+          onEditorClose={() => setGoalDialogOpen(false)}
+          className="border-0 p-0"
+        />
+      </SeededDialog>
+
+      <div className="mt-5 flex flex-wrap items-center gap-6 rounded-card border border-line bg-card p-5 sm:p-6">
         <div className="flex h-[72px] w-[72px] shrink-0 items-center justify-center rounded-full bg-grass-50 font-seeded text-[26px] font-bold text-grass">
           {initialOf(player.name)}
         </div>
@@ -246,49 +335,6 @@ export function SeededRoadmapLayout({ player, targetSchools, pickerSchools, plan
         </div>
       </div>
 
-      <div className="mt-5 rounded-card border border-line bg-card p-5 sm:p-6">
-        <h2 className="text-lg font-semibold text-ink">Your plan to senior summer</h2>
-        {/* The player's number, said the way every page says it (Niran,
-            2026-12-14): "Recruiting UTR 10.9 (10.00 today)". */}
-        {fitReport && (
-          <p className="mt-1 text-[15px] font-semibold text-ink">
-            <NumText text={recruitingUtrLine(fitReport.utr, realUtr)} />
-          </p>
-        )}
-        {check && <RoadmapStatus check={check} className="mt-3" />}
-        {/* One chart (Niran, 2026-12-13): the expected path with a dot at
-            each checkpoint and the goal as a dashed line. It draws the
-            tiles' own checkpoints; a senior past the target date gets none. */}
-        <RoadChart checkpoints={path} goal={goal?.value ?? null} className="mt-5" />
-        {/* The goal changes no label. What it would add, in one line. */}
-        {moreTeamsLine && (
-          <p className="mt-2 text-sm font-medium text-ink">
-            <NumText text={moreTeamsLine} />
-          </p>
-        )}
-        {lastMonths && (
-          <p className="mt-2 text-[13px] text-stone">
-            <NumText text={lastMonths} />
-          </p>
-        )}
-        <ExpectedPathCheckpoints checkpoints={path} className="mt-4" />
-        {/* The player's own goal (2026-11-27), the same control as /schools.
-            No default (PR D, D1): the Recruiting UTR is offered, never applied.
-            Hidden once the target date has passed: there is nothing left to
-            aim for, and the status above says coaches are deciding now. */}
-        {check?.status !== "senior" && (
-          <PlanUtrControl
-            id="plan-page-utr"
-            planUtr={goal?.value ?? (planGoal.loaded ? null : undefined)}
-            loaded={planGoal.loaded}
-            currentUtr={realUtr}
-            estimate={planGoal.estimate}
-            seniorSummerYear={goalDate.getFullYear()}
-            onSave={planGoal.setGoal}
-            className="mt-4"
-          />
-        )}
-      </div>
 
       {/* Recent results gets its own full-width row (D7). It sat in a
           flex row beside the recruiting timeline, which is many times
@@ -397,6 +443,14 @@ export function SeededRoadmapLayout({ player, targetSchools, pickerSchools, plan
       </Toast>
     </div>
   );
+}
+
+/** The line under the headline when there is no next checkpoint to state. */
+function planTopNote(status: GoalPaceStatus): string | null {
+  if (status === "no-goal") return "Set a goal to see your checkpoints and whether your pace gets you there.";
+  if (status === "reached") return "Set a higher goal to keep a path in front of you.";
+  if (status === "senior") return "The summer before senior year has passed, so your number is your UTR today.";
+  return null;
 }
 
 function StatTile({ value, label }: { value: string; label: string }) {

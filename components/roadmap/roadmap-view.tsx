@@ -73,4 +73,9 @@ export interface RoadmapLayoutProps {
   targetSchools: SchoolLite[];
   pickerSchools: SchoolLite[];
   planGoal: UsePlanGoalResult;
+  /** Dev preview only: the day to treat as today. */
+  now?: Date;
+  /** Dev preview only: clearly-fake logged ratings in place of the signed-in
+   * player's. */
+  previewEntries?: { id: string; utr: number; recordedAt: string; note: string }[];
 }

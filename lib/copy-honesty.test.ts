@@ -407,8 +407,14 @@ const BANNED: { pattern: RegExp; why: string; allow?: string[] }[] = [
     pattern: /\btypical (?:growth|pace|rate|improvement)\b|\bAssumes typical\b/i,
     why: "Seeded has no growth data; 1.0 a year is our default assumption, not what is typical",
     // 2026-12-13: the roadmap status "Ahead of the typical pace needed" was
-    // renamed "Needs a faster pace" (Niran), so nothing is allowed to say
+    // renamed "Needs a faster pace" (Niran), so nothing was allowed to say
     // "typical pace" any more.
+    // 2026-12-14 (Niran's Plan brief): /plan's chart names the projection
+    // rule's line "Typical pace". The name lives in one file, which also
+    // holds the sentence shown beside it saying what it is: Seeded's
+    // estimate, not a promise (TYPICAL_PACE_NOTE, checked in
+    // lib/plan-momentum.test.ts). Nowhere else may say it.
+    allow: ["lib/plan-momentum.ts"],
   },
   {
     // A-005. The diagnostic is up to ten questions; it does not take 60

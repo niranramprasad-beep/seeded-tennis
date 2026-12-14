@@ -27,6 +27,16 @@ Status lines are claims about live systems. Re-check the source each one names.
   on that date (`projectUtrToDate`, the same growth loop as `projectUtr`)
   and the player's own logged pace carried forward. None of it decides a fit
   label. Tests: `lib/plan-momentum.test.ts`.
+  Part 2 (the page top and the chart): `/plan` opens with one status chip
+  ("On goal pace" / "Behind goal pace", from where the logged pace lands on
+  the goal date), the headline "5.95 today. 9.00 by senior summer.", the next
+  checkpoint in one line, and two buttons, "Change goal" (the one Plan UTR
+  editor, in a dialog) and "Log a result". Under it one card holds a
+  hand-drawn SVG chart (`components/seeded/roadmap/momentum/`): the player's
+  logged ratings (real points only; under two, "Log results to see your
+  trend"), the goal path, their pace and the typical pace, with a hover card.
+  `buildPlanMomentum` is the one place the page's numbers come from. The old
+  road chart (`road-chart.tsx`, `lib/road-chart.ts`) is deleted.
 - **Lineup averages (2026-12-14, Niran's overnight brief):** every team
   UTR publishes a Power 6 number for is in the catalog with its lineup
   average (Power 6 / 6): 1,357 teams, D1 536, D2 303, D3 518
