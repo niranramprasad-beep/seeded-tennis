@@ -40,6 +40,14 @@ six parts. Calls made without him:
   in the dev preview with `role=parent`, not on a live parent account.
 - **The logged line shows the last 12 months** (`LOGGED_TREND_MONTHS`), one
   point a day. Older ratings would squeeze the path ahead into a corner.
+- **"Reach 6.50 to stay on the path." keeps the brief's verb.** "Reach" was
+  a fit-tier name until 2026-11-27 and `lib/fit-words.test.ts` bans it on
+  screen. Here it is a verb before a rating, so the guard allows those two
+  checkpoint sentences and nothing else. Undo: say "Get to 6.50" and drop
+  the allowance.
+- **The next checkpoint is selected when the page opens**, so the bar under
+  the track always says something. The chart's card of numbers shows for
+  the pointer only; a selected stop gets a line and a dot.
 
 ## 2026-12-14 — Premium polish: calls made on the way (Niran's brief, away)
 

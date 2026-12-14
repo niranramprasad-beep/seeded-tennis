@@ -19,6 +19,10 @@ import {
   planChartSummary,
   planCheckpoints,
   planPathValuesAt,
+  planStops,
+  planTrackCaption,
+  hasGoalPath,
+  STOP_NUMBER_LABELS,
   typicalUtrAt,
   type PlanPathInput,
 } from "./plan-momentum";
@@ -410,13 +414,16 @@ describe("the chart and the page top, as built", () => {
   it("the logged line is drawn through loggedTrend's points and ends at today's rating", () => {
     expect(chart).toMatch(/const loggedPoints = logged\.map\(\(p\) => \(\{ cx: x\(p\.date\.getTime\(\)\), cy: y\(p\.utr\) \}\)\);/);
     expect(chart).toMatch(/\{logged\.length === 0 && <p[^>]*>\{LOGGED_TREND_EMPTY_NOTE\}<\/p>\}/);
-    expect(layout).toMatch(/<MomentumChart input=\{momentum\.input\} logged=\{momentum\.logged\} checkpoints=\{momentum\.checkpoints\}/);
+    expect(layout).toMatch(/<PlanPath momentum=\{momentum\}/);
+    expect(readFileSync("components/seeded/roadmap/momentum/plan-path.tsx", "utf8")).toMatch(
+      /<MomentumChart\s+input=\{momentum\.input\}\s+logged=\{momentum\.logged\}\s+checkpoints=\{momentum\.checkpoints\}/
+    );
   });
 
   it("the page reads its numbers from buildPlanMomentum, top first, then the chart", () => {
     expect(layout).toMatch(/buildPlanMomentum\(\{/);
     const topAt = layout.indexOf("<PlanTop");
-    const chartAt = layout.indexOf("<MomentumChart");
+    const chartAt = layout.indexOf("<PlanPath");
     expect(topAt).toBeGreaterThan(-1);
     expect(chartAt).toBeGreaterThan(topAt);
     expect(top).toMatch(/\{hasGoal \? "Change goal" : "Set a goal"\}/);
@@ -427,5 +434,156 @@ describe("the chart and the page top, as built", () => {
     expect(layout).toMatch(/<SeededDialog open=\{goalDialogOpen\}[\s\S]{0,200}<PlanUtrControl[\s\S]{0,400}onSave=\{planGoal\.setGoal\}\s*defaultOpen/);
     expect(layout).toMatch(/const canEditGoal = player\.role !== "parent";/);
     expect(top).toMatch(/\{canEditGoal && status !== "senior" && \(/);
+  });
+});
+
+/* ------------------------------------------- Part 3: the milestone track */
+
+describe("planStops: the track under the chart", () => {
+  const args = {
+    today: TODAY,
+    goalDate: BASE.goalDate,
+    currentUtr: 5.95,
+    goalUtr: 9 as number | null,
+    gender: "male" as const,
+    cap: 16,
+    entries: [{ recordedAt: "2025-12-14", utr: 4.95 }, { recordedAt: "2026-12-01", utr: 5.95 }],
+  };
+  const m = buildPlanMomentum(args);
+  const stops = planStops(m);
+
+  it("one stop for today, then one for each checkpoint, in order", () => {
+    expect(stops).toHaveLength(m.checkpoints.length + 1);
+    expect(stops.map((s) => s.index)).toEqual(stops.map((_, i) => i));
+    expect(stops.map((s) => s.name)).toEqual(["Today", ...m.checkpoints.map((c) => c.name)]);
+    expect(stops[stops.length - 1].name).toBe("Senior summer");
+  });
+
+  it("today's stop says 'You are here'; the next checkpoint's says 'next'; no other stop is tagged", () => {
+    expect(stops[0].tag).toBe("You are here");
+    expect(stops[1].tag).toBe("next");
+    expect(stops.slice(2).every((s) => s.tag === null)).toBe(true);
+    expect(stops[0].utr).toBe("5.95");
+    expect(stops[0].step).toBeNull();
+  });
+
+  it("each stop prints its checkpoint's own goal-path rating and step", () => {
+    m.checkpoints.forEach((c, i) => {
+      const s = stops[i + 1];
+      expect(s.utr).toBe((c.goalPathUtr as number).toFixed(2));
+      expect(s.step).toBe(`+${(c.step as number).toFixed(2)}`);
+      expect(s.date).toEqual(c.date);
+    });
+    expect(stops[1].utr).toBe("6.04");
+    expect(stops[1].step).toBe("+0.09");
+    expect(stops[2].step).toBe("+0.46");
+  });
+
+  it("the bar under the track: name and date, one plain line, four numbers", () => {
+    const winter = stops[2].detail;
+    expect(winter.title).toBe("Winter '27 · Mar 31, 2027");
+    expect(winter.line).toBe("Reach 6.50 to stay on the path.");
+    expect(winter.numbers.map((n) => n.label)).toEqual(["This step", "Days from today", "At your pace", "At typical pace"]);
+    expect(Object.values(STOP_NUMBER_LABELS)).toEqual(winter.numbers.map((n) => n.label));
+    const c = m.checkpoints[1];
+    expect(winter.numbers.map((n) => n.value)).toEqual(["+0.46", "107", (c.paceUtr as number).toFixed(2), c.typicalUtr.toFixed(1)]);
+    // The last stop is the goal itself.
+    expect(stops[stops.length - 1].detail.line).toBe("Reach 9.00 and you have hit your goal.");
+    // Today.
+    expect(stops[0].detail.title).toBe("Today · Dec 14, 2026");
+    expect(stops[0].detail.line).toBe("You are here, at 5.95.");
+    expect(stops[0].detail.numbers.map((n) => n.value)).toEqual(["0.00", "0", "5.95", "5.95"]);
+  });
+
+  it("a screen reader hears the stop in full", () => {
+    expect(stops[0].label).toBe("Today, Dec 14, 2026. 5.95. You are here.");
+    expect(stops[1].label).toBe("Fall '26, Dec 31, 2026. Goal path 6.04, +0.09. Next checkpoint.");
+    expect(stops[2].label).toBe("Winter '27, Mar 31, 2027. Goal path 6.50, +0.46.");
+  });
+
+  it("no logged pace: the pace number says Not tracked, never a made-up figure", () => {
+    const none = planStops(buildPlanMomentum({ ...args, entries: [] }));
+    for (const s of none) expect(s.detail.numbers[2].value).toBe("Not tracked");
+    expect(none[2].utr).toBe("6.50");
+  });
+
+  it("no goal: stops carry the typical-pace rating, no step, and say to set a goal", () => {
+    const m2 = buildPlanMomentum({ ...args, goalUtr: null });
+    const s2 = planStops(m2);
+    expect(hasGoalPath(m2.input)).toBe(false);
+    expect(planTrackCaption(m2.input)).toBe("Checkpoints every 3 months, at typical pace");
+    expect(s2).toHaveLength(m2.checkpoints.length + 1);
+    m2.checkpoints.forEach((c, i) => {
+      expect(s2[i + 1].utr).toBe(c.typicalUtr.toFixed(1));
+      expect(s2[i + 1].step).toBeNull();
+      expect(s2[i + 1].detail.line).toBe("Set a goal to see what to reach by this date.");
+      expect(s2[i + 1].detail.numbers[0].value).toBe("No goal set");
+    });
+    expect(s2[1].label).toBe(`Fall '26, Dec 31, 2026. Typical pace ${m2.checkpoints[0].typicalUtr.toFixed(1)}. Next checkpoint.`);
+  });
+
+  it("a goal already reached: no falling path, a line saying so", () => {
+    const m3 = buildPlanMomentum({ ...args, goalUtr: 5.5 });
+    const s3 = planStops(m3);
+    expect(hasGoalPath(m3.input)).toBe(false);
+    expect(s3[1].step).toBeNull();
+    expect(s3[1].detail.line).toBe("You are already at your goal. Set a higher one to see a path.");
+    expect(s3[1].detail.numbers[0].value).toBe("Goal reached");
+    // No stop prints a rating below today's.
+    for (const s of s3) expect(Number(s.utr)).toBeGreaterThanOrEqual(5.95);
+  });
+
+  it("with a goal the caption says what the numbers are, in 'every 3 months' words", () => {
+    expect(hasGoalPath(m.input)).toBe(true);
+    expect(planTrackCaption(m.input)).toBe("Checkpoints every 3 months, on your goal path");
+  });
+
+  it("a goal date under 3 months away: today and Senior summer, nothing else", () => {
+    const near = planStops(buildPlanMomentum({ ...args, today: new Date(2028, 6, 5), entries: [] }));
+    expect(near.map((s) => s.name)).toEqual(["Today", "Senior summer"]);
+    expect(near[1].tag).toBe("next");
+    expect(near[1].detail.numbers[1].value).toBe("27");
+  });
+
+  it("the goal date has come: no track", () => {
+    expect(planStops(buildPlanMomentum({ ...args, today: new Date(2028, 7, 1) }))).toEqual([]);
+  });
+});
+
+describe("the track, as built", () => {
+  const track = readFileSync("components/seeded/roadmap/momentum/milestone-track.tsx", "utf8");
+  const path = readFileSync("components/seeded/roadmap/momentum/plan-path.tsx", "utf8");
+  const chart = readFileSync("components/seeded/roadmap/momentum/momentum-chart.tsx", "utf8");
+
+  it("every stop is a real button with a pressed state, a spoken label and a visible focus style", () => {
+    expect(track).toMatch(/<button[\s\S]{0,200}type="button"\s+aria-pressed=\{on\}\s+aria-label=\{s\.label\}/);
+    expect(track).toMatch(/focus-visible:outline focus-visible:outline-2[^"]*focus-visible:outline-focus/);
+    expect(track).not.toMatch(/role="button"|<div[^>]*onClick/);
+  });
+
+  it("pointing, tabbing or tapping selects a stop", () => {
+    expect(track).toMatch(/onClick=\{\(\) => onSelect\(s\.index\)\}/);
+    expect(track).toMatch(/onMouseEnter=\{\(\) => onSelect\(s\.index\)\}/);
+    expect(track).toMatch(/onFocus=\{\(\) => onSelect\(s\.index\)\}/);
+  });
+
+  it("the track scrolls sideways on a phone and never wraps a stop out of sight", () => {
+    expect(track).toMatch(/overflow-x-auto/);
+    expect(track).toMatch(/className="flex min-w-max sm:min-w-0"/);
+  });
+
+  it("the chart and the track share one selected stop, both ways", () => {
+    expect(path).toMatch(/<MomentumChart[\s\S]*?selected=\{selected\}[\s\S]*?onSelect=/);
+    expect(path).toMatch(/<MilestoneTrack[\s\S]*?selected=\{selected\}\s+onSelect=\{setPicked\}/);
+    // The chart marks the selected stop, and a pointer near a checkpoint
+    // selects its stop.
+    expect(chart).toMatch(/const active = hover \?\? stopDate;/);
+    expect(chart).toMatch(/onSelect\?\.\(near\.i \+ 1\);/);
+  });
+
+  it("the track's words and numbers come from planStops, not from the component", () => {
+    expect(path).toMatch(/planStops\(momentum\)/);
+    expect(track).not.toMatch(/toFixed\(|formatUtr|goalPathUtr|typicalUtr|paceUtr/);
+    expect(track).not.toMatch(/font-mono|text-xs\b|text-\[(?:\d|1[0-2])(?:\.\d+)?px\]|font-(thin|extralight|light)\b/);
   });
 });

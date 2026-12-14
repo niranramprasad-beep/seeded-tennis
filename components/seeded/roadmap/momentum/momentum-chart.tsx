@@ -128,11 +128,14 @@ export function MomentumChart({
     cy: y(drawGoal ? (c.goalPathUtr as number) : typicalUtrAt(input, c.date).exact),
   }));
 
-  // What the pointer, or the selected stop, points at.
+  // What the pointer points at; without one, the stop selected on the track.
+  // The line and dot mark either; the card of numbers is the pointer's only
+  // (the track's own bar says the selected stop's numbers).
   const stopDate = selected == null ? null : selected === 0 ? new Date(todayT) : (checkpoints[selected - 1]?.date ?? null);
   const active = hover ?? stopDate;
   const activeValues = active && hasFuture ? planPathValuesAt(input, active) : null;
   const activeX = active ? x(active.getTime()) : null;
+  const showCard = hover != null;
 
   const point = (e: PointerEvent<SVGRectElement>) => {
     if (!hasFuture) return;
@@ -238,7 +241,11 @@ export function MomentumChart({
           {activeX != null && activeValues && (
             <g aria-hidden>
               <line x1={activeX} y1={PAD_TOP - 14} x2={activeX} y2={baseline} stroke={INK} strokeOpacity="0.45" strokeWidth="1" />
-              {activeValues.goalPathUtr != null && drawGoal && <circle cx={activeX} cy={y(activeValues.goalPathUtr)} r="5" fill={GREEN} stroke={CARD} strokeWidth="2" />}
+              {activeValues.goalPathUtr != null && drawGoal ? (
+                <circle cx={activeX} cy={y(activeValues.goalPathUtr)} r="5" fill={GREEN} stroke={CARD} strokeWidth="2" />
+              ) : (
+                <circle cx={activeX} cy={y(typicalUtrAt(input, activeValues.date).exact)} r="5" fill={STONE} stroke={CARD} strokeWidth="2" />
+              )}
             </g>
           )}
 
@@ -279,7 +286,7 @@ export function MomentumChart({
           </span>
         )}
 
-        {activeX != null && activeValues && (
+        {showCard && activeX != null && activeValues && (
           <div
             role="status"
             className="pointer-events-none absolute z-10 rounded-lg border border-line bg-card p-3 text-[13px] shadow-raise"

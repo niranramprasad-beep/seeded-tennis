@@ -10,7 +10,7 @@ import { EmptyState } from "@/components/seeded/ui/empty-state";
 import { Toast } from "@/components/seeded/ui/toast";
 import { PlanUtrControl } from "@/components/seeded/ui/plan-utr-control";
 import { ExpectedPathCheckpoints } from "./expected-path";
-import { MomentumChart } from "./momentum/momentum-chart";
+import { PlanPath } from "./momentum/plan-path";
 import { PlanTop } from "./momentum/plan-top";
 import { SeededDialog } from "@/components/seeded/ui/dialog";
 import { buildPlanMomentum, type GoalPaceStatus } from "@/lib/plan-momentum";
@@ -244,7 +244,7 @@ export function SeededRoadmapLayout({ player, targetSchools, pickerSchools, plan
                 <NumText text={recruitingUtrLine(fitReport.utr, realUtr)} />
               </p>
             )}
-            <MomentumChart input={momentum.input} logged={momentum.logged} checkpoints={momentum.checkpoints} className="mt-4" />
+            <PlanPath momentum={momentum} className="mt-4" />
             {/* The goal changes no label. What it would add, in one line. */}
             {moreTeamsLine && (
               <p className="mt-3 text-sm font-medium text-ink">

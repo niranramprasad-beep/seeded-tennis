@@ -37,6 +37,14 @@ Status lines are claims about live systems. Re-check the source each one names.
   trend"), the goal path, their pace and the typical pace, with a hover card.
   `buildPlanMomentum` is the one place the page's numbers come from. The old
   road chart (`road-chart.tsx`, `lib/road-chart.ts`) is deleted.
+  Part 3 (milestone track): under the chart, in the same card, one stop for
+  today and each checkpoint (season, goal-path rating, step), "You are here"
+  on today's and "next" on the first checkpoint's. Pointing at, tabbing to or
+  tapping a stop selects it; the chart marks that point and the track shades
+  from today to it; pointing at a checkpoint on the chart selects its stop.
+  A tinted bar under the track gives the selected stop's name and date, one
+  line ("Reach 6.50 to stay on the path.") and four numbers. Words and
+  numbers: `planStops`. Components: `milestone-track.tsx`, `plan-path.tsx`.
 - **Lineup averages (2026-12-14, Niran's overnight brief):** every team
   UTR publishes a Power 6 number for is in the catalog with its lineup
   average (Power 6 / 6): 1,357 teams, D1 536, D2 303, D3 518
