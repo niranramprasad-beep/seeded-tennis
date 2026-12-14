@@ -8,7 +8,6 @@
 
 import type { Gender } from "@/lib/types";
 import type { SchoolFitBand } from "@/lib/school-fit";
-import { onboardingQueryFor } from "@/lib/home-calculator";
 import { getCurrentSchoolYear } from "@/lib/time";
 
 /** The grad years the hero and the Schools fit form offer: this year's
@@ -75,17 +74,6 @@ export function writeFitInputs(inputs: FitInputs): void {
   }
 }
 
-/** The quiz's link with the inputs carried over: the query the quiz already
- *  fills its answers from (lib/onboarding/diagnostic.ts). */
-export function quizHref(inputs: FitInputs | null): string {
-  if (!inputs) return "/onboarding";
-  const query = onboardingQueryFor(
-    { utr: inputs.utr, gradYear: inputs.gradYear === null ? "" : String(inputs.gradYear), gender: inputs.gender ?? "" },
-    ["utr", "gradYear", "gender"]
-  );
-  return query ? `/onboarding?${query}` : "/onboarding";
-}
-
 /** What the Schools list can be filtered to from a link: one fit, or
  *  "in-range", Safe bet and Good match together (the home headline's group). */
 export type FitFilter = SchoolFitBand | "in-range";
@@ -99,44 +87,70 @@ export const FIT_FILTER_SLUG: Record<FitFilter, string> = {
   "out-of-range": "long-shot",
 };
 
+/** The link that opens the Schools list in its "closest first" order,
+ *  with no fit filter on: the home page's "See the closest teams". */
+export const SCHOOLS_CLOSEST = "closest";
+
 /**
- * The Schools page with fit already filled in from these inputs, and the
- * list filtered to one group when `filter` is given:
- * /schools?utr=9.4&gradYear=2028&gender=women&fit=in-range
+ * The Schools page filtered to one fit group, or in its closest-first
+ * order: /schools?fit=in-range, /schools?sort=closest.
+ *
+ * The visitor's UTR, team type and grad year are NOT in the address
+ * (Niran, 2026-12-13): they travel in this visit's memory (writeFitInputs,
+ * read back by the Schools page), so they never reach a page-view log, an
+ * analytics tool or a Referer header. A group or an order means nothing
+ * without a rating, so with none the link is the plain list.
  */
-export function schoolsFitHref(inputs: FitInputs, filter?: FitFilter | null): string {
-  const params = new URLSearchParams();
-  const utr = cleanUtr(inputs.utr);
-  if (utr) params.set("utr", utr);
-  if (inputs.gradYear !== null) params.set("gradYear", String(inputs.gradYear));
-  if (inputs.gender) params.set("gender", inputs.gender);
-  if (filter && utr) params.set("fit", FIT_FILTER_SLUG[filter]);
-  const query = params.toString();
-  return query ? `/schools?${query}` : "/schools";
+export function schoolsFitHref(inputs: FitInputs, filter?: FitFilter | typeof SCHOOLS_CLOSEST | null): string {
+  if (!filter || !cleanUtr(inputs.utr)) return "/schools";
+  return filter === SCHOOLS_CLOSEST ? `/schools?sort=${SCHOOLS_CLOSEST}` : `/schools?fit=${FIT_FILTER_SLUG[filter]}`;
 }
 
 export interface SchoolsFitQuery extends FitInputs {
   /** The group to filter the list to. */
   band: FitFilter | null;
+  /** Closest teams first, with no fit filter. */
+  closest: boolean;
 }
 
 /**
- * Reads a link built by schoolsFitHref. Null unless it carries a UTR or a
- * fit group: the Schools page has other links of its own (?compare=…).
- * A grad year the form does not offer is dropped.
+ * Reads a Schools link: schoolsFitHref's, or an older one that still
+ * carries ?utr=…&gradYear=…&gender=… (bookmarks; the page takes the values
+ * and cleans its address). Null unless it carries a UTR, a fit group or the
+ * closest-first order: the Schools page has other links of its own
+ * (?compare=…). A grad year the form does not offer is dropped. Whether a
+ * group applies is the page's call, once it knows the rating (the link's
+ * or this visit's).
  */
 export function parseSchoolsFitQuery(search: string, gradYears: readonly number[]): SchoolsFitQuery | null {
   const params = new URLSearchParams(search);
   const utr = cleanUtr(params.get("utr"));
   const slug = params.get("fit");
   const band = (Object.keys(FIT_FILTER_SLUG) as FitFilter[]).find((b) => FIT_FILTER_SLUG[b] === slug) ?? null;
-  if (!utr && !band) return null;
+  const closest = params.get("sort") === SCHOOLS_CLOSEST;
+  if (!utr && !band && !closest) return null;
   const year = cleanYear(params.get("gradYear"));
   return {
     utr,
     gradYear: year !== null && gradYears.includes(year) ? year : null,
     gender: cleanGender(params.get("gender")),
-    // A group means nothing without a rating to judge it on.
-    band: utr ? band : null,
+    band,
+    closest,
+  };
+}
+
+/** The address keys a Schools link may carry, removed once it is read. */
+export const SCHOOLS_LINK_KEYS = ["utr", "gradYear", "gender", "fit"] as const;
+
+/**
+ * What the Schools page starts from: the link's values where it has them
+ * (an old link), else what this visit typed. Null when there is neither.
+ */
+export function arrivalFitInputs(linked: SchoolsFitQuery | null, kept: FitInputs | null): FitInputs | null {
+  if (!linked && !kept) return null;
+  return {
+    utr: linked?.utr || kept?.utr || "",
+    gradYear: linked?.gradYear ?? kept?.gradYear ?? null,
+    gender: linked?.gender ?? kept?.gender ?? null,
   };
 }

@@ -40,7 +40,7 @@ import { FIT_BAND_LABEL, FIT_BAND_ORDER, FIT_BAND_TONE, FitBandIcon, FitBadge, t
 import type { DataChipStatus } from "@/components/seeded/ui/data-chip";
 import { DataNote } from "@/components/seeded/ui/data-note";
 import { SchoolsFitForm, schoolsFitGradYears } from "@/components/seeded/schools/schools-fit-form";
-import { parseSchoolsFitQuery, readFitInputs, writeFitInputs, type FitInputs, type SchoolsFitQuery } from "@/lib/fit-inputs";
+import { arrivalFitInputs, parseSchoolsFitQuery, readFitInputs, SCHOOLS_CLOSEST, SCHOOLS_LINK_KEYS, writeFitInputs, type FitInputs, type SchoolsFitQuery } from "@/lib/fit-inputs";
 import { PROJECTION_LABEL, type ProjectionCaps } from "@/lib/projection-rule";
 import { buildDiagnosticFitReport, goalLabelLine, isUsableUtr } from "@/lib/fit";
 import { PILL_COLUMN_PX, PILL_COLUMN_WIDTH, Pill } from "@/components/seeded/ui/pill";
@@ -455,11 +455,12 @@ export function SeededSchoolsBrowser({
     }
   }, [filtersHydrated, division, maxRank, query, region, chip, sort]);
 
-  // A link from the home page ("See the 26 teams", a band of its scale)
-  // arrives with the fit form already filled in and the list set to one fit
-  // group: /schools?utr=9.4&gradYear=2028&gender=women&fit=good-match
-  // (lib/fit-inputs.ts). With no such link, what the visitor typed earlier in
-  // this visit is put back, so nobody types a UTR twice. Declared after the
+  // A link from the home page ("See the 26 teams", a band of its scale,
+  // "See the closest teams") sets the list to one fit group or to its
+  // closest-first order: /schools?fit=good-match, /schools?sort=closest
+  // (lib/fit-inputs.ts). The UTR, team type and grad year are not in the
+  // address: what the visitor typed earlier in this visit is put back from
+  // the visit's memory, so nobody types a UTR twice and none is logged. Declared after the
   // restore above so a link's fit group wins over last visit's filters. The
   // link is read once and kept: this effect cleans the address when it is
   // done, and if React runs the mount effects a second time (it does in
@@ -469,23 +470,28 @@ export function SeededSchoolsBrowser({
     const years = schoolsFitGradYears();
     if (arrivedWith.current === undefined) arrivedWith.current = parseSchoolsFitQuery(window.location.search, years);
     const linked = arrivedWith.current;
-    const kept = linked ?? readFitInputs();
+    // The link's own values (an old ?utr= link) win; otherwise the visit's.
+    const kept = arrivalFitInputs(linked, readFitInputs());
     if (!kept) return;
     if (kept.utr) setPublicUtrText(kept.utr);
     if (kept.gradYear !== null && years.includes(kept.gradYear)) setPublicGradYear(kept.gradYear);
     if (kept.gender && kept.gender !== gender) setGender(kept.gender);
     if (!linked) return;
-    if (linked.band) {
+    // A group or an order means nothing without a rating to judge it on.
+    if (kept.utr && (linked.band || linked.closest)) {
       // The whole group, as the home page counted it: no other filter on.
       reset();
       setRegion("all");
-      setChip(linked.band);
-      setSort("fit");
+      setChip(linked.band ?? "all");
+      // "See the closest teams": every team, the smallest gap first.
+      setSort(linked.band ? "fit" : "gap");
     }
     // The link has done its work: a reload keeps whatever the visitor
-    // changes next, not the link's filter.
+    // changes next, not the link's filter. An old link's UTR leaves the
+    // address here too.
     const params = new URLSearchParams(window.location.search);
-    for (const key of ["utr", "gradYear", "gender", "fit"]) params.delete(key);
+    for (const key of SCHOOLS_LINK_KEYS) params.delete(key);
+    if (params.get("sort") === SCHOOLS_CLOSEST) params.delete("sort");
     const rest = params.toString();
     window.history.replaceState(window.history.state, "", `${window.location.pathname}${rest ? `?${rest}` : ""}`);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- mount-only read of the home page's link and this visit's inputs

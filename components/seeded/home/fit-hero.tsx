@@ -2,10 +2,12 @@
 
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
-import { AlertCircle, ArrowLeft, ArrowRight, ChevronDown } from "lucide-react";
+import { AlertCircle, ChevronDown } from "lucide-react";
 import type { Gender, SchoolLite } from "@/lib/types";
 import type { SchoolFitBand } from "@/lib/school-fit";
 import {
+  DIVISION_ONE_MOSTLY,
+  divisionMix,
   HERO_EMPTY_LINE,
   HERO_SCALE_ORDER,
   heroAnswer,
@@ -24,7 +26,7 @@ import {
   type HeroScale,
   type LandingGender,
 } from "@/lib/landing-fit";
-import { fitGradYears, type FitFilter, type FitInputs, readFitInputs, schoolsFitHref, writeFitInputs } from "@/lib/fit-inputs";
+import { fitGradYears, type FitFilter, type FitInputs, readFitInputs, SCHOOLS_CLOSEST, schoolsFitHref, writeFitInputs } from "@/lib/fit-inputs";
 import { FIT_BAND_LABEL, FIT_BAND_SOLID } from "@/components/seeded/ui/fit-badge";
 import { seededCardHeading } from "@/components/seeded/ui/heading";
 import { Num, NumText } from "@/components/seeded/ui/num";
@@ -48,8 +50,9 @@ export type LandingCaps = Record<LandingGender, number | null>;
 //
 // The first paint is complete on the server: 9.4, women's teams and the
 // default class, judged on the page's own render date. What a visitor types
-// is remembered for the visit (lib/fit-inputs.ts) and travels to the Schools
-// page and the quiz in their links.
+// is remembered for the visit (lib/fit-inputs.ts) and read back by the
+// Schools page, a school page and the quiz. It is never in a link's address
+// (Niran, 2026-12-13), so it never reaches a page-view log or analytics.
 
 /** White on the hero's dark green, at full and reduced strength. */
 const ON_COURT = "text-[rgb(var(--c-court-text))]";
@@ -103,7 +106,9 @@ export function HomeFitTop({
     [utrText, gradYear, gender, teams, today, projectionCaps]
   );
   const scale = useMemo(() => heroScale(teams, answer), [teams, answer]);
-  const sentence = heroSentence(answer, utrText);
+  // "Division 1" is said only while most of this team type's list is.
+  const mostlyDivisionOne = divisionMix(teams).d1Share > DIVISION_ONE_MOSTLY;
+  const sentence = heroSentence(answer, utrText, mostlyDivisionOne);
   const sentenceText = heroSentenceText(sentence, utrText);
 
   // What travels: the rating as fit reads it, never a half-typed one.
@@ -124,9 +129,13 @@ export function HomeFitTop({
   }, [said]);
 
   const invalid = left && parsed.state !== "ok";
-  // The button opens the headline's group: Safe bet and Good match together.
-  const listHref = schoolsFitHref(inputs, answer?.group as FitFilter | null | undefined);
+  // The button opens the headline's group: Safe bet and Good match
+  // together. With only Long shots it opens every team, closest first. The
+  // rating is not in the link: it travels in this visit's memory, written
+  // again on the way out so the defaults nobody typed arrive too.
+  const listHref = schoolsFitHref(inputs, answer?.group === "out-of-range" ? SCHOOLS_CLOSEST : (answer?.group as FitFilter | null | undefined));
   const bandHref = (band: SchoolFitBand) => schoolsFitHref(inputs, band);
+  const carry = () => remember({});
 
   // "UTR" stays on the input's line; the rest of the sentence wraps freely.
   const afterUtr = sentence.middle.replace(/^UTR\s*/, "");
@@ -169,9 +178,10 @@ export function HomeFitTop({
             </HeroSelect>
           </div>
 
-          {/* Two lines are held for the sentence from a tablet up (three on
-              a phone), so a shorter answer does not pull the page up. */}
-          <h1 className={cn("home-hero-title m-0 mt-5 min-h-[3em] font-seeded font-bold md:min-h-[2em]", ON_COURT)}>
+          {/* Two lines are held for the sentence from a tablet up, three on a
+              wide phone and four on a narrow one (line height 1.05), so a
+              shorter answer does not pull the page up. */}
+          <h1 className={cn("home-hero-title m-0 mt-5 min-h-[4.2em] font-seeded font-bold sm:min-h-[3.15em] md:min-h-[2.1em]", ON_COURT)}>
             <span className="whitespace-nowrap">
               {sentence.article}{" "}
               <input
@@ -224,6 +234,7 @@ export function HomeFitTop({
           <div className="mt-6 flex flex-col gap-x-6 gap-y-4 md:flex-row md:items-center">
             <Link
               href={listHref}
+              onClick={carry}
               className={cn(
                 "inline-flex min-h-[52px] shrink-0 items-center justify-center whitespace-nowrap rounded-lg bg-[rgb(var(--c-court-text))] px-6 font-sans text-base font-semibold text-[rgb(var(--c-court-deep))] transition-[background-color,transform] duration-150 hover:bg-[rgb(var(--c-court-text)/0.9)] active:translate-y-px active:bg-[rgb(var(--c-court-text)/0.8)] motion-reduce:active:translate-y-0",
                 COURT_FOCUS
@@ -258,7 +269,7 @@ export function HomeFitTop({
         </div>
       </section>
 
-      <ScaleSection scale={scale} answer={answer} bandHref={bandHref} divisionLine={heroDivisionLine(teams)} />
+      <ScaleSection scale={scale} answer={answer} bandHref={bandHref} onLeave={carry} divisionLine={heroDivisionLine(teams)} />
     </>
   );
 }
@@ -324,11 +335,14 @@ function ScaleSection({
   scale,
   answer,
   bandHref,
+  onLeave,
   divisionLine,
 }: {
   scale: HeroScale | null;
   answer: HeroAnswer | null;
   bandHref: (band: SchoolFitBand) => string;
+  /** Called as a link to the Schools list is followed. */
+  onLeave: () => void;
   /** The one caption, or null when it would not be true. */
   divisionLine: string | null;
 }) {
@@ -356,16 +370,17 @@ function ScaleSection({
         <div className="relative mt-3 h-7" aria-hidden>
           <span
             className={cn(
-              "absolute bottom-1.5 inline-flex -translate-x-1/2 items-center gap-1 whitespace-nowrap text-[13px] font-semibold leading-none text-ink transition-[left,opacity]",
+              "absolute bottom-1.5 inline-flex items-center whitespace-nowrap text-[13px] font-semibold leading-none text-ink transition-[left,opacity]",
+              // Off the line the label sits at that end and says which side.
+              off === "below" ? "translate-x-0" : off === "above" ? "-translate-x-full" : "-translate-x-1/2",
               MOVE,
               marker === null && "opacity-0"
             )}
-            style={{ left: `clamp(${MARKER_HALF_PX}px, ${pct(marker ?? 0.5)}, calc(100% - ${MARKER_HALF_PX}px))` }}
+            style={{
+              left: off === "below" ? "0%" : off === "above" ? "100%" : `clamp(${MARKER_HALF_PX}px, ${pct(marker ?? 0.5)}, calc(100% - ${MARKER_HALF_PX}px))`,
+            }}
           >
-            {/* Off the line: an arrow says which way. */}
-            {off === "below" && <ArrowLeft className="h-3.5 w-3.5" />}
-            <NumText text={answer ? heroMarkerLabel(answer) : "You"} />
-            {off === "above" && <ArrowRight className="h-3.5 w-3.5" />}
+            <NumText text={answer ? heroMarkerLabel(answer, off) : "You"} />
           </span>
         </div>
 
@@ -386,7 +401,7 @@ function ScaleSection({
                   href={bandHref(b.band)}
                   aria-hidden
                   tabIndex={-1}
-                  onClick={open ? undefined : (e) => e.preventDefault()}
+                  onClick={open ? onLeave : (e) => e.preventDefault()}
                   title={`${FIT_BAND_LABEL[b.band]} ${b.count}`}
                   className={cn(
                     "absolute inset-y-0 border-r-2 border-cream transition-[left,width,filter] last:border-r-0",
@@ -400,13 +415,14 @@ function ScaleSection({
               );
             })}
           </div>
-          {/* You: one dark line through the bar at the rating fit is judged on. */}
+          {/* You: one dark line through the bar at the rating fit is judged
+              on, held at the nearest end when the rating is off the line. */}
           <span
             aria-hidden
             className={cn(
               "pointer-events-none absolute -bottom-1 -top-1.5 z-20 w-[3px] -translate-x-1/2 rounded-full bg-ink transition-[left,opacity]",
               MOVE,
-              (marker === null || off !== null) && "opacity-0"
+              marker === null && "opacity-0"
             )}
             style={{ left: pct(marker ?? 0.5) }}
           />
@@ -438,7 +454,7 @@ function ScaleSection({
         <ul className="m-0 mt-4 grid list-none grid-cols-2 gap-x-6 gap-y-1 p-0 sm:grid-cols-4">
           {bands.map((b) => (
             <li key={b.band} className="min-w-0">
-              <BandCount band={b.band} count={answer ? b.count : null} href={answer && b.count > 0 ? bandHref(b.band) : null} />
+              <BandCount band={b.band} count={answer ? b.count : null} href={answer && b.count > 0 ? bandHref(b.band) : null} onLeave={onLeave} />
             </li>
           ))}
         </ul>
@@ -455,11 +471,13 @@ function BandCount({
   band,
   count,
   href,
+  onLeave,
 }: {
   band: SchoolFitBand;
   /** Null while there is no rating to count with. */
   count: number | null;
   href: string | null;
+  onLeave: () => void;
 }) {
   const body = (
     <>
@@ -473,6 +491,7 @@ function BandCount({
   return (
     <Link
       href={href}
+      onClick={onLeave}
       aria-label={heroBandLinkLabel(count ?? 0, band)}
       className={cn(
         shape,
