@@ -26,7 +26,7 @@ export function ChangeFigure({
   return (
     <span className={cn("inline-flex flex-wrap items-baseline gap-x-1", className)}>
       <span className="font-mono font-semibold tabular-nums">{percent}</span>
-      <span className={cn("font-mono text-[0.85em] font-normal tabular-nums text-stone", secondaryClassName)}>({amount})</span>
+      <span className={cn("font-mono text-[length:max(0.85em,var(--type-floor,0px))] font-normal tabular-nums text-stone", secondaryClassName)}>({amount})</span>
     </span>
   );
 }

@@ -349,6 +349,9 @@
 
   body {
     @apply bg-cream text-ink font-sans antialiased;
+    /* Said out loud so text with no size class of its own grows on a big
+       screen too (postcss/seeded-type-grow.cjs rewrites this line). */
+    font-size: 1rem;
     font-feature-settings: "ss01", "cv01";
     /* Clean, flat surface — no glow. Depth comes from layered cards, not gradients. */
   }
@@ -715,9 +718,21 @@ input[type="number"] {
         from 2400px         1680px
    2. Signed-in pages (main.app-frame, beside the sidebar) use the width
       that is there, up to 1480px, from 1536px up.
+   3. Type grows with the window: --type-grow is added to every font size
+      and line height in proportion (postcss/seeded-type-grow.cjs). 17px
+      body text is 17px at 1440 and 20px at 2560; nothing is set under 13px
+      at 1440 or under 15px at 2560 (--type-floor).
                                                                            */
 :root {
   --content-max: 1160px;
+  /* 0 up to 1440px wide, 3px at 2560px, a straight line between. */
+  --type-grow: clamp(0px, (100vw - 1440px) * 0.0026786, 3px);
+  --type-floor: 0px;
+}
+@media (min-width: 1440px) {
+  :root {
+    --type-floor: calc(13px + var(--type-grow) * 0.7647);
+  }
 }
 @media (min-width: 1536px) {
   :root {
