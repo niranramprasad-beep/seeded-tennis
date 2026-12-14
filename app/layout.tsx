@@ -6,8 +6,7 @@ import { Providers } from "./providers";
 import { AppShell } from "@/components/layout/app-shell";
 import { PalettePreviewScript } from "@/components/dev/palette-preview";
 import { ScrollProgress } from "@/components/shared/scroll-progress";
-import { Analytics } from "@vercel/analytics/next";
-import { SpeedInsights } from "@vercel/speed-insights/next";
+import { VercelAnalytics } from "@/components/shared/vercel-analytics";
 import { GoogleAnalytics } from "@/components/shared/google-analytics";
 import { SIGNED_IN_ONLY_PREFIXES } from "@/lib/route-access";
 
@@ -160,8 +159,9 @@ export default function RootLayout({
               check before loading anything (lib/ga-privacy.ts). */}
           <GoogleAnalytics />
         </Providers>
-        <Analytics />
-        <SpeedInsights />
+        {/* Both Vercel scripts, told the path only: no query string
+            (lib/analytics-url.ts). */}
+        <VercelAnalytics />
       </body>
     </html>
   );
