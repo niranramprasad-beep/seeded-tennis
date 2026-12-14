@@ -1,4 +1,4 @@
-// "How many Good match / Safe bet programs would a sample player see?" for the
+// "How many Good match / Strong fit programs would a sample player see?" for the
 // phase-1 import report. Labels come from countBands() in lib/fit.ts — the
 // one fit path — and imported programs reach it ONLY through
 // bandableRange(), so an unrated program is never counted in any band.

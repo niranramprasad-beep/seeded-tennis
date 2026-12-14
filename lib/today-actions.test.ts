@@ -44,7 +44,7 @@ function checkedRange(over: Partial<SchoolUtrRange>): SchoolUtrRange {
 
 // The email nudge is judged on TODAY's rating by the one fit rule (Niran,
 // 2026-11-30): the team number on the school's row minus the rating. 0.5 or
-// less below it (a Good match or a Safe bet) gets the nudge; a team's floor
+// less below it (a Good match or a Strong fit) gets the nudge; a team's floor
 // decides nothing. The fixtures below set floors that the OLD rule (floor and
 // middle) would have judged the other way, so each test fails if a floor is
 // read again.
@@ -67,7 +67,7 @@ describe("buildTodayActions", () => {
     expect(at(9.3, 9.8)).toHaveLength(1); // exactly 0.50 below: a Good match
     expect(at(9.3, 9.8)[0].description).toBe("Your UTR today (9.30) is 0.50 below the estimated team average of 9.8.");
     expect(at(9.29, 9.8)).toHaveLength(0); // 0.51 below: a Stretch
-    // At or above the team number is a Safe bet, and the sentence says which side.
+    // At or above the team number is a Strong fit, and the sentence says which side.
     expect(at(9.8, 9.8)[0].description).toBe("Your UTR today (9.80) is at the estimated team average of 9.8.");
     expect(at(10.1, 9.8)[0].description).toBe("Your UTR today (10.10) is 0.30 above the estimated team average of 9.8.");
   });
@@ -107,7 +107,7 @@ describe("buildTodayActions", () => {
     expect(actions).toHaveLength(3);
     for (const a of actions) {
       expect(a.description).toMatch(/^Your UTR today \(9\.50\) is /);
-      expect(a.description).not.toMatch(/Safe bet|Good match|Stretch|Long shot|Likely|Target|Reach|in range|competitive range|floor/i);
+      expect(a.description).not.toMatch(/Strong fit|Good match|Stretch|Long shot|Likely|Target|Reach|in range|competitive range|floor/i);
     }
   });
 

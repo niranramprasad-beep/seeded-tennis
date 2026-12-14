@@ -118,7 +118,7 @@ describe("buildDiagnosticFitReport: the report bands at the number the card show
     expect(built.report.view).toBe("recruiting");
     expect(built.report.utr.assumption).toBe(built.projection.note);
     expect(built.report.inRange).toBe(built.report.counts.target + built.report.counts.likely);
-    // 10.1 vs a team average of 9.6: at or above → Safe bet.
+    // 10.1 vs a team average of 9.6: at or above → Strong fit.
     expect(built.report.bandBySlug.get("c")).toBe("likely");
     // 10.1 vs 11.2: 1.1 below → Stretch.
     expect(built.report.bandBySlug.get("b")).toBe("reach");

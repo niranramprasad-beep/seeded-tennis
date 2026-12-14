@@ -16,7 +16,7 @@ import { buildFitReport, closestSchoolsFromReport } from "./fit";
 import type { SchoolLite, SchoolUtrRange } from "./types";
 
 // THE RULE (Niran, 2026-11-30): one gap decides every label — the team number
-// printed on the school's row minus the rating. 0 or less is a Safe bet, up
+// printed on the school's row minus the rating. 0 or less is a Strong fit, up
 // to 0.5 a Good match, up to 1.5 a Stretch, more a Long shot. Until that day
 // the team's floor and middle decided it, with a 1.0 gap below the floor.
 
@@ -115,7 +115,7 @@ describe("fitBandForGap — the four thresholds", () => {
     expect(STRETCH_GAP_UTR).toBe(1.5);
   });
 
-  it("0 or less Safe bet, up to 0.5 Good match, up to 1.5 Stretch, more Long shot", () => {
+  it("0 or less Strong fit, up to 0.5 Good match, up to 1.5 Stretch, more Long shot", () => {
     expect(fitBandForGap(-2)).toBe("likely");
     expect(fitBandForGap(-0.01)).toBe("likely");
     expect(fitBandForGap(0)).toBe("likely");
@@ -129,11 +129,11 @@ describe("fitBandForGap — the four thresholds", () => {
 });
 
 describe("classifySchoolFit — at or above the team number, and up to 0.5 below it", () => {
-  it("classifies a UTR above the team number as a Safe bet", () => {
+  it("classifies a UTR above the team number as a Strong fit", () => {
     expect(classifySchoolFit(fitBasis(11.5), SCHOOL)).toBe("likely");
   });
 
-  it("classifies a UTR exactly at the team number as a Safe bet (gap 0)", () => {
+  it("classifies a UTR exactly at the team number as a Strong fit (gap 0)", () => {
     expect(classifySchoolFit(fitBasis(11), SCHOOL)).toBe("likely");
   });
 
@@ -237,7 +237,7 @@ describe("countSchoolFits", () => {
   const schools = [
     { avgRosterUTR: 10 }, // Stretch for a 9.0 player (1.0 below)
     { avgRosterUTR: 9.5 }, // Good match for a 9.0 player (exactly 0.5 below)
-    { avgRosterUTR: 8 }, // Safe bet for a 9.0 player (above the team number)
+    { avgRosterUTR: 8 }, // Strong fit for a 9.0 player (above the team number)
     { avgRosterUTR: 12 }, // Long shot for a 9.0 player (3.0 below)
   ];
 
@@ -283,7 +283,7 @@ describe("teamGapPhrase — where a rating sits against the team number, in word
 });
 
 describe("labelStartsAt — the lowest rating that gets a label", () => {
-  it("the team number for a Safe bet, 0.5 below for a Good match, 1.5 below for a Stretch", () => {
+  it("the team number for a Strong fit, 0.5 below for a Good match, 1.5 below for a Stretch", () => {
     expect(labelStartsAt("likely", CHECKED)).toEqual({ utr: 9.97, text: "9.97" });
     expect(labelStartsAt("target", CHECKED)).toEqual({ utr: 9.47, text: "9.47" });
     expect(labelStartsAt("reach", CHECKED)).toEqual({ utr: 8.47, text: "8.47" });
@@ -400,7 +400,7 @@ describe("explainSchoolFit — summary sentence, real numbers only", () => {
   });
 });
 
-describe("explainSchoolFit — a Safe bet has nothing higher to move into", () => {
+describe("explainSchoolFit — a Strong fit has nothing higher to move into", () => {
   const school = schoolLite({ slug: "likely-school", avgRosterUTR: 11 });
 
   it("returns a null nextBand and unreachable: false", () => {
@@ -463,7 +463,7 @@ describe("explainSchoolFit — what would move it (point 5+6): one label up, the
     expect(message).not.toMatch(A_STRETCH_AS_A_VERDICT);
   };
 
-  it("a Good match names the team number and the date: reaching it is a Safe bet", () => {
+  it("a Good match names the team number and the date: reaching it is a Strong fit", () => {
     const school = schoolLite({ slug: "target-school", avgRosterUTR: 11 });
     const explanation = explainSchoolFit(10.5, school, { graduationYear: 2028, now: d("2025-11-08") });
     expect(explanation.band).toBe("target");
@@ -473,13 +473,13 @@ describe("explainSchoolFit — what would move it (point 5+6): one label up, the
     expect(nextBand.gap).toBe(0.5);
     expect(nextBand.byDate).toBe("2027-08-01");
     expect(nextBand.line).toBe("est. 11.0");
-    expect(nextBand.message).toBe("Reaching est. 11.0 by Aug 1, 2027 would make this a Safe bet for you.");
+    expect(nextBand.message).toBe("Reaching est. 11.0 by Aug 1, 2027 would make this a Strong fit for you.");
     noVerdict(nextBand.message);
     expect(explanation.unreachable).toBe(false);
     expect(explanation.alternatives).toEqual([]);
   });
 
-  it("a Stretch names 0.5 below the team number: reaching it is a Good match, never straight to Safe bet", () => {
+  it("a Stretch names 0.5 below the team number: reaching it is a Good match, never straight to Strong fit", () => {
     const school = schoolLite({ slug: "stretch-school", avgRosterUTR: 11 });
     const explanation = explainSchoolFit(10, school, { graduationYear: 2028, now: d("2025-11-08") });
     expect(explanation.band).toBe("reach");
@@ -523,7 +523,7 @@ describe("explainSchoolFit — what would move it (point 5+6): one label up, the
     const goodMatch = explainSchoolFit(9.5, CHECKED, { graduationYear: 2028, now: d("2025-11-08") });
     expect(goodMatch.band).toBe("target");
     expect(goodMatch.nextBand).toMatchObject({ targetBand: "likely", utrNeeded: 9.97, gap: 0.47, line: "9.97" });
-    expect(goodMatch.nextBand!.message).toBe("Reaching 9.97 by Aug 1, 2027 would make this a Safe bet for you.");
+    expect(goodMatch.nextBand!.message).toBe("Reaching 9.97 by Aug 1, 2027 would make this a Strong fit for you.");
   });
 
   it("a Stretch is never unreachable, however short the runway", () => {
@@ -568,7 +568,7 @@ describe("explainSchoolFit — point 7, alternatives for a Long shot", () => {
       gender: "men",
       state: "CA", // same region
       usNewsRanking: 5, // same tier (top25)
-      avgRosterUTR: 7, // Safe bet for an 8.0 player
+      avgRosterUTR: 7, // Strong fit for an 8.0 player
     });
     const tierMatch = schoolLite({
       slug: "tier-match",
@@ -649,14 +649,14 @@ describe("findAlternativeSchools", () => {
       schoolLite({ slug: "same-school-again", gender: "men", state: "CA", usNewsRanking: 5, avgRosterUTR: 7 }),
       schoolLite({ slug: "wrong-gender", gender: "women", state: "CA", usNewsRanking: 5, avgRosterUTR: 7 }),
     ];
-    // same-school-again is a realistic Safe bet and shares tier+region,
+    // same-school-again is a realistic Strong fit and shares tier+region,
     // so it's a legitimate alternative; "target" itself and wrong-gender
     // should never appear.
     const alts = findAlternativeSchools(target, [target, ...catalog.slice(1)], 8);
     expect(alts.map((s) => s.slug)).toEqual(["same-school-again"]);
   });
 
-  it("requires the player to be a Good match or Safe bet today — never a Stretch or a Long shot", () => {
+  it("requires the player to be a Good match or Strong fit today — never a Stretch or a Long shot", () => {
     const longShot = schoolLite({ slug: "long-shot", gender: "men", state: "CA", usNewsRanking: 5, avgRosterUTR: 13 });
     // 0.51 below the 8.51 on its row: a Stretch by one hundredth.
     const stretch = schoolLite({ slug: "stretch", gender: "men", state: "CA", usNewsRanking: 5, avgRosterUTR: 9.5, utrRange: range(8.51, { middle: 9.5 }) });

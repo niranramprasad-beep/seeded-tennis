@@ -138,7 +138,7 @@ describe("(a) every number on the fit report comes from the same arithmetic", ()
   it("a goal never replaces the expected number: it judges only its own second label", () => {
     // A Plan UTR is the player's own goal (2026-12-12). The main label stays
     // on the expected number; the goal only fills `goalBand`.
-    const goal = 13.6; // at team "a"'s number: a Safe bet there, unlike the expected number
+    const goal = 13.6; // at team "a"'s number: a Strong fit there, unlike the expected number
     const plain = buildFitReport({ ...PERSONAS[0], schools: SCHOOLS, now: NOW })!;
     const r = buildFitReport({ ...PERSONAS[0], schools: SCHOOLS, goalUtr: goal, now: NOW })!;
     expect(r.utr).toEqual(plain.utr);

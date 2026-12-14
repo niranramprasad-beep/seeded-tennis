@@ -177,7 +177,7 @@
     --c-sage-tint-bg: 238 243 214;
     --c-sage-tint-border: 216 227 168;
     --c-sage-tint-text: 74 90 16;
-    /* Sage at full strength: a fill with no text on it (the Safe bet band
+    /* Sage at full strength: a fill with no text on it (the Strong fit band
        of the home page's scale and its key; FIT_BAND_SOLID). The other
        three fits already have a solid: grass, --c-leaf and --c-stone-light. */
     --c-sage-solid: 160 181 74;

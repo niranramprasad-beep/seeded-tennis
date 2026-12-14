@@ -174,7 +174,7 @@ describe("every screen shows the public rule's number and the same bands", () =>
 
       it("/schools: the rows' chips and the 'Fit' sort read the same bands", () => {
         // The sort takes the report's rating and orders by the gap the chips
-        // were judged on, so the rows run Safe bet → Long shot.
+        // were judged on, so the rows run Strong fit → Long shot.
         const sorted = sortSchoolsForSeeded(CATALOG, "fit", value);
         const RANK = { likely: 0, target: 1, reach: 2, "out-of-range": 3 } as const;
         const ranks = sorted.map((sch) => RANK[bands[sch.slug] as keyof typeof RANK]);

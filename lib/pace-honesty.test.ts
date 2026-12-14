@@ -112,7 +112,7 @@ describe("one pace phrasing", () => {
     expect(best.map((s) => s.slug)).toEqual(["e-9.0", "e-9.6", "c-9.97", "e-10.5", "c-11.2", "low-floor"]);
     const gaps = best.map((s) => fitGap(utr, s));
     expect(gaps).toEqual([...gaps].sort((a, b) => a - b));
-    // The labels run Safe bet, Good match, Stretch, Long shot down the list.
+    // The labels run Strong fit, Good match, Stretch, Long shot down the list.
     const ORDER = ["likely", "target", "reach", "out-of-range"];
     const ranks = best.map((s) => ORDER.indexOf(classifySchoolFit(fitBasis(utr), s)));
     expect(ranks).toEqual([...ranks].sort((a, b) => a - b));

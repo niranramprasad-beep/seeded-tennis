@@ -422,7 +422,7 @@ export function renderImportReport(s: ImportSummary): string {
   out.push("\n### Coverage for sample players (today's rating, no projection)\n");
   out.push(
     table(
-      ["Player", "Imported programs rated", "Imported not rated", "Good match (imported)", "Safe bet (imported)", "Good match (legacy catalog, unverified)", "Safe bet (legacy catalog, unverified)"],
+      ["Player", "Imported programs rated", "Imported not rated", "Good match (imported)", "Strong fit (imported)", "Good match (legacy catalog, unverified)", "Strong fit (legacy catalog, unverified)"],
       s.coverage.map((c) => {
         const legacy = s.legacyCoverage.find((l) => l.utr === c.utr && l.gender === c.gender)!;
         return [

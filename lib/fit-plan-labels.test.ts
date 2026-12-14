@@ -7,12 +7,12 @@
 // History: from 2026-11-29 to 2026-12-12 a Plan UTR judged all four labels
 // itself (with a 9.50 plan the Schools list had shown Johns Hopkins (est.
 // 10.5) and Middlebury (est. 10.6) as Good match but St. Bonaventure (avg
-// 9.97) as Long shot — Safe bet / Good match judged on the plan, Stretch /
+// 9.97) as Long shot — Strong fit / Good match judged on the plan, Stretch /
 // Long shot on today's rating grown at 1.5 a year).
 //
 // Since Niran, 2026-11-30 every label is ONE gap: the team number printed on
 // the school's row (a checked roster's average, an unchecked team's estimate)
-// minus the rating it is judged on. 0 or less Safe bet, up to 0.5 Good
+// minus the rating it is judged on. 0 or less Strong fit, up to 0.5 Good
 // match, up to 1.5 Stretch, more Long shot. Before that day the team's floor
 // and middle decided it (with a 1.0 gap below the floor), so "est. 10.5" and
 // "avg 10.5" could give one player two labels.
@@ -80,7 +80,7 @@ describe("a goal's second label: the same gap rule, on the goal", () => {
     team("far", 12.8),
   ];
 
-  it("Safe bet at or above the team number, Good match up to 0.5 below it", () => {
+  it("Strong fit at or above the team number, Good match up to 0.5 below it", () => {
     expect(GOOD_MATCH_GAP_UTR).toBe(0.5);
     const r = goalLabels(9.5, schools);
     expect(r.bandBySlug.get("above")).toBe("likely");
@@ -128,7 +128,7 @@ describe("a goal's second label: the same gap rule, on the goal", () => {
     for (const row of r.rows) {
       const line = goalLabelLine(r, row.slug);
       if (row.goalBand === row.band) expect(line, row.slug).toBeNull();
-      else expect(line, row.slug).toMatch(/^If you reach your goal of 9\.5: (Safe bet|Good match|Stretch|Long shot)$/);
+      else expect(line, row.slug).toMatch(/^If you reach your goal of 9\.5: (Strong fit|Good match|Stretch|Long shot)$/);
     }
     expect(r.rows.some((row) => goalLabelLine(r, row.slug) != null)).toBe(true);
     // No goal, no line.
@@ -152,10 +152,10 @@ describe("a goal's second label: the same gap rule, on the goal", () => {
 
   it("a checked team is judged on its average, not its median or floor", () => {
     // Goal 9.50 against "avg 9.50" with a 10.8 median and a 9.9 floor: at the
-    // number on the row, so a Safe bet. On the median it would be a Stretch.
+    // number on the row, so a Strong fit. On the median it would be a Stretch.
     expect(goalLabels(9.5, [checkedTeam("x", 9.5, 10.8, 9.9)]).bandBySlug.get("x")).toBe("likely");
     // ...and the other way: a median and floor under the plan do not make a
-    // team showing "avg 10.20" a Safe bet.
+    // team showing "avg 10.20" a Strong fit.
     expect(goalLabels(9.5, [checkedTeam("x", 10.2, 9.4, 8.6)]).bandBySlug.get("x")).toBe("reach");
   });
 });
@@ -303,7 +303,7 @@ describe("labels are consistent with the team number", () => {
             if (shown(b) <= shown(a)) continue;
             const ba = r.bandBySlug.get(a.slug)!;
             const bb = r.bandBySlug.get(b.slug)!;
-            // No exception: there used to be one (a Safe bet was judged on
+            // No exception: there used to be one (a Strong fit was judged on
             // the middle, the rest on the floor). One number, one order.
             if (RANK[bb] > RANK[ba]) bad.push(`${b.slug} ${shown(b)} (${bb}) over ${a.slug} ${shown(a)} (${ba})`);
           }

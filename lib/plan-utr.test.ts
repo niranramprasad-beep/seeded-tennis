@@ -86,7 +86,7 @@ describe("buildFitReport: the expected number judges, the goal adds a second lab
     for (const row of report.rows) {
       const line = goalLabelLine(report, row.slug);
       if (row.goalBand === row.recruitingBand) expect(line, row.slug).toBeNull();
-      else expect(line, row.slug).toMatch(/^If you reach your goal of 10\.6: (Safe bet|Good match|Stretch|Long shot)$/);
+      else expect(line, row.slug).toMatch(/^If you reach your goal of 10\.6: (Strong fit|Good match|Stretch|Long shot)$/);
     }
     expect(goalLabelLine(plain, "a")).toBeNull();
     expect(goalLabelLine(null, "a")).toBeNull();

@@ -26,7 +26,7 @@ export const SEEDED_SORT_LABEL: Record<SeededSchoolSort, string> = {
  * minus that rating:
  *   - "fit" (best first): the gap itself, smallest first — the team the
  *     rating clears by the most, down to the team furthest above it. The
- *     label is a function of the same gap, so the rows also run Safe bet,
+ *     label is a function of the same gap, so the rows also run Strong fit,
  *     Good match, Stretch, Long shot (Niran, 2026-11-30; it used to order
  *     by label and then by distance to a floor or middle).
  *   - "gap" (closest first): the size of the gap, smallest first — the
